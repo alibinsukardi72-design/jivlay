@@ -1,0 +1,13 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "driver_locations": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && (newData.child('isOnline').val() === true || newData.child('emergencyOverride').val() === true)))",
+        ".validate": "newData.hasChildren(['uid', 'lat', 'lng', 'isOnline', 'updatedAt'])"
+      }
+    }
+  }
+}

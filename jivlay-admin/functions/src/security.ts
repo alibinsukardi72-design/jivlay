@@ -1,0 +1,553 @@
+import * as crypto from 'node:crypto';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { AdminRole, authAdmin, db, FieldValue, requireAdminRole, writeAdminAuditLog } from './rbac';
+
+const REGION = 'asia-southeast1';
+
+function timingSafeTextEqual(a: string, b: string): boolean {
+  const ha = crypto.createHash('sha256').update(a).digest();
+  const hb = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+function verifyTotpCode(secretBase32: string, code: string): boolean {
+  const cleanCode = code.replace(/\D/g, '');
+  if (cleanCode.length !== 6) return false;
+
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const cleanSecret = secretBase32.toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
+  let bits = '';
+  for (const ch of cleanSecret) {
+    const idx = alphabet.indexOf(ch);
+    if (idx === -1) return false;
+    bits += idx.toString(2).padStart(5, '0');
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+  const key = Buffer.from(bytes);
+  const step = Math.floor(Date.now() / 1000 / 30);
+
+  for (const delta of [-1, 0, 1]) {
+    const buf = Buffer.alloc(8);
+    buf.writeBigUInt64BE(BigInt(step + delta));
+    const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const bin =
+      ((hmac[offset] & 0x7f) << 24) |
+      ((hmac[offset + 1] & 0xff) << 16) |
+      ((hmac[offset + 2] & 0xff) << 8) |
+      (hmac[offset + 3] & 0xff);
+    if (String(bin % 1_000_000).padStart(6, '0') === cleanCode) return true;
+  }
+  return false;
+}
+
+export const verifyAdminPasscodeAndOtp = onCall(
+  { region: REGION, secrets: ['ADMIN_SECURITY_PASSCODE'] },
+  async (request) => {
+    const adminCtx = await requireAdminRole(request, [
+      'super_admin',
+      'security_admin',
+      'operational_admin',
+      'finance_admin',
+      'moderator',
+    ]);
+
+    const passcode = String(request.data?.passcode ?? '').trim();
+    const otpCode = String(request.data?.otpCode ?? '').trim();
+    const deviceLabel = String(request.data?.deviceLabel ?? 'Web Browser').slice(0, 120);
+
+    const attemptRef = db.collection('admin_login_attempts').doc(adminCtx.uid);
+    const attemptSnap = await attemptRef.get();
+    const attemptData = (attemptSnap.data() ?? {}) as { failedCount?: number; lockUntilMs?: number };
+    const nowMs = Date.now();
+
+    if ((attemptData.lockUntilMs ?? 0) > nowMs) {
+      const waitMin = Math.ceil(((attemptData.lockUntilMs ?? 0) - nowMs) / 60000);
+      throw new HttpsError('resource-exhausted', `Akun dikunci sementara. Coba lagi dalam ${waitMin} menit.`);
+    }
+
+    const expectedPasscode = (process.env.ADMIN_SECURITY_PASSCODE ?? '').trim();
+    if (!expectedPasscode) {
+      throw new HttpsError('failed-precondition', 'Secret ADMIN_SECURITY_PASSCODE belum diset di Cloud Functions.');
+    }
+
+    if (!passcode || !timingSafeTextEqual(passcode, expectedPasscode)) {
+      const nextFailed = (attemptData.failedCount ?? 0) + 1;
+      const lockUntilMs = nextFailed >= 5 ? nowMs + 15 * 60 * 1000 : 0;
+      await attemptRef.set({
+        failedCount: nextFailed >= 5 ? 0 : nextFailed,
+        lockUntilMs,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      throw new HttpsError(
+        'permission-denied',
+        lockUntilMs > 0
+          ? '5x percobaan gagal. Login admin dibatasi selama 15 menit.'
+          : `Security Passcode salah. Sisa percobaan: ${5 - nextFailed}.`
+      );
+    }
+
+    const adminPrivateSnap = await db.collection('admin_users').doc(adminCtx.uid).collection('secrets').doc('totp').get();
+    if (adminPrivateSnap.exists) {
+      const secret = String((adminPrivateSnap.data() as { base32?: string })?.base32 ?? '');
+      if (secret && !verifyTotpCode(secret, otpCode)) {
+        throw new HttpsError('permission-denied', 'Kode 6-digit Authenticator OTP tidak valid.');
+      }
+    }
+
+    await attemptRef.set({ failedCount: 0, lockUntilMs: 0, updatedAt: FieldValue.serverTimestamp() });
+
+    const sessionId = crypto.randomUUID();
+    await db.collection('admin_sessions').doc(sessionId).set({
+      sessionId,
+      uid: adminCtx.uid,
+      role: adminCtx.role,
+      deviceLabel,
+      status: 'active',
+      createdAt: FieldValue.serverTimestamp(),
+      lastActiveAt: FieldValue.serverTimestamp(),
+    });
+
+    await db.collection('admin_users').doc(adminCtx.uid).update({
+      lastLoginAt: FieldValue.serverTimestamp(),
+      lastDevice: deviceLabel,
+    });
+
+    await writeAdminAuditLog({
+      actorUid: adminCtx.uid,
+      actorRole: adminCtx.role,
+      action: 'admin_mfa_login_verified',
+      targetCollection: 'admin_sessions',
+      targetId: sessionId,
+      metadata: { deviceLabel },
+    });
+
+    return { ok: true, sessionId };
+  }
+);
+
+export const bootstrapFirstSuperAdmin = onCall(
+  { region: REGION, secrets: ['BOOTSTRAP_SUPER_ADMIN_KEY'] },
+  async (request) => {
+    if (!request.auth || request.auth.token.email_verified !== true) {
+      throw new HttpsError('unauthenticated', 'Login dengan email terverifikasi terlebih dahulu.');
+    }
+
+    const existingAdmins = await db.collection('admin_users').limit(1).get();
+    if (!existingAdmins.empty) {
+      throw new HttpsError('failed-precondition', 'Super Admin sudah aktif. Penambahan petugas dilakukan melalui menu Admin Management.');
+    }
+
+    const expectedKey = (process.env.BOOTSTRAP_SUPER_ADMIN_KEY ?? '').trim();
+    const suppliedKey = String(request.data?.bootstrapKey ?? '').trim();
+    if (!expectedKey || !suppliedKey || !timingSafeTextEqual(suppliedKey, expectedKey)) {
+      throw new HttpsError('permission-denied', 'Bootstrap key Super Admin tidak valid.');
+    }
+
+    const uid = request.auth.uid;
+    const email = String(request.auth.token.email ?? '');
+    const displayName = String(request.data?.displayName ?? request.auth.token.name ?? 'Super Admin JIVLAY').slice(0, 80);
+
+    await authAdmin.setCustomUserClaims(uid, {
+      adminRole: 'super_admin',
+      canReadPlatformWallet: true,
+    });
+
+    await db.runTransaction(async (tx) => {
+      tx.set(db.collection('admin_users').doc(uid), {
+        uid,
+        email,
+        displayName,
+        role: 'super_admin',
+        status: 'active',
+        canReadPlatformWallet: true,
+        totpEnabled: false,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      tx.set(
+        db.collection('platform_wallets').doc('main'),
+        {
+          balance: 0,
+          availableBalance: 0,
+          heldBalance: 0,
+          totalInflow: 0,
+          totalOutflow: 0,
+          tripCommissionRevenue: 0,
+          serviceFeeRevenue: 0,
+          driverRentalRevenue: 0,
+          operationalExpenses: 0,
+          totalRefunds: 0,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(
+        db.collection('pricing_settings').doc('default'),
+        {
+          commissionPercent: 15,
+          serviceFeeFlat: 2000,
+          driverDailyRentalFee: 10000,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(
+        db.collection('security_settings').doc('default'),
+        {
+          requirePasscode: true,
+          requireTotpOtp: false,
+          maxLoginAttempts: 5,
+          lockoutMinutes: 15,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    });
+
+    await writeAdminAuditLog({
+      actorUid: uid,
+      actorRole: 'super_admin',
+      action: 'bootstrap_first_super_admin',
+      targetCollection: 'admin_users',
+      targetId: uid,
+    });
+
+    return { ok: true, role: 'super_admin' };
+  }
+);
+
+export const assignAdminRole = onCall({ region: REGION }, async (request) => {
+  const superAdmin = await requireAdminRole(request, ['super_admin']);
+  const targetUid = String(request.data?.targetUid ?? '').trim();
+  const targetEmail = String(request.data?.email ?? '').trim();
+  const displayName = String(request.data?.displayName ?? 'Petugas JIVLAY').slice(0, 80);
+  const role = String(request.data?.role ?? 'moderator') as AdminRole;
+  const status = request.data?.status === 'suspended' ? 'suspended' : 'active';
+  const canReadPlatformWallet =
+    role === 'super_admin' || role === 'finance_admin' ? true : Boolean(request.data?.canReadPlatformWallet);
+
+  const validRoles: AdminRole[] = [
+    'super_admin',
+    'security_admin',
+    'operational_admin',
+    'finance_admin',
+    'moderator',
+  ];
+  if (!validRoles.includes(role)) {
+    throw new HttpsError('invalid-argument', 'Role tidak valid.');
+  }
+
+  let resolvedUid = targetUid;
+  if (!resolvedUid && targetEmail) {
+    const userRecord = await authAdmin.getUserByEmail(targetEmail);
+    resolvedUid = userRecord.uid;
+  }
+  if (!resolvedUid) {
+    throw new HttpsError('invalid-argument', 'UID atau Email akun Firebase petugas wajib diisi.');
+  }
+
+  await authAdmin.setCustomUserClaims(resolvedUid, {
+    adminRole: status === 'active' ? role : null,
+    canReadPlatformWallet: status === 'active' ? canReadPlatformWallet : false,
+  });
+
+  await db.collection('admin_users').doc(resolvedUid).set(
+    {
+      uid: resolvedUid,
+      email: targetEmail,
+      displayName,
+      role,
+      status,
+      canReadPlatformWallet,
+      updatedBy: superAdmin.uid,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  await writeAdminAuditLog({
+    actorUid: superAdmin.uid,
+    actorRole: superAdmin.role,
+    action: 'assign_admin_role',
+    targetCollection: 'admin_users',
+    targetId: resolvedUid,
+    metadata: { role, status, canReadPlatformWallet },
+  });
+
+  return { ok: true, uid: resolvedUid, role, status };
+});
+
+export const revokeAdminSession = onCall({ region: REGION }, async (request) => {
+  const actor = await requireAdminRole(request, [
+    'super_admin',
+    'security_admin',
+    'operational_admin',
+    'finance_admin',
+    'moderator',
+  ]);
+  const sessionId = String(request.data?.sessionId ?? '').trim();
+  const targetUid = String(request.data?.targetUid ?? actor.uid).trim();
+
+  if (targetUid !== actor.uid && actor.role !== 'super_admin' && actor.role !== 'security_admin') {
+    throw new HttpsError('permission-denied', 'Anda hanya dapat mencabut sesi perangkat Anda sendiri.');
+  }
+
+  if (sessionId) {
+    await db.collection('admin_sessions').doc(sessionId).set(
+      {
+        status: 'revoked',
+        revokedBy: actor.uid,
+        revokedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+  await authAdmin.revokeRefreshTokens(targetUid);
+
+  await writeAdminAuditLog({
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    action: 'revoke_admin_session',
+    targetCollection: 'admin_sessions',
+    targetId: sessionId || targetUid,
+  });
+
+  return { ok: true };
+});
+
+export const moderateCaseAction = onCall({ region: REGION }, async (request) => {
+  const actor = await requireAdminRole(request, ['super_admin', 'security_admin', 'moderator']);
+  const sourceCollection = String(request.data?.sourceCollection ?? 'moderation_queue');
+  const docId = String(request.data?.docId ?? '').trim();
+  const targetType = String(request.data?.targetType ?? 'video');
+  const targetId = String(request.data?.targetId ?? '').trim();
+  const action = String(request.data?.action ?? 'dismiss');
+  const reason = String(request.data?.reason ?? '').trim().slice(0, 500);
+
+  if (!docId || !targetId) {
+    throw new HttpsError('invalid-argument', 'docId dan targetId wajib diisi.');
+  }
+
+  // AI NEVER executes permanent ban automatically — permanent restrictions require Security/Super Admin human confirmation
+  if (action === 'ban_permanent' && actor.role === 'moderator') {
+    throw new HttpsError(
+      'permission-denied',
+      'Moderator tidak dapat menjatuhkan blokir permanen langsung; lakukan eskalasi ke Security Admin atau Super Admin.'
+    );
+  }
+
+  await db.runTransaction(async (tx) => {
+    const queueRef = db.collection(sourceCollection).doc(docId);
+    tx.set(
+      queueRef,
+      {
+        status: action === 'escalate_admin' ? 'escalated' : 'resolved',
+        handledBy: actor.uid,
+        decision: action,
+        decisionReason: reason,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    if (targetType === 'video' && (action === 'remove_content' || action === 'approve_appeal')) {
+      tx.set(
+        db.collection('videos').doc(targetId),
+        {
+          moderationStatus: action === 'remove_content' ? 'removed' : 'approved',
+          moderatedBy: actor.uid,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    if ((action === 'temp_restrict' || action === 'ban_permanent') && targetType === 'account') {
+      tx.set(
+        db.collection('users').doc(targetId),
+        {
+          accountStatus: action === 'ban_permanent' ? 'banned' : 'restricted',
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    tx.set(db.collection('moderator_actions').doc(), {
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      action,
+      targetType,
+      targetId,
+      sourceCollection,
+      sourceDocId: docId,
+      reason,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  await writeAdminAuditLog({
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    action: `moderate_${action}`,
+    targetCollection: sourceCollection,
+    targetId: docId,
+    metadata: { targetType, targetId, reason },
+  });
+
+  return { ok: true };
+});
+
+export const verifyDriverApplication = onCall({ region: REGION }, async (request) => {
+  const actor = await requireAdminRole(request, ['super_admin', 'operational_admin', 'security_admin']);
+  const driverId = String(request.data?.driverId ?? '').trim();
+  const status = request.data?.status === 'approved' ? 'approved' : 'rejected';
+  const rejectionReason = String(request.data?.rejectionReason ?? '').slice(0, 300);
+
+  if (!driverId) {
+    throw new HttpsError('invalid-argument', 'driverId wajib diisi.');
+  }
+
+  await db.runTransaction(async (tx) => {
+    tx.set(
+      db.collection('driver_verifications').doc(driverId),
+      {
+        driverId,
+        status,
+        rejectionReason: status === 'rejected' ? rejectionReason : '',
+        reviewedBy: actor.uid,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    tx.set(
+      db.collection('drivers').doc(driverId),
+      {
+        verificationStatus: status,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  });
+
+  await writeAdminAuditLog({
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    action: `driver_verification_${status}`,
+    targetCollection: 'drivers',
+    targetId: driverId,
+    metadata: { rejectionReason },
+  });
+
+  return { ok: true, status };
+});
+
+export const resolveEmergencyIncident = onCall({ region: REGION }, async (request) => {
+  const actor = await requireAdminRole(request, ['super_admin', 'security_admin', 'operational_admin']);
+  const collectionName = String(request.data?.collectionName ?? 'emergency_cases');
+  const docId = String(request.data?.docId ?? '').trim();
+  const status = String(request.data?.status ?? 'resolved');
+  const note = String(request.data?.note ?? '').slice(0, 500);
+
+  const allowedCols = new Set(['sos_alerts', 'emergency_cases', 'incident_cases', 'trip_alerts']);
+  if (!allowedCols.has(collectionName) || !docId) {
+    throw new HttpsError('invalid-argument', 'Koleksi insiden atau docId tidak valid.');
+  }
+
+  await db.collection(collectionName).doc(docId).set(
+    {
+      status,
+      assignedAdminId: actor.uid,
+      resolutionNote: note,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  await writeAdminAuditLog({
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    action: `resolve_incident_${status}`,
+    targetCollection: collectionName,
+    targetId: docId,
+    metadata: { note },
+  });
+
+  return { ok: true };
+});
+
+export const updateAccountStatus = onCall({ region: REGION }, async (request) => {
+  const actor = await requireAdminRole(request, ['super_admin', 'security_admin']);
+  const collectionName = request.data?.collectionName === 'drivers' ? 'drivers' : 'users';
+  const targetId = String(request.data?.targetId ?? '').trim();
+  const accountStatus = String(request.data?.accountStatus ?? 'restricted');
+  const reason = String(request.data?.reason ?? '').slice(0, 300);
+
+  if (!targetId) {
+    throw new HttpsError('invalid-argument', 'targetId wajib diisi.');
+  }
+
+  await db.collection(collectionName).doc(targetId).set(
+    {
+      accountStatus,
+      statusReason: reason,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  await writeAdminAuditLog({
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    action: `account_status_${accountStatus}`,
+    targetCollection: collectionName,
+    targetId,
+    metadata: { reason },
+  });
+
+  return { ok: true };
+});
+
+export const updatePlatformConfig = onCall({ region: REGION }, async (request) => {
+  const collectionName = String(request.data?.collectionName ?? '');
+  const allowedCols = new Map<string, AdminRole[]>([
+    ['pricing_settings', ['super_admin', 'finance_admin']],
+    ['security_settings', ['super_admin', 'security_admin']],
+    ['app_settings', ['super_admin']],
+  ]);
+  const allowedRoles = allowedCols.get(collectionName);
+  if (!allowedRoles) {
+    throw new HttpsError('invalid-argument', 'Koleksi konfigurasi tidak diizinkan.');
+  }
+
+  const actor = await requireAdminRole(request, allowedRoles);
+  const payload = (request.data?.payload ?? {}) as Record<string, unknown>;
+
+  await db.collection(collectionName).doc('default').set(
+    {
+      ...payload,
+      updatedBy: actor.uid,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  await writeAdminAuditLog({
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    action: `update_${collectionName}`,
+    targetCollection: collectionName,
+    targetId: 'default',
+    metadata: payload,
+  });
+
+  return { ok: true };
+});

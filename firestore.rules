@@ -1,0 +1,812 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // BASE PRIMITIVES
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Bootstrapped Super Admin owner account (always verified email)
+    function isBootstrappedSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'alibinsukardi72@gmail.com';
+    }
+
+    function adminDocExists() {
+      return exists(/databases/$(database)/documents/admin_users/$(request.auth.uid));
+    }
+
+    function adminDoc() {
+      return get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data;
+    }
+
+    function isActiveAdmin() {
+      return isBootstrappedSuperAdmin() || (
+        isVerifiedUser() &&
+        adminDocExists() &&
+        adminDoc().status == 'active' &&
+        (!('adminRole' in request.auth.token) || request.auth.token.adminRole == adminDoc().role)
+      );
+    }
+
+    function hasRole(allowedRoles) {
+      return isBootstrappedSuperAdmin() || (
+        isActiveAdmin() && adminDoc().role in allowedRoles
+      );
+    }
+
+    function isSuperAdmin() {
+      return hasRole(['super_admin']);
+    }
+
+    function canReadPlatformWallet() {
+      return hasRole(['super_admin', 'finance_admin']) ||
+        (isActiveAdmin() && adminDocExists() && adminDoc().canReadPlatformWallet == true);
+    }
+
+    function canReadLocationData() {
+      return hasRole(['super_admin', 'operational_admin', 'security_admin']);
+    }
+
+    // =========================================================================
+    // VALIDATION HELPERS (JIVLAY APP)
+    // =========================================================================
+    function isValidPengguna(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'username', 'initials', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'name', 'username', 'bio', 'location', 'avatarUrl',
+          'initials', 'accentGradient', 'whatsappVerified',
+          'followersCount', 'followingCount', 'postsCount',
+          'joinedLabel', 'accountStatus', 'riskLevel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
+        data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+        (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+        (!('accentGradient' in data) || (data.accentGradient is string && data.accentGradient.size() <= 100)) &&
+        (!('whatsappVerified' in data) || data.whatsappVerified is bool) &&
+        (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0)) &&
+        (!('followingCount' in data) || (data.followingCount is int && data.followingCount >= 0)) &&
+        (!('postsCount' in data) || (data.postsCount is int && data.postsCount >= 0)) &&
+        (!('joinedLabel' in data) || (data.joinedLabel is string && data.joinedLabel.size() <= 60)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPenggunaPrivate(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly(['email', 'phone', 'whatsappVerified', 'dateOfBirth', 'settingsJson', 'isDeactivated', 'updatedAt']) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+        (!('whatsappVerified' in data) || data.whatsappVerified is bool) &&
+        (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20)) &&
+        (!('settingsJson' in data) || (data.settingsJson is string && data.settingsJson.size() <= 24000)) &&
+        (!('isDeactivated' in data) || data.isDeactivated is bool) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPostingan(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorInitials', 'type', 'content',
+          'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
+          'type', 'content', 'imageUrl', 'videoId',
+          'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
+        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 500)) &&
+        data.type in ['text', 'photo', 'video'] &&
+        data.content is string && data.content.size() <= 2000 &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('videoId' in data) || (data.videoId is string && data.videoId.size() <= 128)) &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        data.sharesCount is int && data.sharesCount >= 0 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidKomentar(data) {
+      return data.keys().hasAll(['postId', 'authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['postId', 'authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
+        isValidId(data.postId) &&
+        data.authorId == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 800 &&
+        data.createdAt == request.time;
+    }
+
+    function isValidLike(data) {
+      return data.keys().hasAll(['postId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['postId', 'userId', 'createdAt']) &&
+        isValidId(data.postId) &&
+        data.userId == request.auth.uid &&
+        data.createdAt == request.time;
+    }
+
+    function isValidNotifikasi(data) {
+      return data.keys().hasAll(['recipientId', 'actorId', 'category', 'title', 'isRead', 'createdAt']) &&
+        data.keys().hasOnly(['recipientId', 'actorId', 'category', 'title', 'body', 'detailText', 'postId', 'isRead', 'createdAt']) &&
+        isValidId(data.recipientId) &&
+        data.actorId == request.auth.uid &&
+        data.category in ['sosial', 'market', 'mobility', 'tiket'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('body' in data) || (data.body is string && data.body.size() <= 300)) &&
+        (!('detailText' in data) || (data.detailText is string && data.detailText.size() <= 600)) &&
+        (!('postId' in data) || (data.postId is string && data.postId.size() <= 128)) &&
+        data.isRead is bool &&
+        data.createdAt == request.time;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['participants', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['participants', 'contextLabel', 'productId', 'lastMessage', 'createdAt', 'updatedAt']) &&
+        data.participants is list &&
+        data.participants.size() >= 1 &&
+        data.participants.size() <= 2 &&
+        request.auth.uid in data.participants &&
+        (!('contextLabel' in data) || (data.contextLabel is string && data.contextLabel.size() <= 120)) &&
+        (!('productId' in data) || (data.productId is string && data.productId.size() <= 128)) &&
+        (!('lastMessage' in data) || (data.lastMessage is string && data.lastMessage.size() <= 200)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPesan(data) {
+      return data.keys().hasAll(['senderId', 'createdAt']) &&
+        data.keys().hasOnly(['senderId', 'text', 'imageUrl', 'createdAt']) &&
+        data.senderId == request.auth.uid &&
+        (!('text' in data) || (data.text is string && data.text.size() <= 2000)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidDriverProfile(data, driverId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'vehicleType', 'verificationStatus',
+          'operationalStatus', 'isOnline', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'city', 'avatarUrl',
+          'vehicleType', 'vehicleModel', 'vehicleColor', 'plateNumber', 'serviceTypes',
+          'verificationStatus', 'operationalStatus', 'isOnline', 'accountStatus',
+          'rating', 'totalTrips', 'lat', 'lng', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == driverId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+        data.vehicleType in ['motor', 'mobil', 'pickup', 'box', 'truck'] &&
+        (!('vehicleModel' in data) || (data.vehicleModel is string && data.vehicleModel.size() <= 80)) &&
+        (!('vehicleColor' in data) || (data.vehicleColor is string && data.vehicleColor.size() <= 40)) &&
+        (!('plateNumber' in data) || (data.plateNumber is string && data.plateNumber.size() <= 24)) &&
+        (!('serviceTypes' in data) || (data.serviceTypes is list && data.serviceTypes.size() <= 6)) &&
+        data.verificationStatus in ['unregistered', 'pending', 'approved', 'rejected'] &&
+        data.operationalStatus in ['OFFLINE', 'ONLINE', 'ON_TRIP'] &&
+        data.isOnline is bool &&
+        (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
+        (!('totalTrips' in data) || (data.totalTrips is int && data.totalTrips >= 0)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidDriverPrivateDocs(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly([
+          'phone', 'ktpNumber', 'simNumber',
+          'ktpPhotoUrl', 'simPhotoUrl', 'stnkPhotoUrl',
+          'skckPhotoUrl', 'vehiclePhotoUrl', 'rejectionReason', 'updatedAt'
+        ]) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+        (!('ktpNumber' in data) || (data.ktpNumber is string && data.ktpNumber.size() <= 32)) &&
+        (!('simNumber' in data) || (data.simNumber is string && data.simNumber.size() <= 32)) &&
+        (!('ktpPhotoUrl' in data) || (data.ktpPhotoUrl is string && data.ktpPhotoUrl.size() <= 500)) &&
+        (!('simPhotoUrl' in data) || (data.simPhotoUrl is string && data.simPhotoUrl.size() <= 500)) &&
+        (!('stnkPhotoUrl' in data) || (data.stnkPhotoUrl is string && data.stnkPhotoUrl.size() <= 500)) &&
+        (!('skckPhotoUrl' in data) || (data.skckPhotoUrl is string && data.skckPhotoUrl.size() <= 500)) &&
+        (!('vehiclePhotoUrl' in data) || (data.vehiclePhotoUrl is string && data.vehiclePhotoUrl.size() <= 500)) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 300)) &&
+        data.updatedAt == request.time;
+    }
+
+    // =========================================================================
+    // A. KOLEKSI KHUSUS APLIKASI JIVLAY (Pengguna, Sosial, Customer, Driver, Order, GPS)
+    // =========================================================================
+
+    match /pengguna/{userId} {
+      allow get: if isValidId(userId) && (isSignedIn() || isActiveAdmin());
+      allow list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidPengguna(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && (
+        hasRole(['super_admin', 'security_admin']) ||
+        (
+          isOwner(userId) &&
+          isValidPengguna(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'username', 'bio', 'location', 'avatarUrl',
+            'initials', 'whatsappVerified', 'postsCount', 'followersCount', 'followingCount', 'updatedAt'
+          ])
+        )
+      );
+
+      match /private/{docId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin']));
+        allow create, update: if isValidId(userId) && isOwner(userId) && isValidPenggunaPrivate(incoming());
+        allow delete: if isValidId(userId) && isOwner(userId);
+      }
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin']));
+      allow list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin']);
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        !('role' in incoming()) &&
+        !('isAdmin' in incoming());
+      allow update: if isValidId(userId) && (
+        hasRole(['super_admin', 'security_admin']) ||
+        (isOwner(userId) && !incoming().diff(existing()).affectedKeys().hasAny(['accountStatus', 'riskLevel', 'role', 'isAdmin']))
+      );
+      allow delete: if false;
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (isOwner(customerId) || isActiveAdmin());
+      allow list: if isActiveAdmin();
+      allow create: if isValidId(customerId) && isOwner(customerId);
+      allow update: if isValidId(customerId) && (isOwner(customerId) || hasRole(['super_admin', 'security_admin', 'operational_admin']));
+      allow delete: if false;
+    }
+
+    match /user_settings/{userId} {
+      allow get, list: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin']));
+      allow create, update: if isValidId(userId) && isOwner(userId);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Social Feed: postingan & posts
+    match /postingan/{postId} {
+      allow get: if isValidId(postId) && (isSignedIn() || isActiveAdmin());
+      allow list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(postId) && isSignedIn() &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().sharesCount == 0 &&
+        isValidPostingan(incoming());
+      allow update: if isValidId(postId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (
+          isSignedIn() && isValidPostingan(incoming()) &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt && (
+            (existing().authorId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['content', 'imageUrl', 'updatedAt'])) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+              (incoming().likesCount == existing().likesCount + 1 || incoming().likesCount == existing().likesCount - 1)) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+              incoming().commentsCount == existing().commentsCount + 1) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['sharesCount', 'updatedAt']) &&
+              incoming().sharesCount == existing().sharesCount + 1)
+          )
+        )
+      );
+      allow delete: if isValidId(postId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+    }
+
+    match /posts/{postId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(postId) && isSignedIn() && incoming().authorId == request.auth.uid;
+      allow update: if isValidId(postId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+      allow delete: if isValidId(postId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+    }
+
+    // Videos
+    match /videos/{videoId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(videoId) && isSignedIn() && incoming().creatorId == request.auth.uid;
+      allow update: if isValidId(videoId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().creatorId == request.auth.uid) ||
+        (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'shares', 'views', 'updatedAt']))
+      );
+      allow delete: if isValidId(videoId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().creatorId == request.auth.uid)
+      );
+    }
+
+    // Likes, Comments, Shares, Followers
+    match /like/{likeId} {
+      allow get: if isValidId(likeId) && (isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(likeId) && isSignedIn() &&
+        likeId == (incoming().postId + '_' + request.auth.uid) &&
+        isValidLike(incoming()) &&
+        exists(/databases/$(database)/documents/postingan/$(incoming().postId));
+      allow delete: if isValidId(likeId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /likes/{likeId} {
+      allow get, list: if isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(likeId) && isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isValidId(likeId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /komentar/{commentId} {
+      allow get: if isValidId(commentId) && (isSignedIn() || isActiveAdmin());
+      allow list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(commentId) && isSignedIn() &&
+        isValidKomentar(incoming()) &&
+        exists(/databases/$(database)/documents/postingan/$(incoming().postId));
+      allow delete: if isValidId(commentId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+    }
+
+    match /comments/{commentId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(commentId) && isSignedIn() && incoming().authorId == request.auth.uid;
+      allow delete: if isValidId(commentId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+    }
+
+    match /shares/{shareId} {
+      allow get, list: if isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(shareId) && isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /followers/{followId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(followId) && isSignedIn() && incoming().followerId == request.auth.uid;
+      allow delete: if isValidId(followId) && isSignedIn() && existing().followerId == request.auth.uid;
+    }
+
+    // Notifications & Messaging
+    match /notifikasi/{notifId} {
+      allow get: if isValidId(notifId) && (isActiveAdmin() || (isSignedIn() && existing().recipientId == request.auth.uid));
+      allow list: if isActiveAdmin() || (isSignedIn() && existing().recipientId == request.auth.uid);
+      allow create: if isValidId(notifId) && isSignedIn() &&
+        isValidNotifikasi(incoming()) &&
+        incoming().isRead == false;
+      allow update: if isValidId(notifId) && isSignedIn() &&
+        existing().recipientId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead']) &&
+        incoming().isRead is bool;
+    }
+
+    match /notifications/{notifId} {
+      allow get, list: if isActiveAdmin() || (isSignedIn() && existing().recipientId == request.auth.uid);
+      allow create: if isValidId(notifId) && isSignedIn();
+      allow update: if isValidId(notifId) && isSignedIn() && existing().recipientId == request.auth.uid;
+    }
+
+    match /chat/{chatId} {
+      allow get: if isValidId(chatId) && isSignedIn() && request.auth.uid in existing().participants;
+      allow list: if isSignedIn() && request.auth.uid in existing().participants;
+      allow create: if isValidId(chatId) && isSignedIn() &&
+        isValidChat(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(chatId) && isSignedIn() &&
+        request.auth.uid in existing().participants &&
+        isValidChat(incoming()) &&
+        incoming().participants == existing().participants &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'updatedAt']);
+
+      match /pesan/{pesanId} {
+        allow get: if isValidId(chatId) && isValidId(pesanId) && isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chat/$(chatId)).data.participants;
+        allow list: if isValidId(chatId) && isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chat/$(chatId)).data.participants;
+        allow create: if isValidId(chatId) && isValidId(pesanId) && isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chat/$(chatId)).data.participants &&
+          isValidPesan(incoming());
+      }
+    }
+
+    match /messages/{msgId} {
+      allow get, list: if isSignedIn() && (existing().senderId == request.auth.uid || existing().recipientId == request.auth.uid);
+      allow create: if isValidId(msgId) && isSignedIn() && incoming().senderId == request.auth.uid;
+    }
+
+    // Drivers, Vehicles & Verification
+    match /drivers/{driverId} {
+      allow get: if isValidId(driverId) && (isSignedIn() || isActiveAdmin());
+      allow list: if isActiveAdmin() || (
+        isSignedIn() && (
+          request.auth.uid == driverId ||
+          (existing().verificationStatus == 'approved' && existing().isOnline == true)
+        )
+      );
+      allow create: if isValidId(driverId) && isOwner(driverId) &&
+        isValidDriverProfile(incoming(), driverId) &&
+        incoming().verificationStatus in ['unregistered', 'pending'] &&
+        incoming().operationalStatus == 'OFFLINE' &&
+        incoming().isOnline == false &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(driverId) && (
+        hasRole(['super_admin', 'operational_admin', 'security_admin']) ||
+        (
+          isOwner(driverId) &&
+          isValidDriverProfile(incoming(), driverId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          (incoming().verificationStatus == existing().verificationStatus || incoming().verificationStatus == 'pending') &&
+          (incoming().isOnline == false || incoming().verificationStatus == 'approved') &&
+          (incoming().operationalStatus == 'OFFLINE' || incoming().verificationStatus == 'approved')
+        )
+      );
+      allow delete: if isValidId(driverId) && (isSuperAdmin() || isOwner(driverId));
+
+      match /private/{docId} {
+        allow get, list: if isValidId(driverId) && (isOwner(driverId) || hasRole(['super_admin', 'operational_admin', 'security_admin']));
+        allow create, update: if isValidId(driverId) && isOwner(driverId) && isValidDriverPrivateDocs(incoming());
+        allow delete: if isValidId(driverId) && isOwner(driverId);
+      }
+    }
+
+    match /driver_vehicles/{vehicleId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create, update: if isValidId(vehicleId) && (
+        hasRole(['super_admin', 'operational_admin']) ||
+        (isSignedIn() && incoming().driverId == request.auth.uid)
+      );
+      allow delete: if isValidId(vehicleId) && (
+        hasRole(['super_admin', 'operational_admin']) ||
+        (isSignedIn() && existing().driverId == request.auth.uid)
+      );
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create, update: if isValidId(vehicleId) && (
+        hasRole(['super_admin', 'operational_admin']) ||
+        (isSignedIn() && incoming().driverId == request.auth.uid)
+      );
+      allow delete: if false;
+    }
+
+    match /driver_verifications/{driverId} {
+      allow get: if isValidId(driverId) && (isOwner(driverId) || hasRole(['super_admin', 'operational_admin', 'security_admin']));
+      allow list: if hasRole(['super_admin', 'operational_admin', 'security_admin']);
+      allow create: if isValidId(driverId) && isOwner(driverId) && incoming().status == 'pending';
+      allow update: if isValidId(driverId) && hasRole(['super_admin', 'operational_admin', 'security_admin']);
+      allow delete: if false;
+    }
+
+    // Orders, Trips, Mobility & Live GPS Tracking
+    match /trips/{tripId} {
+      allow get: if isValidId(tripId) && (
+        canReadLocationData() ||
+        hasRole(['finance_admin']) ||
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
+      );
+      allow list: if canReadLocationData() ||
+        hasRole(['finance_admin']) ||
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid));
+      allow create: if isValidId(tripId) && isSignedIn() && incoming().customerId == request.auth.uid;
+      allow update: if isValidId(tripId) && (
+        canReadLocationData() ||
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
+      );
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if canReadLocationData() ||
+        hasRole(['finance_admin']) ||
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid));
+      allow create: if isValidId(orderId) && isSignedIn() && incoming().customerId == request.auth.uid;
+      allow update: if isValidId(orderId) && (
+        canReadLocationData() ||
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
+      );
+      allow delete: if false;
+    }
+
+    match /mobility/{mobilityId} {
+      allow get, list: if canReadLocationData() ||
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid));
+      allow create, update: if isValidId(mobilityId) && (canReadLocationData() || isSignedIn());
+      allow delete: if false;
+    }
+
+    match /trip_tracking/{tripId} {
+      allow get, list: if canReadLocationData() || (isSignedIn() && existing().driverId == request.auth.uid);
+      allow create, update: if isValidId(tripId) && isSignedIn() && incoming().driverId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /locations/{locId} {
+      allow get, list: if canReadLocationData() || (isSignedIn() && (existing().uid == request.auth.uid || existing().driverId == request.auth.uid));
+      allow create, update: if isValidId(locId) && isSignedIn() && (incoming().uid == request.auth.uid || incoming().driverId == request.auth.uid);
+      allow delete: if false;
+    }
+
+    match /gps/{gpsId} {
+      allow get, list: if canReadLocationData() || (isSignedIn() && (existing().uid == request.auth.uid || existing().driverId == request.auth.uid));
+      allow create, update: if isValidId(gpsId) && isSignedIn() && (incoming().uid == request.auth.uid || incoming().driverId == request.auth.uid);
+      allow delete: if false;
+    }
+
+    // Reports & Safety Alerts (User writes, Admin/Moderator resolves)
+    match /laporan/{reportId} {
+      allow get: if isValidId(reportId) && (
+        hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']) ||
+        (isSignedIn() && existing().reporterId == request.auth.uid)
+      );
+      allow list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']) ||
+        (isSignedIn() && existing().reporterId == request.auth.uid);
+      allow create: if isValidId(reportId) && isSignedIn() &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(reportId) && (
+        hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']) ||
+        (isSignedIn() && existing().reporterId == request.auth.uid && incoming().reporterId == existing().reporterId)
+      );
+    }
+
+    match /user_reports/{reportId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']);
+      allow create: if isValidId(reportId) && isSignedIn() && incoming().reporterId == request.auth.uid;
+      allow update: if isValidId(reportId) && hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']);
+      allow delete: if false;
+    }
+
+    match /video_reports/{reportId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow create: if isValidId(reportId) && isSignedIn() && incoming().reporterId == request.auth.uid;
+      allow update: if isValidId(reportId) && hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow delete: if false;
+    }
+
+    match /trip_alerts/{alertId} {
+      allow get, list: if canReadLocationData();
+      allow update: if isValidId(alertId) && canReadLocationData();
+      allow create, delete: if false;
+    }
+
+    match /sos_alerts/{alertId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'operational_admin']);
+      allow create: if isValidId(alertId) && isSignedIn() && incoming().callerUid == request.auth.uid;
+      allow update: if isValidId(alertId) && hasRole(['super_admin', 'security_admin', 'operational_admin']);
+      allow delete: if false;
+    }
+
+    match /emergency_cases/{caseId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']);
+      allow create: if isValidId(caseId) && isSignedIn();
+      allow update: if isValidId(caseId) && hasRole(['super_admin', 'security_admin', 'operational_admin']);
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // B. KOLEKSI KHUSUS DASHBOARD ADMIN GFLY (FINANCE, SMART WALLET, SECURITY, AUDIT)
+    // Strict separation: app users/drivers CANNOT access internal Finance/Admin ledgers
+    // =========================================================================
+
+    match /platform_wallets/{walletId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /platform_wallet_transactions/{txId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /customer_wallets/{customerId} {
+      allow get: if isValidId(customerId) && (isOwner(customerId) || hasRole(['super_admin', 'finance_admin', 'operational_admin']));
+      allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']);
+      allow create, update, delete: if false;
+    }
+
+    match /driver_wallets/{driverId} {
+      allow get: if isValidId(driverId) && (isOwner(driverId) || hasRole(['super_admin', 'finance_admin', 'operational_admin']));
+      allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']);
+      allow create, update, delete: if false;
+    }
+
+    match /wallet_transactions/{txId} {
+      allow get: if isValidId(txId) && (
+        hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
+        (isSignedIn() && existing().ownerId == request.auth.uid)
+      );
+      allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
+        (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
+        (isSignedIn() && existing().customerId == request.auth.uid)
+      );
+      allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']);
+      allow create, update, delete: if false;
+    }
+
+    match /commissions/{commissionId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /revenue/{revId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /expenses/{expId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /top_ups/{topUpId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /topups/{topUpId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && (
+        canReadPlatformWallet() ||
+        (isSignedIn() && existing().driverId == request.auth.uid)
+      );
+      allow list: if canReadPlatformWallet() ||
+        (isSignedIn() && existing().driverId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /payouts/{payoutId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    match /refunds/{refundId} {
+      allow get, list: if canReadPlatformWallet() || hasRole(['operational_admin']);
+      allow create, update, delete: if false;
+    }
+
+    match /financial_reports/{reportId} {
+      allow get, list: if canReadPlatformWallet();
+      allow create, update, delete: if false;
+    }
+
+    // Security Center & Moderation Queues
+    match /incident_cases/{caseId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'moderator']);
+      allow update: if isValidId(caseId) && hasRole(['super_admin', 'security_admin', 'operational_admin']);
+      allow create, delete: if false;
+    }
+
+    match /moderation_queue/{itemId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow update: if isValidId(itemId) && hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow create, delete: if false;
+    }
+
+    match /moderator_actions/{actionId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow create: if isValidId(actionId) && hasRole(['super_admin', 'security_admin', 'moderator']) &&
+        incoming().actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /ai_security_events/{eventId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow update: if isValidId(eventId) && hasRole(['super_admin', 'security_admin', 'moderator']);
+      allow create, delete: if false;
+    }
+
+    match /risk_scores/{entityId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin', 'moderator']);
+      allow create, update, delete: if false;
+    }
+
+    // Admin Management, Audit Logs & System Settings
+    match /admin_users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || hasRole(['super_admin', 'security_admin']));
+      allow list: if hasRole(['super_admin', 'security_admin']);
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /admin_roles/{roleId} {
+      allow get, list: if isActiveAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /admin_sessions/{sessionId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin']);
+      allow create, update: if isActiveAdmin();
+      allow delete: if false;
+    }
+
+    match /admin_logs/{logId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin']);
+      allow create: if isActiveAdmin();
+      allow update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin']);
+      allow create: if isActiveAdmin();
+      allow update, delete: if false;
+    }
+
+    match /pricing_settings/{settingId} {
+      allow get, list: if isActiveAdmin();
+      allow create, update: if hasRole(['super_admin', 'finance_admin']);
+      allow delete: if false;
+    }
+
+    match /security_settings/{settingId} {
+      allow get, list: if hasRole(['super_admin', 'security_admin']);
+      allow create, update: if hasRole(['super_admin', 'security_admin']);
+      allow delete: if false;
+    }
+
+    match /app_settings/{settingId} {
+      allow get, list: if isActiveAdmin();
+      allow create, update: if isSuperAdmin();
+      allow delete: if false;
+    }
+
+    match /system_settings/{settingId} {
+      allow get, list: if isActiveAdmin();
+      allow create, update: if isSuperAdmin();
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,467 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  ImageOff,
+  X,
+} from 'lucide-react';
+import { pickText } from '../../i18n/translations';
+import { useApp } from '../../state/AppContext';
+import { AppLanguage, MainTab, UserProfile } from '../../types/jivlay';
+import {
+  AuroraCustomerPin3DIcon,
+  AuroraHome3DIcon,
+  AuroraIconProps,
+  AuroraProfile3DIcon,
+  AuroraRider3DIcon,
+  AuroraVideo3DIcon,
+} from './AuroraNavIcons';
+
+export const GlobalAuroraBackground: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 overflow-hidden aurora-global-bg"
+  >
+    {/* Harmonious Aurora Rainbow Silk Ribbons */}
+    <div
+      className="absolute -top-[22%] -left-[18%] w-[75vw] h-[75vw] max-w-[900px] max-h-[900px] rounded-full blur-[90px] opacity-45"
+      style={{
+        background:
+          'radial-gradient(circle, rgba(56,189,248,0.48) 0%, rgba(59,130,246,0.28) 45%, transparent 72%)',
+      }}
+    />
+    <div
+      className="absolute top-[10%] right-[-16%] w-[70vw] h-[70vw] max-w-[820px] max-h-[820px] rounded-full blur-[95px] opacity-40"
+      style={{
+        background:
+          'radial-gradient(circle, rgba(16,185,129,0.34) 0%, rgba(139,92,246,0.34) 48%, transparent 74%)',
+      }}
+    />
+    <div
+      className="absolute -bottom-[24%] left-[12%] w-[80vw] h-[75vw] max-w-[920px] max-h-[860px] rounded-full blur-[95px] opacity-45"
+      style={{
+        background:
+          'radial-gradient(circle, rgba(236,72,153,0.42) 0%, rgba(168,85,247,0.28) 46%, rgba(245,158,11,0.16) 72%, transparent 82%)',
+      }}
+    />
+  </div>
+);
+
+export const JivlayLogo: React.FC<{ size?: 'sm' | 'md' | 'lg'; showWordmark?: boolean }> = ({
+  size = 'md',
+  showWordmark = true,
+}) => {
+  const iconDims =
+    size === 'lg'
+      ? 'w-24 h-24 sm:w-28 sm:h-28 rounded-3xl'
+      : size === 'md'
+        ? 'w-11 h-11 rounded-2xl'
+        : 'w-8 h-8 rounded-xl';
+  const textClass =
+    size === 'lg' ? 'text-3xl tracking-[0.22em]' : size === 'md' ? 'text-lg tracking-[0.18em]' : 'text-sm tracking-[0.15em]';
+
+  return (
+    <div className="inline-flex items-center gap-3 select-none">
+      <div
+        className={`relative ${iconDims} overflow-hidden flex items-center justify-center bg-[#020120] aurora-border-glow shadow-lg shrink-0`}
+      >
+        <img
+          src="/assets/aistudio/Screenshot_20261216-120930_bddc8f6c.png"
+          alt="Ikon JIVLAY"
+          className="w-full h-full object-cover scale-[1.07]"
+          draggable={false}
+        />
+      </div>
+      {showWordmark && (
+        <span className={`font-display font-bold aurora-text ${textClass} whitespace-nowrap`}>
+          JIVLAY
+        </span>
+      )}
+    </div>
+  );
+};
+
+export const Avatar: React.FC<{
+  user?: Pick<UserProfile, 'name' | 'initials' | 'avatarUrl' | 'accentGradient'>;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
+}> = ({ user, size = 'md', className = '' }) => {
+  const [imgError, setImgError] = useState(false);
+  const sizeClass = {
+    xs: 'w-7 h-7 text-[10px]',
+    sm: 'w-9 h-9 text-xs',
+    md: 'w-11 h-11 text-sm',
+    lg: 'w-16 h-16 text-lg',
+    xl: 'w-20 h-20 text-xl',
+  }[size];
+
+  const grad = user?.accentGradient ?? 'from-blue-500 via-violet-500 to-pink-500';
+  const initials = user?.initials ?? 'JV';
+
+  if (user?.avatarUrl && !imgError) {
+    return (
+      <img
+        src={user.avatarUrl}
+        alt={user.name}
+        referrerPolicy="no-referrer"
+        onError={() => setImgError(true)}
+        className={`${sizeClass} rounded-full object-cover ring-1 ring-white/20 shrink-0 ${className}`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${sizeClass} rounded-full bg-gradient-to-br ${grad} flex items-center justify-center font-display font-semibold text-white ring-1 ring-white/25 shrink-0 select-none ${className}`}
+      aria-label={user?.name ?? 'Avatar'}
+    >
+      {initials}
+    </div>
+  );
+};
+
+export const SmartImage: React.FC<{
+  src?: string;
+  alt: string;
+  className?: string;
+  fallbackLabel?: string;
+  eager?: boolean;
+}> = ({ src, alt, className = '', fallbackLabel, eager = false }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-blue-950/75 via-violet-950/75 to-pink-950/75 text-slate-300 p-4 ${className}`}
+      >
+        <ImageOff className="w-6 h-6 text-violet-300/75" />
+        <span className="text-xs text-center text-slate-300 line-clamp-2">
+          {fallbackLabel ?? alt}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading={eager ? 'eager' : 'lazy'}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+};
+
+export const TopBar: React.FC<{
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  rightSlot?: React.ReactNode;
+  transparent?: boolean;
+}> = ({ title, subtitle, onBack, rightSlot }) => {
+  const { goBack, settings } = useApp();
+
+  return (
+    <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe w-full bg-transparent border-0 shadow-none pointer-events-none">
+      <div className="flex items-center justify-between gap-3 h-14 px-3.5 sm:px-6 w-full">
+        <div className="flex items-center gap-2 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+          <button
+            type="button"
+            onClick={onBack ?? goBack}
+            aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen')}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="font-display text-base sm:text-lg font-semibold text-white truncate">
+              {title}
+            </h1>
+            {subtitle && (
+              <p className="text-xs text-slate-200/85 truncate">{subtitle}</p>
+            )}
+          </div>
+        </div>
+        {rightSlot && (
+          <div className="flex items-center gap-2 shrink-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+            {rightSlot}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};
+
+export const ModalSheet: React.FC<{
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}> = ({ open, title, onClose, children, footer }) => {
+  const { requestLeaveWithDirtyCheck } = useApp();
+  if (!open) return null;
+
+  const handleClose = () => {
+    requestLeaveWithDirtyCheck(onClose);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 w-full h-full z-50 flex items-end sm:items-center justify-center bg-[#07091b]/65 backdrop-blur-md p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl crystal-surface border border-white/15 shadow-2xl overflow-hidden pb-safe">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.10]">
+          <h2 className="font-display text-base font-semibold text-white truncate pr-2">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Tutup modal"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-300 hover:bg-white/[0.08] transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="scroll-area flex-1 px-5 py-4">{children}</div>
+        {footer && (
+          <div className="px-5 py-3.5 border-t border-white/[0.10] bg-white/[0.03]">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const ConfirmDialogOverlay: React.FC = () => {
+  const { confirmDialog, closeConfirmDialog, settings } = useApp();
+  if (!confirmDialog) return null;
+
+  return (
+    <div
+      className="fixed inset-0 w-full h-full z-[70] flex items-center justify-center bg-[#07091b]/70 backdrop-blur-md p-4"
+      role="alertdialog"
+      aria-modal="true"
+    >
+      <div className="w-full max-w-sm rounded-2xl crystal-surface border border-white/15 p-5 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-display text-base font-semibold text-white">
+            {confirmDialog.title}
+          </h3>
+          <button
+            type="button"
+            onClick={closeConfirmDialog}
+            aria-label={pickText(settings.language, 'Tutup konfirmasi', 'Close dialog')}
+            className="min-w-[36px] min-h-[36px] -mt-1 -mr-1 flex items-center justify-center rounded-lg text-slate-400 hover:bg-white/10"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-slate-300 leading-relaxed">{confirmDialog.message}</p>
+        <div className="mt-5 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={closeConfirmDialog}
+            className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.08] transition-colors whitespace-nowrap"
+          >
+            {confirmDialog.cancelLabel ?? pickText(settings.language, 'Batal', 'Cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={confirmDialog.onConfirm}
+            className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white aurora-cta transition-all whitespace-nowrap"
+          >
+            {confirmDialog.confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ToastOverlay: React.FC = () => {
+  const { toastMessage } = useApp();
+  if (!toastMessage) return null;
+
+  return (
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pt-safe pointer-events-none px-4 w-full max-w-md flex justify-center">
+      <div className="px-4 py-2.5 rounded-xl crystal-surface aurora-border-glow text-xs sm:text-sm font-medium text-white shadow-xl text-center">
+        {toastMessage}
+      </div>
+    </div>
+  );
+};
+
+const NAV_ITEMS: {
+  id: MainTab;
+  labelId: string;
+  labelEn: string;
+  icon: React.ComponentType<AuroraIconProps>;
+}[] = [
+  { id: 'home', labelId: 'Beranda', labelEn: 'Home', icon: AuroraHome3DIcon },
+  { id: 'customer', labelId: 'Customer', labelEn: 'Customer', icon: AuroraCustomerPin3DIcon },
+  { id: 'video', labelId: 'Video', labelEn: 'Video', icon: AuroraVideo3DIcon },
+  { id: 'rider', labelId: 'Rider', labelEn: 'Rider', icon: AuroraRider3DIcon },
+  { id: 'profile', labelId: 'Profil', labelEn: 'Profile', icon: AuroraProfile3DIcon },
+];
+
+const navLabel = (lang: AppLanguage, item: (typeof NAV_ITEMS)[number]) =>
+  lang === 'en' ? item.labelEn : item.labelId;
+
+export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
+  const { activeMainTab, switchTab, settings } = useApp();
+
+  return (
+    <nav
+      aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation')}
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none"
+    >
+      <div className="grid grid-cols-5 items-center h-16 w-full px-1 bg-transparent border-0 shadow-none pointer-events-none">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = activeMainTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => switchTab(item.id)}
+              aria-current={active ? 'page' : undefined}
+              className="pointer-events-auto min-h-[48px] flex flex-col items-center justify-center gap-0.5 bg-transparent border-0 shadow-none select-none touch-manipulation transition-transform duration-150 ease-out active:scale-90 focus-visible:outline-none"
+            >
+              <Icon
+                active={active}
+                className={`w-7 h-7 transition-transform duration-150 ease-out ${
+                  active ? 'scale-110' : 'opacity-85'
+                }`}
+              />
+              <span
+                className={`text-[10.5px] leading-tight whitespace-nowrap ${
+                  active ? 'font-bold aurora-text' : 'font-medium text-white/85'
+                }`}
+              >
+                {navLabel(settings.language, item)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+};
+
+export const DesktopSidebar: React.FC = () => {
+  const {
+    activeMainTab,
+    switchTab,
+    currentUser,
+    navigate,
+    unreadMessagesCount,
+    unreadNotificationsCount,
+    settings,
+  } = useApp();
+  const lang = settings.language;
+
+  return (
+    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-r border-white/[0.12] bg-[#0b0e24]/45 backdrop-blur-2xl p-4 justify-between">
+      <div className="space-y-6">
+        <div className="px-2 pt-1">
+          <JivlayLogo size="sm" />
+        </div>
+
+        <nav className="space-y-1" aria-label={pickText(lang, 'Menu Desktop', 'Desktop Menu')}>
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeMainTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchTab(item.id)}
+                className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-[0.98] whitespace-nowrap ${
+                  active
+                    ? 'crystal-glass aurora-border-glow text-white'
+                    : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                }`}
+              >
+                <Icon active={active} className="w-6 h-6 shrink-0" />
+                <span>{navLabel(lang, item)}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="pt-4 border-t border-white/[0.08] space-y-1">
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'messages' })}
+            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
+          >
+            <span>{pickText(lang, 'Pesan', 'Messages')}</span>
+            {unreadMessagesCount > 0 && (
+              <span className="font-mono-num text-xs font-semibold text-pink-300">
+                {unreadMessagesCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'notifications' })}
+            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
+          >
+            <span>{pickText(lang, 'Notifikasi', 'Notifications')}</span>
+            {unreadNotificationsCount > 0 && (
+              <span className="font-mono-num text-xs font-semibold text-violet-300">
+                {unreadNotificationsCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'settings' })}
+            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
+          >
+            <span>{pickText(lang, 'Pengaturan', 'Settings')}</span>
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => switchTab('profile')}
+        className="flex items-center gap-3 p-2.5 rounded-xl crystal-glass hover:bg-white/[0.08] transition-colors text-left"
+      >
+        <Avatar user={currentUser} size="sm" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-white truncate">{currentUser.name}</p>
+          <p className="text-xs text-slate-400 truncate">@{currentUser.username}</p>
+        </div>
+      </button>
+    </aside>
+  );
+};
+
+export const GlobalPageLayout: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = '' }) => (
+  <div className={`jivlay-fullscreen-screen ${className}`}>{children}</div>
+);
+
+export const DemoNoticeBanner: React.FC<{ text: string; compact?: boolean }> = ({
+  text,
+  compact = false,
+}) => (
+  <div
+    className={`rounded-xl border border-violet-400/20 bg-violet-500/[0.07] text-slate-200 ${
+      compact ? 'px-3 py-2 text-xs' : 'px-4 py-3 text-xs sm:text-sm'
+    }`}
+  >
+    {text}
+  </div>
+);

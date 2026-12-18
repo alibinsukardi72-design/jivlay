@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "Pengguna": {
+      "title": "Pengguna",
+      "description": "Public profile record for a JIVLAY user in the pengguna collection (PII stored in private subcollection).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "bio": { "type": "string", "maxLength": 240 },
+        "location": { "type": "string", "maxLength": 80 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "accentGradient": { "type": "string", "maxLength": 100 },
+        "whatsappVerified": { "type": "boolean" },
+        "followersCount": { "type": "number" },
+        "followingCount": { "type": "number" },
+        "postsCount": { "type": "number" },
+        "joinedLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "username", "initials", "updatedAt"]
+    },
+    "PenggunaPrivate": {
+      "title": "PenggunaPrivate",
+      "description": "Owner-only PII contact information (email, WhatsApp phone) isolated under pengguna/{userId}/private.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "whatsappVerified": { "type": "boolean" },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "settingsJson": { "type": "string", "maxLength": 24000 },
+        "isDeactivated": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Operational JIVLAY Driver profile linked 1:1 with pengguna UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "vehicleType": { "type": "string", "enum": ["motor", "mobil", "pickup", "box", "truck"] },
+        "vehicleModel": { "type": "string", "maxLength": 80 },
+        "plateNumber": { "type": "string", "maxLength": 24 },
+        "verificationStatus": { "type": "string", "enum": ["unregistered", "pending", "approved", "rejected"] },
+        "operationalStatus": { "type": "string", "enum": ["OFFLINE", "ONLINE", "ON_TRIP"] },
+        "isOnline": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "totalTrips": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "vehicleType", "verificationStatus", "operationalStatus", "isOnline", "updatedAt"]
+    },
+    "DriverVehicle": {
+      "title": "DriverVehicle",
+      "description": "Driver vehicle record in driver_vehicles collection.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "vehicleType": { "type": "string", "enum": ["motor", "mobil", "pickup", "box", "truck"] },
+        "vehicleModel": { "type": "string", "maxLength": 80 },
+        "plateNumber": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "vehicleType", "updatedAt"]
+    },
+    "Postingan": {
+      "title": "Postingan",
+      "description": "Social home feed post stored in postingan collection.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "type": { "type": "string", "enum": ["text", "photo", "video"] },
+        "content": { "type": "string", "maxLength": 2000 },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "sharesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorInitials", "type", "content", "likesCount", "commentsCount", "sharesCount", "createdAt", "updatedAt"]
+    },
+    "ShortVideo": {
+      "title": "ShortVideo",
+      "description": "Short-form video metadata stored in videos collection.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "caption": { "type": "string", "maxLength": 1000 },
+        "durationSec": { "type": "number" },
+        "moderationStatus": { "type": "string", "enum": ["pending", "approved", "flagged", "removed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creatorId", "title"]
+    },
+    "FollowerEdge": {
+      "title": "FollowerEdge",
+      "description": "Directed follower relationship stored in followers collection.",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerId", "targetUserId", "createdAt"]
+    },
+    "ShareEvent": {
+      "title": "ShareEvent",
+      "description": "Post or video share event stored in shares collection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["post", "video"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetType", "targetId", "createdAt"]
+    },
+    "TripOrder": {
+      "title": "TripOrder",
+      "description": "Operational ride/delivery order in trips collection (separated from Finance ledgers).",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 64 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "serviceType": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 40 },
+        "fareAmount": { "type": "number" },
+        "pickupLabel": { "type": "string", "maxLength": 240 },
+        "destinationLabel": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "serviceType", "status"]
+    },
+    "TripTracking": {
+      "title": "TripTracking",
+      "description": "Live driver GPS coordinates in trip_tracking collection.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "tripId": { "type": "string", "maxLength": 128 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "lat", "lng"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Non-PII JIVLAY app preferences in user_settings collection.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "language": { "type": "string", "maxLength": 16 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "AdminFinancialRecord": {
+      "title": "AdminFinancialRecord",
+      "description": "Protected GFly Admin Finance & Smart Wallet ledger document (restricted strictly to authorized admins).",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number" },
+        "status": { "type": "string", "maxLength": 40 },
+        "orderRef": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/pengguna/{userId}": { "schema": { "$ref": "#/entities/Pengguna" }, "description": "App JIVLAY: Public user profiles." },
+    "/pengguna/{userId}/private/{docId}": { "schema": { "$ref": "#/entities/PenggunaPrivate" }, "description": "App JIVLAY: Owner-only PII contact info." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/Pengguna" }, "description": "App JIVLAY: User accounts compatibility collection." },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Pengguna" }, "description": "App JIVLAY: Customer records." },
+    "/drivers/{driverId}": { "schema": { "$ref": "#/entities/DriverProfile" }, "description": "App JIVLAY: Operational Driver profiles." },
+    "/driver_vehicles/{vehicleId}": { "schema": { "$ref": "#/entities/DriverVehicle" }, "description": "App JIVLAY: Driver vehicle records." },
+    "/driver_verifications/{driverId}": { "schema": { "$ref": "#/entities/DriverProfile" }, "description": "App JIVLAY / Admin KYC: Driver verification applications." },
+    "/postingan/{postId}": { "schema": { "$ref": "#/entities/Postingan" }, "description": "App JIVLAY: Social home feed posts." },
+    "/posts/{postId}": { "schema": { "$ref": "#/entities/Postingan" }, "description": "App JIVLAY: Social posts compatibility collection." },
+    "/videos/{videoId}": { "schema": { "$ref": "#/entities/ShortVideo" }, "description": "App JIVLAY / Admin Moderation: Short videos feed." },
+    "/like/{likeId}": { "schema": { "$ref": "#/entities/PenggunaPrivate" }, "description": "App JIVLAY: Post likes." },
+    "/komentar/{commentId}": { "schema": { "$ref": "#/entities/Postingan" }, "description": "App JIVLAY: Post comments." },
+    "/shares/{shareId}": { "schema": { "$ref": "#/entities/ShareEvent" }, "description": "App JIVLAY: Post & video share events." },
+    "/followers/{followId}": { "schema": { "$ref": "#/entities/FollowerEdge" }, "description": "App JIVLAY: Follow relationships." },
+    "/notifikasi/{notifId}": { "schema": { "$ref": "#/entities/PenggunaPrivate" }, "description": "App JIVLAY: User notifications." },
+    "/chat/{chatId}": { "schema": { "$ref": "#/entities/PenggunaPrivate" }, "description": "App JIVLAY: Direct message threads." },
+    "/trips/{tripId}": { "schema": { "$ref": "#/entities/TripOrder" }, "description": "App JIVLAY: Ojek Online & Mobility orders." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/TripOrder" }, "description": "App JIVLAY: Orders compatibility collection." },
+    "/trip_tracking/{tripId}": { "schema": { "$ref": "#/entities/TripTracking" }, "description": "App JIVLAY / Admin Live Map: Driver live GPS coordinates." },
+    "/locations/{locId}": { "schema": { "$ref": "#/entities/TripTracking" }, "description": "App JIVLAY / Admin Live Map: Location snapshots." },
+    "/gps/{gpsId}": { "schema": { "$ref": "#/entities/TripTracking" }, "description": "App JIVLAY / Admin Live Map: GPS telemetry." },
+    "/user_settings/{userId}": { "schema": { "$ref": "#/entities/UserSettings" }, "description": "App JIVLAY: User preferences." },
+    "/platform_wallets/{walletId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Platform Smart Wallet." },
+    "/platform_wallet_transactions/{txId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Platform wallet ledger." },
+    "/customer_wallets/{customerId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Customer wallets." },
+    "/driver_wallets/{driverId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Driver wallets." },
+    "/wallet_transactions/{txId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Wallet transaction history." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Payments ledger." },
+    "/commissions/{commissionId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Commission ledger." },
+    "/revenue/{revId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Revenue ledger." },
+    "/expenses/{expId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Operational expenses." },
+    "/top_ups/{topUpId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Top-up records." },
+    "/withdrawals/{withdrawalId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Driver withdrawals." },
+    "/payouts/{payoutId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Payout records." },
+    "/refunds/{refundId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Refund records." },
+    "/financial_reports/{reportId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Financial reports." },
+    "/admin_users/{uid}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Authorized admin profiles." },
+    "/admin_logs/{logId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Immutable admin audit logs." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Financial & security audit logs." },
+    "/pricing_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Pricing & commission settings." },
+    "/security_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Security configuration." },
+    "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: App configuration." },
+    "/system_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: System configuration." }
+  }
+}

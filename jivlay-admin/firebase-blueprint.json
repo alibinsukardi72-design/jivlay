@@ -1,0 +1,478 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Customer user record in users / pengguna collection.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "username": { "type": "string", "maxLength": 60 },
+        "accountStatus": { "type": "string", "enum": ["active", "restricted", "suspended", "banned"] },
+        "riskLevel": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "updatedAt"]
+    },
+    "DriverRecord": {
+      "title": "DriverRecord",
+      "description": "Driver profile and operational status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "vehicleType": { "type": "string", "enum": ["motor", "mobil", "pickup", "box", "truck"] },
+        "vehicleModel": { "type": "string", "maxLength": 80 },
+        "vehicleColor": { "type": "string", "maxLength": 40 },
+        "plateNumber": { "type": "string", "maxLength": 24 },
+        "verificationStatus": { "type": "string", "enum": ["unregistered", "pending", "approved", "rejected"] },
+        "operationalStatus": { "type": "string", "enum": ["OFFLINE", "ONLINE", "ON_TRIP"] },
+        "isOnline": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "accountStatus": { "type": "string", "enum": ["active", "restricted", "suspended"] }
+      },
+      "required": ["uid", "fullName", "vehicleType", "verificationStatus"]
+    },
+    "DriverVerification": {
+      "title": "DriverVerification",
+      "description": "KTP, SIM, STNK, and vehicle photo compliance record.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ktpNumberMasked": { "type": "string", "maxLength": 32 },
+        "simNumberMasked": { "type": "string", "maxLength": 32 },
+        "vehiclePhotoUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "status", "updatedAt"]
+    },
+    "TripRecord": {
+      "title": "TripRecord",
+      "description": "Mobility order and trip execution record.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 64 },
+        "serviceType": { "type": "string", "enum": ["motor", "mobil", "kurir", "food", "pengiriman_barang", "barang_besar"] },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["new", "searching_driver", "active", "completed", "cancelled", "disputed"] },
+        "paymentMethod": { "type": "string", "enum": ["cash", "digital_wallet", "qris"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "refunded"] },
+        "tripPin": { "type": "string", "maxLength": 12 },
+        "fareAmount": { "type": "number" },
+        "pickupLabel": { "type": "string", "maxLength": 200 },
+        "destinationLabel": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serviceType", "customerId", "status", "fareAmount"]
+    },
+    "TripTracking": {
+      "title": "TripTracking",
+      "description": "Restricted live coordinate telemetry during active trips.",
+      "type": "object",
+      "properties": {
+        "tripId": { "type": "string", "maxLength": 128 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "routeDeviation": { "type": "boolean" },
+        "isDelayed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tripId", "driverId", "lat", "lng", "updatedAt"]
+    },
+    "TripAlert": {
+      "title": "TripAlert",
+      "description": "Operational alert for route deviation, delay, or anomaly.",
+      "type": "object",
+      "properties": {
+        "tripId": { "type": "string", "maxLength": 128 },
+        "alertType": { "type": "string", "enum": ["delayed", "route_deviation", "idle_too_long", "troubled_trip"] },
+        "severity": { "type": "string", "enum": ["medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tripId", "alertType", "severity", "status"]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Emergency SOS trigger from customer or driver.",
+      "type": "object",
+      "properties": {
+        "tripId": { "type": "string", "maxLength": 128 },
+        "callerUid": { "type": "string", "maxLength": 128 },
+        "callerRole": { "type": "string", "enum": ["customer", "driver"] },
+        "status": { "type": "string", "enum": ["active", "responding", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callerUid", "callerRole", "status"]
+    },
+    "EmergencyCase": {
+      "title": "EmergencyCase",
+      "description": "SOS, accident, safety threat, dispute, or lost-item emergency case.",
+      "type": "object",
+      "properties": {
+        "caseNumber": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "enum": ["sos", "accident", "safety_threat", "dispute", "lost_item"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["open", "investigating", "resolved"] },
+        "assignedAdminId": { "type": "string", "maxLength": 128 },
+        "evidenceSummary": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["caseNumber", "category", "priority", "status"]
+    },
+    "VideoRecord": {
+      "title": "VideoRecord",
+      "description": "Short video record subject to moderation.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "creatorId": { "type": "string", "maxLength": 128 },
+        "moderationStatus": { "type": "string", "enum": ["approved", "pending_review", "flagged", "removed", "appealed"] },
+        "aiRiskScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "creatorId", "moderationStatus"]
+    },
+    "VideoReport": {
+      "title": "VideoReport",
+      "description": "User-submitted report on a video.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string", "maxLength": 128 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "reviewed", "actioned", "dismissed"] }
+      },
+      "required": ["videoId", "reporterId", "status"]
+    },
+    "ModerationQueueItem": {
+      "title": "ModerationQueueItem",
+      "description": "Unified Layer-2 Human Moderator review queue.",
+      "type": "object",
+      "properties": {
+        "source": { "type": "string", "enum": ["ai_layer_1", "user_report", "video_report", "appeal"] },
+        "targetType": { "type": "string", "enum": ["video", "comment", "account", "trip", "transaction"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "aiRiskScore": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "in_review", "resolved", "escalated"] }
+      },
+      "required": ["source", "targetType", "targetId", "priority", "status"]
+    },
+    "ModeratorAction": {
+      "title": "ModeratorAction",
+      "description": "Immutable moderator decision history.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "enum": ["warn_user", "temp_restrict", "remove_content", "escalate_admin", "dismiss", "approve_appeal"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetId", "createdAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "Layer-3 report from customer/driver/user.",
+      "type": "object",
+      "properties": {
+        "caseNumber": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "enum": ["customer_vs_driver", "driver_vs_customer", "video", "comment", "account", "suspicious_activity"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["open", "in_review", "escalated", "resolved"] },
+        "assignedOfficerId": { "type": "string", "maxLength": 128 },
+        "evidenceSummary": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["caseNumber", "category", "priority", "status"]
+    },
+    "IncidentCase": {
+      "title": "IncidentCase",
+      "description": "Safety incident investigation record.",
+      "type": "object",
+      "properties": {
+        "caseNumber": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["open", "investigating", "resolved"] }
+      },
+      "required": ["caseNumber", "priority", "status"]
+    },
+    "AiSecurityEvent": {
+      "title": "AiSecurityEvent",
+      "description": "Layer-1 automated AI security detection event (never auto-executes permanent bans).",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "enum": ["dangerous_video", "harassment_violence", "spam", "fraud", "suspicious_account", "abnormal_transaction", "abnormal_trip", "system_abuse"] },
+        "riskScore": { "type": "number" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "recommendation": { "type": "string", "maxLength": 400 },
+        "humanReviewRequired": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending_human_review", "confirmed", "dismissed"] }
+      },
+      "required": ["eventType", "riskScore", "priority", "humanReviewRequired", "status"]
+    },
+    "RiskScoreRecord": {
+      "title": "RiskScoreRecord",
+      "description": "Computed entity risk score profile.",
+      "type": "object",
+      "properties": {
+        "entityId": { "type": "string", "maxLength": 128 },
+        "entityType": { "type": "string", "enum": ["user", "driver", "transaction", "trip"] },
+        "score": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entityId", "entityType", "score"]
+    },
+    "PlatformWallet": {
+      "title": "PlatformWallet",
+      "description": "JIVLAY company platform wallet aggregate (Cloud Functions atomic mutations only).",
+      "type": "object",
+      "properties": {
+        "balance": { "type": "number" },
+        "availableBalance": { "type": "number" },
+        "heldBalance": { "type": "number" },
+        "totalInflow": { "type": "number" },
+        "totalOutflow": { "type": "number" },
+        "tripCommissionRevenue": { "type": "number" },
+        "serviceFeeRevenue": { "type": "number" },
+        "driverRentalRevenue": { "type": "number" },
+        "operationalExpenses": { "type": "number" },
+        "totalRefunds": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["balance", "availableBalance", "heldBalance"]
+    },
+    "PlatformWalletTransaction": {
+      "title": "PlatformWalletTransaction",
+      "description": "Immutable platform wallet ledger entry.",
+      "type": "object",
+      "properties": {
+        "txId": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "maxLength": 128 },
+        "destination": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["trip_commission", "service_fee", "driver_rental", "operational_expense", "refund", "settlement", "reconciliation_adjustment"] },
+        "status": { "type": "string", "enum": ["completed", "pending", "flagged"] },
+        "orderRef": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txId", "source", "destination", "amount", "type", "status", "createdAt"]
+    },
+    "CustomerWallet": {
+      "title": "CustomerWallet",
+      "description": "Customer wallet state (Cloud Functions atomic updates only).",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128 },
+        "balance": { "type": "number" },
+        "totalTopUp": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "totalRefunded": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "balance"]
+    },
+    "DriverWallet": {
+      "title": "DriverWallet",
+      "description": "Driver wallet state (Cloud Functions atomic updates only).",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "maxLength": 128 },
+        "availableBalance": { "type": "number" },
+        "heldBalance": { "type": "number" },
+        "totalEarnings": { "type": "number" },
+        "totalCommissions": { "type": "number" },
+        "totalRentalFees": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "availableBalance", "heldBalance"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable customer/driver wallet ledger entry.",
+      "type": "object",
+      "properties": {
+        "walletType": { "type": "string", "enum": ["customer", "driver"] },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "txType": { "type": "string", "enum": ["top_up", "payment", "refund", "trip_earning", "commission_deduction", "rental_fee", "withdrawal"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "pending", "rejected"] },
+        "orderRef": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["walletType", "ownerId", "txType", "amount", "status", "createdAt"]
+    },
+    "CommissionRecord": {
+      "title": "CommissionRecord",
+      "description": "Per-trip commission calculation record.",
+      "type": "object",
+      "properties": {
+        "orderRef": { "type": "string", "maxLength": 128 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "grossFare": { "type": "number" },
+        "commissionAmount": { "type": "number" },
+        "serviceFeeAmount": { "type": "number" },
+        "driverNetAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderRef", "driverId", "grossFare", "commissionAmount"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Order payment record (cash or digital).",
+      "type": "object",
+      "properties": {
+        "orderRef": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "enum": ["cash", "digital_wallet", "qris", "bank_transfer"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "settled", "refunded", "flagged"] },
+        "isDuplicateSuspected": { "type": "boolean" },
+        "isSuspicious": { "type": "boolean" }
+      },
+      "required": ["orderRef", "method", "amount", "status"]
+    },
+    "WithdrawalRecord": {
+      "title": "WithdrawalRecord",
+      "description": "Driver withdrawal payout request.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "bankDestination": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "paid", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "amount", "status"]
+    },
+    "RefundRecord": {
+      "title": "RefundRecord",
+      "description": "Customer refund execution record.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128 },
+        "orderRef": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "completed", "rejected"] }
+      },
+      "required": ["customerId", "amount", "status"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized JIVLAY ADMIN officer profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["super_admin", "security_admin", "operational_admin", "finance_admin", "moderator"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "canReadPlatformWallet": { "type": "boolean" },
+        "totpEnabled": { "type": "boolean" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status"]
+    },
+    "AdminRoleDefinition": {
+      "title": "AdminRoleDefinition",
+      "description": "Module access matrix per officer role.",
+      "type": "object",
+      "properties": {
+        "roleId": { "type": "string", "maxLength": 40 },
+        "label": { "type": "string", "maxLength": 80 },
+        "allowedModules": { "type": "array" }
+      },
+      "required": ["roleId", "label", "allowedModules"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable admin authentication and action audit log.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetCollection": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "createdAt"]
+    },
+    "PricingSettings": {
+      "title": "PricingSettings",
+      "description": "Commission rate, driver rental fee, and service tariff settings.",
+      "type": "object",
+      "properties": {
+        "commissionPercent": { "type": "number" },
+        "serviceFeeFlat": { "type": "number" },
+        "driverDailyRentalFee": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commissionPercent", "serviceFeeFlat", "driverDailyRentalFee"]
+    },
+    "SecuritySettings": {
+      "title": "SecuritySettings",
+      "description": "Passcode gate, OTP policy, and login lockout thresholds.",
+      "type": "object",
+      "properties": {
+        "requirePasscode": { "type": "boolean" },
+        "requireTotpOtp": { "type": "boolean" },
+        "maxLoginAttempts": { "type": "number" },
+        "lockoutMinutes": { "type": "number" }
+      },
+      "required": ["requirePasscode", "maxLoginAttempts", "lockoutMinutes"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "JIVLAY ADMIN operational configuration.",
+      "type": "object",
+      "properties": {
+        "platformName": { "type": "string", "maxLength": 80 },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platformName"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "JIVLAY user accounts." },
+    "/drivers/{driverId}": { "schema": { "$ref": "#/entities/DriverRecord" }, "description": "JIVLAY drivers." },
+    "/driver_verifications/{driverId}": { "schema": { "$ref": "#/entities/DriverVerification" }, "description": "KTP, SIM, and vehicle compliance documents." },
+    "/trips/{tripId}": { "schema": { "$ref": "#/entities/TripRecord" }, "description": "Mobility trips and orders." },
+    "/trip_tracking/{tripId}": { "schema": { "$ref": "#/entities/TripTracking" }, "description": "Live trip telemetry coordinates." },
+    "/trip_alerts/{alertId}": { "schema": { "$ref": "#/entities/TripAlert" }, "description": "Route deviation and delay alerts." },
+    "/sos_alerts/{alertId}": { "schema": { "$ref": "#/entities/SosAlert" }, "description": "SOS safety triggers." },
+    "/emergency_cases/{caseId}": { "schema": { "$ref": "#/entities/EmergencyCase" }, "description": "Emergency response cases." },
+    "/videos/{videoId}": { "schema": { "$ref": "#/entities/VideoRecord" }, "description": "Short videos." },
+    "/video_reports/{reportId}": { "schema": { "$ref": "#/entities/VideoReport" }, "description": "User reports against videos." },
+    "/moderation_queue/{itemId}": { "schema": { "$ref": "#/entities/ModerationQueueItem" }, "description": "Layer-2 human moderation queue." },
+    "/moderator_actions/{actionId}": { "schema": { "$ref": "#/entities/ModeratorAction" }, "description": "Immutable moderator actions." },
+    "/user_reports/{reportId}": { "schema": { "$ref": "#/entities/UserReport" }, "description": "Layer-3 user reports & escalations." },
+    "/incident_cases/{caseId}": { "schema": { "$ref": "#/entities/IncidentCase" }, "description": "Safety incident cases." },
+    "/ai_security_events/{eventId}": { "schema": { "$ref": "#/entities/AiSecurityEvent" }, "description": "Layer-1 AI security detections." },
+    "/risk_scores/{entityId}": { "schema": { "$ref": "#/entities/RiskScoreRecord" }, "description": "Computed entity risk scores." },
+    "/platform_wallets/{walletId}": { "schema": { "$ref": "#/entities/PlatformWallet" }, "description": "Company platform wallet." },
+    "/platform_wallet_transactions/{txId}": { "schema": { "$ref": "#/entities/PlatformWalletTransaction" }, "description": "Platform wallet ledger." },
+    "/customer_wallets/{customerId}": { "schema": { "$ref": "#/entities/CustomerWallet" }, "description": "Customer wallets." },
+    "/driver_wallets/{driverId}": { "schema": { "$ref": "#/entities/DriverWallet" }, "description": "Driver wallets." },
+    "/wallet_transactions/{txId}": { "schema": { "$ref": "#/entities/WalletTransaction" }, "description": "Customer and driver wallet transactions." },
+    "/commissions/{commissionId}": { "schema": { "$ref": "#/entities/CommissionRecord" }, "description": "Trip commissions." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/PaymentRecord" }, "description": "Order payments." },
+    "/withdrawals/{withdrawalId}": { "schema": { "$ref": "#/entities/WithdrawalRecord" }, "description": "Driver withdrawal requests." },
+    "/refunds/{refundId}": { "schema": { "$ref": "#/entities/RefundRecord" }, "description": "Customer refunds." },
+    "/admin_users/{uid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "Admin and moderator officers." },
+    "/admin_roles/{roleId}": { "schema": { "$ref": "#/entities/AdminRoleDefinition" }, "description": "RBAC role definitions." },
+    "/admin_logs/{logId}": { "schema": { "$ref": "#/entities/AdminLog" }, "description": "Immutable audit log." },
+    "/pricing_settings/{settingId}": { "schema": { "$ref": "#/entities/PricingSettings" }, "description": "Commission, rental, and tariff settings." },
+    "/security_settings/{settingId}": { "schema": { "$ref": "#/entities/SecuritySettings" }, "description": "Admin security policies." },
+    "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/AppSettings" }, "description": "Global control center settings." }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "jivlay-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JIVLAY ADMIN — Secure Management & Control Center (Standalone Admin Web Application)",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node --experimental-strip-types server.ts",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "lint": "tsc --noEmit",
+    "functions:install": "npm --prefix functions install",
+    "functions:build": "npm --prefix functions run build"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.14",
+    "@types/leaflet": "^1.9.16",
+    "@vitejs/plugin-react": "^4.3.4",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase": "^11.4.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.487.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "^6.2.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

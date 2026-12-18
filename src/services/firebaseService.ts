@@ -1,0 +1,1559 @@
+import {
+  EmailAuthProvider,
+  User as FirebaseUser,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  reauthenticateWithCredential,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updatePassword,
+  updateProfile,
+} from 'firebase/auth';
+import {
+  Timestamp,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { auth, db, googleProvider, isFirebaseConfigured } from '../config/firebase';
+import {
+  AppNotification,
+  ChatMessage,
+  Conversation,
+  DriverOperationalStatus,
+  DriverProfileState,
+  DriverServiceType,
+  DriverVerificationStatus,
+  ModerationReport,
+  NotificationCategory,
+  PostComment,
+  RideBooking,
+  ShortVideo,
+  SocialPost,
+  UserProfile,
+} from '../types/jivlay';
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth?.currentUser?.uid,
+      email: auth?.currentUser?.email,
+      emailVerified: auth?.currentUser?.emailVerified,
+      isAnonymous: auth?.currentUser?.isAnonymous,
+      tenantId: auth?.currentUser?.tenantId,
+      providerInfo:
+        auth?.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) ?? [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+function makeInitials(name: string): string {
+  const clean = name.trim();
+  if (!clean) return 'JV';
+  const parts = clean.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function formatFirestoreTime(value: unknown): string {
+  if (!value) return 'Baru saja';
+  if (typeof value === 'string') return value;
+  if (value instanceof Timestamp) {
+    const date = value.toDate();
+    const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
+    if (diffMin < 1) return 'Baru saja';
+    if (diffMin < 60) return `${diffMin} mnt lalu`;
+    const diffHour = Math.floor(diffMin / 60);
+    if (diffHour < 24) return `${diffHour} jam lalu`;
+    return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  }
+  if (typeof value === 'object' && value !== null && 'seconds' in value) {
+    const secs = Number((value as { seconds: number }).seconds);
+    if (Number.isFinite(secs)) {
+      const date = new Date(secs * 1000);
+      return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    }
+  }
+  return 'Baru saja';
+}
+
+export function isFirebaseReady(): boolean {
+  return Boolean(isFirebaseConfigured && auth && db);
+}
+
+/* ============================================================================
+ * AUTHENTICATION (Email/Password + Google Sign-In)
+ * ============================================================================ */
+
+export async function firebaseSignInEmail(email: string, password: string): Promise<FirebaseUser> {
+  if (!auth) {
+    throw new Error('Firebase Auth belum dikonfigurasi pada environment (.env).');
+  }
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function firebaseRegisterEmail(payload: {
+  name: string;
+  username: string;
+  email: string;
+  password: string;
+  phone?: string;
+  whatsappVerified?: boolean;
+}): Promise<FirebaseUser> {
+  if (!auth) {
+    throw new Error('Firebase Auth belum dikonfigurasi pada environment (.env).');
+  }
+  const cred = await createUserWithEmailAndPassword(auth, payload.email.trim(), payload.password);
+  const cleanName = payload.name.trim() || 'Pengguna JIVLAY';
+  await updateProfile(cred.user, { displayName: cleanName });
+  await upsertPenggunaProfile(cred.user, {
+    name: cleanName,
+    username: payload.username.trim().replace(/^@/, '') || cleanName.toLowerCase().replace(/\s+/g, ''),
+    phone: payload.phone,
+    whatsappVerified: payload.whatsappVerified,
+  });
+  return cred.user;
+}
+
+export async function firebaseSignInGoogle(): Promise<FirebaseUser> {
+  if (!auth || !googleProvider) {
+    throw new Error('Firebase Google Auth belum dikonfigurasi pada environment (.env).');
+  }
+  const cred = await signInWithPopup(auth, googleProvider);
+  await upsertPenggunaProfile(cred.user);
+  return cred.user;
+}
+
+export async function firebaseResetPassword(email: string): Promise<void> {
+  if (!auth) {
+    throw new Error('Firebase Auth belum dikonfigurasi pada environment (.env).');
+  }
+  await sendPasswordResetEmail(auth, email.trim());
+}
+
+export async function firebaseSignOut(): Promise<void> {
+  if (!auth) return;
+  await signOut(auth);
+}
+
+/* ============================================================================
+ * COLLECTION: pengguna
+ * ============================================================================ */
+
+const upsertPenggunaInFlight = new Map<string, Promise<UserProfile>>();
+
+function mapExistingPenggunaToProfile(
+  uid: string,
+  fbUser: FirebaseUser,
+  existing: Record<string, unknown>
+): UserProfile {
+  const name =
+    (typeof existing.name === 'string' && existing.name.trim()) ||
+    fbUser.displayName?.trim() ||
+    fbUser.email?.split('@')[0] ||
+    'Pengguna JIVLAY';
+  const fallbackUsername =
+    (fbUser.email?.split('@')[0] ?? name).toLowerCase().replace(/[^a-z0-9_]/g, '') ||
+    `user_${uid.slice(0, 6)}`;
+  const username =
+    (typeof existing.username === 'string' && existing.username.trim()) || fallbackUsername;
+  const bio = typeof existing.bio === 'string' ? existing.bio : 'Pengguna ekosistem JIVLAY';
+  const location = typeof existing.location === 'string' ? existing.location : 'Indonesia';
+  const avatarUrl =
+    typeof existing.avatarUrl === 'string' && existing.avatarUrl
+      ? existing.avatarUrl
+      : fbUser.photoURL ?? '';
+  const initials =
+    typeof existing.initials === 'string' && existing.initials.trim()
+      ? existing.initials.trim().slice(0, 4)
+      : makeInitials(name);
+
+  return {
+    id: uid,
+    name,
+    username,
+    bio,
+    location,
+    avatarUrl: avatarUrl || undefined,
+    initials,
+    accentGradient:
+      typeof existing.accentGradient === 'string'
+        ? existing.accentGradient
+        : 'from-blue-500 via-violet-500 to-pink-500',
+    followersCount:
+      typeof existing.followersCount === 'number' ? existing.followersCount : 0,
+    followingCount:
+      typeof existing.followingCount === 'number' ? existing.followingCount : 0,
+    postsCount: typeof existing.postsCount === 'number' ? existing.postsCount : 0,
+    joinedLabel:
+      typeof existing.joinedLabel === 'string' ? existing.joinedLabel : 'Bergabung di JIVLAY',
+  };
+}
+
+export async function upsertPenggunaProfile(
+  fbUser: FirebaseUser,
+  overrides?: {
+    name?: string;
+    username?: string;
+    phone?: string;
+    whatsappVerified?: boolean;
+    bio?: string;
+    location?: string;
+    avatarUrl?: string;
+  }
+): Promise<UserProfile> {
+  if (!db) {
+    throw new Error('Firestore belum terhubung.');
+  }
+
+  const active = upsertPenggunaInFlight.get(fbUser.uid);
+  if (active) {
+    if (!overrides) {
+      return active;
+    }
+    await active.catch(() => undefined);
+  }
+
+  const run = (async (): Promise<UserProfile> => {
+    const firestore = db;
+    if (!firestore) {
+      throw new Error('Firestore belum terhubung.');
+    }
+    const path = `pengguna/${fbUser.uid}`;
+    try {
+      const ref = doc(firestore, 'pengguna', fbUser.uid);
+      const snap = await getDoc(ref);
+      const existing = snap.exists() ? (snap.data() as Record<string, unknown>) : null;
+
+      const name =
+        overrides?.name?.trim() ||
+        (typeof existing?.name === 'string' && existing.name.trim()) ||
+        fbUser.displayName?.trim() ||
+        fbUser.email?.split('@')[0] ||
+        'Pengguna JIVLAY';
+
+      const fallbackUsername =
+        (fbUser.email?.split('@')[0] ?? name).toLowerCase().replace(/[^a-z0-9_]/g, '') ||
+        `user_${fbUser.uid.slice(0, 6)}`;
+
+      const username =
+        overrides?.username?.trim().replace(/^@/, '') ||
+        (typeof existing?.username === 'string' && existing.username.trim()) ||
+        fallbackUsername;
+
+      const bio =
+        overrides?.bio ??
+        (typeof existing?.bio === 'string' ? existing.bio : 'Pengguna ekosistem JIVLAY');
+      const location =
+        overrides?.location ??
+        (typeof existing?.location === 'string' ? existing.location : 'Indonesia');
+      const avatarUrl =
+        overrides?.avatarUrl ??
+        (typeof existing?.avatarUrl === 'string' && existing.avatarUrl
+          ? existing.avatarUrl
+          : fbUser.photoURL ?? '');
+
+      const initials = makeInitials(name);
+      const followersCount =
+        typeof existing?.followersCount === 'number' ? existing.followersCount : 0;
+      const followingCount =
+        typeof existing?.followingCount === 'number' ? existing.followingCount : 0;
+      const postsCount = typeof existing?.postsCount === 'number' ? existing.postsCount : 0;
+
+      if (!snap.exists()) {
+        const createPayload: Record<string, unknown> = {
+          uid: fbUser.uid,
+          name: name.slice(0, 80),
+          username: username.slice(0, 40),
+          whatsappVerified:
+            overrides?.whatsappVerified ?? false,
+          bio: bio.slice(0, 240),
+          location: location.slice(0, 80),
+          avatarUrl: avatarUrl.slice(0, 500),
+          initials,
+          accentGradient: 'from-blue-500 via-violet-500 to-pink-500',
+          followersCount,
+          followingCount,
+          postsCount,
+          joinedLabel: 'Bergabung di JIVLAY',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        await setDoc(ref, createPayload);
+      } else if (existing) {
+        const updatePatch: Record<string, unknown> = {};
+        if (overrides?.name !== undefined && name !== existing.name) {
+          updatePatch.name = name.slice(0, 80);
+          updatePatch.initials = initials;
+        }
+        if (overrides?.username !== undefined && username !== existing.username) {
+          updatePatch.username = username.slice(0, 40);
+        }
+        if (overrides?.bio !== undefined && bio !== existing.bio) {
+          updatePatch.bio = bio.slice(0, 240);
+        }
+        if (overrides?.location !== undefined && location !== existing.location) {
+          updatePatch.location = location.slice(0, 80);
+        }
+        if (overrides?.avatarUrl !== undefined && avatarUrl !== existing.avatarUrl) {
+          updatePatch.avatarUrl = avatarUrl.slice(0, 500);
+        }
+        if (
+          overrides?.whatsappVerified !== undefined &&
+          overrides.whatsappVerified !== existing.whatsappVerified
+        ) {
+          updatePatch.whatsappVerified = overrides.whatsappVerified;
+        }
+        if (Object.keys(updatePatch).length > 0) {
+          updatePatch.updatedAt = serverTimestamp();
+          await updateDoc(ref, updatePatch);
+        }
+      }
+
+      // Isolate PII contact info (email & WhatsApp phone) into owner-only subcollection
+      const privateRef = doc(firestore, 'pengguna', fbUser.uid, 'private', 'kontak');
+      const needsPrivateSync =
+        !snap.exists() ||
+        overrides?.phone !== undefined ||
+        overrides?.whatsappVerified !== undefined;
+      if (needsPrivateSync) {
+        const privatePatch: Record<string, unknown> = {
+          email: (fbUser.email ?? '').slice(0, 160),
+          updatedAt: serverTimestamp(),
+        };
+        if (overrides?.phone !== undefined) {
+          privatePatch.phone = overrides.phone.slice(0, 24);
+        }
+        if (overrides?.whatsappVerified !== undefined) {
+          privatePatch.whatsappVerified = overrides.whatsappVerified;
+        }
+        await setDoc(privateRef, privatePatch, { merge: true });
+      }
+
+      if (existing && !overrides) {
+        return mapExistingPenggunaToProfile(fbUser.uid, fbUser, existing);
+      }
+
+      return {
+        id: fbUser.uid,
+        name,
+        username,
+        bio,
+        location,
+        avatarUrl: avatarUrl || undefined,
+        initials,
+        accentGradient:
+          typeof existing?.accentGradient === 'string'
+            ? existing.accentGradient
+            : 'from-blue-500 via-violet-500 to-pink-500',
+        followersCount,
+        followingCount,
+        postsCount,
+        joinedLabel:
+          typeof existing?.joinedLabel === 'string'
+            ? existing.joinedLabel
+            : 'Bergabung di JIVLAY',
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  })();
+
+  upsertPenggunaInFlight.set(fbUser.uid, run);
+  try {
+    return await run;
+  } finally {
+    if (upsertPenggunaInFlight.get(fbUser.uid) === run) {
+      upsertPenggunaInFlight.delete(fbUser.uid);
+    }
+  }
+}
+
+export async function updatePenggunaProfileFields(
+  uid: string,
+  patch: Partial<UserProfile> & { phone?: string; whatsappVerified?: boolean }
+): Promise<void> {
+  if (!db) return;
+  const path = `pengguna/${uid}`;
+  try {
+    const cleanPatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+    if (patch.name !== undefined && patch.name.trim()) {
+      const cleanName = patch.name.trim().slice(0, 80);
+      cleanPatch.name = cleanName;
+      cleanPatch.initials = makeInitials(cleanName);
+    }
+    if (patch.username !== undefined) {
+      const cleanUsername = patch.username.trim().replace(/^@/, '').slice(0, 40);
+      if (cleanUsername) cleanPatch.username = cleanUsername;
+    }
+    if (patch.bio !== undefined) cleanPatch.bio = patch.bio.slice(0, 240);
+    if (patch.location !== undefined) cleanPatch.location = patch.location.slice(0, 80);
+    if (patch.avatarUrl !== undefined) cleanPatch.avatarUrl = (patch.avatarUrl ?? '').slice(0, 500);
+    if (patch.whatsappVerified !== undefined) cleanPatch.whatsappVerified = patch.whatsappVerified;
+    if (Object.keys(cleanPatch).length > 1) {
+      await updateDoc(doc(db, 'pengguna', uid), cleanPatch);
+    }
+
+    if (patch.phone !== undefined || patch.whatsappVerified !== undefined) {
+      const privatePatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      if (patch.phone !== undefined) privatePatch.phone = patch.phone.slice(0, 24);
+      if (patch.whatsappVerified !== undefined) {
+        privatePatch.whatsappVerified = patch.whatsappVerified;
+      }
+      await setDoc(doc(db, 'pengguna', uid, 'private', 'kontak'), privatePatch, { merge: true });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export function subscribePenggunaDirectory(
+  onUpdate: (profiles: Record<string, UserProfile>) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  if (!db) return () => {};
+  const path = 'pengguna';
+  const q = query(collection(db, path), limit(50));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const mapped: Record<string, UserProfile> = {};
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const name = typeof d.name === 'string' ? d.name : 'Pengguna JIVLAY';
+        mapped[docSnap.id] = {
+          id: docSnap.id,
+          name,
+          username: typeof d.username === 'string' ? d.username : 'pengguna',
+          bio: typeof d.bio === 'string' ? d.bio : '',
+          location: typeof d.location === 'string' ? d.location : 'Indonesia',
+          avatarUrl: typeof d.avatarUrl === 'string' && d.avatarUrl ? d.avatarUrl : undefined,
+          initials: typeof d.initials === 'string' ? d.initials : makeInitials(name),
+          accentGradient:
+            typeof d.accentGradient === 'string'
+              ? d.accentGradient
+              : 'from-blue-500 via-violet-500 to-pink-500',
+          followersCount: typeof d.followersCount === 'number' ? d.followersCount : 0,
+          followingCount: typeof d.followingCount === 'number' ? d.followingCount : 0,
+          postsCount: typeof d.postsCount === 'number' ? d.postsCount : 0,
+          joinedLabel: typeof d.joinedLabel === 'string' ? d.joinedLabel : 'Pengguna JIVLAY',
+        };
+      });
+      onUpdate(mapped);
+    },
+    (error) => {
+      if (onError) onError(error);
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged by handleFirestoreError
+      }
+    }
+  );
+}
+
+/* ============================================================================
+ * COLLECTIONS: postingan, komentar, like
+ * ============================================================================ */
+
+export async function createPostinganDoc(payload: {
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  type: 'text' | 'photo' | 'video';
+  content: string;
+  imageUrl?: string;
+  videoId?: string;
+}): Promise<string | null> {
+  if (!db) return null;
+  const path = 'postingan';
+  try {
+    const ref = await addDoc(collection(db, path), {
+      authorId: payload.authorId,
+      authorName: payload.authorName.slice(0, 80),
+      authorInitials: payload.authorInitials.slice(0, 4),
+      authorAvatarUrl: (payload.authorAvatarUrl ?? '').slice(0, 500),
+      type: payload.type,
+      content: payload.content.slice(0, 2000),
+      imageUrl: (payload.imageUrl ?? '').slice(0, 500),
+      videoId: (payload.videoId ?? '').slice(0, 128),
+      likesCount: 0,
+      commentsCount: 0,
+      sharesCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    // Best-effort increment author's postsCount
+    try {
+      await updateDoc(doc(db, 'pengguna', payload.authorId), {
+        postsCount: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // ignore if pengguna doc hasn't been created yet
+    }
+    return ref.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function toggleLikePostinganDoc(
+  postId: string,
+  userId: string,
+  currentlyLiked: boolean
+): Promise<void> {
+  if (!db) return;
+  const likeDocId = `${postId}_${userId}`;
+  const likePath = `like/${likeDocId}`;
+  try {
+    const batch = writeBatch(db);
+    const likeRef = doc(db, 'like', likeDocId);
+    const postRef = doc(db, 'postingan', postId);
+
+    if (currentlyLiked) {
+      batch.delete(likeRef);
+      batch.update(postRef, {
+        likesCount: increment(-1),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(likeRef, {
+        postId,
+        userId,
+        createdAt: serverTimestamp(),
+      });
+      batch.update(postRef, {
+        likesCount: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, likePath);
+  }
+}
+
+export async function addKomentarDoc(payload: {
+  postId: string;
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  text: string;
+}): Promise<void> {
+  if (!db) return;
+  const path = 'komentar';
+  try {
+    const batch = writeBatch(db);
+    const commentRef = doc(collection(db, path));
+    batch.set(commentRef, {
+      postId: payload.postId,
+      authorId: payload.authorId,
+      authorName: payload.authorName.slice(0, 80),
+      authorInitials: payload.authorInitials.slice(0, 4),
+      text: payload.text.slice(0, 800),
+      createdAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'postingan', payload.postId), {
+      commentsCount: increment(1),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function incrementSharePostinganDoc(postId: string): Promise<void> {
+  if (!db) return;
+  const path = `postingan/${postId}`;
+  try {
+    await updateDoc(doc(db, 'postingan', postId), {
+      sharesCount: increment(1),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export function subscribePostinganFeed(
+  onUpdate: (posts: SocialPost[]) => void
+): () => void {
+  if (!db) return () => {};
+  const path = 'postingan';
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(40));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: SocialPost[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        list.push({
+          id: docSnap.id,
+          type:
+            d.type === 'photo' || d.type === 'video' || d.type === 'text' ? d.type : 'text',
+          authorId: typeof d.authorId === 'string' ? d.authorId : 'user-me',
+          timestamp: formatFirestoreTime(d.createdAt),
+          content: typeof d.content === 'string' ? d.content : '',
+          imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
+          videoId: typeof d.videoId === 'string' && d.videoId ? d.videoId : undefined,
+          likes: typeof d.likesCount === 'number' ? Math.max(0, d.likesCount) : 0,
+          isLiked: false,
+          isBookmarked: false,
+          shares: typeof d.sharesCount === 'number' ? Math.max(0, d.sharesCount) : 0,
+          comments: [],
+        });
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged for diagnostics
+      }
+    }
+  );
+}
+
+export function subscribeUserLikes(
+  userId: string,
+  onUpdate: (likedPostIds: Set<string>) => void
+): () => void {
+  if (!db || !userId) return () => {};
+  const path = 'like';
+  const q = query(collection(db, path), where('userId', '==', userId), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const ids = new Set<string>();
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        if (typeof d.postId === 'string') {
+          ids.add(d.postId);
+        }
+      });
+      onUpdate(ids);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged
+      }
+    }
+  );
+}
+
+export function subscribeRecentKomentar(
+  onUpdate: (commentsByPost: Record<string, PostComment[]>) => void
+): () => void {
+  if (!db) return () => {};
+  const path = 'komentar';
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(120));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const grouped: Record<string, PostComment[]> = {};
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const postId = typeof d.postId === 'string' ? d.postId : '';
+        if (!postId) return;
+        const item: PostComment = {
+          id: docSnap.id,
+          authorId: typeof d.authorId === 'string' ? d.authorId : 'user-me',
+          authorName: typeof d.authorName === 'string' ? d.authorName : 'Pengguna JIVLAY',
+          authorInitials: typeof d.authorInitials === 'string' ? d.authorInitials : 'JV',
+          text: typeof d.text === 'string' ? d.text : '',
+          timestamp: formatFirestoreTime(d.createdAt),
+        };
+        if (!grouped[postId]) grouped[postId] = [];
+        grouped[postId].unshift(item);
+      });
+      onUpdate(grouped);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged
+      }
+    }
+  );
+}
+
+/* ============================================================================
+ * COLLECTION: notifikasi
+ * ============================================================================ */
+
+export async function createNotifikasiDoc(payload: {
+  recipientId: string;
+  actorId: string;
+  category: NotificationCategory;
+  title: string;
+  body: string;
+  detailText: string;
+  postId?: string;
+}): Promise<void> {
+  if (!db) return;
+  const path = 'notifikasi';
+  try {
+    await addDoc(collection(db, path), {
+      recipientId: payload.recipientId,
+      actorId: payload.actorId,
+      category: payload.category,
+      title: payload.title.slice(0, 120),
+      body: payload.body.slice(0, 300),
+      detailText: payload.detailText.slice(0, 600),
+      postId: (payload.postId ?? '').slice(0, 128),
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export function subscribeUserNotifikasi(
+  userId: string,
+  onUpdate: (items: AppNotification[]) => void
+): () => void {
+  if (!db || !userId) return () => {};
+  const path = 'notifikasi';
+  const q = query(
+    collection(db, path),
+    where('recipientId', '==', userId),
+    orderBy('createdAt', 'desc'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: AppNotification[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const cat = d.category;
+        const category: NotificationCategory =
+          cat === 'market' || cat === 'mobility' || cat === 'tiket' ? cat : 'sosial';
+        list.push({
+          id: docSnap.id,
+          category,
+          title: typeof d.title === 'string' ? d.title : 'Notifikasi',
+          body: typeof d.body === 'string' ? d.body : '',
+          detailText: typeof d.detailText === 'string' ? d.detailText : '',
+          timestamp: formatFirestoreTime(d.createdAt),
+          isRead: Boolean(d.isRead),
+        });
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged
+      }
+    }
+  );
+}
+
+export async function markNotifikasiReadDoc(notificationId: string): Promise<void> {
+  if (!db) return;
+  const path = `notifikasi/${notificationId}`;
+  try {
+    await updateDoc(doc(db, 'notifikasi', notificationId), { isRead: true });
+  } catch {
+    // ignore for local demo notifications not stored in Firestore
+  }
+}
+
+export async function markAllNotifikasiReadDoc(userId: string): Promise<void> {
+  if (!db || !userId) return;
+  const path = 'notifikasi';
+  try {
+    const q = query(
+      collection(db, path),
+      where('recipientId', '==', userId),
+      where('isRead', '==', false),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return;
+    const batch = writeBatch(db);
+    snap.forEach((d) => batch.update(d.ref, { isRead: true }));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/* ============================================================================
+ * COLLECTION: chat & chat/{chatId}/pesan
+ * ============================================================================ */
+
+export async function openOrCreateChatDoc(payload: {
+  currentUserId: string;
+  partnerId: string;
+  contextLabel?: string;
+  productId?: string;
+}): Promise<string | null> {
+  if (!db) return null;
+  const participants = [payload.currentUserId, payload.partnerId].sort();
+  const chatId = payload.productId
+    ? `chat_${participants[0]}_${participants[1]}_${payload.productId}`
+    : `chat_${participants[0]}_${participants[1]}`;
+  const path = `chat/${chatId}`;
+  try {
+    const ref = doc(db, 'chat', chatId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        participants,
+        contextLabel: (payload.contextLabel ?? 'Percakapan').slice(0, 120),
+        productId: (payload.productId ?? '').slice(0, 128),
+        lastMessage: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return chatId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function sendChatMessageDoc(payload: {
+  conversationId: string;
+  senderId: string;
+  text: string;
+  imageUrl?: string;
+  partnerId?: string;
+}): Promise<void> {
+  if (!db) return;
+  const msgPath = `chat/${payload.conversationId}/pesan`;
+  try {
+    const chatRef = doc(db, 'chat', payload.conversationId);
+    const chatSnap = await getDoc(chatRef);
+    if (!chatSnap.exists()) {
+      const participants = payload.partnerId
+        ? [payload.senderId, payload.partnerId].sort()
+        : [payload.senderId];
+      await setDoc(chatRef, {
+        participants,
+        contextLabel: 'Percakapan JIVLAY',
+        lastMessage: payload.text.slice(0, 200),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    const batch = writeBatch(db);
+    const msgRef = doc(collection(db, msgPath));
+    batch.set(msgRef, {
+      senderId: payload.senderId,
+      text: payload.text.slice(0, 2000),
+      imageUrl: (payload.imageUrl ?? '').slice(0, 500),
+      createdAt: serverTimestamp(),
+    });
+    batch.update(chatRef, {
+      lastMessage: (payload.text || '[Lampiran Foto]').slice(0, 200),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, msgPath);
+  }
+}
+
+export function subscribeUserChats(
+  userId: string,
+  onUpdate: (conversations: Conversation[]) => void
+): () => void {
+  if (!db || !userId) return () => {};
+  const path = 'chat';
+  const q = query(
+    collection(db, path),
+    where('participants', 'array-contains', userId),
+    limit(30)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: Conversation[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const participants = Array.isArray(d.participants) ? (d.participants as string[]) : [];
+        const partnerId = participants.find((p) => p !== userId) ?? userId;
+        const lastMsgText = typeof d.lastMessage === 'string' ? d.lastMessage : '';
+        list.push({
+          id: docSnap.id,
+          participantId: partnerId,
+          contextLabel: typeof d.contextLabel === 'string' ? d.contextLabel : undefined,
+          productId: typeof d.productId === 'string' && d.productId ? d.productId : undefined,
+          unreadCount: 0,
+          messages: lastMsgText
+            ? [
+                {
+                  id: `preview-${docSnap.id}`,
+                  senderId: partnerId,
+                  text: lastMsgText,
+                  timestamp: formatFirestoreTime(d.updatedAt),
+                },
+              ]
+            : [],
+        });
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged
+      }
+    }
+  );
+}
+
+export function subscribeChatRoomMessages(
+  conversationId: string,
+  onUpdate: (messages: ChatMessage[]) => void
+): () => void {
+  if (!db || !conversationId) return () => {};
+  const path = `chat/${conversationId}/pesan`;
+  const q = query(collection(db, path), orderBy('createdAt', 'asc'), limit(60));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: ChatMessage[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        list.push({
+          id: docSnap.id,
+          senderId: typeof d.senderId === 'string' ? d.senderId : '',
+          text: typeof d.text === 'string' ? d.text : '',
+          imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
+          timestamp: formatFirestoreTime(d.createdAt),
+        });
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged
+      }
+    }
+  );
+}
+
+/* ============================================================================
+ * SETTINGS, ACCOUNT SECURITY & MODERATION REPORTS
+ * ============================================================================ */
+
+export async function savePrivateSettingsDoc(
+  uid: string,
+  payload: {
+    settingsJson?: string;
+    dateOfBirth?: string;
+    isDeactivated?: boolean;
+    phone?: string;
+    email?: string;
+  }
+): Promise<void> {
+  if (!db || !uid) return;
+  const path = `pengguna/${uid}/private/kontak`;
+  try {
+    const cleanPatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+    if (payload.settingsJson !== undefined) cleanPatch.settingsJson = payload.settingsJson.slice(0, 12000);
+    if (payload.dateOfBirth !== undefined) cleanPatch.dateOfBirth = payload.dateOfBirth.slice(0, 20);
+    if (payload.isDeactivated !== undefined) cleanPatch.isDeactivated = payload.isDeactivated;
+    if (payload.phone !== undefined) cleanPatch.phone = payload.phone.slice(0, 24);
+    if (payload.email !== undefined) cleanPatch.email = payload.email.slice(0, 160);
+    await setDoc(doc(db, 'pengguna', uid, 'private', 'kontak'), cleanPatch, { merge: true });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function loadPrivateSettingsDoc(uid: string): Promise<{
+  settingsJson?: string;
+  dateOfBirth?: string;
+  isDeactivated?: boolean;
+  phone?: string;
+  email?: string;
+} | null> {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'pengguna', uid, 'private', 'kontak'));
+    if (!snap.exists()) return null;
+    const d = snap.data() as Record<string, unknown>;
+    return {
+      settingsJson: typeof d.settingsJson === 'string' ? d.settingsJson : undefined,
+      dateOfBirth: typeof d.dateOfBirth === 'string' ? d.dateOfBirth : undefined,
+      isDeactivated: typeof d.isDeactivated === 'boolean' ? d.isDeactivated : undefined,
+      phone: typeof d.phone === 'string' ? d.phone : undefined,
+      email: typeof d.email === 'string' ? d.email : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function firebaseChangePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  if (!auth?.currentUser) {
+    throw new Error('Tidak ada sesi Firebase Auth aktif.');
+  }
+  const user = auth.currentUser;
+  if (user.email) {
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+  }
+  await updatePassword(user, newPassword);
+}
+
+export async function firebaseDeleteAccountAndProfile(): Promise<void> {
+  const user = auth?.currentUser;
+  if (!user) return;
+  if (db) {
+    try {
+      await deleteDoc(doc(db, 'pengguna', user.uid, 'private', 'kontak'));
+    } catch {
+      // ignore if absent
+    }
+    try {
+      await deleteDoc(doc(db, 'pengguna', user.uid));
+    } catch {
+      // ignore if absent
+    }
+  }
+  await deleteUser(user);
+}
+
+export async function saveLaporanDoc(report: ModerationReport): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  const path = `laporan/${report.id}`;
+  try {
+    await setDoc(doc(db, 'laporan', report.id), {
+      id: report.id,
+      reporterId: auth.currentUser.uid,
+      targetType: report.targetType,
+      targetId: (report.targetId ?? '').slice(0, 120),
+      targetTitle: report.targetTitle.slice(0, 200),
+      category: report.category,
+      description: report.description.slice(0, 2000),
+      status: report.status,
+      aiSummary: report.aiAssessment.summary.slice(0, 500),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Fallback to local state if Firestore rules/session differ
+  }
+}
+
+/* ============================================================================
+ * COLLECTION: drivers/{uid} (Profil khusus Driver terpisah dari koleksi pengguna)
+ * ============================================================================ */
+
+function sanitizeExternalHttpUrl(url?: string): string {
+  if (!url) return '';
+  if (url.startsWith('blob:') || url.startsWith('data:')) return '';
+  return url.slice(0, 500);
+}
+
+export async function syncDriverProfileDoc(
+  uid: string,
+  profile: DriverProfileState
+): Promise<void> {
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  const path = `drivers/${uid}`;
+  try {
+    const ref = doc(db, 'drivers', uid);
+    const snap = await getDoc(ref);
+    const operationalStatus: DriverOperationalStatus =
+      profile.operationalStatus ?? (profile.isOnline ? 'ONLINE' : 'OFFLINE');
+    const safeServiceTypes: DriverServiceType[] =
+      profile.serviceTypes && profile.serviceTypes.length > 0
+        ? profile.serviceTypes.slice(0, 6)
+        : [profile.vehicleType === 'mobil' ? 'mobil' : 'ojek'];
+
+    const isSafeVerificationForCreate =
+      profile.verificationStatus === 'unregistered' || profile.verificationStatus === 'pending'
+        ? profile.verificationStatus
+        : 'pending';
+
+    const publicPayload: Record<string, unknown> = {
+      uid,
+      fullName: (profile.fullName || 'Mitra Driver JIVLAY').slice(0, 80),
+      city: (profile.city || 'Indonesia').slice(0, 80),
+      avatarUrl: sanitizeExternalHttpUrl(profile.avatarUrl),
+      vehicleType: profile.vehicleType === 'mobil' ? 'mobil' : 'motor',
+      vehicleModel: (profile.vehicleModel || '').slice(0, 80),
+      plateNumber: (profile.plateNumber || '').slice(0, 24),
+      serviceTypes: safeServiceTypes,
+      verificationStatus: snap.exists()
+        ? profile.verificationStatus
+        : isSafeVerificationForCreate,
+      operationalStatus:
+        profile.verificationStatus === 'approved' ? operationalStatus : 'OFFLINE',
+      isOnline: profile.verificationStatus === 'approved' ? Boolean(profile.isOnline) : false,
+      rating: Number(profile.rating || 5),
+      totalTrips: Math.max(0, Math.round(profile.totalTrips || 0)),
+      updatedAt: serverTimestamp(),
+    };
+
+    if (!snap.exists()) {
+      publicPayload.createdAt = serverTimestamp();
+      await setDoc(ref, publicPayload);
+    } else {
+      await setDoc(ref, publicPayload, { merge: true });
+    }
+
+    // Isolate sensitive compliance numbers & photo URLs into owner-only private subcollection
+    const privateRef = doc(db, 'drivers', uid, 'private', 'dokumen');
+    await setDoc(
+      privateRef,
+      {
+        phone: (profile.phone || '').slice(0, 24),
+        ktpNumber: (profile.ktpNumber || '').slice(0, 32),
+        simNumber: (profile.simNumber || '').slice(0, 32),
+        ktpPhotoUrl: sanitizeExternalHttpUrl(profile.ktpPhotoUrl),
+        simPhotoUrl: sanitizeExternalHttpUrl(profile.simPhotoUrl),
+        stnkPhotoUrl: sanitizeExternalHttpUrl(profile.stnkPhotoUrl),
+        skckPhotoUrl: sanitizeExternalHttpUrl(profile.skckPhotoUrl),
+        vehiclePhotoUrl: sanitizeExternalHttpUrl(profile.vehiclePhotoUrl),
+        rejectionReason: (profile.rejectionReason || '').slice(0, 300),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    // Keep driver_vehicles synchronized alongside driver profile
+    if (profile.plateNumber || profile.vehicleModel) {
+      await syncDriverVehicleDoc(uid, profile);
+    }
+  } catch {
+    // Graceful local persistence fallback if rules block admin-only approval field or network offline
+    console.warn(`Sinkronisasi profil Driver ke Firestore (${path}) ditunda / memakai status lokal.`);
+  }
+}
+
+export async function loadDriverProfileDoc(
+  uid: string
+): Promise<Partial<DriverProfileState> | null> {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'drivers', uid));
+    if (!snap.exists()) return null;
+    const d = snap.data() as Record<string, unknown>;
+    let priv: Record<string, unknown> | null = null;
+    try {
+      const privSnap = await getDoc(doc(db, 'drivers', uid, 'private', 'dokumen'));
+      if (privSnap.exists()) {
+        priv = privSnap.data() as Record<string, unknown>;
+      }
+    } catch {
+      priv = null;
+    }
+
+    const verifRaw = d.verificationStatus;
+    const verificationStatus: DriverVerificationStatus =
+      verifRaw === 'pending' || verifRaw === 'approved' || verifRaw === 'rejected'
+        ? verifRaw
+        : 'unregistered';
+
+    const opRaw = d.operationalStatus;
+    const operationalStatus: DriverOperationalStatus =
+      opRaw === 'ONLINE' || opRaw === 'ON_TRIP' ? opRaw : 'OFFLINE';
+
+    return {
+      userId: uid,
+      fullName: typeof d.fullName === 'string' ? d.fullName : undefined,
+      city: typeof d.city === 'string' ? d.city : undefined,
+      avatarUrl: typeof d.avatarUrl === 'string' && d.avatarUrl ? d.avatarUrl : undefined,
+      vehicleType: d.vehicleType === 'mobil' ? 'mobil' : 'motor',
+      vehicleModel: typeof d.vehicleModel === 'string' ? d.vehicleModel : undefined,
+      plateNumber: typeof d.plateNumber === 'string' ? d.plateNumber : undefined,
+      serviceTypes: Array.isArray(d.serviceTypes)
+        ? (d.serviceTypes.filter(
+            (s): s is DriverServiceType =>
+              s === 'ojek' || s === 'mobil' || s === 'courier' || s === 'food'
+          ))
+        : undefined,
+      verificationStatus,
+      operationalStatus,
+      isOnline: Boolean(d.isOnline) && verificationStatus === 'approved',
+      rating: typeof d.rating === 'number' ? d.rating : undefined,
+      totalTrips: typeof d.totalTrips === 'number' ? d.totalTrips : undefined,
+      phone: typeof priv?.phone === 'string' ? priv.phone : undefined,
+      ktpNumber: typeof priv?.ktpNumber === 'string' ? priv.ktpNumber : undefined,
+      simNumber: typeof priv?.simNumber === 'string' ? priv.simNumber : undefined,
+      ktpPhotoUrl:
+        typeof priv?.ktpPhotoUrl === 'string' && priv.ktpPhotoUrl ? priv.ktpPhotoUrl : undefined,
+      simPhotoUrl:
+        typeof priv?.simPhotoUrl === 'string' && priv.simPhotoUrl ? priv.simPhotoUrl : undefined,
+      stnkPhotoUrl:
+        typeof priv?.stnkPhotoUrl === 'string' && priv.stnkPhotoUrl ? priv.stnkPhotoUrl : undefined,
+      skckPhotoUrl:
+        typeof priv?.skckPhotoUrl === 'string' && priv.skckPhotoUrl ? priv.skckPhotoUrl : undefined,
+      vehiclePhotoUrl:
+        typeof priv?.vehiclePhotoUrl === 'string' && priv.vehiclePhotoUrl
+          ? priv.vehiclePhotoUrl
+          : undefined,
+      rejectionReason:
+        typeof priv?.rejectionReason === 'string' && priv.rejectionReason
+          ? priv.rejectionReason
+          : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/* ============================================================================
+ * COLLECTIONS: videos, shares, followers, driver_vehicles, trips, trip_tracking, user_settings
+ * (Strictly App JIVLAY operational collections — NO Finance/Admin ledgers here)
+ * ============================================================================ */
+
+export function subscribeVideosFeed(onUpdate: (videos: ShortVideo[]) => void): () => void {
+  if (!db) return () => {};
+  const q = query(collection(db, 'videos'), orderBy('createdAt', 'desc'), limit(40));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: ShortVideo[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const sceneRaw = d.visualScene;
+        const visualScene: ShortVideo['visualScene'] =
+          sceneRaw === 'city' ||
+          sceneRaw === 'alpine' ||
+          sceneRaw === 'studio' ||
+          sceneRaw === 'aurora' ||
+          sceneRaw === 'custom'
+            ? sceneRaw
+            : 'aurora';
+        const privacyRaw = d.privacy;
+        const privacy: ShortVideo['privacy'] =
+          privacyRaw === 'Pengikut' || privacyRaw === 'Pribadi' ? privacyRaw : 'Publik';
+
+        return {
+          id: docSnap.id,
+          creatorId: typeof d.creatorId === 'string' ? d.creatorId : 'user-me',
+          title: typeof d.title === 'string' ? d.title : 'Video JIVLAY',
+          caption: typeof d.caption === 'string' ? d.caption : '',
+          audioTitle: typeof d.audioTitle === 'string' ? d.audioTitle : 'Audio Asli · JIVLAY',
+          durationSec: typeof d.durationSec === 'number' ? d.durationSec : 15,
+          thumbnailUrl: typeof d.thumbnailUrl === 'string' ? d.thumbnailUrl : undefined,
+          localVideoUrl: typeof d.localVideoUrl === 'string' ? d.localVideoUrl : undefined,
+          visualScene,
+          privacy,
+          likes: typeof d.likes === 'number' ? d.likes : 0,
+          isLiked: false,
+          isSaved: false,
+          shares: typeof d.shares === 'number' ? d.shares : 0,
+          views: typeof d.views === 'number' ? d.views : 0,
+          comments: [],
+          createdAt: formatFirestoreTime(d.createdAt),
+        };
+      });
+      onUpdate(items);
+    },
+    () => {
+      onUpdate([]);
+    }
+  );
+}
+
+export async function createVideoDoc(video: ShortVideo): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  try {
+    await setDoc(doc(db, 'videos', video.id), {
+      creatorId: auth.currentUser.uid,
+      title: video.title.slice(0, 120),
+      caption: video.caption.slice(0, 500),
+      audioTitle: (video.audioTitle || 'Audio Asli · JIVLAY').slice(0, 120),
+      durationSec: Math.min(60, Math.max(1, Math.round(video.durationSec))),
+      thumbnailUrl: sanitizeExternalHttpUrl(video.thumbnailUrl),
+      localVideoUrl: sanitizeExternalHttpUrl(video.localVideoUrl),
+      visualScene: video.visualScene,
+      privacy: video.privacy,
+      likes: 0,
+      shares: 0,
+      views: 1,
+      moderationStatus: 'approved',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Graceful fallback to local feed if offline or rules differ
+  }
+}
+
+export async function updateVideoEngagementDoc(
+  videoId: string,
+  delta: { likes?: number; shares?: number; views?: number }
+): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  try {
+    const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+    if (typeof delta.likes === 'number' && delta.likes !== 0) payload.likes = increment(delta.likes);
+    if (typeof delta.shares === 'number' && delta.shares !== 0) payload.shares = increment(delta.shares);
+    if (typeof delta.views === 'number' && delta.views !== 0) payload.views = increment(delta.views);
+    await updateDoc(doc(db, 'videos', videoId), payload);
+  } catch {
+    // Ignore if video is local-only demo item
+  }
+}
+
+export async function recordShareEventDoc(
+  targetType: 'post' | 'video',
+  targetId: string,
+  channel = 'link'
+): Promise<void> {
+  if (!db || !auth?.currentUser || !targetId) return;
+  try {
+    await addDoc(collection(db, 'shares'), {
+      userId: auth.currentUser.uid,
+      targetType,
+      targetId: targetId.slice(0, 128),
+      channel: channel.slice(0, 32),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking telemetry fallback
+  }
+}
+
+export async function toggleFollowerDoc(
+  targetUserId: string,
+  shouldFollow: boolean
+): Promise<void> {
+  if (!db || !auth?.currentUser || !targetUserId || targetUserId === auth.currentUser.uid) return;
+  const followId = `${auth.currentUser.uid}_${targetUserId}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  try {
+    const ref = doc(db, 'followers', followId);
+    if (shouldFollow) {
+      await setDoc(ref, {
+        followerId: auth.currentUser.uid,
+        targetUserId,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await deleteDoc(ref);
+    }
+  } catch {
+    // Ignore if target is local demo profile
+  }
+}
+
+export async function syncDriverVehicleDoc(
+  uid: string,
+  profile: DriverProfileState
+): Promise<void> {
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  const vehicleId = `veh_${uid}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  try {
+    await setDoc(
+      doc(db, 'driver_vehicles', vehicleId),
+      {
+        driverId: uid,
+        vehicleType: profile.vehicleType === 'mobil' ? 'mobil' : 'motor',
+        vehicleModel: (profile.vehicleModel || '').slice(0, 80),
+        plateNumber: (profile.plateNumber || '').slice(0, 24),
+        stnkPhotoUrl: sanitizeExternalHttpUrl(profile.stnkPhotoUrl),
+        vehiclePhotoUrl: sanitizeExternalHttpUrl(profile.vehiclePhotoUrl),
+        serviceTypes: (profile.serviceTypes ?? []).slice(0, 6),
+        isActive: profile.verificationStatus === 'approved',
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Non-blocking vehicle sync
+  }
+}
+
+export async function createTripOrderDoc(
+  booking: RideBooking,
+  customerName: string
+): Promise<void> {
+  if (!db || !auth?.currentUser || booking.mode !== 'LIVE') return;
+  const tripId = booking.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  try {
+    await setDoc(doc(db, 'trips', tripId), {
+      orderCode: tripId.toUpperCase().slice(0, 24),
+      serviceType: booking.type === 'ojek' ? 'motor' : 'mobil',
+      customerId: auth.currentUser.uid,
+      customerName: customerName.slice(0, 80),
+      driverId: booking.driverUid || '',
+      driverName: (booking.driverName || '').slice(0, 80),
+      status: 'searching_driver',
+      paymentMethod: 'qris',
+      paymentStatus: 'pending',
+      tripPin: (booking.tripPin || '').slice(0, 6),
+      fareAmount: Math.max(0, Math.round(booking.estimatedFare || 0)),
+      pickupLabel: booking.pickup.slice(0, 160),
+      destinationLabel: booking.destination.slice(0, 160),
+      pickupLat: booking.pickupCoords?.lat ?? 0,
+      pickupLng: booking.pickupCoords?.lng ?? 0,
+      destLat: booking.destinationCoords?.lat ?? 0,
+      destLng: booking.destinationCoords?.lng ?? 0,
+      distanceKm: Number(booking.distanceKm || 0),
+      etaMinutes: Math.max(0, Math.round(booking.etaMinutes || 0)),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Graceful local fallback if rules block or offline
+  }
+}
+
+export async function updateTripOrderStatusDoc(
+  tripIdRaw: string,
+  status: 'new' | 'searching_driver' | 'active' | 'completed' | 'cancelled' | 'disputed',
+  extra?: { rating?: number; review?: string }
+): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  try {
+    const payload: Record<string, unknown> = {
+      status,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof extra?.rating === 'number') payload.customerRating = extra.rating;
+    if (typeof extra?.review === 'string') payload.customerReview = extra.review.slice(0, 300);
+    await updateDoc(doc(db, 'trips', tripId), payload);
+  } catch {
+    // Ignore if demo/local-only trip
+  }
+}
+
+export async function syncDriverTrackingDoc(
+  tripIdRaw: string,
+  driverId: string,
+  lat: number,
+  lng: number,
+  speedKmh = 0
+): Promise<void> {
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== driverId) return;
+  const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  try {
+    await setDoc(
+      doc(db, 'trip_tracking', tripId),
+      {
+        tripId,
+        driverId,
+        lat,
+        lng,
+        speedKmh: Math.max(0, Number(speedKmh || 0)),
+        routeDeviation: false,
+        isDelayed: false,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Ignore transient GPS write errors
+  }
+}
+
+export async function saveUserSettingsDoc(
+  uid: string,
+  settings: Record<string, unknown>
+): Promise<void> {
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  try {
+    await setDoc(
+      doc(db, 'user_settings', uid),
+      {
+        uid,
+        language: typeof settings.language === 'string' ? settings.language : 'id',
+        themeMode: typeof settings.themeMode === 'string' ? settings.themeMode : 'light',
+        autoDetectLanguage: Boolean(settings.autoDetectLanguage),
+        saveWatchHistory: settings.saveWatchHistory !== false,
+        hideActiveStatus: Boolean(settings.hideActiveStatus),
+        showActivityStatus: settings.showActivityStatus !== false,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch {
+    // Non-blocking user settings sync
+  }
+}
+
+export async function loadUserSettingsDoc(
+  uid: string
+): Promise<Record<string, unknown> | null> {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'user_settings', uid));
+    return snap.exists() ? (snap.data() as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Keep deleteDoc exported cleanly if needed by future post/comment removal
+export { deleteDoc };

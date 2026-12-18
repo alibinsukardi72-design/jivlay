@@ -1,0 +1,6 @@
+{
+  "name": "JIVLAY",
+  "description": "JIVLAY adalah super app modern dengan layanan Social Video, Market, dan Mobility dalam satu ekosistem futuristik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
