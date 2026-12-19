@@ -10,6 +10,7 @@ import {
   SemanticStatusText,
   formatRupiah,
 } from '../components/AdminUI';
+import { SafeAdminImage } from '../components/AdminLogo';
 import { fetchCollectionSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
@@ -295,7 +296,7 @@ export const DriverManagementPage: React.FC<{
                 <div key={docImg.label} className="rounded-xl crystal-subtle p-2.5 space-y-1.5">
                   <p className="text-[11px] font-semibold text-slate-300">{docImg.label}</p>
                   {docImg.url ? (
-                    <img src={docImg.url} alt={docImg.label} className="w-full h-28 object-cover rounded-lg" />
+                    <SafeAdminImage src={docImg.url} alt={docImg.label} className="w-full h-28 object-cover rounded-lg" />
                   ) : (
                     <div className="h-28 rounded-lg bg-white/[0.03] flex items-center justify-center text-[11px] text-slate-500">
                       {isDemoMode ? 'Dokumen KYC (DEMO)' : 'Belum diunggah'}

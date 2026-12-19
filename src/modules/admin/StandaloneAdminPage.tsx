@@ -32,6 +32,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { auth, db, googleProvider, isFirebaseConfigured } from '../../config/firebase';
+import { JivlayLogo } from '../../components/shared/AppUI';
 
 const ADMIN_OWNER_EMAIL = 'alibinsukardi72@gmail.com';
 
@@ -283,16 +284,9 @@ export const StandaloneAdminPage: React.FC = () => {
     return (
       <div className="min-h-screen w-full bg-[#050817] text-white flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b1026] p-6 sm:p-7 space-y-5 shadow-2xl">
-          <div className="flex items-center gap-3">
-            <img
-              src="/pwa-192x192.png"
-              alt="JIVLAY Admin"
-              className="w-11 h-11 rounded-xl border border-violet-400/40 object-cover"
-            />
-            <div>
-              <h1 className="text-lg font-bold tracking-wide text-white">Login Admin JIVLAY</h1>
-              <p className="text-xs text-slate-400">Halaman terpisah khusus administrator (/admin)</p>
-            </div>
+          <div className="space-y-1.5">
+            <JivlayLogo size="md" />
+            <p className="text-xs text-slate-400">Halaman login terpisah khusus administrator (/admin)</p>
           </div>
 
           {!isFirebaseConfigured && (
@@ -399,16 +393,12 @@ export const StandaloneAdminPage: React.FC = () => {
     <div className="min-h-screen w-full bg-[#050817] text-white overflow-x-auto">
       <div className="min-w-[1100px] max-w-[1440px] mx-auto p-6 space-y-6">
         <header className="rounded-2xl border border-white/10 bg-[#0b1026] px-5 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img
-              src="/pwa-192x192.png"
-              alt="JIVLAY Admin"
-              className="w-10 h-10 rounded-xl border border-violet-400/40 object-cover"
-            />
-            <div>
-              <h1 className="text-lg font-bold text-white">Dasbor Admin JIVLAY</h1>
-              <p className="text-xs text-slate-400">
-                Masuk sebagai <span className="text-violet-300 font-semibold">{user.displayName || user.email}</span> ({user.email})
+          <div className="flex items-center gap-3 min-w-0">
+            <JivlayLogo size="sm" />
+            <div className="border-l border-white/15 pl-3 min-w-0">
+              <h1 className="text-sm font-bold text-white leading-tight">Dasbor Admin</h1>
+              <p className="text-[11px] text-slate-400 truncate">
+                <span className="text-violet-300 font-semibold">{user.displayName || user.email}</span> ({user.email})
               </p>
             </div>
           </div>

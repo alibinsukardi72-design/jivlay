@@ -21,6 +21,7 @@ import {
   Video,
   Wallet,
 } from 'lucide-react';
+import { AdminLogo, AdminLogoMark } from './AdminLogo';
 import { DesktopWindowShell } from './DesktopWindowShell';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { AdminModuleId, AdminRole, ROLE_LABELS } from '../types/admin';
@@ -88,25 +89,13 @@ export const AdminLayout: React.FC<{
         {/* Persistent Left Sidebar inside Desktop Window */}
         <aside className="flex flex-col w-[256px] shrink-0 h-full border-r border-white/10 bg-[#050817]/90 p-3.5 justify-between overflow-hidden">
           <div className="space-y-4 min-h-0 flex-1 flex flex-col">
-            <div className="flex items-center gap-2.5 px-1">
-              <img
-                src="/pwa-192x192.png"
-                alt="Logo JIVLAY ADMIN"
-                className="w-9 h-9 rounded-xl object-cover shrink-0 border border-violet-400/30"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="font-display text-sm font-bold tracking-wide aurora-gradient-text whitespace-nowrap">
-                    JIVLAY ADMIN
-                  </p>
-                  {isDemoMode && (
-                    <span className="px-1.5 py-0.5 rounded bg-violet-500/30 border border-violet-300/40 text-[10px] font-mono-num font-bold text-white">
-                      DEMO
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-400 truncate">GFly · Control Center</p>
-              </div>
+            <div className="flex items-center justify-between gap-2 px-1">
+              <AdminLogo size="md" subtitle="GFly · Control Center" suffix="ADMIN" />
+              {isDemoMode && (
+                <span className="px-1.5 py-0.5 rounded bg-violet-500/30 border border-violet-300/40 text-[10px] font-mono-num font-bold text-white shrink-0">
+                  DEMO
+                </span>
+              )}
             </div>
 
             <div className="flex-1 overflow-y-auto admin-scroll pr-1">
@@ -196,7 +185,10 @@ export const AdminLayout: React.FC<{
                   <span>{canGoBack ? 'Kembali' : 'JIVLAY'}</span>
                 </button>
               )}
-              <span className="text-slate-400 whitespace-nowrap">GFly ADMIN</span>
+              <AdminLogoMark size="sm" />
+              <span className="font-display font-extrabold tracking-[0.1em] bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent whitespace-nowrap">
+                JIVLAY
+              </span>
               <span className="text-slate-600">/</span>
               <span className="font-display text-sm font-semibold text-white truncate">{activeItem.label}</span>
               {isDemoMode && (

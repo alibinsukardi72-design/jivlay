@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AdminModuleId } from '../types/admin';
 import type { NavModuleItem } from './AdminLayout';
+import { AdminLogoMark } from './AdminLogo';
 
 export type WindowMode = 'normal' | 'maximized' | 'minimized' | 'closed';
 
@@ -600,13 +601,12 @@ export const DesktopWindowShell: React.FC<{
             >
               {/* Left Window Identity */}
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <img
-                  src="/pwa-192x192.png"
-                  alt="Icon JIVLAY ADMIN"
-                  className="w-5 h-5 rounded-md object-cover border border-violet-400/40 shrink-0 pointer-events-none"
-                />
-                <span className="font-display text-xs font-bold tracking-wide text-white truncate">
-                  {windowTitle}
+                <AdminLogoMark size="sm" className="pointer-events-none" />
+                <span className="font-display text-xs font-extrabold tracking-[0.1em] bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent whitespace-nowrap shrink-0">
+                  JIVLAY
+                </span>
+                <span className="font-display text-xs font-semibold tracking-wide text-slate-200 truncate">
+                  {windowTitle.replace(/^JIVLAY\s*/i, '')}
                 </span>
                 {windowSubtitle && bounds.width >= 600 && (
                   <span className="text-xs text-slate-400 truncate">
@@ -744,13 +744,11 @@ export const DesktopWindowShell: React.FC<{
           >
             <div className="p-4 border-b border-white/10 flex items-center justify-between gap-3 bg-white/[0.02]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src="/pwa-192x192.png"
-                  alt="JIVLAY ADMIN"
-                  className="w-9 h-9 rounded-xl object-cover border border-violet-400/35 shrink-0"
-                />
+                <AdminLogoMark size="md" />
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-white truncate">JIVLAY ADMIN</p>
+                  <p className="font-display text-sm font-extrabold tracking-[0.1em] bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent truncate">
+                    JIVLAY <span className="text-white font-bold tracking-normal">ADMIN</span>
+                  </p>
                   <p className="text-[11px] text-slate-400 truncate">
                     {officerName || 'Administrator'} · {officerRoleLabel || 'Petugas'}
                   </p>
@@ -883,11 +881,7 @@ export const DesktopWindowShell: React.FC<{
                   : 'bg-white/[0.03] border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-white'
             }`}
           >
-            <img
-              src="/pwa-192x192.png"
-              alt="App Icon"
-              className="w-4 h-4 rounded object-cover shrink-0"
-            />
+            <AdminLogoMark size="xs" />
             <span className="truncate">
               {windowMode === 'minimized'
                 ? 'JIVLAY ADMIN (Diminimalkan)'

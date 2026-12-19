@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
-  ImageOff,
   X,
 } from 'lucide-react';
 import { pickText } from '../../i18n/translations';
@@ -52,27 +51,54 @@ export const JivlayLogo: React.FC<{ size?: 'sm' | 'md' | 'lg'; showWordmark?: bo
 }) => {
   const iconDims =
     size === 'lg'
-      ? 'w-24 h-24 sm:w-28 sm:h-28 rounded-3xl'
+      ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-3xl'
       : size === 'md'
-        ? 'w-11 h-11 rounded-2xl'
-        : 'w-8 h-8 rounded-xl';
+        ? 'w-10 h-10 rounded-xl'
+        : 'w-8 h-8 rounded-lg';
   const textClass =
-    size === 'lg' ? 'text-3xl tracking-[0.22em]' : size === 'md' ? 'text-lg tracking-[0.18em]' : 'text-sm tracking-[0.15em]';
+    size === 'lg'
+      ? 'text-3xl tracking-[0.18em]'
+      : size === 'md'
+        ? 'text-lg tracking-[0.14em]'
+        : 'text-sm tracking-[0.12em]';
+  const gradId = React.useId();
 
   return (
-    <div className="inline-flex items-center gap-3 select-none">
-      <div
-        className={`relative ${iconDims} overflow-hidden flex items-center justify-center bg-[#020120] aurora-border-glow shadow-lg shrink-0`}
+    <div className="inline-flex items-center gap-2.5 select-none shrink-0">
+      <span
+        className={`relative ${iconDims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-gradient-to-br from-[#0e0826] via-[#1c0f42] to-[#2e1052] border border-fuchsia-400/45 shadow-[0_0_18px_rgba(168,85,247,0.38)]`}
+        aria-hidden="true"
       >
-        <img
-          src="/assets/aistudio/Screenshot_20261216-120930_bddc8f6c.png"
-          alt="Ikon JIVLAY"
-          className="w-full h-full object-cover scale-[1.07]"
-          draggable={false}
-        />
-      </div>
+        <svg
+          viewBox="0 0 64 64"
+          fill="none"
+          className="w-[82%] h-[82%]"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id={gradId} x1="6" y1="54" x2="58" y2="10" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#7C3AED" />
+              <stop offset="50%" stopColor="#C026D3" />
+              <stop offset="100%" stopColor="#F472B6" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M10 38C20 35 28 24 39 11C41 8.8 45 9.6 45 12.6C45 19.2 41 25.5 34.5 30.2C42.2 28.4 49 24.4 55 18C56.4 16.5 58.6 18 57.9 19.9C54 30.8 45.2 38.8 33.4 41.2C25.6 42.8 18 42.8 10 38Z"
+            fill={`url(#${gradId})`}
+          />
+          <path
+            d="M8 46.5C18.5 46.5 29.8 45 40.5 41.6C35 48.8 26.8 53.2 16.8 53.8C13.2 54 9.5 51.8 8 46.5Z"
+            fill="#E879F9"
+            fillOpacity="0.9"
+          />
+          <rect x="6" y="19" width="14" height="3.2" rx="1.6" fill="#A78BFA" fillOpacity="0.82" />
+          <rect x="10" y="25.5" width="11" height="2.8" rx="1.4" fill="#F472B6" fillOpacity="0.78" />
+        </svg>
+      </span>
       {showWordmark && (
-        <span className={`font-display font-bold aurora-text ${textClass} whitespace-nowrap`}>
+        <span
+          className={`font-display font-extrabold bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent ${textClass} whitespace-nowrap`}
+        >
           JIVLAY
         </span>
       )}
@@ -131,12 +157,18 @@ export const SmartImage: React.FC<{
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-blue-950/75 via-violet-950/75 to-pink-950/75 text-slate-300 p-4 ${className}`}
+        role="img"
+        aria-label={fallbackLabel ?? alt}
+        className={`flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#1b0f3f] via-[#2d1358] to-[#3f1459] text-white p-3 select-none ${className}`}
       >
-        <ImageOff className="w-6 h-6 text-violet-300/75" />
-        <span className="text-xs text-center text-slate-300 line-clamp-2">
-          {fallbackLabel ?? alt}
+        <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-pink-600 flex items-center justify-center font-display font-extrabold text-xl text-white shadow-lg border border-fuchsia-300/40">
+          J
         </span>
+        {(fallbackLabel ?? alt) && (
+          <span className="text-[11px] text-center text-violet-100/80 line-clamp-1 max-w-full">
+            {fallbackLabel ?? alt}
+          </span>
+        )}
       </div>
     );
   }

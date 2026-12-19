@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { AdminLogo, AdminLogoMark } from '../components/AdminLogo';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { AdminRole, ROLE_LABELS } from '../types/admin';
 
@@ -136,7 +137,7 @@ export const AdminLoginPage: React.FC = () => {
         <div className="w-full max-w-[500px] rounded-2xl crystal-panel desktop-window-frame overflow-hidden">
           <div className="h-10 px-3.5 border-b border-white/10 bg-[#0b1026] flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
-              <img src="/pwa-192x192.png" alt="JIVLAY ADMIN" className="w-4 h-4 rounded object-cover" />
+              <AdminLogoMark size="xs" />
               <span className="font-display text-xs font-semibold text-white truncate">
                 JIVLAY ADMIN — Gerbang Autentikasi Petugas
               </span>
@@ -144,21 +145,11 @@ export const AdminLoginPage: React.FC = () => {
             <span className="text-[10px] font-mono-num text-violet-300 shrink-0">DESKTOP OS</span>
           </div>
           <div className="p-6 sm:p-7 space-y-5">
-        <div className="flex items-center gap-3.5">
-          <img
-            src="/pwa-192x192.png"
-            alt="Logo JIVLAY ADMIN"
-            className="w-12 h-12 rounded-2xl object-cover border border-violet-400/35 shrink-0"
-          />
-          <div>
-            <h1 className="font-display text-xl font-bold tracking-wide aurora-gradient-text">
-              JIVLAY ADMIN
-            </h1>
-            <p className="text-xs font-medium tracking-wider text-slate-400 uppercase">
-              GFly · UNIFIED CONTROL CENTER &amp; FINANCE
-            </p>
-          </div>
-        </div>
+        <AdminLogo
+          size="lg"
+          suffix="ADMIN"
+          subtitle="GFly · UNIFIED CONTROL CENTER & FINANCE"
+        />
 
         {/* 3-Layer Security Status */}
         <div className="grid grid-cols-3 gap-2 text-[10px]">

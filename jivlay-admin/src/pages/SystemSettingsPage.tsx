@@ -7,6 +7,7 @@ import {
   RoleBlockedState,
   SemanticStatusText,
 } from '../components/AdminUI';
+import { WilayahImportCard } from '../components/WilayahImportCard';
 import { db } from '../config/firebase';
 import { fetchCollectionCountSafe, fetchDocSafe } from '../repositories/firestoreRepo';
 import { useAdminAuth } from '../state/AdminAuthContext';
@@ -49,6 +50,7 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
   { name: 'gps', area: 'APP_JIVLAY', purpose: 'Telemetri GPS aplikasi' },
   { name: 'laporan', area: 'APP_JIVLAY', purpose: 'Laporan pengguna & konten' },
   { name: 'sos_alerts', area: 'APP_JIVLAY', purpose: 'Peringatan darurat SOS' },
+  { name: 'wilayah', area: 'APP_JIVLAY', purpose: 'Wilayah Indonesia (Provinsi, Kota, Kecamatan)' },
 
   // B. Dashboard Admin GFly (Finance, Smart Wallet, Security, Audit)
   { name: 'platform_wallets', area: 'GFLY_ADMIN', purpose: 'Dompet utama platform' },
@@ -268,6 +270,8 @@ export const SystemSettingsPage: React.FC = () => {
 
       {isDemoMode && <DemoDataBanner />}
       {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+
+      <WilayahImportCard />
 
       <form onSubmit={handleSave} className="rounded-2xl crystal-panel p-5 space-y-4">
         <h2 className="font-display text-sm font-semibold text-white">

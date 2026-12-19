@@ -808,5 +808,21 @@ service cloud.firestore {
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
+
+    // Indonesian Administrative Regions (Provinsi / Kota / Kecamatan only)
+    match /wilayah/{wilayahId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create, update: if hasRole(['super_admin', 'security_admin']) &&
+        isValidId(wilayahId) &&
+        incoming().keys().hasAll(['id', 'nama', 'tipe', 'latitude', 'longitude', 'induk_id']) &&
+        incoming().keys().hasOnly(['id', 'nama', 'tipe', 'latitude', 'longitude', 'induk_id']) &&
+        incoming().id is number &&
+        incoming().nama is string && incoming().nama.size() >= 1 && incoming().nama.size() <= 200 &&
+        incoming().tipe in ['Provinsi', 'Kota', 'Kecamatan'] &&
+        incoming().latitude is number &&
+        incoming().longitude is number &&
+        (incoming().induk_id == null || incoming().induk_id is number);
+      allow delete: if hasRole(['super_admin', 'security_admin']);
+    }
   }
 }

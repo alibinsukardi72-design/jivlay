@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import express from 'express';
 import type { Request, Response } from 'express';
 
@@ -18,6 +19,327 @@ interface OtpRecord {
 const otpStore = new Map<string, OtpRecord>();
 const OTP_SECRET = process.env.OTP_HMAC_SECRET || crypto.randomBytes(32).toString('hex');
 const adminAttemptsMap = new Map<string, { count: number; lockUntil: number }>();
+
+const GEONAMES_ID_ZIP_URL = 'https://download.geonames.org/export/dump/ID.zip';
+const MAX_ZIP_BYTES = 25 * 1024 * 1024;
+const MAX_TXT_BYTES = 120 * 1024 * 1024;
+const OWNER_ADMIN_EMAIL = 'alibinsukardi72@gmail.com';
+
+interface WilayahRow {
+  id: number;
+  nama: string;
+  tipe: 'Provinsi' | 'Kota' | 'Kecamatan';
+  latitude: number;
+  longitude: number;
+  induk_id: number | null;
+}
+
+interface WilayahCache {
+  fetchedAt: number;
+  rows: WilayahRow[];
+  counts: { provinsi: number; kota: number; kecamatan: number; total: number };
+  csvSizeBytes: number;
+  csvText: string;
+}
+
+let wilayahCache: WilayahCache | null = null;
+let wilayahImportInFlight: Promise<WilayahCache> | null = null;
+
+function readFirebaseClientConfig(): { apiKey: string; projectId: string; databaseId: string } {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as Record<string, string>;
+      return {
+        apiKey: (parsed.apiKey || process.env.VITE_FIREBASE_API_KEY || '').trim(),
+        projectId: (parsed.projectId || process.env.VITE_FIREBASE_PROJECT_ID || '').trim(),
+        databaseId: (parsed.firestoreDatabaseId || '(default)').trim(),
+      };
+    }
+  } catch {
+    // Fallback to env vars below
+  }
+  return {
+    apiKey: (process.env.VITE_FIREBASE_API_KEY || '').trim(),
+    projectId: (process.env.VITE_FIREBASE_PROJECT_ID || '').trim(),
+    databaseId: '(default)',
+  };
+}
+
+async function verifyAdminBearerToken(req: Request): Promise<{ ok: true; uid: string; email: string } | { ok: false; status: number; message: string }> {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return { ok: false, status: 401, message: 'Login admin diperlukan untuk menjalankan aksi ini.' };
+  }
+  const idToken = authHeader.slice(7).trim();
+  if (!idToken) {
+    return { ok: false, status: 401, message: 'Token autentikasi admin tidak ditemukan.' };
+  }
+
+  const fbCfg = readFirebaseClientConfig();
+  if (!fbCfg.apiKey) {
+    return { ok: false, status: 503, message: 'Konfigurasi Firebase Auth server belum lengkap.' };
+  }
+
+  try {
+    const lookupRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbCfg.apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!lookupRes.ok) {
+      return { ok: false, status: 401, message: 'Sesi login admin tidak valid atau sudah kedaluwarsa.' };
+    }
+    const lookupData = (await lookupRes.json()) as {
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+    };
+    const user = lookupData.users?.[0];
+    if (!user?.localId || !user.email) {
+      return { ok: false, status: 401, message: 'Akun admin tidak dikenali.' };
+    }
+    if (!user.emailVerified) {
+      return { ok: false, status: 403, message: 'Email administrator belum terverifikasi.' };
+    }
+    if (user.email.toLowerCase() === OWNER_ADMIN_EMAIL) {
+      return { ok: true, uid: user.localId, email: user.email };
+    }
+
+    // Check active admin_users/{uid} via Firestore REST API using caller's verified ID token
+    if (fbCfg.projectId) {
+      const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/admin_users/${encodeURIComponent(user.localId)}`;
+      const docRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (docRes.ok) {
+        const docJson = (await docRes.json()) as {
+          fields?: { status?: { stringValue?: string } };
+        };
+        if (docJson.fields?.status?.stringValue === 'active') {
+          return { ok: true, uid: user.localId, email: user.email };
+        }
+      }
+    }
+
+    return { ok: false, status: 403, message: 'Akses Ditolak - Hanya Admin.' };
+  } catch {
+    return { ok: false, status: 500, message: 'Gagal memverifikasi otorisasi admin.' };
+  }
+}
+
+function extractEntryFromZip(zipBuf: Buffer, targetFileName: string): Buffer {
+  // Locate End of Central Directory record (0x06054b50) scanning backwards
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, zipBuf.length - 65558);
+  for (let i = zipBuf.length - 22; i >= minOffset; i -= 1) {
+    if (zipBuf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error('Format file ZIP GeoNames tidak valid (EOCD tidak ditemukan).');
+  }
+
+  const totalEntries = zipBuf.readUInt16LE(eocdOffset + 10);
+  const cdOffset = zipBuf.readUInt32LE(eocdOffset + 16);
+  let ptr = cdOffset;
+
+  for (let i = 0; i < totalEntries; i += 1) {
+    if (ptr + 46 > zipBuf.length || zipBuf.readUInt32LE(ptr) !== 0x02014b50) break;
+    const method = zipBuf.readUInt16LE(ptr + 10);
+    const compressedSize = zipBuf.readUInt32LE(ptr + 20);
+    const uncompressedSize = zipBuf.readUInt32LE(ptr + 24);
+    const nameLen = zipBuf.readUInt16LE(ptr + 28);
+    const extraLen = zipBuf.readUInt16LE(ptr + 30);
+    const commentLen = zipBuf.readUInt16LE(ptr + 32);
+    const localHeaderOffset = zipBuf.readUInt32LE(ptr + 42);
+    const fileName = zipBuf.toString('utf8', ptr + 46, ptr + 46 + nameLen);
+
+    if (fileName === targetFileName) {
+      if (compressedSize > MAX_ZIP_BYTES || uncompressedSize > MAX_TXT_BYTES) {
+        throw new Error('Ukuran file hasil ekstrak melebihi batas keamanan server.');
+      }
+      if (localHeaderOffset + 30 > zipBuf.length || zipBuf.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+        throw new Error('Header lokal ZIP untuk ID.txt rusak.');
+      }
+      const localNameLen = zipBuf.readUInt16LE(localHeaderOffset + 26);
+      const localExtraLen = zipBuf.readUInt16LE(localHeaderOffset + 28);
+      const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+      const dataEnd = dataStart + compressedSize;
+      if (dataEnd > zipBuf.length) {
+        throw new Error('Data ID.txt di dalam ZIP terpotong.');
+      }
+      const slice = zipBuf.subarray(dataStart, dataEnd);
+      if (method === 0) return Buffer.from(slice);
+      if (method === 8) {
+        return zlib.inflateRawSync(slice, { maxOutputLength: MAX_TXT_BYTES });
+      }
+      throw new Error(`Metode kompresi ZIP tidak didukung (${method}).`);
+    }
+
+    ptr += 46 + nameLen + extraLen + commentLen;
+  }
+
+  throw new Error(`File ${targetFileName} tidak ditemukan di dalam arsip ID.zip.`);
+}
+
+function escapeCsvCell(val: string | number | null): string {
+  if (val === null || val === undefined) return '';
+  const s = String(val);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+async function fetchAndParseWilayah(): Promise<WilayahCache> {
+  if (wilayahCache && Date.now() - wilayahCache.fetchedAt < 30 * 60 * 1000) {
+    return wilayahCache;
+  }
+  if (wilayahImportInFlight) return wilayahImportInFlight;
+
+  wilayahImportInFlight = (async () => {
+    const res = await fetch(GEONAMES_ID_ZIP_URL, {
+      headers: { 'User-Agent': 'JIVLAY-Admin-Wilayah-Importer/1.0' },
+    });
+    if (!res.ok) {
+      throw new Error(`Gagal mengunduh ID.zip dari GeoNames (HTTP ${res.status}).`);
+    }
+    const arrayBuf = await res.arrayBuffer();
+    if (arrayBuf.byteLength > MAX_ZIP_BYTES) {
+      throw new Error('Ukuran arsip ID.zip melebihi batas 25 MB.');
+    }
+
+    const txtBuf = extractEntryFromZip(Buffer.from(arrayBuf), 'ID.txt');
+    const text = txtBuf.toString('utf8');
+    const lines = text.split('\n');
+
+    interface RawEntry {
+      id: number;
+      nama: string;
+      latitude: number;
+      longitude: number;
+      code: 'ADM1' | 'ADM2' | 'ADM3';
+      adm1: string;
+      adm2: string;
+    }
+
+    const rawAdm1: RawEntry[] = [];
+    const rawAdm2: RawEntry[] = [];
+    const rawAdm3: RawEntry[] = [];
+    const adm1Map = new Map<string, number>();
+    const adm2Map = new Map<string, number>();
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (!line) continue;
+      // Quick pre-filter before splitting all columns
+      if (!line.includes('\tADM1\t') && !line.includes('\tADM2\t') && !line.includes('\tADM3\t')) {
+        continue;
+      }
+      const cols = line.split('\t');
+      if (cols.length < 13) continue;
+      const code = cols[7];
+      if (code !== 'ADM1' && code !== 'ADM2' && code !== 'ADM3') continue;
+
+      const id = Number(cols[0]);
+      const nama = (cols[1] || '').trim();
+      const latitude = Number(cols[4]);
+      const longitude = Number(cols[5]);
+      const adm1 = (cols[10] || '').trim();
+      const adm2 = (cols[11] || '').trim();
+      if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        continue;
+      }
+
+      const entry: RawEntry = { id, nama, latitude, longitude, code, adm1, adm2 };
+      if (code === 'ADM1') {
+        rawAdm1.push(entry);
+        if (adm1) adm1Map.set(adm1, id);
+      } else if (code === 'ADM2') {
+        rawAdm2.push(entry);
+        if (adm1 && adm2) adm2Map.set(`${adm1}.${adm2}`, id);
+      } else {
+        rawAdm3.push(entry);
+      }
+    }
+
+    const rows: WilayahRow[] = [];
+    for (const r of rawAdm1) {
+      rows.push({
+        id: r.id,
+        nama: r.nama,
+        tipe: 'Provinsi',
+        latitude: Number(r.latitude.toFixed(6)),
+        longitude: Number(r.longitude.toFixed(6)),
+        induk_id: null,
+      });
+    }
+    for (const r of rawAdm2) {
+      rows.push({
+        id: r.id,
+        nama: r.nama,
+        tipe: 'Kota',
+        latitude: Number(r.latitude.toFixed(6)),
+        longitude: Number(r.longitude.toFixed(6)),
+        induk_id: r.adm1 ? (adm1Map.get(r.adm1) ?? null) : null,
+      });
+    }
+    for (const r of rawAdm3) {
+      const parentId =
+        (r.adm1 && r.adm2 ? adm2Map.get(`${r.adm1}.${r.adm2}`) : undefined) ??
+        (r.adm1 ? adm1Map.get(r.adm1) : undefined) ??
+        null;
+      rows.push({
+        id: r.id,
+        nama: r.nama,
+        tipe: 'Kecamatan',
+        latitude: Number(r.latitude.toFixed(6)),
+        longitude: Number(r.longitude.toFixed(6)),
+        induk_id: parentId,
+      });
+    }
+
+    const csvLines = ['id,nama,tipe,latitude,longitude,induk_id'];
+    for (const row of rows) {
+      csvLines.push(
+        [
+          row.id,
+          escapeCsvCell(row.nama),
+          row.tipe,
+          row.latitude,
+          row.longitude,
+          row.induk_id ?? '',
+        ].join(',')
+      );
+    }
+    const csvText = csvLines.join('\n');
+
+    const result: WilayahCache = {
+      fetchedAt: Date.now(),
+      rows,
+      counts: {
+        provinsi: rawAdm1.length,
+        kota: rawAdm2.length,
+        kecamatan: rawAdm3.length,
+        total: rows.length,
+      },
+      csvSizeBytes: Buffer.byteLength(csvText, 'utf8'),
+      csvText,
+    };
+    wilayahCache = result;
+    return result;
+  })();
+
+  try {
+    return await wilayahImportInFlight;
+  } finally {
+    wilayahImportInFlight = null;
+  }
+}
 
 function safeComparePasscode(input: string, expected: string): boolean {
   const a = crypto.createHash('sha256').update(input).digest();
@@ -94,6 +416,60 @@ async function startServer() {
       fonnteConfigured: Boolean(process.env.FONNTE_TOKEN?.trim()),
       adminPasscodeConfigured,
     });
+  });
+
+  // Wilayah Indonesia (ADM1, ADM2, ADM3 only) proxy endpoints for Firebase Firestore import
+  app.get('/api/admin/wilayah/status', (_req: Request, res: Response) => {
+    return res.json({
+      ok: true,
+      target: 'firebase',
+      collection: 'wilayah',
+      cached: wilayahCache
+        ? {
+            counts: wilayahCache.counts,
+            csvSizeMb: Number((wilayahCache.csvSizeBytes / (1024 * 1024)).toFixed(2)),
+          }
+        : null,
+    });
+  });
+
+  app.get('/api/admin/wilayah/data', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ ok: false, message: authCheck.message });
+    }
+
+    try {
+      const parsed = await fetchAndParseWilayah();
+      return res.json({
+        ok: true,
+        counts: parsed.counts,
+        rows: parsed.rows,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Gagal mengunduh dan memproses data wilayah Indonesia.',
+      });
+    }
+  });
+
+  app.get('/api/admin/wilayah/export-csv', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ ok: false, message: authCheck.message });
+    }
+    try {
+      const parsed = await fetchAndParseWilayah();
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="wilayah_indonesia_simple.csv"');
+      return res.send(parsed.csvText);
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Gagal membuat CSV wilayah.',
+      });
+    }
   });
 
   // Server-side admin passcode & optional TOTP verification gate for /admin

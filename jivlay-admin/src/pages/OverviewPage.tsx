@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { MapPin, RefreshCw } from 'lucide-react';
 import {
   BarChartPanel,
   DemoDataBanner,
@@ -229,15 +229,25 @@ export const OverviewPage: React.FC<{
             Ringkasan operasional, keamanan 3 lapis, dan keuangan proyek JIVLAY.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadOverview()}
-          disabled={loading}
-          className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2 hover:bg-white/10"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>Muat Ulang Data</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigateModule('system_settings')}
+            className="min-h-[40px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
+          >
+            <MapPin className="w-4 h-4" />
+            <span>Import Wilayah Indonesia</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadOverview()}
+            disabled={loading}
+            className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>Muat Ulang Data</span>
+          </button>
+        </div>
       </div>
 
       {isDemoMode && <DemoDataBanner />}
