@@ -2,7 +2,6 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import express from 'express';
 import type { Request, Response } from 'express';
 
@@ -20,9 +19,8 @@ const otpStore = new Map<string, OtpRecord>();
 const OTP_SECRET = process.env.OTP_HMAC_SECRET || crypto.randomBytes(32).toString('hex');
 const adminAttemptsMap = new Map<string, { count: number; lockUntil: number }>();
 
-const GEONAMES_ID_ZIP_URL = 'https://download.geonames.org/export/dump/ID.zip';
-const MAX_ZIP_BYTES = 25 * 1024 * 1024;
-const MAX_TXT_BYTES = 120 * 1024 * 1024;
+const GITHUB_WILAYAH_BASE_URL =
+  'https://raw.githubusercontent.com/yusufsyaifudin/wilayah-indonesia/master/data/list_of_area';
 const OWNER_ADMIN_EMAIL = 'alibinsukardi72@gmail.com';
 
 interface WilayahRow {
@@ -129,63 +127,6 @@ async function verifyAdminBearerToken(req: Request): Promise<{ ok: true; uid: st
   }
 }
 
-function extractEntryFromZip(zipBuf: Buffer, targetFileName: string): Buffer {
-  // Locate End of Central Directory record (0x06054b50) scanning backwards
-  let eocdOffset = -1;
-  const minOffset = Math.max(0, zipBuf.length - 65558);
-  for (let i = zipBuf.length - 22; i >= minOffset; i -= 1) {
-    if (zipBuf.readUInt32LE(i) === 0x06054b50) {
-      eocdOffset = i;
-      break;
-    }
-  }
-  if (eocdOffset === -1) {
-    throw new Error('Format file ZIP GeoNames tidak valid (EOCD tidak ditemukan).');
-  }
-
-  const totalEntries = zipBuf.readUInt16LE(eocdOffset + 10);
-  const cdOffset = zipBuf.readUInt32LE(eocdOffset + 16);
-  let ptr = cdOffset;
-
-  for (let i = 0; i < totalEntries; i += 1) {
-    if (ptr + 46 > zipBuf.length || zipBuf.readUInt32LE(ptr) !== 0x02014b50) break;
-    const method = zipBuf.readUInt16LE(ptr + 10);
-    const compressedSize = zipBuf.readUInt32LE(ptr + 20);
-    const uncompressedSize = zipBuf.readUInt32LE(ptr + 24);
-    const nameLen = zipBuf.readUInt16LE(ptr + 28);
-    const extraLen = zipBuf.readUInt16LE(ptr + 30);
-    const commentLen = zipBuf.readUInt16LE(ptr + 32);
-    const localHeaderOffset = zipBuf.readUInt32LE(ptr + 42);
-    const fileName = zipBuf.toString('utf8', ptr + 46, ptr + 46 + nameLen);
-
-    if (fileName === targetFileName) {
-      if (compressedSize > MAX_ZIP_BYTES || uncompressedSize > MAX_TXT_BYTES) {
-        throw new Error('Ukuran file hasil ekstrak melebihi batas keamanan server.');
-      }
-      if (localHeaderOffset + 30 > zipBuf.length || zipBuf.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
-        throw new Error('Header lokal ZIP untuk ID.txt rusak.');
-      }
-      const localNameLen = zipBuf.readUInt16LE(localHeaderOffset + 26);
-      const localExtraLen = zipBuf.readUInt16LE(localHeaderOffset + 28);
-      const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
-      const dataEnd = dataStart + compressedSize;
-      if (dataEnd > zipBuf.length) {
-        throw new Error('Data ID.txt di dalam ZIP terpotong.');
-      }
-      const slice = zipBuf.subarray(dataStart, dataEnd);
-      if (method === 0) return Buffer.from(slice);
-      if (method === 8) {
-        return zlib.inflateRawSync(slice, { maxOutputLength: MAX_TXT_BYTES });
-      }
-      throw new Error(`Metode kompresi ZIP tidak didukung (${method}).`);
-    }
-
-    ptr += 46 + nameLen + extraLen + commentLen;
-  }
-
-  throw new Error(`File ${targetFileName} tidak ditemukan di dalam arsip ID.zip.`);
-}
-
 function escapeCsvCell(val: string | number | null): string {
   if (val === null || val === undefined) return '';
   const s = String(val);
@@ -202,105 +143,96 @@ async function fetchAndParseWilayah(): Promise<WilayahCache> {
   if (wilayahImportInFlight) return wilayahImportInFlight;
 
   wilayahImportInFlight = (async () => {
-    const res = await fetch(GEONAMES_ID_ZIP_URL, {
-      headers: { 'User-Agent': 'JIVLAY-Admin-Wilayah-Importer/1.0' },
-    });
-    if (!res.ok) {
-      throw new Error(`Gagal mengunduh ID.zip dari GeoNames (HTTP ${res.status}).`);
+    interface GhProv {
+      id: string | number;
+      name: string;
+      latitude: number | string;
+      longitude: number | string;
     }
-    const arrayBuf = await res.arrayBuffer();
-    if (arrayBuf.byteLength > MAX_ZIP_BYTES) {
-      throw new Error('Ukuran arsip ID.zip melebihi batas 25 MB.');
+    interface GhReg {
+      id: string | number;
+      province_id: string | number;
+      name: string;
+      latitude: number | string;
+      longitude: number | string;
     }
-
-    const txtBuf = extractEntryFromZip(Buffer.from(arrayBuf), 'ID.txt');
-    const text = txtBuf.toString('utf8');
-    const lines = text.split('\n');
-
-    interface RawEntry {
-      id: number;
-      nama: string;
-      latitude: number;
-      longitude: number;
-      code: 'ADM1' | 'ADM2' | 'ADM3';
-      adm1: string;
-      adm2: string;
+    interface GhDist {
+      id: string | number;
+      regency_id: string | number;
+      name: string;
+      latitude: number | string;
+      longitude: number | string;
     }
 
-    const rawAdm1: RawEntry[] = [];
-    const rawAdm2: RawEntry[] = [];
-    const rawAdm3: RawEntry[] = [];
-    const adm1Map = new Map<string, number>();
-    const adm2Map = new Map<string, number>();
+    const [provRes, regRes, distRes] = await Promise.all([
+      fetch(`${GITHUB_WILAYAH_BASE_URL}/provinces.json`),
+      fetch(`${GITHUB_WILAYAH_BASE_URL}/regencies.json`),
+      fetch(`${GITHUB_WILAYAH_BASE_URL}/districts.json`),
+    ]);
+    if (!provRes.ok) throw new Error(`Gagal memuat provinces.json (HTTP ${provRes.status}).`);
+    if (!regRes.ok) throw new Error(`Gagal memuat regencies.json (HTTP ${regRes.status}).`);
+    if (!distRes.ok) throw new Error(`Gagal memuat districts.json (HTTP ${distRes.status}).`);
 
-    for (let i = 0; i < lines.length; i += 1) {
-      const line = lines[i];
-      if (!line) continue;
-      // Quick pre-filter before splitting all columns
-      if (!line.includes('\tADM1\t') && !line.includes('\tADM2\t') && !line.includes('\tADM3\t')) {
-        continue;
-      }
-      const cols = line.split('\t');
-      if (cols.length < 13) continue;
-      const code = cols[7];
-      if (code !== 'ADM1' && code !== 'ADM2' && code !== 'ADM3') continue;
-
-      const id = Number(cols[0]);
-      const nama = (cols[1] || '').trim();
-      const latitude = Number(cols[4]);
-      const longitude = Number(cols[5]);
-      const adm1 = (cols[10] || '').trim();
-      const adm2 = (cols[11] || '').trim();
-      if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-        continue;
-      }
-
-      const entry: RawEntry = { id, nama, latitude, longitude, code, adm1, adm2 };
-      if (code === 'ADM1') {
-        rawAdm1.push(entry);
-        if (adm1) adm1Map.set(adm1, id);
-      } else if (code === 'ADM2') {
-        rawAdm2.push(entry);
-        if (adm1 && adm2) adm2Map.set(`${adm1}.${adm2}`, id);
-      } else {
-        rawAdm3.push(entry);
-      }
-    }
+    const [provinces, regencies, districts] = (await Promise.all([
+      provRes.json(),
+      regRes.json(),
+      distRes.json(),
+    ])) as [GhProv[], GhReg[], GhDist[]];
 
     const rows: WilayahRow[] = [];
-    for (const r of rawAdm1) {
+    let provCount = 0;
+    let kotaCount = 0;
+    let kecCount = 0;
+
+    for (const p of provinces) {
+      const id = Number(p.id);
+      const nama = String(p.name || '').trim().slice(0, 200);
+      const latitude = Number(p.latitude);
+      const longitude = Number(p.longitude);
+      if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
       rows.push({
-        id: r.id,
-        nama: r.nama,
+        id,
+        nama,
         tipe: 'Provinsi',
-        latitude: Number(r.latitude.toFixed(6)),
-        longitude: Number(r.longitude.toFixed(6)),
+        latitude: Number(latitude.toFixed(6)),
+        longitude: Number(longitude.toFixed(6)),
         induk_id: null,
       });
+      provCount += 1;
     }
-    for (const r of rawAdm2) {
+    for (const r of regencies) {
+      const id = Number(r.id);
+      const induk = Number(r.province_id);
+      const nama = String(r.name || '').trim().slice(0, 200);
+      const latitude = Number(r.latitude);
+      const longitude = Number(r.longitude);
+      if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
       rows.push({
-        id: r.id,
-        nama: r.nama,
+        id,
+        nama,
         tipe: 'Kota',
-        latitude: Number(r.latitude.toFixed(6)),
-        longitude: Number(r.longitude.toFixed(6)),
-        induk_id: r.adm1 ? (adm1Map.get(r.adm1) ?? null) : null,
+        latitude: Number(latitude.toFixed(6)),
+        longitude: Number(longitude.toFixed(6)),
+        induk_id: Number.isInteger(induk) && induk > 0 ? induk : null,
       });
+      kotaCount += 1;
     }
-    for (const r of rawAdm3) {
-      const parentId =
-        (r.adm1 && r.adm2 ? adm2Map.get(`${r.adm1}.${r.adm2}`) : undefined) ??
-        (r.adm1 ? adm1Map.get(r.adm1) : undefined) ??
-        null;
+    for (const d of districts) {
+      const id = Number(d.id);
+      const induk = Number(d.regency_id);
+      const nama = String(d.name || '').trim().slice(0, 200);
+      const latitude = Number(d.latitude);
+      const longitude = Number(d.longitude);
+      if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
       rows.push({
-        id: r.id,
-        nama: r.nama,
+        id,
+        nama,
         tipe: 'Kecamatan',
-        latitude: Number(r.latitude.toFixed(6)),
-        longitude: Number(r.longitude.toFixed(6)),
-        induk_id: parentId,
+        latitude: Number(latitude.toFixed(6)),
+        longitude: Number(longitude.toFixed(6)),
+        induk_id: Number.isInteger(induk) && induk > 0 ? induk : null,
       });
+      kecCount += 1;
     }
 
     const csvLines = ['id,nama,tipe,latitude,longitude,induk_id'];
@@ -322,9 +254,9 @@ async function fetchAndParseWilayah(): Promise<WilayahCache> {
       fetchedAt: Date.now(),
       rows,
       counts: {
-        provinsi: rawAdm1.length,
-        kota: rawAdm2.length,
-        kecamatan: rawAdm3.length,
+        provinsi: provCount,
+        kota: kotaCount,
+        kecamatan: kecCount,
         total: rows.length,
       },
       csvSizeBytes: Buffer.byteLength(csvText, 'utf8'),

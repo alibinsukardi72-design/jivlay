@@ -16,9 +16,6 @@ import {
 import { db } from '../config/firebase';
 import { useAdminAuth } from '../state/AdminAuthContext';
 
-const GEONAMES_ID_ZIP_URL = 'https://download.geonames.org/export/dump/ID.zip';
-const PROXY_ALLORIGINS_URL = `https://api.allorigins.win/raw?url=${encodeURIComponent(GEONAMES_ID_ZIP_URL)}`;
-const PROXY_CORSPROXY_URL = `https://corsproxy.io/?url=${encodeURIComponent(GEONAMES_ID_ZIP_URL)}`;
 const GITHUB_WILAYAH_BASE_URL =
   'https://raw.githubusercontent.com/yusufsyaifudin/wilayah-indonesia/master/data/list_of_area';
 const FETCH_TIMEOUT_MS = 25000;
@@ -44,201 +41,8 @@ interface WilayahCounts {
 interface WilayahImportSummary {
   counts: WilayahCounts;
   savedCount: number;
-  sourceLabel: string;
   cancelled: boolean;
   sample: WilayahRow[];
-}
-
-interface DecompressionStreamCtor {
-  new (format: string): TransformStream<Uint8Array, Uint8Array>;
-}
-
-async function extractTextFileFromZipInBrowser(
-  zipBuffer: ArrayBuffer,
-  targetFileName: string
-): Promise<string> {
-  const view = new DataView(zipBuffer);
-  const bytes = new Uint8Array(zipBuffer);
-  const decoder = new TextDecoder('utf-8');
-
-  let eocdOffset = -1;
-  const minOffset = Math.max(0, bytes.length - 65558);
-  for (let i = bytes.length - 22; i >= minOffset; i -= 1) {
-    if (view.getUint32(i, true) === 0x06054b50) {
-      eocdOffset = i;
-      break;
-    }
-  }
-  if (eocdOffset === -1) {
-    throw new Error('Format file ZIP GeoNames tidak valid (EOCD tidak ditemukan).');
-  }
-
-  const totalEntries = view.getUint16(eocdOffset + 10, true);
-  const cdOffset = view.getUint32(eocdOffset + 16, true);
-  let ptr = cdOffset;
-
-  for (let i = 0; i < totalEntries; i += 1) {
-    if (ptr + 46 > bytes.length || view.getUint32(ptr, true) !== 0x02014b50) break;
-
-    const method = view.getUint16(ptr + 10, true);
-    const compressedSize = view.getUint32(ptr + 20, true);
-    const nameLen = view.getUint16(ptr + 28, true);
-    const extraLen = view.getUint16(ptr + 30, true);
-    const commentLen = view.getUint16(ptr + 32, true);
-    const localHeaderOffset = view.getUint32(ptr + 42, true);
-    const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
-
-    if (fileName === targetFileName) {
-      if (
-        localHeaderOffset + 30 > bytes.length ||
-        view.getUint32(localHeaderOffset, true) !== 0x04034b50
-      ) {
-        throw new Error('Header lokal file ID.txt di dalam ZIP rusak.');
-      }
-
-      const localNameLen = view.getUint16(localHeaderOffset + 26, true);
-      const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
-      const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
-      const dataEnd = dataStart + compressedSize;
-      if (dataEnd > bytes.length) {
-        throw new Error('Data ID.txt di dalam arsip ZIP terpotong.');
-      }
-
-      const slice = bytes.subarray(dataStart, dataEnd);
-      if (method === 0) {
-        return decoder.decode(slice);
-      }
-      if (method === 8) {
-        const DecompCtor = (
-          globalThis as unknown as { DecompressionStream?: DecompressionStreamCtor }
-        ).DecompressionStream;
-        if (!DecompCtor) {
-          throw new Error(
-            'Browser ini belum mendukung dekompresi ZIP otomatis (DecompressionStream). Gunakan Chrome/Safari/Edge versi terbaru.'
-          );
-        }
-        const ds = new DecompCtor('deflate-raw');
-        const copy = new Uint8Array(slice.byteLength);
-        copy.set(slice);
-        const decompressedStream = new Response(copy.buffer).body!.pipeThrough(ds);
-        return await new Response(decompressedStream).text();
-      }
-      throw new Error(`Metode kompresi ZIP tidak didukung (${method}).`);
-    }
-
-    ptr += 46 + nameLen + extraLen + commentLen;
-  }
-
-  throw new Error(`File ${targetFileName} tidak ditemukan di dalam arsip ID.zip.`);
-}
-
-function parseGeoNamesAdm1To3(text: string): { rows: WilayahRow[]; counts: WilayahCounts } {
-  interface RawEntry {
-    id: number;
-    nama: string;
-    latitude: number;
-    longitude: number;
-    adm1: string;
-    adm2: string;
-  }
-
-  const lines = text.split('\n');
-  const rawAdm1: RawEntry[] = [];
-  const rawAdm2: RawEntry[] = [];
-  const rawAdm3: RawEntry[] = [];
-  const adm1Map = new Map<string, number>();
-  const adm2Map = new Map<string, number>();
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (!line) continue;
-    if (
-      !line.includes('\tADM1\t') &&
-      !line.includes('\tADM2\t') &&
-      !line.includes('\tADM3\t')
-    ) {
-      continue;
-    }
-
-    const cols = line.split('\t');
-    if (cols.length < 13) continue;
-    const code = cols[7];
-    if (code !== 'ADM1' && code !== 'ADM2' && code !== 'ADM3') continue;
-
-    const id = Number(cols[0]);
-    const nama = (cols[1] || '').trim().slice(0, 200);
-    const latitude = Number(cols[4]);
-    const longitude = Number(cols[5]);
-    const adm1 = (cols[10] || '').trim();
-    const adm2 = (cols[11] || '').trim();
-
-    if (
-      !Number.isInteger(id) ||
-      id <= 0 ||
-      !nama ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      continue;
-    }
-
-    const entry: RawEntry = { id, nama, latitude, longitude, adm1, adm2 };
-    if (code === 'ADM1') {
-      rawAdm1.push(entry);
-      if (adm1) adm1Map.set(adm1, id);
-    } else if (code === 'ADM2') {
-      rawAdm2.push(entry);
-      if (adm1 && adm2) adm2Map.set(`${adm1}.${adm2}`, id);
-    } else {
-      rawAdm3.push(entry);
-    }
-  }
-
-  const rows: WilayahRow[] = [];
-  for (const r of rawAdm1) {
-    rows.push({
-      id: r.id,
-      nama: r.nama,
-      tipe: 'Provinsi',
-      latitude: Number(r.latitude.toFixed(6)),
-      longitude: Number(r.longitude.toFixed(6)),
-      induk_id: null,
-    });
-  }
-  for (const r of rawAdm2) {
-    rows.push({
-      id: r.id,
-      nama: r.nama,
-      tipe: 'Kota',
-      latitude: Number(r.latitude.toFixed(6)),
-      longitude: Number(r.longitude.toFixed(6)),
-      induk_id: r.adm1 ? (adm1Map.get(r.adm1) ?? null) : null,
-    });
-  }
-  for (const r of rawAdm3) {
-    const parentId =
-      (r.adm1 && r.adm2 ? adm2Map.get(`${r.adm1}.${r.adm2}`) : undefined) ??
-      (r.adm1 ? adm1Map.get(r.adm1) : undefined) ??
-      null;
-    rows.push({
-      id: r.id,
-      nama: r.nama,
-      tipe: 'Kecamatan',
-      latitude: Number(r.latitude.toFixed(6)),
-      longitude: Number(r.longitude.toFixed(6)),
-      induk_id: parentId,
-    });
-  }
-
-  return {
-    rows,
-    counts: {
-      provinsi: rawAdm1.length,
-      kota: rawAdm2.length,
-      kecamatan: rawAdm3.length,
-      total: rows.length,
-    },
-  };
 }
 
 interface GithubProvinceItem {
@@ -274,66 +78,38 @@ function formatRealError(err: unknown): string {
   return String(err);
 }
 
-async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+async function fetchJsonWithTimeout<T>(url: string, label: string): Promise<T> {
   const controller = new AbortController();
-  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  const timer = globalThis.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      throw new Error(`${label} gagal (HTTP ${res.status} ${res.statusText || ''})`.trim());
+    }
+    return (await res.json()) as T;
   } finally {
     globalThis.clearTimeout(timer);
   }
 }
 
-async function fetchFromGeoNamesZipProxy(
-  proxyUrl: string,
-  label: string
-): Promise<{ rows: WilayahRow[]; counts: WilayahCounts; sourceLabel: string }> {
-  const res = await fetchWithTimeout(proxyUrl);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
-  }
-  const zipBuffer = await res.arrayBuffer();
-  if (zipBuffer.byteLength < 100) {
-    throw new Error(`Respons terlalu kecil (${zipBuffer.byteLength} byte), bukan file ZIP valid.`);
-  }
-  const txt = await extractTextFileFromZipInBrowser(zipBuffer, 'ID.txt');
-  const parsed = parseGeoNamesAdm1To3(txt);
-  if (parsed.rows.length === 0) {
-    throw new Error('Tidak ditemukan baris ADM1, ADM2, atau ADM3 di dalam ID.txt.');
-  }
-  return {
-    rows: parsed.rows,
-    counts: parsed.counts,
-    sourceLabel: label,
-  };
-}
-
-async function fetchFromGithubJson(): Promise<{
+async function fetchWilayahFromGithub(): Promise<{
   rows: WilayahRow[];
   counts: WilayahCounts;
-  sourceLabel: string;
 }> {
-  const [provRes, regRes, distRes] = await Promise.all([
-    fetchWithTimeout(`${GITHUB_WILAYAH_BASE_URL}/provinces.json`),
-    fetchWithTimeout(`${GITHUB_WILAYAH_BASE_URL}/regencies.json`),
-    fetchWithTimeout(`${GITHUB_WILAYAH_BASE_URL}/districts.json`),
+  const [provinces, regencies, districts] = await Promise.all([
+    fetchJsonWithTimeout<GithubProvinceItem[]>(
+      `${GITHUB_WILAYAH_BASE_URL}/provinces.json`,
+      'provinces.json'
+    ),
+    fetchJsonWithTimeout<GithubRegencyItem[]>(
+      `${GITHUB_WILAYAH_BASE_URL}/regencies.json`,
+      'regencies.json'
+    ),
+    fetchJsonWithTimeout<GithubDistrictItem[]>(
+      `${GITHUB_WILAYAH_BASE_URL}/districts.json`,
+      'districts.json'
+    ),
   ]);
-
-  if (!provRes.ok) {
-    throw new Error(`provinces.json HTTP ${provRes.status} ${provRes.statusText || ''}`.trim());
-  }
-  if (!regRes.ok) {
-    throw new Error(`regencies.json HTTP ${regRes.status} ${regRes.statusText || ''}`.trim());
-  }
-  if (!distRes.ok) {
-    throw new Error(`districts.json HTTP ${distRes.status} ${distRes.statusText || ''}`.trim());
-  }
-
-  const [provinces, regencies, districts] = (await Promise.all([
-    provRes.json(),
-    regRes.json(),
-    distRes.json(),
-  ])) as [GithubProvinceItem[], GithubRegencyItem[], GithubDistrictItem[]];
 
   const rows: WilayahRow[] = [];
   let provCount = 0;
@@ -345,7 +121,13 @@ async function fetchFromGithubJson(): Promise<{
     const nama = String(p.name || '').trim().slice(0, 200);
     const latitude = Number(p.latitude);
     const longitude = Number(p.longitude);
-    if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    if (
+      !Number.isInteger(id) ||
+      id <= 0 ||
+      !nama ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
       continue;
     }
     rows.push({
@@ -365,7 +147,13 @@ async function fetchFromGithubJson(): Promise<{
     const nama = String(r.name || '').trim().slice(0, 200);
     const latitude = Number(r.latitude);
     const longitude = Number(r.longitude);
-    if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    if (
+      !Number.isInteger(id) ||
+      id <= 0 ||
+      !nama ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
       continue;
     }
     rows.push({
@@ -385,7 +173,13 @@ async function fetchFromGithubJson(): Promise<{
     const nama = String(d.name || '').trim().slice(0, 200);
     const latitude = Number(d.latitude);
     const longitude = Number(d.longitude);
-    if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    if (
+      !Number.isInteger(id) ||
+      id <= 0 ||
+      !nama ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
       continue;
     }
     rows.push({
@@ -400,7 +194,7 @@ async function fetchFromGithubJson(): Promise<{
   }
 
   if (rows.length === 0) {
-    throw new Error('Dataset JSON GitHub kosong atau format tidak sesuai.');
+    throw new Error('Data JSON dari GitHub kosong atau tidak memiliki format wilayah yang valid.');
   }
 
   return {
@@ -411,7 +205,6 @@ async function fetchFromGithubJson(): Promise<{
       kecamatan: kecCount,
       total: rows.length,
     },
-    sourceLabel: 'Dataset cadangan GitHub JSON (yusufsyaifudin/wilayah-indonesia)',
   };
 }
 
@@ -437,7 +230,6 @@ export const WilayahImportCard: React.FC = () => {
 
   const [summary, setSummary] = useState<WilayahImportSummary | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [fallbackNotes, setFallbackNotes] = useState<string[]>([]);
 
   const cancelRef = useRef(false);
 
@@ -461,53 +253,6 @@ export const WilayahImportCard: React.FC = () => {
     void loadFirestoreCount();
   }, [loadFirestoreCount]);
 
-  const fetchWilayahRows = useCallback(async (): Promise<{
-    rows: WilayahRow[];
-    counts: WilayahCounts;
-    sourceLabel: string;
-    notes: string[];
-  }> => {
-    const errors: string[] = [];
-
-    // 1. Proxy AllOrigins -> GeoNames ID.zip
-    setProgressPct(4);
-    setStageLabel('1/3 Mencoba unduh ID.zip lewat proxy AllOrigins...');
-    try {
-      const res = await fetchFromGeoNamesZipProxy(
-        PROXY_ALLORIGINS_URL,
-        'GeoNames ID.zip via proxy AllOrigins'
-      );
-      return { ...res, notes: errors };
-    } catch (err) {
-      errors.push(`1. AllOrigins gagal -> ${formatRealError(err)}`);
-    }
-
-    // 2. Proxy CorsProxy.io -> GeoNames ID.zip
-    setProgressPct(9);
-    setStageLabel('2/3 AllOrigins gagal. Mencoba unduh ID.zip lewat proxy CorsProxy.io...');
-    try {
-      const res = await fetchFromGeoNamesZipProxy(
-        PROXY_CORSPROXY_URL,
-        'GeoNames ID.zip via proxy CorsProxy.io'
-      );
-      return { ...res, notes: errors };
-    } catch (err) {
-      errors.push(`2. CorsProxy.io gagal -> ${formatRealError(err)}`);
-    }
-
-    // 3. Backup GitHub JSON dataset (tanpa ID.zip)
-    setProgressPct(14);
-    setStageLabel('3/3 Proxy gagal. Mengambil dataset cadangan JSON dari GitHub...');
-    try {
-      const res = await fetchFromGithubJson();
-      return { ...res, notes: errors };
-    } catch (err) {
-      errors.push(`3. GitHub JSON gagal -> ${formatRealError(err)}`);
-    }
-
-    throw new Error(`Semua sumber gagal:\n${errors.join('\n')}`);
-  }, []);
-
   const handleImport = async () => {
     if (!db) {
       setErrorMsg('Firebase Firestore belum terhubung. Periksa konfigurasi Firebase Anda.');
@@ -521,16 +266,14 @@ export const WilayahImportCard: React.FC = () => {
     cancelRef.current = false;
     setImporting(true);
     setErrorMsg(null);
-    setFallbackNotes([]);
     setSummary(null);
-    setProgressPct(2);
+    setProgressPct(5);
     setWrittenCount(0);
     setTotalCount(0);
-    setStageLabel('Menyiapkan koneksi ke Firebase Firestore...');
+    setStageLabel('Mengambil data JSON Provinsi, Kota/Kabupaten, dan Kecamatan dari GitHub...');
 
     try {
-      const { rows, counts, sourceLabel, notes } = await fetchWilayahRows();
-      setFallbackNotes(notes);
+      const { rows, counts } = await fetchWilayahFromGithub();
 
       if (cancelRef.current) {
         setStageLabel('Import dibatalkan.');
@@ -540,7 +283,7 @@ export const WilayahImportCard: React.FC = () => {
       setTotalCount(rows.length);
       setProgressPct(20);
       setStageLabel(
-        `Menyimpan ${rows.length.toLocaleString('id-ID')} dokumen ke Firebase koleksi "${FIRESTORE_COLLECTION}"...`
+        `Menyimpan ${rows.length.toLocaleString('id-ID')} wilayah ke Firebase collection "${FIRESTORE_COLLECTION}"...`
       );
 
       let saved = 0;
@@ -562,22 +305,21 @@ export const WilayahImportCard: React.FC = () => {
         const pct = 20 + Math.round((saved / rows.length) * 80);
         setProgressPct(Math.min(100, pct));
         setStageLabel(
-          `Menyimpan batch ke Firestore: ${saved.toLocaleString('id-ID')} / ${rows.length.toLocaleString('id-ID')} dokumen...`
+          `Menyimpan ke Firestore: ${saved.toLocaleString('id-ID')} / ${rows.length.toLocaleString('id-ID')} wilayah...`
         );
       }
 
       const wasCancelled = cancelRef.current;
       if (!wasCancelled) {
         setProgressPct(100);
-        setStageLabel('Selesai! Seluruh data ADM1–ADM3 tersimpan di Firebase.');
+        setStageLabel(`Berhasil import ${saved.toLocaleString('id-ID')} wilayah`);
       } else {
-        setStageLabel(`Import dihentikan pada ${saved.toLocaleString('id-ID')} dokumen.`);
+        setStageLabel(`Import dihentikan pada ${saved.toLocaleString('id-ID')} wilayah.`);
       }
 
       setSummary({
         counts,
         savedCount: saved,
-        sourceLabel,
         cancelled: wasCancelled,
         sample: buildSample(rows),
       });
@@ -603,16 +345,16 @@ export const WilayahImportCard: React.FC = () => {
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-fuchsia-300" />
             <h2 className="font-display text-sm font-semibold text-white">
-              Import Wilayah Indonesia (Firebase Firestore · ADM1–ADM3)
+              Import Wilayah Indonesia (GitHub JSON → Firebase Firestore)
             </h2>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
-            Urutan unduh otomatis: <b className="text-white">1) AllOrigins</b> →{' '}
-            <b className="text-white">2) CorsProxy.io</b> (<code className="text-violet-300">ID.zip</code> GeoNames) →{' '}
-            <b className="text-white">3) Cadangan GitHub JSON</b>. Hanya mengambil{' '}
-            <b className="text-white">Provinsi (ADM1)</b>, <b className="text-white">Kota/Kabupaten (ADM2)</b>, dan{' '}
-            <b className="text-white">Kecamatan (ADM3)</b>. Disimpan ke Firebase Firestore collection{' '}
-            <code className="text-emerald-300">wilayah</code> dengan field:{' '}
+            Mengambil langsung file JSON dari GitHub (<code className="text-violet-300">provinces.json</code>,{' '}
+            <code className="text-violet-300">regencies.json</code>,{' '}
+            <code className="text-violet-300">districts.json</code>) untuk{' '}
+            <b className="text-white">Provinsi</b>, <b className="text-white">Kota/Kabupaten</b>, dan{' '}
+            <b className="text-white">Kecamatan</b>. Disimpan ke Firebase Firestore collection{' '}
+            <code className="text-emerald-300">wilayah</code> dengan 6 field:{' '}
             <code className="text-emerald-300">id, nama, tipe, latitude, longitude, induk_id</code>.
           </p>
         </div>
@@ -709,12 +451,6 @@ export const WilayahImportCard: React.FC = () => {
         </div>
       )}
 
-      {fallbackNotes.length > 0 && !errorMsg && (
-        <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-[11px] text-amber-100 whitespace-pre-wrap break-words font-mono-num">
-          {`Catatan fallback otomatis:\n${fallbackNotes.join('\n')}`}
-        </div>
-      )}
-
       {summary && (
         <div className="space-y-3 pt-2 border-t border-white/10">
           <div
@@ -727,26 +463,26 @@ export const WilayahImportCard: React.FC = () => {
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {summary.cancelled
-                ? `Import dihentikan oleh admin. ${summary.savedCount.toLocaleString('id-ID')} dokumen sempat tersimpan di Firestore "${FIRESTORE_COLLECTION}".`
-                : `Berhasil menyimpan ${summary.savedCount.toLocaleString('id-ID')} dokumen wilayah Indonesia ke Firebase Firestore "${FIRESTORE_COLLECTION}" (${summary.sourceLabel}).`}
+                ? `Import dihentikan. ${summary.savedCount.toLocaleString('id-ID')} wilayah sempat tersimpan di Firestore "${FIRESTORE_COLLECTION}".`
+                : `Berhasil import ${summary.savedCount.toLocaleString('id-ID')} wilayah ke Firebase Firestore "${FIRESTORE_COLLECTION}".`}
             </span>
           </div>
 
           <div className="grid grid-cols-4 gap-3 text-xs">
             <div className="rounded-xl crystal-subtle p-3">
-              <p className="text-slate-400">Provinsi (ADM1)</p>
+              <p className="text-slate-400">Provinsi</p>
               <p className="font-mono-num text-base font-bold text-white mt-0.5">
                 {summary.counts.provinsi.toLocaleString('id-ID')}
               </p>
             </div>
             <div className="rounded-xl crystal-subtle p-3">
-              <p className="text-slate-400">Kota/Kab (ADM2)</p>
+              <p className="text-slate-400">Kota/Kabupaten</p>
               <p className="font-mono-num text-base font-bold text-white mt-0.5">
                 {summary.counts.kota.toLocaleString('id-ID')}
               </p>
             </div>
             <div className="rounded-xl crystal-subtle p-3">
-              <p className="text-slate-400">Kecamatan (ADM3)</p>
+              <p className="text-slate-400">Kecamatan</p>
               <p className="font-mono-num text-base font-bold text-white mt-0.5">
                 {summary.counts.kecamatan.toLocaleString('id-ID')}
               </p>
