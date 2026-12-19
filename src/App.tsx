@@ -17,6 +17,16 @@ import { AppProvider, useApp } from './state/AppContext';
 import { AppScreenId } from './types/jivlay';
 import { initGlobalFullscreen } from './utils/fullscreen';
 
+const StandaloneAdminPage = lazy(() =>
+  import('./modules/admin/StandaloneAdminPage').then((m) => ({ default: m.StandaloneAdminPage }))
+);
+
+function isAdminPathname(): boolean {
+  if (typeof window === 'undefined') return false;
+  const p = window.location.pathname;
+  return p === '/admin' || p.startsWith('/admin/');
+}
+
 const VideoFeedScreen = lazy(() =>
   import('./modules/video/VideoModule').then((m) => ({ default: m.VideoFeedScreen }))
 );
@@ -454,9 +464,28 @@ class AppErrorBoundary extends React.Component<
 }
 
 export default function App() {
+  const isAdminRoute = isAdminPathname();
+
   useEffect(() => {
+    if (isAdminRoute) return;
     return initGlobalFullscreen();
-  }, []);
+  }, [isAdminRoute]);
+
+  if (isAdminRoute) {
+    return (
+      <AppErrorBoundary>
+        <Suspense
+          fallback={
+            <div className="min-h-screen w-full bg-[#050817] flex items-center justify-center text-sm text-slate-300">
+              Memuat Dasbor Admin JIVLAY...
+            </div>
+          }
+        >
+          <StandaloneAdminPage />
+        </Suspense>
+      </AppErrorBoundary>
+    );
+  }
 
   return (
     <AppErrorBoundary>

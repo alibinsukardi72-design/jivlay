@@ -240,11 +240,11 @@ export const AdminLoginPage: React.FC = () => {
 
         {unauthorizedAccount ? (
           <div className="space-y-4">
-            <div className="rounded-2xl crystal-subtle p-4 space-y-2 border border-amber-400/30">
-              <p className="text-sm font-semibold text-white">Akun Belum Terdaftar Sebagai Admin Aktif</p>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Anda masuk sebagai <span className="text-white font-medium">{firebaseUser?.email}</span>, namun
-                dokumen <code className="text-violet-300">admin_users/{firebaseUser?.uid}</code> belum aktif.
+            <div className="rounded-2xl crystal-subtle p-4 space-y-2 border border-rose-500/40 bg-rose-500/10">
+              <p className="text-base font-bold text-rose-200">Akses Ditolak - Hanya Admin</p>
+              <p className="text-xs text-slate-200 leading-relaxed">
+                Anda masuk sebagai <span className="text-white font-semibold">{firebaseUser?.email}</span>, namun
+                akun ini bukan administrator aktif JIVLAY. Anda tetap berada di halaman <code className="text-violet-300">/admin</code>.
               </p>
             </div>
 
@@ -405,76 +405,81 @@ export const AdminLoginPage: React.FC = () => {
           <form onSubmit={handleLoginSubmit} className="space-y-3.5">
             <div className="pt-1 border-t border-white/10 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Login Produksi (Firebase Auth — Proyek jivplay)
+                Login Admin (Email &amp; Password)
               </p>
-              {firebaseReady && (
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void handleGoogleSignIn()}
-                  className="w-full min-h-[44px] rounded-xl aurora-btn text-sm font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{submitting ? 'Menghubungkan...' : 'Masuk dengan Google (Admin)'}</span>
-                </button>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Administrator</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <input
+                    type="email"
+                    required={firebaseReady}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alibinsukardi72@gmail.com"
+                    className="w-full min-h-[44px] rounded-xl crystal-input pl-10 pr-3.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <input
+                    type="password"
+                    required={firebaseReady}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full min-h-[44px] rounded-xl crystal-input pl-10 pr-3.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              {failedAttempts > 0 && (
+                <p className="text-xs text-amber-300 font-mono-num">
+                  Percobaan gagal: {failedAttempts}/5 sebelum pembatasan 15 menit.
+                </p>
               )}
-              <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                <span className="h-px flex-1 bg-white/10" />
-                <span>atau email &amp; kata sandi</span>
-                <span className="h-px flex-1 bg-white/10" />
-              </div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Administrator</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type="email"
-                  required={firebaseReady}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="petugas@jivlay.id"
-                  className="w-full min-h-[44px] rounded-xl crystal-input pl-10 pr-3.5 text-sm"
-                />
-              </div>
+
+              <button
+                type="submit"
+                disabled={submitting || remainingLockSec > 0}
+                className="w-full min-h-[44px] rounded-xl aurora-btn text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? 'Mengautentikasi...' : firebaseReady ? 'Masuk ke Dasbor Admin' : 'Masuk Mode Preview (DEMO)'}
+              </button>
+
+              {firebaseReady && (
+                <>
+                  <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                    <span className="h-px flex-1 bg-white/10" />
+                    <span>atau masuk dengan akun Google admin</span>
+                    <span className="h-px flex-1 bg-white/10" />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleGoogleSignIn()}
+                    className="w-full min-h-[44px] rounded-xl crystal-subtle hover:bg-white/10 text-sm font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-violet-300" />
+                    <span>{submitting ? 'Menghubungkan...' : 'Masuk dengan Google (Admin)'}</span>
+                  </button>
+                </>
+              )}
             </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type="password"
-                  required={firebaseReady}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full min-h-[44px] rounded-xl crystal-input pl-10 pr-3.5 text-sm"
-                />
-              </div>
-            </div>
-
-            {failedAttempts > 0 && (
-              <p className="text-xs text-amber-300 font-mono-num">
-                Percobaan gagal: {failedAttempts}/5 sebelum pembatasan 15 menit.
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting || remainingLockSec > 0}
-              className="w-full min-h-[44px] rounded-xl crystal-subtle hover:bg-white/10 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {submitting ? 'Mengautentikasi...' : firebaseReady ? 'Masuk ke JIVLAY ADMIN' : 'Masuk Mode Preview (DEMO)'}
-            </button>
 
             <div className="flex items-center justify-between pt-1">
               <button
                 type="button"
                 onClick={() => setForgotMode(true)}
-                className="text-xs text-violet-300 hover:text-violet-200"
+                className="text-xs text-violet-300 hover:text-violet-200 cursor-pointer"
               >
                 Lupa Kata Sandi?
               </button>
-              <span className="text-[11px] text-slate-500">Proyek Mandiri · Firebase jivplay</span>
+              <span className="text-[11px] text-slate-500">Halaman Khusus /admin</span>
             </div>
           </form>
         )}

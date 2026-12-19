@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { Ban, CheckCircle2, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
+  AdminModal,
   DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
@@ -9,25 +11,32 @@ import {
   SemanticStatusText,
   formatTimestamp,
 } from '../components/AdminUI';
+import { db } from '../config/firebase';
 import { fetchCollectionCountSafe, fetchCollectionSafe } from '../repositories/firestoreRepo';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc } from '../types/admin';
 
-type UserTab = 'pengguna' | 'social' | 'engagement';
+type UserTab = 'pengguna' | 'social' | 'reports' | 'engagement';
+
+interface TaggedDoc extends GenericFirestoreDoc {
+  __sourceCollection: string;
+}
 
 export const UserManagementPage: React.FC = () => {
-  const { canAccessModule, isDemoMode, demoData } = useAdminAuth();
+  const { canAccessModule, adminProfile, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
   const allowed = canAccessModule('user_management');
 
   const [activeTab, setActiveTab] = useState<UserTab>('pengguna');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [actingId, setActingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [pengguna, setPengguna] = useState<GenericFirestoreDoc[]>([]);
-  const [usersCol, setUsersCol] = useState<GenericFirestoreDoc[]>([]);
-  const [posts, setPosts] = useState<GenericFirestoreDoc[]>([]);
-  const [comments, setComments] = useState<GenericFirestoreDoc[]>([]);
+  const [pengguna, setPengguna] = useState<TaggedDoc[]>([]);
+  const [usersCol, setUsersCol] = useState<TaggedDoc[]>([]);
+  const [posts, setPosts] = useState<TaggedDoc[]>([]);
+  const [reports, setReports] = useState<TaggedDoc[]>([]);
+  const [comments, setComments] = useState<TaggedDoc[]>([]);
   const [counts, setCounts] = useState({
     followers: 0,
     shares: 0,
@@ -36,13 +45,40 @@ export const UserManagementPage: React.FC = () => {
     settings: 0,
   });
 
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{
+    kind: 'user' | 'post';
+    id: string;
+    label: string;
+    collectionName: string;
+  } | null>(null);
+
+  const writeAudit = useCallback(
+    async (action: string, targetCollection: string, targetId: string) => {
+      if (isDemoMode || !db) return;
+      try {
+        await addDoc(collection(db, 'admin_logs'), {
+          action,
+          actorUid: adminProfile?.uid || 'admin',
+          actorRole: adminProfile?.role || 'super_admin',
+          targetCollection,
+          targetId,
+          createdAt: serverTimestamp(),
+        });
+      } catch {
+        // Non-blocking log
+      }
+    },
+    [adminProfile?.role, adminProfile?.uid, isDemoMode]
+  );
+
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
     if (isDemoMode) {
-      setPengguna(demoData.users);
+      setPengguna(demoData.users.map((u) => ({ ...u, __sourceCollection: 'pengguna' })));
       setUsersCol([]);
       setPosts([]);
+      setReports(demoData.userReports.map((r) => ({ ...r, __sourceCollection: 'user_reports' })));
       setComments([]);
       setCounts({ followers: 0, shares: 0, likes: 0, notifications: 0, settings: 0 });
       setErrorMsg(null);
@@ -55,6 +91,8 @@ export const UserManagementPage: React.FC = () => {
       usersRes,
       postinganRes,
       postsRes,
+      laporanRes,
+      userReportsRes,
       komentarRes,
       commentsRes,
       followersCnt,
@@ -64,12 +102,14 @@ export const UserManagementPage: React.FC = () => {
       notifCnt,
       settingsCnt,
     ] = await Promise.all([
-      fetchCollectionSafe<GenericFirestoreDoc>('pengguna', { maxLimit: 120 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('users', { maxLimit: 120 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('postingan', { maxLimit: 80 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('posts', { maxLimit: 80 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('komentar', { maxLimit: 80 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('comments', { maxLimit: 80 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('pengguna', { maxLimit: 150 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('users', { maxLimit: 150 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('postingan', { maxLimit: 120 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('posts', { maxLimit: 120 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('laporan', { maxLimit: 120 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('user_reports', { maxLimit: 120 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('komentar', { maxLimit: 100 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('comments', { maxLimit: 100 }),
       fetchCollectionCountSafe('followers'),
       fetchCollectionCountSafe('shares'),
       fetchCollectionCountSafe('like'),
@@ -78,10 +118,20 @@ export const UserManagementPage: React.FC = () => {
       fetchCollectionCountSafe('user_settings'),
     ]);
 
-    setPengguna(penggunaRes.items);
-    setUsersCol(usersRes.items);
-    setPosts([...postinganRes.items, ...postsRes.items]);
-    setComments([...komentarRes.items, ...commentsRes.items]);
+    setPengguna(penggunaRes.items.map((x) => ({ ...x, __sourceCollection: 'pengguna' })));
+    setUsersCol(usersRes.items.map((x) => ({ ...x, __sourceCollection: 'users' })));
+    setPosts([
+      ...postinganRes.items.map((x) => ({ ...x, __sourceCollection: 'postingan' })),
+      ...postsRes.items.map((x) => ({ ...x, __sourceCollection: 'posts' })),
+    ]);
+    setReports([
+      ...laporanRes.items.map((x) => ({ ...x, __sourceCollection: 'laporan' })),
+      ...userReportsRes.items.map((x) => ({ ...x, __sourceCollection: 'user_reports' })),
+    ]);
+    setComments([
+      ...komentarRes.items.map((x) => ({ ...x, __sourceCollection: 'komentar' })),
+      ...commentsRes.items.map((x) => ({ ...x, __sourceCollection: 'comments' })),
+    ]);
     setCounts({
       followers: followersCnt,
       shares: sharesCnt,
@@ -91,7 +141,7 @@ export const UserManagementPage: React.FC = () => {
     });
     setErrorMsg(penggunaRes.error || usersRes.error || null);
     setLoading(false);
-  }, [allowed, demoData.users, isDemoMode]);
+  }, [allowed, demoData.userReports, demoData.users, isDemoMode]);
 
   useEffect(() => {
     void loadData();
@@ -105,6 +155,101 @@ export const UserManagementPage: React.FC = () => {
       />
     );
   }
+
+  const handleToggleBlockUser = async (userRow: TaggedDoc) => {
+    const isBlocked = userRow.accountStatus === 'banned' || userRow.accountStatus === 'suspended';
+    const nextStatus = isBlocked ? 'active' : 'banned';
+
+    if (isDemoMode) {
+      updateDemoData((prev) => ({
+        ...prev,
+        users: prev.users.map((u) => (u.id === userRow.id ? { ...u, accountStatus: nextStatus } : u)),
+      }));
+      showToast(`Akun DEMO ${userRow.id} diubah ke ${nextStatus.toUpperCase()}.`);
+      return;
+    }
+    if (!db) return;
+
+    setActingId(userRow.id);
+    try {
+      await updateDoc(doc(db, userRow.__sourceCollection, userRow.id), {
+        accountStatus: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+      await writeAudit(
+        nextStatus === 'banned' ? 'USER_BLOCKED' : 'USER_UNBLOCKED',
+        userRow.__sourceCollection,
+        userRow.id
+      );
+      showToast(
+        nextStatus === 'banned'
+          ? `Pengguna ${String(userRow.name || userRow.id)} berhasil diblokir.`
+          : `Pengguna ${String(userRow.name || userRow.id)} diaktifkan kembali.`
+      );
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal memperbarui status pengguna.');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteTarget) return;
+    const { kind, id, label, collectionName } = confirmDeleteTarget;
+    if (isDemoMode) {
+      if (kind === 'user') {
+        updateDemoData((prev) => ({
+          ...prev,
+          users: prev.users.filter((u) => u.id !== id),
+        }));
+      }
+      setConfirmDeleteTarget(null);
+      showToast(`${kind === 'user' ? 'Pengguna' : 'Postingan'} DEMO ${label} dihapus.`);
+      return;
+    }
+    if (!db) return;
+
+    setActingId(id);
+    try {
+      await deleteDoc(doc(db, collectionName, id));
+      await writeAudit(kind === 'user' ? 'USER_DELETED' : 'POST_DELETED', collectionName, id);
+      showToast(`${kind === 'user' ? 'Pengguna' : 'Postingan'} ${label} berhasil dihapus.`);
+      setConfirmDeleteTarget(null);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus data dari Firestore.');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleResolveReport = async (rep: TaggedDoc) => {
+    if (isDemoMode) {
+      updateDemoData((prev) => ({
+        ...prev,
+        userReports: prev.userReports.map((r) => (r.id === rep.id ? { ...r, status: 'resolved' } : r)),
+      }));
+      showToast(`Laporan DEMO ${rep.id} ditandai selesai.`);
+      return;
+    }
+    if (!db) return;
+    setActingId(rep.id);
+    try {
+      await updateDoc(doc(db, rep.__sourceCollection, rep.id), {
+        status: 'resolved',
+        resolvedBy: adminProfile?.email || adminProfile?.uid || 'admin',
+        resolvedAt: serverTimestamp(),
+      });
+      await writeAudit('REPORT_RESOLVED', rep.__sourceCollection, rep.id);
+      showToast(`Laporan ${rep.id} berhasil ditandai selesai.`);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal memperbarui laporan.');
+    } finally {
+      setActingId(null);
+    }
+  };
 
   const combinedUsers = [...pengguna, ...usersCol];
   const q = searchTerm.trim().toLowerCase();
@@ -120,10 +265,10 @@ export const UserManagementPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-            User Management &amp; Aktivitas Sosial
+            User Management, Moderasi Konten &amp; Laporan
           </h1>
           <p className="text-xs sm:text-sm text-slate-400">
-            Pemantauan terpusat koleksi aplikasi JIVLAY: /pengguna, /users, /postingan, /posts, /komentar, /like, /shares, /followers, /notifikasi, dan /user_settings.
+            Kelola akun pengguna (blokir / aktifkan / hapus), moderasi postingan, dan tindak lanjut laporan dari /pengguna, /users, /postingan, /posts, /laporan, dan /user_reports.
           </p>
         </div>
         <button
@@ -140,17 +285,18 @@ export const UserManagementPage: React.FC = () => {
       {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
-        <MetricCard label="Total Akun Pengguna" value={combinedUsers.length} sublabel="/pengguna + /users" />
-        <MetricCard label="Postingan Feed" value={posts.length} sublabel="/postingan + /posts" />
-        <MetricCard label="Komentar & Like" value={`${comments.length} / ${counts.likes}`} sublabel="/komentar + /like" />
-        <MetricCard label="Followers & Share" value={`${counts.followers} / ${counts.shares}`} sublabel={`Notif: ${counts.notifications} · Set: ${counts.settings}`} />
+        <MetricCard label="Total Pengguna" value={combinedUsers.length} sublabel="/pengguna + /users" />
+        <MetricCard label="Total Postingan" value={posts.length} sublabel="/postingan + /posts" />
+        <MetricCard label="Total Laporan" value={reports.length} sublabel="/laporan + /user_reports" tone={reports.some((r) => r.status !== 'resolved') ? 'warning' : 'neutral'} />
+        <MetricCard label="Komentar · Like · Follow" value={`${comments.length} · ${counts.likes} · ${counts.followers}`} sublabel={`Share: ${counts.shares} · Notif: ${counts.notifications}`} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'pengguna' as UserTab, label: `Akun Pengguna (${combinedUsers.length})` },
-            { id: 'social' as UserTab, label: `Postingan & Feed (${posts.length})` },
+            { id: 'pengguna' as UserTab, label: `Daftar User (${combinedUsers.length})` },
+            { id: 'social' as UserTab, label: `Moderasi Postingan (${posts.length})` },
+            { id: 'reports' as UserTab, label: `Laporan (${reports.length})` },
             { id: 'engagement' as UserTab, label: `Komentar (${comments.length})` },
           ].map((tab) => (
             <button
@@ -191,34 +337,73 @@ export const UserManagementPage: React.FC = () => {
               <thead className="border-b border-white/10 text-slate-400">
                 <tr>
                   <th className="p-3.5">Pengguna</th>
-                  <th className="p-3.5">Username</th>
+                  <th className="p-3.5">Username / Koleksi</th>
                   <th className="p-3.5">Lokasi</th>
                   <th className="p-3.5">Statistik</th>
                   <th className="p-3.5">Status</th>
-                  <th className="p-3.5">Diperbarui</th>
+                  <th className="p-3.5 text-right">Aksi Admin</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
-                {filteredUsers.map((u) => (
-                  <tr key={u.id}>
-                    <td className="p-3.5">
-                      <p className="font-semibold text-white">{String(u.name || u.displayName || 'Tanpa Nama')}</p>
-                      <p className="text-[11px] font-mono-num text-slate-400">{u.id}</p>
-                    </td>
-                    <td className="p-3.5 text-violet-300">@{String(u.username || '-')}</td>
-                    <td className="p-3.5 text-slate-300">{String(u.location || '-')}</td>
-                    <td className="p-3.5 font-mono-num text-slate-300">
-                      {String(u.postsCount ?? 0)} post · {String(u.followersCount ?? 0)} pengikut
-                    </td>
-                    <td className="p-3.5">
-                      <SemanticStatusText
-                        status={String(u.accountStatus || 'active').toUpperCase()}
-                        tone={u.accountStatus === 'banned' || u.accountStatus === 'suspended' ? 'danger' : 'success'}
-                      />
-                    </td>
-                    <td className="p-3.5 text-slate-400">{formatTimestamp(u.updatedAt || u.createdAt)}</td>
-                  </tr>
-                ))}
+                {filteredUsers.map((u) => {
+                  const isBlocked = u.accountStatus === 'banned' || u.accountStatus === 'suspended';
+                  const displayLabel = String(u.name || u.displayName || u.id);
+                  return (
+                    <tr key={`${u.__sourceCollection}-${u.id}`}>
+                      <td className="p-3.5">
+                        <p className="font-semibold text-white">{displayLabel}</p>
+                        <p className="text-[11px] font-mono-num text-slate-400">{u.id}</p>
+                      </td>
+                      <td className="p-3.5">
+                        <p className="text-violet-300">@{String(u.username || '-')}</p>
+                        <p className="text-[10px] font-mono-num text-slate-500">/{u.__sourceCollection}</p>
+                      </td>
+                      <td className="p-3.5 text-slate-300">{String(u.location || '-')}</td>
+                      <td className="p-3.5 font-mono-num text-slate-300">
+                        {String(u.postsCount ?? 0)} post · {String(u.followersCount ?? 0)} pengikut
+                      </td>
+                      <td className="p-3.5">
+                        <SemanticStatusText
+                          status={isBlocked ? 'DIBLOKIR' : String(u.accountStatus || 'AKTIF').toUpperCase()}
+                          tone={isBlocked ? 'danger' : 'success'}
+                        />
+                      </td>
+                      <td className="p-3.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={actingId === u.id}
+                            onClick={() => void handleToggleBlockUser(u)}
+                            className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
+                              isBlocked
+                                ? 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
+                                : 'bg-amber-600/80 hover:bg-amber-500 text-white'
+                            }`}
+                          >
+                            {isBlocked ? <ShieldCheck className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
+                            <span>{isBlocked ? 'Aktifkan' : 'Blokir'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actingId === u.id}
+                            onClick={() =>
+                              setConfirmDeleteTarget({
+                                kind: 'user',
+                                id: u.id,
+                                label: displayLabel,
+                                collectionName: u.__sourceCollection,
+                              })
+                            }
+                            className="min-h-[32px] px-2.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Hapus</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -230,7 +415,7 @@ export const UserManagementPage: React.FC = () => {
           <EmptyCollectionState
             collectionName="postingan / posts"
             title="Belum Ada Postingan"
-            description="Konten feed dari koleksi postingan dan posts aplikasi JIVLAY akan ditampilkan di sini untuk pemantauan."
+            description="Konten feed dari koleksi postingan dan posts aplikasi JIVLAY akan ditampilkan di sini untuk moderasi."
           />
         ) : (
           <div className="rounded-2xl crystal-panel overflow-x-auto">
@@ -242,11 +427,12 @@ export const UserManagementPage: React.FC = () => {
                   <th className="p-3.5">Konten</th>
                   <th className="p-3.5">Interaksi</th>
                   <th className="p-3.5">Waktu</th>
+                  <th className="p-3.5 text-right">Moderasi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
                 {posts.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={`${p.__sourceCollection}-${p.id}`}>
                     <td className="p-3.5 font-semibold text-white">{String(p.authorName || p.authorId || '-')}</td>
                     <td className="p-3.5 uppercase text-violet-300">{String(p.type || 'text')}</td>
                     <td className="p-3.5 text-slate-300 max-w-md truncate">{String(p.content || '-')}</td>
@@ -254,8 +440,86 @@ export const UserManagementPage: React.FC = () => {
                       {String(p.likesCount ?? 0)} suka · {String(p.commentsCount ?? 0)} komen · {String(p.sharesCount ?? 0)} bagi
                     </td>
                     <td className="p-3.5 text-slate-400">{formatTimestamp(p.createdAt)}</td>
+                    <td className="p-3.5 text-right">
+                      <button
+                        type="button"
+                        disabled={actingId === p.id}
+                        onClick={() =>
+                          setConfirmDeleteTarget({
+                            kind: 'post',
+                            id: p.id,
+                            label: String(p.authorName || p.id),
+                            collectionName: p.__sourceCollection,
+                          })
+                        }
+                        className="min-h-[32px] px-2.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus Konten</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+
+      {activeTab === 'reports' && (
+        reports.length === 0 ? (
+          <EmptyCollectionState
+            collectionName="laporan / user_reports"
+            title="Belum Ada Laporan Masuk"
+            description="Laporan pelanggaran dari pengguna JIVLAY akan tampil di sini untuk ditinjau dan diselesaikan."
+          />
+        ) : (
+          <div className="rounded-2xl crystal-panel overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 text-slate-400">
+                <tr>
+                  <th className="p-3.5">ID / Koleksi</th>
+                  <th className="p-3.5">Kategori</th>
+                  <th className="p-3.5">Keterangan</th>
+                  <th className="p-3.5">Status</th>
+                  <th className="p-3.5 text-right">Tindakan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {reports.map((r) => {
+                  const isDone = r.status === 'resolved' || r.status === 'closed';
+                  return (
+                    <tr key={`${r.__sourceCollection}-${r.id}`}>
+                      <td className="p-3.5">
+                        <p className="font-mono-num text-white">{r.id}</p>
+                        <p className="text-[10px] text-slate-500">/{r.__sourceCollection}</p>
+                      </td>
+                      <td className="p-3.5 text-violet-300">{String(r.category || r.targetType || 'pelanggaran')}</td>
+                      <td className="p-3.5 text-slate-300 max-w-md truncate">{String(r.description || r.reason || '-')}</td>
+                      <td className="p-3.5">
+                        <SemanticStatusText
+                          status={String(r.status || 'open').toUpperCase()}
+                          tone={isDone ? 'success' : 'warning'}
+                        />
+                      </td>
+                      <td className="p-3.5 text-right">
+                        {!isDone ? (
+                          <button
+                            type="button"
+                            disabled={actingId === r.id}
+                            onClick={() => void handleResolveReport(r)}
+                            className="min-h-[32px] px-2.5 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Selesaikan</span>
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-emerald-300">Selesai</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -282,7 +546,7 @@ export const UserManagementPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-white/10">
                 {comments.map((c) => (
-                  <tr key={c.id}>
+                  <tr key={`${c.__sourceCollection}-${c.id}`}>
                     <td className="p-3.5 font-semibold text-white">{String(c.authorName || c.authorId || '-')}</td>
                     <td className="p-3.5 font-mono-num text-violet-300">{String(c.postId || '-')}</td>
                     <td className="p-3.5 text-slate-300 max-w-lg truncate">{String(c.text || '-')}</td>
@@ -294,6 +558,39 @@ export const UserManagementPage: React.FC = () => {
           </div>
         )
       )}
+
+      <AdminModal
+        open={Boolean(confirmDeleteTarget)}
+        title={`Konfirmasi Hapus ${confirmDeleteTarget?.kind === 'user' ? 'Pengguna' : 'Postingan'}`}
+        onClose={() => setConfirmDeleteTarget(null)}
+      >
+        {confirmDeleteTarget && (
+          <div className="space-y-4 text-xs">
+            <p className="text-slate-300 leading-relaxed">
+              Yakin ingin menghapus permanen{' '}
+              <span className="font-semibold text-white">{confirmDeleteTarget.label}</span> dari koleksi{' '}
+              <code className="text-violet-300">/{confirmDeleteTarget.collectionName}</code>? Tindakan ini akan dicatat ke log audit admin.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteTarget(null)}
+                className="min-h-[38px] px-4 rounded-xl crystal-subtle text-slate-300 font-semibold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={actingId === confirmDeleteTarget.id}
+                onClick={() => void handleConfirmDelete()}
+                className="min-h-[38px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {actingId === confirmDeleteTarget.id ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+              </button>
+            </div>
+          </div>
+        )}
+      </AdminModal>
     </div>
   );
 };

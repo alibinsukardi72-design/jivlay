@@ -26,12 +26,14 @@ import {
 
 interface OverviewState {
   totalUsers: number;
+  totalPosts: number;
   totalDrivers: number;
   onlineDrivers: number;
   offlineDrivers: number;
   activeOrders: number;
   completedTrips: number;
   incomingReports: number;
+  totalReports: number;
   pendingVideos: number;
   safetyIncidents: number;
   platformBalance: number | null;
@@ -51,12 +53,14 @@ export const OverviewPage: React.FC<{
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<OverviewState>({
     totalUsers: 0,
+    totalPosts: 0,
     totalDrivers: 0,
     onlineDrivers: 0,
     offlineDrivers: 0,
     activeOrders: 0,
     completedTrips: 0,
     incomingReports: 0,
+    totalReports: 0,
     pendingVideos: 0,
     safetyIncidents: 0,
     platformBalance: null,
@@ -87,6 +91,7 @@ export const OverviewPage: React.FC<{
 
       setData({
         totalUsers: demoData.users.length,
+        totalPosts: demoData.videos.length,
         totalDrivers: demoData.drivers.length,
         onlineDrivers,
         offlineDrivers: Math.max(0, demoData.drivers.length - onlineDrivers),
@@ -95,6 +100,7 @@ export const OverviewPage: React.FC<{
         ).length,
         completedTrips: demoData.trips.filter((t) => t.status === 'completed').length,
         incomingReports: demoData.userReports.filter((r) => r.status !== 'resolved').length,
+        totalReports: demoData.userReports.length + demoData.videoReports.length,
         pendingVideos:
           demoData.videos.filter((v) => v.moderationStatus === 'pending').length +
           demoData.moderationQueue.filter((q) => q.status === 'pending').length,
@@ -120,6 +126,9 @@ export const OverviewPage: React.FC<{
     const [
       usersCount,
       penggunaCount,
+      postinganCount,
+      postsCount,
+      laporanCount,
       driversRes,
       tripsRes,
       reportsRes,
@@ -133,6 +142,9 @@ export const OverviewPage: React.FC<{
     ] = await Promise.all([
       fetchCollectionCountSafe('users'),
       fetchCollectionCountSafe('pengguna'),
+      fetchCollectionCountSafe('postingan'),
+      fetchCollectionCountSafe('posts'),
+      fetchCollectionCountSafe('laporan'),
       fetchCollectionSafe<DriverDoc>('drivers', { maxLimit: 300 }),
       fetchCollectionSafe<TripDoc>('trips', { maxLimit: 300 }),
       fetchCollectionSafe<GenericFirestoreDoc>('user_reports', { maxLimit: 150 }),
@@ -168,6 +180,7 @@ export const OverviewPage: React.FC<{
 
     setData({
       totalUsers: Math.max(usersCount, penggunaCount),
+      totalPosts: postinganCount + postsCount,
       totalDrivers: driversRes.items.length,
       onlineDrivers,
       offlineDrivers: Math.max(0, driversRes.items.length - onlineDrivers),
@@ -175,7 +188,8 @@ export const OverviewPage: React.FC<{
         (t) => t.status === 'new' || t.status === 'searching_driver' || t.status === 'active'
       ).length,
       completedTrips: tripsRes.items.filter((t) => t.status === 'completed').length,
-      incomingReports: reportsRes.items.filter((r) => r.status !== 'resolved' && r.status !== 'closed').length,
+      incomingReports: reportsRes.items.filter((r) => r.status !== 'resolved' && r.status !== 'closed').length + laporanCount,
+      totalReports: reportsRes.items.length + laporanCount,
       pendingVideos:
         videosRes.items.filter((v) => v.moderationStatus === 'pending' || v.status === 'pending').length +
         modQueueRes.items.filter((q) => q.status === 'pending').length,
@@ -232,7 +246,9 @@ export const OverviewPage: React.FC<{
       )}
 
       <div className="grid grid-cols-4 gap-4">
-        <MetricCard label={`Total Pengguna Terdaftar${demoTag}`} value={data.totalUsers.toLocaleString('id-ID')} sublabel="Koleksi /users & /pengguna" />
+        <MetricCard label={`Total Pengguna${demoTag}`} value={data.totalUsers.toLocaleString('id-ID')} sublabel="Koleksi /users & /pengguna" />
+        <MetricCard label={`Total Postingan${demoTag}`} value={data.totalPosts.toLocaleString('id-ID')} sublabel="Koleksi /postingan & /posts" />
+        <MetricCard label={`Total Laporan${demoTag}`} value={data.totalReports.toLocaleString('id-ID')} sublabel="Koleksi /laporan & /user_reports" tone={data.totalReports > 0 ? 'warning' : 'neutral'} />
         <MetricCard label={`Total Mitra Driver${demoTag}`} value={data.totalDrivers.toLocaleString('id-ID')} sublabel="Koleksi /drivers" />
         <MetricCard
           label={`Driver Online vs Offline${demoTag}`}
@@ -242,7 +258,7 @@ export const OverviewPage: React.FC<{
         />
         <MetricCard label={`Order Aktif Saat Ini${demoTag}`} value={data.activeOrders} sublabel="new · searching · active" tone={data.activeOrders > 0 ? 'warning' : 'neutral'} />
         <MetricCard label={`Perjalanan Selesai${demoTag}`} value={data.completedTrips} sublabel="Koleksi /trips (completed)" tone="success" />
-        <MetricCard label={`Laporan Pengguna Masuk${demoTag}`} value={data.incomingReports} sublabel="Belum selesai ditangani" tone={data.incomingReports > 0 ? 'warning' : 'neutral'} />
+        <MetricCard label={`Laporan Belum Selesai${demoTag}`} value={data.incomingReports} sublabel="Menunggu tindak lanjut" tone={data.incomingReports > 0 ? 'warning' : 'neutral'} />
         <MetricCard label={`Video Menunggu Moderasi${demoTag}`} value={data.pendingVideos} sublabel="/videos & /moderation_queue" tone={data.pendingVideos > 0 ? 'warning' : 'neutral'} />
         <MetricCard label={`Insiden Keselamatan & SOS${demoTag}`} value={data.safetyIncidents} sublabel="/sos_alerts & /emergency_cases" tone={data.safetyIncidents > 0 ? 'danger' : 'neutral'} />
         <MetricCard

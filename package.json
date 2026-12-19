@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build && npm --prefix jivlay-admin run build",
+    "build": "vite build && npm --prefix jivlay-admin run build && rm -rf dist/admin && cp -r jivlay-admin/dist dist/admin",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

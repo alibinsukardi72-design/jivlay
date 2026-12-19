@@ -267,7 +267,7 @@ service cloud.firestore {
         allow create, update: if isValidId(userId) && isOwner(userId) && isValidPenggunaPrivate(incoming());
         allow delete: if isValidId(userId) && isOwner(userId);
       }
-      allow delete: if isValidId(userId) && isOwner(userId);
+      allow delete: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin']));
     }
 
     match /users/{userId} {
@@ -280,7 +280,7 @@ service cloud.firestore {
         hasRole(['super_admin', 'security_admin']) ||
         (isOwner(userId) && !incoming().diff(existing()).affectedKeys().hasAny(['accountStatus', 'riskLevel', 'role', 'isAdmin']))
       );
-      allow delete: if false;
+      allow delete: if isValidId(userId) && hasRole(['super_admin', 'security_admin']);
     }
 
     match /customers/{customerId} {
