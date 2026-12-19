@@ -14,7 +14,6 @@ import {
   Scale,
   Search,
   Send,
-  ShieldCheck,
   Sparkles,
   Wrench,
 } from 'lucide-react';
@@ -102,22 +101,14 @@ export const SettingsGuidelinesScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-report' })}
-              className="min-h-[44px] px-3.5 rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-2 whitespace-nowrap"
+              className="w-full min-h-[44px] px-3.5 rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{pickText(lang, 'Laporkan Pelanggaran', 'Report a Violation')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'settings-moderation' })}
-              className="min-h-[44px] px-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.11] border border-white/15 text-xs font-semibold text-white flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
-              <span>{pickText(lang, 'Pusat Moderasi & Banding', 'Moderation & Appeals')}</span>
             </button>
           </div>
         </section>

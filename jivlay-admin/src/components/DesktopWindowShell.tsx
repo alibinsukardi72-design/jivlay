@@ -30,7 +30,7 @@ type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
 
 const MIN_WIN_W = 380;
 const MIN_WIN_H = 300;
-const MIN_CONTENT_W = 1040;
+const MIN_CONTENT_W = 1200;
 const TASKBAR_H = 52;
 const TITLEBAR_H = 44;
 

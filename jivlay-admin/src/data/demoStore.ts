@@ -48,7 +48,17 @@ export interface DemoStoreState {
     commissionPercent: number;
     serviceFeeFlat: number;
     dailyAppRentalFee: number;
+    ojekMotorBaseFare: number;
+    ojekMotorPerKm: number;
+    ojekMobilBaseFare: number;
+    ojekMobilPerKm: number;
+    coinPriceIdr: number;
+    videoPlatformFeePercent: number;
   };
+  gplayEvents: GenericFirestoreDoc[];
+  videoGifts: GenericFirestoreDoc[];
+  coinTransactions: GenericFirestoreDoc[];
+  creatorPayouts: GenericFirestoreDoc[];
 }
 
 export function createInitialDemoState(): DemoStoreState {
@@ -745,7 +755,110 @@ export function createInitialDemoState(): DemoStoreState {
       commissionPercent: 15,
       serviceFeeFlat: 2000,
       dailyAppRentalFee: 15000,
+      ojekMotorBaseFare: 8000,
+      ojekMotorPerKm: 2500,
+      ojekMobilBaseFare: 18000,
+      ojekMobilPerKm: 4500,
+      coinPriceIdr: 250,
+      videoPlatformFeePercent: 20,
     },
+    gplayEvents: [
+      {
+        id: 'gp-demo-01',
+        type: 'in_app_purchase',
+        product: 'Paket 500 Koin G Play',
+        userId: 'usr-demo-01',
+        amount: 125000,
+        status: 'verified',
+        createdAt: minAgo(25),
+      },
+      {
+        id: 'gp-demo-02',
+        type: 'subscription',
+        product: 'JIVLAY Plus Bulanan',
+        userId: 'usr-demo-03',
+        amount: 49000,
+        status: 'active',
+        createdAt: minAgo(180),
+      },
+      {
+        id: 'gp-demo-03',
+        type: 'anomaly_check',
+        product: 'Klaim Voucher Duplikat',
+        userId: 'usr-demo-02',
+        amount: 50000,
+        status: 'flagged',
+        createdAt: minAgo(45),
+      },
+    ],
+    videoGifts: [
+      {
+        id: 'gift-demo-01',
+        videoId: 'vid-demo-01',
+        senderId: 'usr-demo-01',
+        creatorId: 'usr-demo-03',
+        giftName: 'Bintang Aurora',
+        coinAmount: 100,
+        idrValue: 25000,
+        status: 'settled_demo',
+        createdAt: minAgo(40),
+      },
+      {
+        id: 'gift-demo-02',
+        videoId: 'vid-demo-02',
+        senderId: 'usr-demo-02',
+        creatorId: 'usr-demo-01',
+        giftName: 'Mahkota Emas',
+        coinAmount: 500,
+        idrValue: 125000,
+        status: 'settled_demo',
+        createdAt: minAgo(210),
+      },
+    ],
+    coinTransactions: [
+      {
+        id: 'coin-demo-01',
+        userId: 'usr-demo-01',
+        txType: 'topup_coin',
+        coins: 500,
+        idrAmount: 125000,
+        status: 'completed',
+        createdAt: minAgo(30),
+      },
+      {
+        id: 'coin-demo-02',
+        userId: 'usr-demo-02',
+        txType: 'send_gift',
+        coins: -500,
+        idrAmount: 125000,
+        status: 'completed',
+        createdAt: minAgo(210),
+      },
+    ],
+    creatorPayouts: [
+      {
+        id: 'cp-demo-01',
+        creatorId: 'usr-demo-01',
+        creatorName: 'Kreator Demo Jakarta',
+        grossAmount: 450000,
+        platformFee: 90000,
+        netPayout: 360000,
+        bankAccount: 'BCA · •••• 7741 (DEMO)',
+        status: 'pending',
+        createdAt: minAgo(90),
+      },
+      {
+        id: 'cp-demo-02',
+        creatorId: 'usr-demo-03',
+        creatorName: 'Kreator Demo Bandung',
+        grossAmount: 800000,
+        platformFee: 160000,
+        netPayout: 640000,
+        bankAccount: 'Mandiri · •••• 3392 (DEMO)',
+        status: 'paid',
+        createdAt: minAgo(1500),
+      },
+    ],
   };
 }
 

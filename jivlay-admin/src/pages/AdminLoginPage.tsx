@@ -152,11 +152,27 @@ export const AdminLoginPage: React.FC = () => {
           />
           <div>
             <h1 className="font-display text-xl font-bold tracking-wide aurora-gradient-text">
-              GFly ADMIN
+              JIVLAY ADMIN
             </h1>
             <p className="text-xs font-medium tracking-wider text-slate-400 uppercase">
-              JIVLAY · UNIFIED FINANCE, WALLET &amp; CONTROL CENTER
+              GFly · UNIFIED CONTROL CENTER &amp; FINANCE
             </p>
+          </div>
+        </div>
+
+        {/* 3-Layer Security Status */}
+        <div className="grid grid-cols-3 gap-2 text-[10px]">
+          <div className={`rounded-xl p-2.5 border ${firebaseUser ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200' : 'crystal-subtle text-slate-300'}`}>
+            <p className="font-bold">1. Login Admin</p>
+            <p className="text-slate-400 mt-0.5">{firebaseUser ? 'Terautentikasi' : 'Menunggu Login'}</p>
+          </div>
+          <div className={`rounded-xl p-2.5 border ${mfaVerified ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200' : 'crystal-subtle text-slate-300'}`}>
+            <p className="font-bold">2. OTP / Passcode</p>
+            <p className="text-slate-400 mt-0.5">{mfaVerified ? 'Terverifikasi' : 'Gerbang Lapis 2'}</p>
+          </div>
+          <div className={`rounded-xl p-2.5 border ${adminProfile?.status === 'active' ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200' : 'crystal-subtle text-slate-300'}`}>
+            <p className="font-bold">3. Role &amp; Audit</p>
+            <p className="text-slate-400 mt-0.5">{adminProfile ? ROLE_LABELS[adminProfile.role] : 'RBAC + Log'}</p>
           </div>
         </div>
 

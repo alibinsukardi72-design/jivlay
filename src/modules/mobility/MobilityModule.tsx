@@ -230,29 +230,6 @@ export const MobilityHubScreen: React.FC = () => {
           {/* Visible Dual-Mode Switcher (Customer <-> Driver under single JIVLAY account) */}
           <UserModeSwitcherCard />
 
-          {/* Role & Operational Mode Visibility */}
-          {canAccessSimulation && (
-            <div className="rounded-2xl border border-violet-400/25 bg-violet-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-0.5 min-w-0">
-                <p className="text-xs font-bold text-white">
-                  Mode Sistem: {platformMode === 'LIVE' ? 'LIVE / PRODUCTION' : 'DEMO / SIMULATION'}
-                </p>
-                <p className="text-[11px] text-slate-300">
-                  {platformMode === 'LIVE'
-                    ? 'Layanan pelanggan aktif dengan GPS perangkat. Simulator tetap terisolasi untuk Admin/Penguji.'
-                    : 'Mode pengembangan aktif. Transaksi simulasi tidak memotong saldo & terpisah dari data LIVE.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'settings-operational-mode' })}
-                className="min-h-[36px] px-3 rounded-xl crystal-glass text-xs font-semibold text-violet-200 hover:bg-white/[0.1] shrink-0"
-              >
-                Kelola Mode
-              </button>
-            </div>
-          )}
-
           {isLiveCustomer && latestDeviceGps && (
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-emerald-100 flex items-center justify-between gap-2">
               <span>GPS Perangkat Aktif</span>

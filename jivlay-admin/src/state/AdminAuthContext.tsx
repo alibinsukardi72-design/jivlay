@@ -8,7 +8,7 @@ import {
   signOut,
   User,
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured, testFirestoreConnection } from '../config/firebase';
 import {
   createDemoProfileForRole,
@@ -84,6 +84,44 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     void testFirestoreConnection().then((res) => setFirestoreConnected(res.ok));
   }, []);
 
+  const appendSecurityAuditLog = useCallback(
+    async (action: string, actorUid: string, actorRole: string, detail: string) => {
+      if (isDemoMode) {
+        updateDemoData((prev) => ({
+          ...prev,
+          adminLogs: [
+            {
+              id: `log-sec-${Date.now()}`,
+              action,
+              actorUid,
+              actorRole,
+              targetCollection: 'admin_sessions',
+              targetId: detail.slice(0, 120),
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.adminLogs,
+          ],
+        }));
+        return;
+      }
+      if (!db || !auth?.currentUser) return;
+      try {
+        await addDoc(collection(db, 'admin_logs'), {
+          action,
+          actorUid,
+          actorRole,
+          targetCollection: 'admin_sessions',
+          targetId: detail.slice(0, 120),
+          deviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 80) : 'Browser',
+          createdAt: serverTimestamp(),
+        });
+      } catch {
+        // Non-blocking audit write
+      }
+    },
+    [isDemoMode, updateDemoData]
+  );
+
   const loadOfficerAuthorization = useCallback(async (user: User | null) => {
     if (!user || !db) {
       setAdminProfile(null);
@@ -147,6 +185,12 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (isBootstrappedOwner && !totpEnabled) {
         setMfaVerified(true);
         setSessionId(`owner-session-${user.uid.slice(0, 8)}`);
+        void appendSecurityAuditLog(
+          'ADMIN_LOGIN_VERIFIED_ROLE',
+          user.uid,
+          resolvedRole,
+          `email=${user.email || ''} · 3-layer-gate=ok`
+        );
       }
     } catch {
       if (isBootstrappedOwner) {

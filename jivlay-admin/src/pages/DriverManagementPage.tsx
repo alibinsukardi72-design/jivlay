@@ -15,7 +15,9 @@ import { AdminFunctions } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { DriverDoc, DriverVerificationDoc, DriverWalletDoc } from '../types/admin';
 
-export const DriverManagementPage: React.FC = () => {
+export const DriverManagementPage: React.FC<{
+  onOpenLiveMap?: () => void;
+}> = ({ onOpenLiveMap }) => {
   const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
   const allowed = canAccessModule('driver_management');
 
@@ -209,7 +211,7 @@ export const DriverManagementPage: React.FC = () => {
                 <th className="p-3.5">Nama Driver</th>
                 <th className="p-3.5">Kendaraan &amp; Plat</th>
                 <th className="p-3.5">Verifikasi</th>
-                <th className="p-3.5">Operasional</th>
+                <th className="p-3.5">Operasional / GPS</th>
                 <th className="p-3.5">Rating / Trip</th>
                 <th className="p-3.5 text-right">Aksi</th>
               </tr>
@@ -231,18 +233,38 @@ export const DriverManagementPage: React.FC = () => {
                       tone={d.verificationStatus === 'approved' ? 'success' : d.verificationStatus === 'rejected' ? 'danger' : 'warning'}
                     />
                   </td>
-                  <td className="p-3.5 text-slate-300">{d.operationalStatus || 'OFFLINE'}</td>
+                  <td className="p-3.5 text-slate-300">
+                    <p>{d.operationalStatus || 'OFFLINE'}</p>
+                    {typeof d.lat === 'number' && typeof d.lng === 'number' ? (
+                      <p className="font-mono-num text-[10px] text-sky-300">
+                        {d.lat.toFixed(4)}, {d.lng.toFixed(4)}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] text-slate-500">GPS belum aktif</p>
+                    )}
+                  </td>
                   <td className="p-3.5 font-mono-num text-slate-300">
                     {Number(d.rating ?? 0).toFixed(1)} · {d.totalTrips ?? 0} trip
                   </td>
                   <td className="p-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDriver(d)}
-                      className="min-h-[34px] px-3 rounded-lg aurora-btn text-xs font-semibold text-white"
-                    >
-                      Dokumen &amp; Profil
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      {onOpenLiveMap && (
+                        <button
+                          type="button"
+                          onClick={onOpenLiveMap}
+                          className="min-h-[34px] px-2.5 rounded-lg crystal-subtle text-xs font-semibold text-sky-200 hover:bg-sky-500/15 cursor-pointer"
+                        >
+                          Peta Live
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDriver(d)}
+                        className="min-h-[34px] px-3 rounded-lg aurora-btn text-xs font-semibold text-white cursor-pointer"
+                      >
+                        Dokumen &amp; Profil
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

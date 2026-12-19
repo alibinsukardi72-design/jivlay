@@ -37,15 +37,34 @@ export const AnalyticsReportsPage: React.FC = () => {
   const canReadWallet = canAccessModule('platform_wallet');
 
   const [selectedCat, setSelectedCat] = useState(REPORT_CATEGORIES[0].id);
+  const [periodPreset, setPeriodPreset] = useState<'all' | 'daily' | 'weekly' | 'monthly'>('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [rows, setRows] = useState<GenericFirestoreDoc[]>([]);
+  const [summaryIncome, setSummaryIncome] = useState(0);
+  const [summaryExpense, setSummaryExpense] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const activeCategory = REPORT_CATEGORIES.find((c) => c.id === selectedCat) ?? REPORT_CATEGORIES[0];
   const walletRestricted =
     (activeCategory.id === 'platform_wallet' || activeCategory.id === 'profit_loss') && !canReadWallet;
+
+  const applyPeriodPreset = (preset: 'all' | 'daily' | 'weekly' | 'monthly') => {
+    setPeriodPreset(preset);
+    if (preset === 'all') {
+      setStartDate('');
+      setEndDate('');
+      return;
+    }
+    const end = new Date();
+    const start = new Date();
+    if (preset === 'daily') start.setDate(end.getDate() - 1);
+    else if (preset === 'weekly') start.setDate(end.getDate() - 7);
+    else if (preset === 'monthly') start.setDate(end.getDate() - 30);
+    setStartDate(start.toISOString().slice(0, 10));
+    setEndDate(end.toISOString().slice(0, 10));
+  };
 
   const loadReport = useCallback(async () => {
     if (walletRestricted) {
@@ -66,17 +85,48 @@ export const AnalyticsReportsPage: React.FC = () => {
         trips: demoData.trips,
         videos: demoData.videos,
         incident_cases: [...demoData.sosAlerts, ...demoData.emergencyCases, ...demoData.incidentCases],
+        revenue: demoData.gplayEvents,
+        payouts: demoData.creatorPayouts,
+        audit_logs: demoData.adminLogs,
       };
       setRows(demoMap[activeCategory.collection] ?? []);
+      const demoIn =
+        demoData.payments.reduce((s, p) => s + Number(p.amount ?? 0), 0) +
+        demoData.gplayEvents.reduce((s, g) => s + Number(g.amount ?? 0), 0) +
+        demoData.videoGifts.reduce((s, v) => s + Number(v.grossAmountIdr ?? v.amount ?? 0), 0);
+      const demoOut =
+        demoData.withdrawals.reduce((s, w) => s + Number(w.amount ?? 0), 0) +
+        demoData.refunds.reduce((s, r) => s + Number(r.amount ?? 0), 0) +
+        demoData.creatorPayouts.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+      setSummaryIncome(demoIn);
+      setSummaryExpense(demoOut);
       setErrorMsg(null);
       setLoading(false);
       return;
     }
 
-    const res = await fetchCollectionSafe<GenericFirestoreDoc>(activeCategory.collection, {
-      orderByField: 'createdAt',
-      maxLimit: 250,
-    });
+    const [res, revRes, payRes, expRes, refRes, wdRes, poRes] = await Promise.all([
+      fetchCollectionSafe<GenericFirestoreDoc>(activeCategory.collection, {
+        orderByField: 'createdAt',
+        maxLimit: 250,
+      }),
+      fetchCollectionSafe<GenericFirestoreDoc>('revenue', { maxLimit: 200 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('payments', { maxLimit: 200 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('expenses', { maxLimit: 200 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('refunds', { maxLimit: 200 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('withdrawals', { maxLimit: 200 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('payouts', { maxLimit: 200 }),
+    ]);
+    const inTotal =
+      revRes.items.reduce((s, r) => s + Number(r.amount ?? 0), 0) +
+      payRes.items.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+    const outTotal =
+      expRes.items.reduce((s, e) => s + Number(e.amount ?? 0), 0) +
+      refRes.items.reduce((s, r) => s + Number(r.amount ?? 0), 0) +
+      wdRes.items.reduce((s, w) => s + Number(w.amount ?? 0), 0) +
+      poRes.items.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+    setSummaryIncome(inTotal);
+    setSummaryExpense(outTotal);
     setErrorMsg(res.error || null);
     setRows(res.items);
     setLoading(false);
@@ -108,7 +158,7 @@ export const AnalyticsReportsPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `jivlay-admin-${activeCategory.id}.csv`;
+    a.download = `jivlay-admin-${activeCategory.id}-${periodPreset}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -118,7 +168,7 @@ export const AnalyticsReportsPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `jivlay-admin-${activeCategory.id}.json`;
+    a.download = `jivlay-admin-${activeCategory.id}-${periodPreset}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -128,14 +178,15 @@ export const AnalyticsReportsPage: React.FC = () => {
     const groupKey = String(r.status || r.type || r.serviceType || 'tercatat').toUpperCase();
     chartGroups.set(groupKey, (chartGroups.get(groupKey) ?? 0) + 1);
   }
+  const netBalance = summaryIncome - summaryExpense;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">Analytics &amp; 12 Laporan Resmi</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">Laporan Keuangan &amp; Analytics (18 Kategori)</h1>
           <p className="text-xs sm:text-sm text-slate-400">
-            Filter rentang tanggal dan ekspor CSV/JSON dari seluruh data operasional serta keuangan.
+            Ringkasan harian, mingguan, bulanan, perbandingan pemasukan vs pengeluaran, dan ekspor CSV/JSON.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -143,7 +194,7 @@ export const AnalyticsReportsPage: React.FC = () => {
             type="button"
             disabled={filteredRows.length === 0}
             onClick={exportCsv}
-            className="min-h-[38px] px-3.5 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-1.5 disabled:opacity-40"
+            className="min-h-[38px] px-3.5 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Ekspor CSV</span>
@@ -152,7 +203,7 @@ export const AnalyticsReportsPage: React.FC = () => {
             type="button"
             disabled={filteredRows.length === 0}
             onClick={exportJson}
-            className="min-h-[38px] px-3.5 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-1.5 disabled:opacity-40"
+            className="min-h-[38px] px-3.5 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Ekspor JSON</span>
@@ -163,22 +214,69 @@ export const AnalyticsReportsPage: React.FC = () => {
       {isDemoMode && <DemoDataBanner />}
       {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
-      <div className="grid grid-cols-4 gap-3 rounded-2xl crystal-panel p-4">
-        <select
-          value={selectedCat}
-          onChange={(e) => setSelectedCat(e.target.value)}
-          className="col-span-2 min-h-[42px] rounded-xl crystal-input px-3 text-xs"
-        >
-          {REPORT_CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id} className="bg-slate-900">{c.label}</option>
+      <div className="grid grid-cols-4 gap-4">
+        <div className="rounded-2xl crystal-panel p-4 space-y-1">
+          <p className="text-xs text-slate-400">Total Pemasukan</p>
+          <p className="font-mono-num text-lg font-bold text-emerald-300">{formatRupiah(summaryIncome)}</p>
+          <p className="text-[11px] text-slate-500">Revenue + Payments{isDemoMode ? ' + Video' : ''}</p>
+        </div>
+        <div className="rounded-2xl crystal-panel p-4 space-y-1">
+          <p className="text-xs text-slate-400">Total Pengeluaran</p>
+          <p className="font-mono-num text-lg font-bold text-rose-300">{formatRupiah(summaryExpense)}</p>
+          <p className="text-[11px] text-slate-500">Expenses + Refund + Tarik + Payout</p>
+        </div>
+        <div className="rounded-2xl crystal-panel p-4 space-y-1">
+          <p className="text-xs text-slate-400">Saldo Bersih (Net)</p>
+          <p className={`font-mono-num text-lg font-bold ${netBalance >= 0 ? 'text-white' : 'text-rose-300'}`}>
+            {formatRupiah(netBalance)}
+          </p>
+          <p className="text-[11px] text-slate-500">Pemasukan − Pengeluaran</p>
+        </div>
+        <div className="rounded-2xl crystal-panel p-4 space-y-1">
+          <p className="text-xs text-slate-400">Baris Terfilter</p>
+          <p className="font-mono-num text-lg font-bold text-violet-300">{filteredRows.length}</p>
+          <p className="text-[11px] text-slate-500">/{activeCategory.collection}</p>
+        </div>
+      </div>
+
+      <div className="rounded-2xl crystal-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-slate-400 mr-1">Periode Laporan:</span>
+          {[
+            { id: 'daily' as const, label: 'Harian (24 Jam)' },
+            { id: 'weekly' as const, label: 'Mingguan (7 Hari)' },
+            { id: 'monthly' as const, label: 'Bulanan (30 Hari)' },
+            { id: 'all' as const, label: 'Semua Waktu' },
+          ].map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => applyPeriodPreset(p.id)}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                periodPreset === p.id ? 'aurora-btn text-white' : 'crystal-subtle text-slate-300'
+              }`}
+            >
+              {p.label}
+            </button>
           ))}
-        </select>
-        <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="min-h-[42px] rounded-xl crystal-input px-3 text-xs" />
-        <div className="flex gap-2">
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="flex-1 min-h-[42px] rounded-xl crystal-input px-3 text-xs" />
-          <button type="button" onClick={() => void loadReport()} className="min-w-[42px] min-h-[42px] rounded-xl aurora-btn flex items-center justify-center text-white">
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          <select
+            value={selectedCat}
+            onChange={(e) => setSelectedCat(e.target.value)}
+            className="col-span-2 min-h-[42px] rounded-xl crystal-input px-3 text-xs"
+          >
+            {REPORT_CATEGORIES.map((c) => (
+              <option key={c.id} value={c.id} className="bg-slate-900">{c.label}</option>
+            ))}
+          </select>
+          <input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setPeriodPreset('all'); }} className="min-h-[42px] rounded-xl crystal-input px-3 text-xs" />
+          <div className="flex gap-2">
+            <input type="date" value={endDate} onChange={(e) => { setEndDate(e.target.value); setPeriodPreset('all'); }} className="flex-1 min-h-[42px] rounded-xl crystal-input px-3 text-xs" />
+            <button type="button" onClick={() => void loadReport()} className="min-w-[42px] min-h-[42px] rounded-xl aurora-btn flex items-center justify-center text-white cursor-pointer">
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -186,9 +284,18 @@ export const AnalyticsReportsPage: React.FC = () => {
         <ErrorAlertStrip message="Kategori laporan Dompet Platform / Laba Rugi dibatasi RBAC khusus Super Admin atau Finance Admin." />
       ) : (
         <div className="grid grid-cols-12 gap-5 items-start">
-          <div className="col-span-5">
+          <div className="col-span-5 space-y-5">
             <BarChartPanel
-              title={`Ringkasan ${activeCategory.label}${isDemoMode ? ' (DEMO)' : ''}`}
+              title="Pemasukan vs Pengeluaran"
+              subtitle={`Arus kas platform (${periodPreset === 'daily' ? 'Harian' : periodPreset === 'weekly' ? 'Mingguan' : periodPreset === 'monthly' ? 'Bulanan' : 'Semua'})`}
+              data={[
+                { label: 'Pemasukan', value: Math.round(summaryIncome / 1000) },
+                { label: 'Pengeluaran', value: Math.round(summaryExpense / 1000) },
+                { label: 'Saldo Net', value: Math.max(0, Math.round(netBalance / 1000)) },
+              ]}
+            />
+            <BarChartPanel
+              title={`Distribusi ${activeCategory.label}${isDemoMode ? ' (DEMO)' : ''}`}
               subtitle={`Total ${filteredRows.length} baris dari /${activeCategory.collection}`}
               data={Array.from(chartGroups.entries()).map(([label, value]) => ({ label, value }))}
             />

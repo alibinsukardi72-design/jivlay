@@ -7,6 +7,7 @@ export type AdminRole =
 
 export type AdminModuleId =
   | 'overview'
+  | 'gplay_monitoring'
   | 'user_management'
   | 'security_center'
   | 'live_mobility'
@@ -14,6 +15,7 @@ export type AdminModuleId =
   | 'user_driver_wallets'
   | 'transactions_payments'
   | 'financial_management'
+  | 'video_finance'
   | 'video_moderation'
   | 'driver_management'
   | 'customer_management'
@@ -206,12 +208,14 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
 export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
   super_admin: [
     'overview',
+    'gplay_monitoring',
     'user_management',
     'customer_management',
     'driver_management',
     'order_dispatch',
     'live_mobility',
     'financial_management',
+    'video_finance',
     'platform_wallet',
     'user_driver_wallets',
     'transactions_payments',
@@ -224,6 +228,7 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
   ],
   security_admin: [
     'overview',
+    'gplay_monitoring',
     'user_management',
     'customer_management',
     'driver_management',
@@ -237,6 +242,7 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
   ],
   operational_admin: [
     'overview',
+    'gplay_monitoring',
     'user_management',
     'customer_management',
     'driver_management',
@@ -247,9 +253,11 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
   ],
   finance_admin: [
     'overview',
+    'gplay_monitoring',
     'customer_management',
     'order_dispatch',
     'financial_management',
+    'video_finance',
     'platform_wallet',
     'user_driver_wallets',
     'transactions_payments',

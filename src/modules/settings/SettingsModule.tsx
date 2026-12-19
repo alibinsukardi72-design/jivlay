@@ -26,12 +26,10 @@ import {
   Navigation,
   PlaySquare,
   Power,
-  Scale,
   Search,
   Shield,
   ShieldAlert,
   ShieldCheck,
-  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Trash2,
@@ -72,9 +70,7 @@ export const SettingsScreen: React.FC = () => {
     openConfirmDialog,
     closeConfirmDialog,
     logoutUser,
-    canAccessSimulation,
     platformMode,
-    userRole,
     settings,
     currentUser,
   } = useApp();
@@ -91,34 +87,6 @@ export const SettingsScreen: React.FC = () => {
     }[];
   }[] = useMemo(
     () => [
-      ...(canAccessSimulation
-        ? [
-            {
-              title: pickText(lang, 'Operasional & Moderasi (Admin)', 'Operations & Moderation (Admin)'),
-              items: [
-                {
-                  screen: 'settings-operational-mode' as AppScreenId,
-                  label: pickText(lang, 'Mode Operasional & Simulasi', 'Operational & Simulation Mode'),
-                  subtitle:
-                    platformMode === 'LIVE'
-                      ? `LIVE / Production (${userRole.toUpperCase()})`
-                      : `DEMO / Simulation (${userRole.toUpperCase()})`,
-                  icon: SlidersHorizontal,
-                },
-                {
-                  screen: 'settings-moderation' as AppScreenId,
-                  label: pickText(lang, 'Sistem Moderasi & Banding', 'Moderation & Appeals System'),
-                  subtitle: pickText(
-                    lang,
-                    'AI Otomatis · Moderator Manusia · Banding',
-                    'AI Screening · Human Review · Appeals'
-                  ),
-                  icon: Scale,
-                },
-              ],
-            },
-          ]
-        : []),
       {
         title: pickText(lang, 'Akun, Privasi & Keamanan', 'Account, Privacy & Security'),
         items: [
@@ -209,12 +177,6 @@ export const SettingsScreen: React.FC = () => {
             icon: AlertCircle,
           },
           {
-            screen: 'settings-moderation',
-            label: pickText(lang, 'Status Pelaporan & Banding', 'Reports & Appeals Center'),
-            subtitle: pickText(lang, 'Lacak hasil pemeriksaan & ajukan banding', 'Track review outcomes & submit appeals'),
-            icon: Scale,
-          },
-          {
             screen: 'settings-legal',
             label: pickText(lang, 'Hukum dan Kebijakan', 'Legal & Policies'),
             subtitle: pickText(
@@ -234,17 +196,14 @@ export const SettingsScreen: React.FC = () => {
       },
     ],
     [
-      canAccessSimulation,
       currentUser.name,
       currentUser.username,
       lang,
-      platformMode,
       settings.country,
       settings.dataSaverEnabled,
       settings.dateFormat,
       settings.privateAccount,
       settings.twoFactorUiEnabled,
-      userRole,
     ]
   );
 
@@ -679,14 +638,13 @@ export const SettingsOperationalModeScreen: React.FC = () => {
             <Navigation className="w-4 h-4 text-pink-300" />
             <span>Buka Simulator 3D Penjemputan (Lingkungan Admin)</span>
           </button>
-          <button
-            type="button"
-            onClick={() => navigate({ screen: 'settings-moderation' })}
+          <a
+            href="/admin/videos"
             className="w-full min-h-[46px] rounded-xl crystal-glass text-xs sm:text-sm font-semibold text-pink-200 hover:bg-white/[0.08] flex items-center justify-center gap-2"
           >
             <ShieldAlert className="w-4 h-4 text-pink-300" />
-            <span>Buka Antrean Moderasi &amp; Banding (3 Lapis)</span>
-          </button>
+            <span>Kelola Moderasi di Dashboard Admin (/admin)</span>
+          </a>
         </section>
 
         {/* Partition & 5 Logistics Services Summary */}
@@ -959,22 +917,6 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
     settings.twoFactorUiEnabled,
   ]);
 
-  const handleStaffUnlock = () => {
-    openConfirmDialog({
-      title: pickText(lang, 'Otorisasi Akses Administrator', 'Administrator Access Authorization'),
-      message: pickText(
-        lang,
-        'Aktifkan hak akses Administrator untuk mengelola Mode LIVE/DEMO dan antrean pengujian?',
-        'Enable Administrator privileges to manage LIVE/DEMO modes and review queues?'
-      ),
-      confirmLabel: pickText(lang, 'Aktifkan Akses Admin', 'Enable Admin Access'),
-      onConfirm: () => {
-        closeConfirmDialog();
-        setUserRole('admin');
-      },
-    });
-  };
-
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
@@ -1244,28 +1186,6 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 </button>
               </div>
             </section>
-
-            {canAccessSimulation ? (
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'settings-operational-mode' })}
-                className="w-full min-h-[46px] rounded-xl crystal-glass text-sm font-semibold text-violet-200 hover:bg-white/[0.08]"
-              >
-                {pickText(
-                  lang,
-                  'Kelola Mode Operasional & Simulasi',
-                  'Manage Operational & Simulation Mode'
-                )}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStaffUnlock}
-                className="w-full min-h-[42px] rounded-xl border border-white/10 bg-white/[0.03] text-xs font-medium text-slate-400 hover:text-white"
-              >
-                {pickText(lang, 'Otorisasi Staff / Administrator', 'Staff / Admin Authorization')}
-              </button>
-            )}
           </div>
         )}
 

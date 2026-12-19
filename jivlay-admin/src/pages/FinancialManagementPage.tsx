@@ -91,6 +91,7 @@ export const FinancialManagementPage: React.FC = () => {
       updateDemoData((prev) => ({
         ...prev,
         pricingSettings: {
+          ...prev.pricingSettings,
           commissionPercent: Number(commissionPercent),
           serviceFeeFlat: Number(serviceFeeFlat),
           dailyAppRentalFee: Number(dailyAppRentalFee),
@@ -234,6 +235,80 @@ export const FinancialManagementPage: React.FC = () => {
         <MetricCard label="Volume Pembayaran Tunai" value={formatRupiah(cashVolume)} sublabel={`Expenses: ${formatRupiah(expensesTotal)}`} />
         <MetricCard label="Komisi Tercatat" value={commissions.length} sublabel="/commissions" />
         <MetricCard label="Pembayaran Mencurigakan" value={suspiciousCount} tone={suspiciousCount > 0 ? 'danger' : 'neutral'} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-5">
+        <div className="rounded-2xl crystal-panel p-5 space-y-3">
+          <h2 className="font-display text-sm font-semibold text-white">Ringkasan Keuangan JIVLAY (G Play &amp; Ekosistem)</h2>
+          {(() => {
+            const gplayIncome = isDemoMode
+              ? demoData.gplayEvents.reduce((s, e) => s + Number(e.amount ?? 0), 0)
+              : revenueTotal;
+            const videoFeeIncome = isDemoMode
+              ? Math.round(
+                  demoData.videoGifts.reduce((s, g) => s + Number(g.grossAmountIdr ?? g.amount ?? 0), 0) *
+                    ((demoData.pricingSettings.videoPlatformFeePercent || 20) / 100)
+                )
+              : 0;
+            const ojekCommissionTotal = commissions.reduce((s, c) => s + Number(c.amount ?? 0), 0);
+            const totalExpense = isDemoMode
+              ? demoData.withdrawals.reduce((s, w) => s + Number(w.amount ?? 0), 0) +
+                demoData.refunds.reduce((s, r) => s + Number(r.amount ?? 0), 0)
+              : expensesTotal;
+            const netProfit = gplayIncome + ojekCommissionTotal + videoFeeIncome - totalExpense;
+            return (
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Pemasukan G Play / Revenue</p>
+                  <p className="font-mono-num text-base font-bold text-emerald-300 mt-1">{formatRupiah(gplayIncome)}</p>
+                </div>
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Komisi Ojek + Fee Video</p>
+                  <p className="font-mono-num text-base font-bold text-sky-300 mt-1">{formatRupiah(ojekCommissionTotal + videoFeeIncome)}</p>
+                </div>
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Pengeluaran JIVLAY</p>
+                  <p className="font-mono-num text-base font-bold text-rose-300 mt-1">{formatRupiah(totalExpense)}</p>
+                </div>
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Saldo Laba / Rugi Bersih</p>
+                  <p className={`font-mono-num text-base font-bold mt-1 ${netProfit >= 0 ? 'text-white' : 'text-rose-300'}`}>
+                    {formatRupiah(netProfit)}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className="rounded-2xl crystal-panel p-5 space-y-3">
+          <h2 className="font-display text-sm font-semibold text-white">Keuangan Ojek Online (Order &amp; Komisi)</h2>
+          {(() => {
+            const totalOrderRevenue = payments.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+            const jivlayCommission = commissions.reduce((s, c) => s + Number(c.amount ?? 0) + Number(c.serviceFee ?? 0), 0);
+            const driverNetPayout = Math.max(0, totalOrderRevenue - jivlayCommission);
+            const sharePct = totalOrderRevenue > 0 ? Math.round((driverNetPayout / totalOrderRevenue) * 100) : 0;
+            return (
+              <div className="grid grid-cols-3 gap-3 text-xs">
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Pendapatan Order</p>
+                  <p className="font-mono-num text-base font-bold text-white mt-1">{formatRupiah(totalOrderRevenue)}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{payments.length} transaksi</p>
+                </div>
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Hak / Komisi Driver</p>
+                  <p className="font-mono-num text-base font-bold text-emerald-300 mt-1">{formatRupiah(driverNetPayout)}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{sharePct}% porsi bersih</p>
+                </div>
+                <div className="rounded-xl crystal-subtle p-3">
+                  <p className="text-slate-400">Komisi JIVLAY</p>
+                  <p className="font-mono-num text-base font-bold text-violet-300 mt-1">{formatRupiah(jivlayCommission)}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Fee + {commissionPercent}%</p>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-5">

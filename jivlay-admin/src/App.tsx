@@ -6,6 +6,7 @@ import { AnalyticsReportsPage } from './pages/AnalyticsReportsPage';
 import { CustomerManagementPage } from './pages/CustomerManagementPage';
 import { DriverManagementPage } from './pages/DriverManagementPage';
 import { FinancialManagementPage } from './pages/FinancialManagementPage';
+import { GPlayMonitoringPage } from './pages/GPlayMonitoringPage';
 import { OrderAndMobilityHubPage } from './pages/OrderAndMobilityHubPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SecurityCenterHubPage } from './pages/SecurityCenterHubPage';
@@ -13,17 +14,20 @@ import { SmartWalletHubPage } from './pages/SmartWalletHubPage';
 import { SystemSettingsPage } from './pages/SystemSettingsPage';
 import { TransactionsPaymentsPage } from './pages/TransactionsPaymentsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
+import { VideoFinancePage } from './pages/VideoFinancePage';
 import { AdminAuthProvider, useAdminAuth } from './state/AdminAuthContext';
 import { AdminModuleId } from './types/admin';
 
 const MODULE_PATH_MAP: Record<AdminModuleId, string> = {
   overview: '/admin',
+  gplay_monitoring: '/admin/gplay',
   user_management: '/admin/users',
   customer_management: '/admin/customers',
   driver_management: '/admin/drivers',
   order_dispatch: '/admin/orders',
   live_mobility: '/admin/live-mobility',
   financial_management: '/admin/financial',
+  video_finance: '/admin/video-finance',
   platform_wallet: '/admin/platform-wallet',
   user_driver_wallets: '/admin/wallets',
   transactions_payments: '/admin/transactions',
@@ -146,18 +150,22 @@ const AdminRouterShell: React.FC = () => {
     switch (activeModule) {
       case 'overview':
         return <OverviewPage onNavigateModule={handleSelectModule} />;
+      case 'gplay_monitoring':
+        return <GPlayMonitoringPage />;
       case 'user_management':
         return <UserManagementPage />;
       case 'customer_management':
         return <CustomerManagementPage />;
       case 'driver_management':
-        return <DriverManagementPage />;
+        return <DriverManagementPage onOpenLiveMap={() => handleSelectModule('live_mobility')} />;
       case 'order_dispatch':
         return <OrderAndMobilityHubPage initialTab="orders" />;
       case 'live_mobility':
         return <OrderAndMobilityHubPage initialTab="live_map" />;
       case 'financial_management':
         return <FinancialManagementPage />;
+      case 'video_finance':
+        return <VideoFinancePage />;
       case 'platform_wallet':
         return <SmartWalletHubPage initialTab="platform" />;
       case 'user_driver_wallets':

@@ -79,7 +79,7 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
 ];
 
 export const SystemSettingsPage: React.FC = () => {
-  const { canAccessModule, adminProfile, isDemoMode, showToast } = useAdminAuth();
+  const { canAccessModule, adminProfile, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
   const allowed = canAccessModule('system_settings');
 
   const [loading, setLoading] = useState(true);
@@ -93,19 +93,40 @@ export const SystemSettingsPage: React.FC = () => {
   const [maxPinAttempts, setMaxPinAttempts] = useState('5');
   const [autoFlagRiskScore, setAutoFlagRiskScore] = useState('75');
 
+  const [ojekMotorBaseFare, setOjekMotorBaseFare] = useState('8000');
+  const [ojekMotorPerKm, setOjekMotorPerKm] = useState('2500');
+  const [ojekMobilBaseFare, setOjekMobilBaseFare] = useState('18000');
+  const [ojekMobilPerKm, setOjekMobilPerKm] = useState('5000');
+  const [coinPriceIdr, setCoinPriceIdr] = useState('200');
+  const [videoPlatformFeePercent, setVideoPlatformFeePercent] = useState('20');
+  const [commissionPercent, setCommissionPercent] = useState('15');
+  const [serviceFeeFlat, setServiceFeeFlat] = useState('2000');
+  const [dailyAppRentalFee, setDailyAppRentalFee] = useState('15000');
+
   const loadSettings = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
     if (isDemoMode) {
+      const p = demoData.pricingSettings;
+      setOjekMotorBaseFare(String(p.ojekMotorBaseFare));
+      setOjekMotorPerKm(String(p.ojekMotorPerKm));
+      setOjekMobilBaseFare(String(p.ojekMobilBaseFare));
+      setOjekMobilPerKm(String(p.ojekMobilPerKm));
+      setCoinPriceIdr(String(p.coinPriceIdr));
+      setVideoPlatformFeePercent(String(p.videoPlatformFeePercent));
+      setCommissionPercent(String(p.commissionPercent));
+      setServiceFeeFlat(String(p.serviceFeeFlat));
+      setDailyAppRentalFee(String(p.dailyAppRentalFee));
       setErrorMsg(null);
       setLoading(false);
       return;
     }
 
     try {
-      const [sysRes, secRes] = await Promise.all([
+      const [sysRes, secRes, priceRes] = await Promise.all([
         fetchDocSafe<GenericFirestoreDoc>('system_settings', 'default'),
         fetchDocSafe<GenericFirestoreDoc>('security_settings', 'default'),
+        fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
       ]);
       if (sysRes.data) {
         if (typeof sysRes.data.maintenanceMode === 'boolean') setMaintenanceMode(sysRes.data.maintenanceMode);
@@ -116,18 +137,29 @@ export const SystemSettingsPage: React.FC = () => {
         if (secRes.data.maxPinAttempts !== undefined) setMaxPinAttempts(String(secRes.data.maxPinAttempts));
         if (secRes.data.autoFlagRiskScore !== undefined) setAutoFlagRiskScore(String(secRes.data.autoFlagRiskScore));
       }
+      if (priceRes.data) {
+        if (priceRes.data.ojekMotorBaseFare !== undefined) setOjekMotorBaseFare(String(priceRes.data.ojekMotorBaseFare));
+        if (priceRes.data.ojekMotorPerKm !== undefined) setOjekMotorPerKm(String(priceRes.data.ojekMotorPerKm));
+        if (priceRes.data.ojekMobilBaseFare !== undefined) setOjekMobilBaseFare(String(priceRes.data.ojekMobilBaseFare));
+        if (priceRes.data.ojekMobilPerKm !== undefined) setOjekMobilPerKm(String(priceRes.data.ojekMobilPerKm));
+        if (priceRes.data.coinPriceIdr !== undefined) setCoinPriceIdr(String(priceRes.data.coinPriceIdr));
+        if (priceRes.data.videoPlatformFeePercent !== undefined) setVideoPlatformFeePercent(String(priceRes.data.videoPlatformFeePercent));
+        if (priceRes.data.commissionPercent !== undefined) setCommissionPercent(String(priceRes.data.commissionPercent));
+        if (priceRes.data.serviceFeeFlat !== undefined) setServiceFeeFlat(String(priceRes.data.serviceFeeFlat));
+        if (priceRes.data.dailyAppRentalFee !== undefined) setDailyAppRentalFee(String(priceRes.data.dailyAppRentalFee));
+      }
 
       const entries = await Promise.all(
         COLLECTION_REGISTRY.map(async (item) => [item.name, await fetchCollectionCountSafe(item.name)] as const)
       );
       setCounts(Object.fromEntries(entries));
-      setErrorMsg(sysRes.error || secRes.error || null);
+      setErrorMsg(sysRes.error || secRes.error || priceRes.error || null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat pengaturan sistem.');
     } finally {
       setLoading(false);
     }
-  }, [allowed, isDemoMode]);
+  }, [allowed, demoData.pricingSettings, isDemoMode]);
 
   useEffect(() => {
     void loadSettings();
@@ -144,8 +176,23 @@ export const SystemSettingsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const pricingPayload = {
+      ojekMotorBaseFare: Math.max(0, Number(ojekMotorBaseFare) || 8000),
+      ojekMotorPerKm: Math.max(0, Number(ojekMotorPerKm) || 2500),
+      ojekMobilBaseFare: Math.max(0, Number(ojekMobilBaseFare) || 18000),
+      ojekMobilPerKm: Math.max(0, Number(ojekMobilPerKm) || 5000),
+      coinPriceIdr: Math.max(1, Number(coinPriceIdr) || 200),
+      videoPlatformFeePercent: Math.max(0, Math.min(80, Number(videoPlatformFeePercent) || 20)),
+      commissionPercent: Math.max(0, Math.min(50, Number(commissionPercent) || 15)),
+      serviceFeeFlat: Math.max(0, Number(serviceFeeFlat) || 2000),
+      dailyAppRentalFee: Math.max(0, Number(dailyAppRentalFee) || 15000),
+    };
     if (isDemoMode) {
-      showToast('Pengaturan sistem DEMO disimpan secara lokal.');
+      updateDemoData((prev) => ({
+        ...prev,
+        pricingSettings: pricingPayload,
+      }));
+      showToast('Pengaturan harga ojek, harga koin, komisi & sistem DEMO disimpan.');
       return;
     }
     if (!db) {
@@ -154,28 +201,40 @@ export const SystemSettingsPage: React.FC = () => {
     }
     setSaving(true);
     try {
-      await setDoc(
-        doc(db, 'system_settings', 'default'),
-        {
-          maintenanceMode,
-          platformName: platformName.trim(),
-          supportEmail: supportEmail.trim(),
-          updatedBy: adminProfile?.email || adminProfile?.uid || 'admin',
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-      await setDoc(
-        doc(db, 'security_settings', 'default'),
-        {
-          maxPinAttempts: Math.max(1, Number(maxPinAttempts) || 5),
-          autoFlagRiskScore: Math.max(1, Math.min(100, Number(autoFlagRiskScore) || 75)),
-          updatedBy: adminProfile?.email || adminProfile?.uid || 'admin',
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-      showToast('Pengaturan sistem & keamanan berhasil disimpan ke Firestore.');
+      const updatedBy = adminProfile?.email || adminProfile?.uid || 'admin';
+      await Promise.all([
+        setDoc(
+          doc(db, 'system_settings', 'default'),
+          {
+            maintenanceMode,
+            platformName: platformName.trim(),
+            supportEmail: supportEmail.trim(),
+            updatedBy,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ),
+        setDoc(
+          doc(db, 'security_settings', 'default'),
+          {
+            maxPinAttempts: Math.max(1, Number(maxPinAttempts) || 5),
+            autoFlagRiskScore: Math.max(1, Math.min(100, Number(autoFlagRiskScore) || 75)),
+            updatedBy,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ),
+        setDoc(
+          doc(db, 'pricing_settings', 'default'),
+          {
+            ...pricingPayload,
+            updatedBy,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ),
+      ]);
+      showToast('Pengaturan harga ojek, koin, komisi, keamanan & sistem disimpan ke Firestore.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan sistem.');
     } finally {
@@ -256,7 +315,106 @@ export const SystemSettingsPage: React.FC = () => {
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-4 border-t border-white/10 space-y-3">
+          <h3 className="font-display text-sm font-semibold text-white">
+            Pengaturan Harga Ojek, Harga Koin &amp; Komisi (/pricing_settings/default)
+          </h3>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Ojek Motor Dasar (Rp)</label>
+              <input
+                type="number"
+                min={0}
+                value={ojekMotorBaseFare}
+                onChange={(e) => setOjekMotorBaseFare(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Ojek Motor / km (Rp)</label>
+              <input
+                type="number"
+                min={0}
+                value={ojekMotorPerKm}
+                onChange={(e) => setOjekMotorPerKm(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Harga Koin Video (Rp/koin)</label>
+              <input
+                type="number"
+                min={1}
+                value={coinPriceIdr}
+                onChange={(e) => setCoinPriceIdr(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Ojek Mobil Dasar (Rp)</label>
+              <input
+                type="number"
+                min={0}
+                value={ojekMobilBaseFare}
+                onChange={(e) => setOjekMobilBaseFare(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Ojek Mobil / km (Rp)</label>
+              <input
+                type="number"
+                min={0}
+                value={ojekMobilPerKm}
+                onChange={(e) => setOjekMobilPerKm(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Fee Platform Video (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={videoPlatformFeePercent}
+                onChange={(e) => setVideoPlatformFeePercent(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Komisi Ojek JIVLAY (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={50}
+                value={commissionPercent}
+                onChange={(e) => setCommissionPercent(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Biaya Layanan / Order (Rp)</label>
+              <input
+                type="number"
+                min={0}
+                value={serviceFeeFlat}
+                onChange={(e) => setServiceFeeFlat(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Sewa App Driver / Hari (Rp)</label>
+              <input
+                type="number"
+                min={0}
+                value={dailyAppRentalFee}
+                onChange={(e) => setDailyAppRentalFee(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
           <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
             <input
               type="checkbox"
@@ -271,7 +429,7 @@ export const SystemSettingsPage: React.FC = () => {
             className="min-h-[40px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
+            <span>{saving ? 'Menyimpan...' : 'Simpan Semua Pengaturan'}</span>
           </button>
         </div>
       </form>
