@@ -13,10 +13,15 @@ import {
   getCountFromServer,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db } from '../config/firebase';
+import { db } from '../config/firebase';
 import { useAdminAuth } from '../state/AdminAuthContext';
 
 const GEONAMES_ID_ZIP_URL = 'https://download.geonames.org/export/dump/ID.zip';
+const PROXY_ALLORIGINS_URL = `https://api.allorigins.win/raw?url=${encodeURIComponent(GEONAMES_ID_ZIP_URL)}`;
+const PROXY_CORSPROXY_URL = `https://corsproxy.io/?url=${encodeURIComponent(GEONAMES_ID_ZIP_URL)}`;
+const GITHUB_WILAYAH_BASE_URL =
+  'https://raw.githubusercontent.com/yusufsyaifudin/wilayah-indonesia/master/data/list_of_area';
+const FETCH_TIMEOUT_MS = 25000;
 const FIRESTORE_COLLECTION = 'wilayah';
 const FIRESTORE_BATCH_SIZE = 450;
 
@@ -236,14 +241,177 @@ function parseGeoNamesAdm1To3(text: string): { rows: WilayahRow[]; counts: Wilay
   };
 }
 
-function sanitizeWilayahRow(raw: WilayahRow): WilayahRow {
+interface GithubProvinceItem {
+  id: string | number;
+  name: string;
+  latitude: number | string;
+  longitude: number | string;
+}
+
+interface GithubRegencyItem {
+  id: string | number;
+  province_id: string | number;
+  name: string;
+  latitude: number | string;
+  longitude: number | string;
+}
+
+interface GithubDistrictItem {
+  id: string | number;
+  regency_id: string | number;
+  name: string;
+  latitude: number | string;
+  longitude: number | string;
+}
+
+function formatRealError(err: unknown): string {
+  if (err instanceof Error) {
+    if (err.name === 'AbortError') {
+      return `Timeout setelah ${Math.round(FETCH_TIMEOUT_MS / 1000)} detik`;
+    }
+    return `${err.name}: ${err.message}`;
+  }
+  return String(err);
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
+async function fetchFromGeoNamesZipProxy(
+  proxyUrl: string,
+  label: string
+): Promise<{ rows: WilayahRow[]; counts: WilayahCounts; sourceLabel: string }> {
+  const res = await fetchWithTimeout(proxyUrl);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
+  }
+  const zipBuffer = await res.arrayBuffer();
+  if (zipBuffer.byteLength < 100) {
+    throw new Error(`Respons terlalu kecil (${zipBuffer.byteLength} byte), bukan file ZIP valid.`);
+  }
+  const txt = await extractTextFileFromZipInBrowser(zipBuffer, 'ID.txt');
+  const parsed = parseGeoNamesAdm1To3(txt);
+  if (parsed.rows.length === 0) {
+    throw new Error('Tidak ditemukan baris ADM1, ADM2, atau ADM3 di dalam ID.txt.');
+  }
   return {
-    id: Number(raw.id),
-    nama: String(raw.nama || '').trim().slice(0, 200),
-    tipe: raw.tipe,
-    latitude: Number(raw.latitude),
-    longitude: Number(raw.longitude),
-    induk_id: raw.induk_id === null || raw.induk_id === undefined ? null : Number(raw.induk_id),
+    rows: parsed.rows,
+    counts: parsed.counts,
+    sourceLabel: label,
+  };
+}
+
+async function fetchFromGithubJson(): Promise<{
+  rows: WilayahRow[];
+  counts: WilayahCounts;
+  sourceLabel: string;
+}> {
+  const [provRes, regRes, distRes] = await Promise.all([
+    fetchWithTimeout(`${GITHUB_WILAYAH_BASE_URL}/provinces.json`),
+    fetchWithTimeout(`${GITHUB_WILAYAH_BASE_URL}/regencies.json`),
+    fetchWithTimeout(`${GITHUB_WILAYAH_BASE_URL}/districts.json`),
+  ]);
+
+  if (!provRes.ok) {
+    throw new Error(`provinces.json HTTP ${provRes.status} ${provRes.statusText || ''}`.trim());
+  }
+  if (!regRes.ok) {
+    throw new Error(`regencies.json HTTP ${regRes.status} ${regRes.statusText || ''}`.trim());
+  }
+  if (!distRes.ok) {
+    throw new Error(`districts.json HTTP ${distRes.status} ${distRes.statusText || ''}`.trim());
+  }
+
+  const [provinces, regencies, districts] = (await Promise.all([
+    provRes.json(),
+    regRes.json(),
+    distRes.json(),
+  ])) as [GithubProvinceItem[], GithubRegencyItem[], GithubDistrictItem[]];
+
+  const rows: WilayahRow[] = [];
+  let provCount = 0;
+  let kotaCount = 0;
+  let kecCount = 0;
+
+  for (const p of provinces) {
+    const id = Number(p.id);
+    const nama = String(p.name || '').trim().slice(0, 200);
+    const latitude = Number(p.latitude);
+    const longitude = Number(p.longitude);
+    if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      continue;
+    }
+    rows.push({
+      id,
+      nama,
+      tipe: 'Provinsi',
+      latitude: Number(latitude.toFixed(6)),
+      longitude: Number(longitude.toFixed(6)),
+      induk_id: null,
+    });
+    provCount += 1;
+  }
+
+  for (const r of regencies) {
+    const id = Number(r.id);
+    const induk = Number(r.province_id);
+    const nama = String(r.name || '').trim().slice(0, 200);
+    const latitude = Number(r.latitude);
+    const longitude = Number(r.longitude);
+    if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      continue;
+    }
+    rows.push({
+      id,
+      nama,
+      tipe: 'Kota',
+      latitude: Number(latitude.toFixed(6)),
+      longitude: Number(longitude.toFixed(6)),
+      induk_id: Number.isInteger(induk) && induk > 0 ? induk : null,
+    });
+    kotaCount += 1;
+  }
+
+  for (const d of districts) {
+    const id = Number(d.id);
+    const induk = Number(d.regency_id);
+    const nama = String(d.name || '').trim().slice(0, 200);
+    const latitude = Number(d.latitude);
+    const longitude = Number(d.longitude);
+    if (!Number.isInteger(id) || id <= 0 || !nama || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      continue;
+    }
+    rows.push({
+      id,
+      nama,
+      tipe: 'Kecamatan',
+      latitude: Number(latitude.toFixed(6)),
+      longitude: Number(longitude.toFixed(6)),
+      induk_id: Number.isInteger(induk) && induk > 0 ? induk : null,
+    });
+    kecCount += 1;
+  }
+
+  if (rows.length === 0) {
+    throw new Error('Dataset JSON GitHub kosong atau format tidak sesuai.');
+  }
+
+  return {
+    rows,
+    counts: {
+      provinsi: provCount,
+      kota: kotaCount,
+      kecamatan: kecCount,
+      total: rows.length,
+    },
+    sourceLabel: 'Dataset cadangan GitHub JSON (yusufsyaifudin/wilayah-indonesia)',
   };
 }
 
@@ -269,6 +437,7 @@ export const WilayahImportCard: React.FC = () => {
 
   const [summary, setSummary] = useState<WilayahImportSummary | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fallbackNotes, setFallbackNotes] = useState<string[]>([]);
 
   const cancelRef = useRef(false);
 
@@ -296,67 +465,47 @@ export const WilayahImportCard: React.FC = () => {
     rows: WilayahRow[];
     counts: WilayahCounts;
     sourceLabel: string;
+    notes: string[];
   }> => {
-    setProgressPct(5);
-    setStageLabel('Mengunduh ID.zip dari GeoNames dan memfilter ADM1, ADM2, ADM3...');
+    const errors: string[] = [];
 
-    // Primary path: authenticated server proxy to avoid browser CORS blocks on download.geonames.org
-    const token = await auth?.currentUser?.getIdToken().catch(() => null);
-    if (token) {
-      try {
-        const res = await fetch('/api/admin/wilayah/data', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const json = (await res.json()) as {
-            ok?: boolean;
-            rows?: WilayahRow[];
-            counts?: WilayahCounts;
-          };
-          if (json?.ok && Array.isArray(json.rows) && json.rows.length > 0 && json.counts) {
-            const cleanRows = json.rows.map(sanitizeWilayahRow);
-            return {
-              rows: cleanRows,
-              counts: json.counts,
-              sourceLabel: 'Proxy server -> ID.zip GeoNames',
-            };
-          }
-        }
-      } catch {
-        // Fall through to direct browser download for static hosting (e.g., Netlify)
-      }
-    }
-
-    // Fallback path: direct download + extract ID.txt directly in browser/HP
-    setProgressPct(8);
-    setStageLabel('Mengunduh ID.zip langsung di perangkat & mengekstrak ID.txt...');
-    let zipRes: Response;
+    // 1. Proxy AllOrigins -> GeoNames ID.zip
+    setProgressPct(4);
+    setStageLabel('1/3 Mencoba unduh ID.zip lewat proxy AllOrigins...');
     try {
-      zipRes = await fetch(GEONAMES_ID_ZIP_URL);
-    } catch {
-      throw new Error(
-        'Gagal mengunduh ID.zip dari GeoNames. Periksa koneksi internet atau akses CORS browser.'
+      const res = await fetchFromGeoNamesZipProxy(
+        PROXY_ALLORIGINS_URL,
+        'GeoNames ID.zip via proxy AllOrigins'
       );
-    }
-    if (!zipRes.ok) {
-      throw new Error(`Gagal mengunduh ID.zip dari GeoNames (HTTP ${zipRes.status}).`);
+      return { ...res, notes: errors };
+    } catch (err) {
+      errors.push(`1. AllOrigins gagal -> ${formatRealError(err)}`);
     }
 
-    const zipBuffer = await zipRes.arrayBuffer();
+    // 2. Proxy CorsProxy.io -> GeoNames ID.zip
+    setProgressPct(9);
+    setStageLabel('2/3 AllOrigins gagal. Mencoba unduh ID.zip lewat proxy CorsProxy.io...');
+    try {
+      const res = await fetchFromGeoNamesZipProxy(
+        PROXY_CORSPROXY_URL,
+        'GeoNames ID.zip via proxy CorsProxy.io'
+      );
+      return { ...res, notes: errors };
+    } catch (err) {
+      errors.push(`2. CorsProxy.io gagal -> ${formatRealError(err)}`);
+    }
+
+    // 3. Backup GitHub JSON dataset (tanpa ID.zip)
     setProgressPct(14);
-    setStageLabel('Mengekstrak ID.txt & membuang kolom selain ADM1–ADM3...');
-
-    const txt = await extractTextFileFromZipInBrowser(zipBuffer, 'ID.txt');
-    const parsed = parseGeoNamesAdm1To3(txt);
-    if (parsed.rows.length === 0) {
-      throw new Error('Tidak ditemukan baris ADM1, ADM2, atau ADM3 di dalam ID.txt.');
+    setStageLabel('3/3 Proxy gagal. Mengambil dataset cadangan JSON dari GitHub...');
+    try {
+      const res = await fetchFromGithubJson();
+      return { ...res, notes: errors };
+    } catch (err) {
+      errors.push(`3. GitHub JSON gagal -> ${formatRealError(err)}`);
     }
 
-    return {
-      rows: parsed.rows,
-      counts: parsed.counts,
-      sourceLabel: 'Ekstrak langsung di perangkat (ID.zip GeoNames)',
-    };
+    throw new Error(`Semua sumber gagal:\n${errors.join('\n')}`);
   }, []);
 
   const handleImport = async () => {
@@ -372,6 +521,7 @@ export const WilayahImportCard: React.FC = () => {
     cancelRef.current = false;
     setImporting(true);
     setErrorMsg(null);
+    setFallbackNotes([]);
     setSummary(null);
     setProgressPct(2);
     setWrittenCount(0);
@@ -379,7 +529,8 @@ export const WilayahImportCard: React.FC = () => {
     setStageLabel('Menyiapkan koneksi ke Firebase Firestore...');
 
     try {
-      const { rows, counts, sourceLabel } = await fetchWilayahRows();
+      const { rows, counts, sourceLabel, notes } = await fetchWilayahRows();
+      setFallbackNotes(notes);
 
       if (cancelRef.current) {
         setStageLabel('Import dibatalkan.');
@@ -433,11 +584,7 @@ export const WilayahImportCard: React.FC = () => {
 
       void loadFirestoreCount();
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Terjadi kesalahan saat mengimpor wilayah Indonesia ke Firebase.'
-      );
+      setErrorMsg(formatRealError(err));
       setStageLabel('');
     } finally {
       setImporting(false);
@@ -460,13 +607,13 @@ export const WilayahImportCard: React.FC = () => {
             </h2>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
-            Unduh otomatis dari GeoNames <code className="text-violet-300">ID.zip</code>, ekstrak{' '}
-            <code className="text-violet-300">ID.txt</code>, lalu ambil hanya{' '}
+            Urutan unduh otomatis: <b className="text-white">1) AllOrigins</b> →{' '}
+            <b className="text-white">2) CorsProxy.io</b> (<code className="text-violet-300">ID.zip</code> GeoNames) →{' '}
+            <b className="text-white">3) Cadangan GitHub JSON</b>. Hanya mengambil{' '}
             <b className="text-white">Provinsi (ADM1)</b>, <b className="text-white">Kota/Kabupaten (ADM2)</b>, dan{' '}
             <b className="text-white">Kecamatan (ADM3)</b>. Disimpan ke Firebase Firestore collection{' '}
             <code className="text-emerald-300">wilayah</code> dengan field:{' '}
             <code className="text-emerald-300">id, nama, tipe, latitude, longitude, induk_id</code>.
-            Kolom populasi, alternatenames, elevasi, dan kelurahan dibuang.
           </p>
         </div>
 
@@ -557,8 +704,14 @@ export const WilayahImportCard: React.FC = () => {
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+        <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 whitespace-pre-wrap break-words font-mono-num">
           {errorMsg}
+        </div>
+      )}
+
+      {fallbackNotes.length > 0 && !errorMsg && (
+        <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-[11px] text-amber-100 whitespace-pre-wrap break-words font-mono-num">
+          {`Catatan fallback otomatis:\n${fallbackNotes.join('\n')}`}
         </div>
       )}
 
