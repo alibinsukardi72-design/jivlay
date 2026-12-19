@@ -92,6 +92,12 @@ export interface UserProfile {
   username: string;
   bio: string;
   location: string;
+  provinsi_id?: number | null;
+  provinsi_nama?: string;
+  kota_id?: number | null;
+  kota_nama?: string;
+  kecamatan_id?: number | null;
+  kecamatan_nama?: string;
   email?: string;
   phone?: string;
   dateOfBirth?: string;

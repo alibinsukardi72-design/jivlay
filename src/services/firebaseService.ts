@@ -230,6 +230,12 @@ function mapExistingPenggunaToProfile(
     username,
     bio,
     location,
+    provinsi_id: typeof existing.provinsi_id === 'number' ? existing.provinsi_id : null,
+    provinsi_nama: typeof existing.provinsi_nama === 'string' ? existing.provinsi_nama : '',
+    kota_id: typeof existing.kota_id === 'number' ? existing.kota_id : null,
+    kota_nama: typeof existing.kota_nama === 'string' ? existing.kota_nama : '',
+    kecamatan_id: typeof existing.kecamatan_id === 'number' ? existing.kecamatan_id : null,
+    kecamatan_nama: typeof existing.kecamatan_nama === 'string' ? existing.kecamatan_nama : '',
     avatarUrl: avatarUrl || undefined,
     initials,
     accentGradient:
@@ -443,7 +449,13 @@ export async function updatePenggunaProfileFields(
       if (cleanUsername) cleanPatch.username = cleanUsername;
     }
     if (patch.bio !== undefined) cleanPatch.bio = patch.bio.slice(0, 240);
-    if (patch.location !== undefined) cleanPatch.location = patch.location.slice(0, 80);
+    if (patch.location !== undefined) cleanPatch.location = patch.location.slice(0, 200);
+    if (patch.provinsi_id !== undefined) cleanPatch.provinsi_id = patch.provinsi_id ?? null;
+    if (patch.provinsi_nama !== undefined) cleanPatch.provinsi_nama = (patch.provinsi_nama ?? '').slice(0, 160);
+    if (patch.kota_id !== undefined) cleanPatch.kota_id = patch.kota_id ?? null;
+    if (patch.kota_nama !== undefined) cleanPatch.kota_nama = (patch.kota_nama ?? '').slice(0, 160);
+    if (patch.kecamatan_id !== undefined) cleanPatch.kecamatan_id = patch.kecamatan_id ?? null;
+    if (patch.kecamatan_nama !== undefined) cleanPatch.kecamatan_nama = (patch.kecamatan_nama ?? '').slice(0, 160);
     if (patch.avatarUrl !== undefined) cleanPatch.avatarUrl = (patch.avatarUrl ?? '').slice(0, 500);
     if (patch.whatsappVerified !== undefined) cleanPatch.whatsappVerified = patch.whatsappVerified;
     if (Object.keys(cleanPatch).length > 1) {
@@ -483,6 +495,12 @@ export function subscribePenggunaDirectory(
           username: typeof d.username === 'string' ? d.username : 'pengguna',
           bio: typeof d.bio === 'string' ? d.bio : '',
           location: typeof d.location === 'string' ? d.location : 'Indonesia',
+          provinsi_id: typeof d.provinsi_id === 'number' ? d.provinsi_id : null,
+          provinsi_nama: typeof d.provinsi_nama === 'string' ? d.provinsi_nama : '',
+          kota_id: typeof d.kota_id === 'number' ? d.kota_id : null,
+          kota_nama: typeof d.kota_nama === 'string' ? d.kota_nama : '',
+          kecamatan_id: typeof d.kecamatan_id === 'number' ? d.kecamatan_id : null,
+          kecamatan_nama: typeof d.kecamatan_nama === 'string' ? d.kecamatan_nama : '',
           avatarUrl: typeof d.avatarUrl === 'string' && d.avatarUrl ? d.avatarUrl : undefined,
           initials: typeof d.initials === 'string' ? d.initials : makeInitials(name),
           accentGradient:

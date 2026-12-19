@@ -80,8 +80,9 @@ service cloud.firestore {
     function isValidPengguna(data, userId) {
       return data.keys().hasAll(['uid', 'name', 'username', 'initials', 'updatedAt']) &&
         data.keys().hasOnly([
-          'uid', 'name', 'username', 'bio', 'location', 'avatarUrl',
-          'initials', 'accentGradient', 'whatsappVerified',
+          'uid', 'name', 'username', 'bio', 'location',
+          'provinsi_id', 'provinsi_nama', 'kota_id', 'kota_nama', 'kecamatan_id', 'kecamatan_nama',
+          'avatarUrl', 'initials', 'accentGradient', 'whatsappVerified',
           'followersCount', 'followingCount', 'postsCount',
           'joinedLabel', 'accountStatus', 'riskLevel', 'createdAt', 'updatedAt'
         ]) &&
@@ -90,7 +91,13 @@ service cloud.firestore {
         data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
         data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
         (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
-        (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 200)) &&
+        (!('provinsi_id' in data) || data.provinsi_id == null || data.provinsi_id is number) &&
+        (!('provinsi_nama' in data) || (data.provinsi_nama is string && data.provinsi_nama.size() <= 160)) &&
+        (!('kota_id' in data) || data.kota_id == null || data.kota_id is number) &&
+        (!('kota_nama' in data) || (data.kota_nama is string && data.kota_nama.size() <= 160)) &&
+        (!('kecamatan_id' in data) || data.kecamatan_id == null || data.kecamatan_id is number) &&
+        (!('kecamatan_nama' in data) || (data.kecamatan_nama is string && data.kecamatan_nama.size() <= 160)) &&
         (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
         (!('accentGradient' in data) || (data.accentGradient is string && data.accentGradient.size() <= 100)) &&
         (!('whatsappVerified' in data) || data.whatsappVerified is bool) &&
@@ -256,8 +263,9 @@ service cloud.firestore {
           isValidPengguna(incoming(), userId) &&
           incoming().uid == existing().uid &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'name', 'username', 'bio', 'location', 'avatarUrl',
-            'initials', 'whatsappVerified', 'postsCount', 'followersCount', 'followingCount', 'updatedAt'
+            'name', 'username', 'bio', 'location',
+            'provinsi_id', 'provinsi_nama', 'kota_id', 'kota_nama', 'kecamatan_id', 'kecamatan_nama',
+            'avatarUrl', 'initials', 'whatsappVerified', 'postsCount', 'followersCount', 'followingCount', 'updatedAt'
           ])
         )
       );

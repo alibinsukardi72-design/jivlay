@@ -32,6 +32,10 @@ import {
 } from '../../components/shared/AppUI';
 import { haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
 import { UserModeSwitcherCard } from '../../components/shared/UserModeSwitcherCard';
+import {
+  WilayahCascadingSelect,
+  type WilayahSelection,
+} from '../../components/shared/WilayahCascadingSelect';
 import { ASSET_IMAGES, DEMO_TICKET_SCHEDULES, formatRupiah } from '../../data/demoData';
 import { pickText } from '../../i18n/translations';
 import {
@@ -486,9 +490,27 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     lat: -6.2248,
     lng: 106.8114,
   });
+  const [pickupWilayah, setPickupWilayah] = useState<Partial<WilayahSelection>>({});
+  const [destWilayah, setDestWilayah] = useState<Partial<WilayahSelection>>({});
   const [destDropdownOpen, setDestDropdownOpen] = useState(false);
   const [tier, setTier] = useState<'reguler' | 'prioritas'>('reguler');
   const [gpsPending, setGpsPending] = useState(false);
+
+  const handlePickupWilayahChange = (next: WilayahSelection) => {
+    setPickupWilayah(next);
+    if (next.formatted) setPickup(next.formatted);
+    if (next.latitude !== null && next.longitude !== null) {
+      setPickupCoords({ lat: next.latitude, lng: next.longitude });
+    }
+  };
+
+  const handleDestWilayahChange = (next: WilayahSelection) => {
+    setDestWilayah(next);
+    if (next.formatted) setDestination(next.formatted);
+    if (next.latitude !== null && next.longitude !== null) {
+      setDestinationCoords({ lat: next.latitude, lng: next.longitude });
+    }
+  };
 
   const isLive = platformMode === 'LIVE';
 
@@ -621,23 +643,39 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
           </button>
         </div>
 
-        <div className="rounded-2xl crystal-glass p-4 space-y-3">
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Lokasi Penjemputan</label>
+        <div className="rounded-2xl crystal-glass p-4 space-y-4">
+          <div className="space-y-2.5 rounded-xl border border-blue-400/20 bg-blue-500/[0.04] p-3">
+            <label className="block text-xs font-semibold text-blue-200">
+              Lokasi Penjemputan
+            </label>
+            <WilayahCascadingSelect
+              idPrefix="ride-pickup"
+              compact
+              value={pickupWilayah}
+              onChange={handlePickupWilayahChange}
+            />
             <div className="relative">
               <Navigation className="w-4 h-4 text-blue-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={pickup}
                 onChange={(e) => setPickup(e.target.value)}
-                placeholder="Ketik lokasi jemput atau gunakan GPS..."
-                className="w-full min-h-[46px] pl-10 pr-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-400"
+                placeholder="Detail patokan / alamat jemput..."
+                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-400"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5 relative">
-            <label className="block text-xs font-medium text-slate-300">Kolom Pencarian Tujuan</label>
+          <div className="space-y-2.5 relative rounded-xl border border-pink-400/20 bg-pink-500/[0.04] p-3">
+            <label className="block text-xs font-semibold text-pink-200">
+              Tujuan Perjalanan
+            </label>
+            <WilayahCascadingSelect
+              idPrefix="ride-dest"
+              compact
+              value={destWilayah}
+              onChange={handleDestWilayahChange}
+            />
             <div className="relative">
               <Search className="w-4 h-4 text-pink-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -648,8 +686,8 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
                   setDestination(e.target.value);
                   setDestDropdownOpen(true);
                 }}
-                placeholder="Cari alamat, stasiun, mall, atau kawasan tujuan..."
-                className="w-full min-h-[46px] pl-10 pr-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:outline-none focus:border-pink-400"
+                placeholder="Detail patokan, stasiun, mall, atau kawasan tujuan..."
+                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:outline-none focus:border-pink-400"
               />
             </div>
 
@@ -1236,9 +1274,21 @@ export const MobilityCourierScreen: React.FC<{
 
   const [pickup, setPickup] = useState('Jakarta Selatan (Kemang)');
   const [destination, setDestination] = useState('Jakarta Pusat (Thamrin)');
+  const [pickupWilayah, setPickupWilayah] = useState<Partial<WilayahSelection>>({});
+  const [destWilayah, setDestWilayah] = useState<Partial<WilayahSelection>>({});
   const [itemTitle, setItemTitle] = useState(spec.defaultItemTitle);
   const [weightKg, setWeightKg] = useState(spec.defaultWeightKg);
   const [gpsPending, setGpsPending] = useState(false);
+
+  const handlePickupWilayahChange = (next: WilayahSelection) => {
+    setPickupWilayah(next);
+    if (next.formatted) setPickup(next.formatted);
+  };
+
+  const handleDestWilayahChange = (next: WilayahSelection) => {
+    setDestWilayah(next);
+    if (next.formatted) setDestination(next.formatted);
+  };
 
   const isLive = platformMode === 'LIVE';
 
@@ -1353,21 +1403,39 @@ export const MobilityCourierScreen: React.FC<{
         </div>
 
         <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Lokasi Penjemputan</label>
+          <div className="space-y-2.5 rounded-xl border border-blue-400/20 bg-blue-500/[0.04] p-3">
+            <label className="block text-xs font-semibold text-blue-200">
+              Lokasi Penjemputan
+            </label>
+            <WilayahCascadingSelect
+              idPrefix="courier-pickup"
+              compact
+              value={pickupWilayah}
+              onChange={handlePickupWilayahChange}
+            />
             <input
               type="text"
               value={pickup}
               onChange={(e) => setPickup(e.target.value)}
+              placeholder="Detail patokan / alamat pengirim..."
               className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
             />
           </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Tujuan Penerima</label>
+          <div className="space-y-2.5 rounded-xl border border-pink-400/20 bg-pink-500/[0.04] p-3">
+            <label className="block text-xs font-semibold text-pink-200">
+              Tujuan Penerima
+            </label>
+            <WilayahCascadingSelect
+              idPrefix="courier-dest"
+              compact
+              value={destWilayah}
+              onChange={handleDestWilayahChange}
+            />
             <input
               type="text"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
+              placeholder="Detail patokan / alamat penerima..."
               className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
             />
           </div>
