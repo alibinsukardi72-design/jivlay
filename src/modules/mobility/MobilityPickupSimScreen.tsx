@@ -955,18 +955,17 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <ShieldAlert className="w-6 h-6 text-rose-300" />
             </div>
             <h1 className="font-display text-lg font-bold text-white">
-              Simulator Khusus Penguji &amp; Admin
+              Halaman Tidak Tersedia
             </h1>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Lingkungan simulasi penjemputan dinonaktifkan untuk akun pelanggan demi menjaga
-              pemisahan data {platformMode === 'LIVE' ? 'operasional LIVE' : 'pengujian'}.
+              Layanan ini tidak tersedia. Silakan kembali ke halaman utama untuk memesan perjalanan.
             </p>
             <button
               type="button"
               onClick={goBack}
               className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-bold text-white"
             >
-              Kembali ke Mobility
+              Kembali
             </button>
           </div>
         </div>

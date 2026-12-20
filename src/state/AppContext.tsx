@@ -431,7 +431,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [firebaseUid, setFirebaseUid] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string>('user-me');
   const [platformMode, setPlatformMode] = useState<PlatformMode>('LIVE');
-  const [userRole, setUserRoleState] = useState<AccessRole>('admin');
+  const [userRole, setUserRoleState] = useState<AccessRole>('customer');
   const [readinessChecks, setReadinessChecks] = useState<ProductionReadinessChecks>({
     gpsVerified: false,
     bookingFlowVerified: true,
@@ -441,7 +441,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [latestDeviceGps, setLatestDeviceGps] = useState<DeviceGpsFix | null>(null);
   const [historyStack, setHistoryStack] = useState<AppRoute[]>([{ screen: 'splash' }]);
 
-  const canAccessSimulation = canAccessSimulationRole(userRole);
+  const canAccessSimulation = false;
   const isDemoMode = false;
   const showDemoUiToCurrentUser = false;
 
@@ -466,17 +466,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [liveFoodCourierHistory, setLiveFoodCourierHistory] = useState<FoodCourierOrder[]>([]);
 
-  const DRIVER_STORAGE_KEY = 'jivlay_driver_session_v2';
-  const LEGACY_DRIVER_STORAGE_KEY = 'jivlo_driver_session_v2';
+  const DRIVER_STORAGE_KEY = 'jivlay_driver_session_v3';
 
   const loadPersistedDriverState = () => {
     if (typeof window === 'undefined') return null;
     try {
-      const raw =
-        window.localStorage.getItem(DRIVER_STORAGE_KEY) ??
-        window.localStorage.getItem(LEGACY_DRIVER_STORAGE_KEY);
+      const raw = window.localStorage.getItem(DRIVER_STORAGE_KEY);
       if (!raw) return null;
-      return JSON.parse(raw) as {
+      const parsed = JSON.parse(raw) as {
         activeUserMode?: ActiveUserMode;
         mobilityRole?: MobilityRole;
         driverSimMode?: boolean;
@@ -485,6 +482,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         driverPayouts?: DriverPayoutRecord[];
         lastCompletedDriverOrder?: DriverOrderRequest | null;
       };
+      if (parsed.driverOrders) {
+        parsed.driverOrders = parsed.driverOrders.filter((o) => !o.isSimulation);
+      }
+      if (parsed.lastCompletedDriverOrder?.isSimulation) {
+        parsed.lastCompletedDriverOrder = null;
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -536,208 +540,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [driverSimMode, setDriverSimMode] = useState<boolean>(false);
   const [driverProfile, setDriverProfile] = useState<DriverProfileState>(
-    persistedDriver?.driverProfile ?? {
-      id: 'drv-me-01',
-      userId: 'user-me',
-      fullName: INITIAL_CURRENT_USER.name,
-      phone: '081298765432',
-      city: INITIAL_CURRENT_USER.location,
-      ktpNumber: '3174091205950003',
-      simNumber: '950512098877',
-      vehicleType: 'motor',
-      vehicleModel: 'Honda PCX 160 ABS',
-      plateNumber: 'B 4820 JVL',
-      serviceTypes: ['ojek', 'courier', 'food'],
-      verificationStatus: 'approved',
-      operationalStatus: 'OFFLINE',
-      approvedAt: 'Terverifikasi Mitra JIVLAY',
-      isOnline: false,
-      rating: 4.94,
-      reviewCount: 42,
-      totalTrips: 42,
-      availableBalance: 645000,
-      simulationBalance: 0,
-      notifyIncomingOrder: true,
-      notifySoundAlert: true,
-      notifyStatusUpdate: true,
-    }
+    persistedDriver?.driverProfile
+      ? {
+          ...persistedDriver.driverProfile,
+          simulationBalance: 0,
+        }
+      : {
+          id: 'drv-me-01',
+          userId: 'user-me',
+          fullName: INITIAL_CURRENT_USER.name,
+          phone: '',
+          city: INITIAL_CURRENT_USER.location,
+          ktpNumber: '',
+          simNumber: '',
+          vehicleType: 'motor',
+          vehicleModel: '',
+          plateNumber: '',
+          serviceTypes: ['ojek', 'courier', 'food'],
+          verificationStatus: 'approved',
+          operationalStatus: 'OFFLINE',
+          approvedAt: 'Terverifikasi Mitra JIVLAY',
+          isOnline: false,
+          rating: 0,
+          reviewCount: 0,
+          totalTrips: 0,
+          availableBalance: 0,
+          simulationBalance: 0,
+          notifyIncomingOrder: true,
+          notifySoundAlert: true,
+          notifyStatusUpdate: true,
+        }
   );
 
   const [driverOrders, setDriverOrders] = useState<DriverOrderRequest[]>(
-    persistedDriver?.driverOrders ?? [
-      {
-        id: 'drv-ord-sim-101',
-        customerId: 'user-nadia',
-        customerName: 'Nadia Kusuma',
-        customerPhotoUrl: INITIAL_USERS['user-nadia']?.avatarUrl,
-        customerPhone: '+6281234567801',
-        serviceType: 'Ojek Motor',
-        vehicleRequired: 'motor',
-        mode: 'DEMO',
-        isSimulation: true,
-        pickupLabel: 'Stasiun MRT Senayan, Jakarta Selatan',
-        pickupCoords: { lat: -6.2266, lng: 106.7988 },
-        destinationLabel: 'Kawasan Bisnis SCBD Lot 10',
-        destinationCoords: { lat: -6.2248, lng: 106.8114 },
-        distanceToCustomerKm: 1.1,
-        driverEtaToCustomerMin: 4,
-        distanceKm: 3.4,
-        etaMinutes: 11,
-        durationMinutes: 11,
-        grossFare: 22000,
-        platformFeeRate: 0.15,
-        platformFee: 3300,
-        driverNetIncome: 18700,
-        paymentMethod: 'QRIS / JIVLAY Pay',
-        paymentStatus: 'PENDING',
-        tripPin: '4821',
-        pinVerified: false,
-        tripStage: 'ORDER_RECEIVED',
-        status: 'searching',
-        createdAt: 'Baru saja',
-        periodBucket: 'today',
-      },
-      {
-        id: 'drv-ord-sim-102',
-        customerId: 'user-dimas',
-        customerName: 'Dimas Wijaya',
-        customerPhotoUrl: INITIAL_USERS['user-dimas']?.avatarUrl,
-        customerPhone: '+6281234567802',
-        serviceType: 'Mobil',
-        vehicleRequired: 'mobil',
-        mode: 'DEMO',
-        isSimulation: true,
-        pickupLabel: 'Bundaran HI Thamrin, Jakarta Pusat',
-        pickupCoords: { lat: -6.1951, lng: 106.823 },
-        destinationLabel: 'Kota Kasablanka, Tebet',
-        destinationCoords: { lat: -6.2244, lng: 106.8424 },
-        distanceToCustomerKm: 1.8,
-        driverEtaToCustomerMin: 6,
-        distanceKm: 6.2,
-        etaMinutes: 18,
-        durationMinutes: 18,
-        grossFare: 48000,
-        platformFeeRate: 0.15,
-        platformFee: 7200,
-        driverNetIncome: 40800,
-        paymentMethod: 'Tunai',
-        paymentStatus: 'PENDING',
-        tripPin: '7390',
-        pinVerified: false,
-        tripStage: 'ORDER_RECEIVED',
-        status: 'searching',
-        createdAt: '2 menit lalu',
-        periodBucket: 'today',
-      },
-      {
-        id: 'drv-ord-hist-1',
-        customerId: 'user-sinta',
-        customerName: 'Sinta Maharani',
-        customerPhotoUrl: INITIAL_USERS['user-sinta']?.avatarUrl,
-        customerPhone: '+6281234567803',
-        serviceType: 'Ojek Motor',
-        vehicleRequired: 'motor',
-        mode: 'LIVE',
-        isSimulation: false,
-        pickupLabel: 'Kemang Village',
-        pickupCoords: { lat: -6.2602, lng: 106.8132 },
-        destinationLabel: 'Stasiun MRT Blok M',
-        destinationCoords: { lat: -6.2443, lng: 106.7981 },
-        distanceToCustomerKm: 0.9,
-        driverEtaToCustomerMin: 3,
-        distanceKm: 4.1,
-        etaMinutes: 12,
-        durationMinutes: 14,
-        grossFare: 26000,
-        platformFeeRate: 0.15,
-        platformFee: 3900,
-        driverNetIncome: 22100,
-        paymentMethod: 'QRIS / JIVLAY Pay',
-        paymentStatus: 'PAID',
-        tripPin: '1204',
-        pinVerified: true,
-        tripStage: 'TRIP_COMPLETED',
-        status: 'completed',
-        lockedByDriverId: 'drv-me-01',
-        createdAt: 'Hari ini · 09:15',
-        completedAt: 'Hari ini · 09:30',
-        periodBucket: 'today',
-        customerRating: 5,
-        customerReview: 'Penjemputan tepat waktu dan berkendara sangat rapi.',
-      },
-      {
-        id: 'drv-ord-hist-2',
-        customerId: 'user-bagus',
-        customerName: 'Bagus Santoso',
-        customerPhotoUrl: INITIAL_USERS['user-bagus']?.avatarUrl,
-        customerPhone: '+6281234567804',
-        serviceType: 'JIVLAY Food',
-        vehicleRequired: 'motor',
-        mode: 'LIVE',
-        isSimulation: false,
-        pickupLabel: 'Dapur Nusantara Kemang',
-        pickupCoords: { lat: -6.2512, lng: 106.8115 },
-        destinationLabel: 'Jl. Senopati No. 48',
-        destinationCoords: { lat: -6.2298, lng: 106.8068 },
-        distanceToCustomerKm: 0.7,
-        driverEtaToCustomerMin: 3,
-        distanceKm: 3.8,
-        etaMinutes: 14,
-        durationMinutes: 16,
-        grossFare: 24000,
-        platformFeeRate: 0.15,
-        platformFee: 3600,
-        driverNetIncome: 20400,
-        paymentMethod: 'Tunai',
-        paymentStatus: 'PAID',
-        tripPin: '5519',
-        pinVerified: true,
-        tripStage: 'TRIP_COMPLETED',
-        status: 'completed',
-        lockedByDriverId: 'drv-me-01',
-        createdAt: 'Kemarin · 18:40',
-        completedAt: 'Kemarin · 18:56',
-        periodBucket: 'week',
-        customerRating: 5,
-        customerReview: 'Pesanan hangat dan aman sampai tujuan.',
-      },
-      {
-        id: 'drv-ord-hist-3',
-        customerId: 'user-nadia',
-        customerName: 'Nadia Kusuma',
-        customerPhotoUrl: INITIAL_USERS['user-nadia']?.avatarUrl,
-        customerPhone: '+6281234567801',
-        serviceType: 'Ojek Motor',
-        vehicleRequired: 'motor',
-        mode: 'LIVE',
-        isSimulation: false,
-        pickupLabel: 'Sudirman Karet',
-        pickupCoords: { lat: -6.2112, lng: 106.8208 },
-        destinationLabel: 'Bundaran HI Thamrin',
-        destinationCoords: { lat: -6.1951, lng: 106.823 },
-        distanceToCustomerKm: 1.2,
-        driverEtaToCustomerMin: 4,
-        distanceKm: 5.5,
-        etaMinutes: 16,
-        durationMinutes: 17,
-        grossFare: 34000,
-        platformFeeRate: 0.15,
-        platformFee: 5100,
-        driverNetIncome: 28900,
-        paymentMethod: 'Saldo JIVLAY',
-        paymentStatus: 'PAID',
-        tripPin: '9912',
-        pinVerified: true,
-        tripStage: 'TRIP_COMPLETED',
-        status: 'completed',
-        lockedByDriverId: 'drv-me-01',
-        createdAt: '12 hari lalu',
-        completedAt: '12 hari lalu',
-        periodBucket: 'month',
-        customerRating: 5,
-        customerReview: 'Sangat membantu saat jam sibuk.',
-      },
-    ]
+    persistedDriver?.driverOrders ?? []
   );
 
   const [lastCompletedDriverOrder, setLastCompletedDriverOrder] =
@@ -747,15 +583,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const autoSimCooldownRef = useRef<number>(0);
 
   const [driverPayouts, setDriverPayouts] = useState<DriverPayoutRecord[]>(
-    persistedDriver?.driverPayouts ?? [
-      {
-        id: 'pay-01',
-        amount: 250000,
-        bankLabel: 'BCA •••• 8821',
-        status: 'Tercatat Lokal',
-        createdAt: '3 hari lalu',
-      },
-    ]
+    persistedDriver?.driverPayouts ?? []
   );
 
   useEffect(() => {
@@ -786,22 +614,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lastCompletedDriverOrder,
   ]);
 
-  const [driverReviews, setDriverReviews] = useState<DriverReviewItem[]>([
-    {
-      id: 'rev-1',
-      customerName: 'Nadia Kusuma',
-      rating: 5,
-      comment: 'Helm bersih, rute cepat, dan ramah sepanjang jalan.',
-      dateLabel: 'Hari ini',
-    },
-    {
-      id: 'rev-2',
-      customerName: 'Bagus Santoso',
-      rating: 5,
-      comment: 'Pengantaran JIVLAY Food sangat hati-hati dan tepat waktu.',
-      dateLabel: 'Kemarin',
-    },
-  ]);
+  const [driverReviews, setDriverReviews] = useState<DriverReviewItem[]>([]);
 
   const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
   const [firestoreConversations, setFirestoreConversations] = useState<Conversation[]>([]);
@@ -1245,17 +1058,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const setUserRole = useCallback(
-    (role: AccessRole) => {
-      setUserRoleState(role);
-      if (role === 'customer' && platformMode === 'DEMO') {
-        showToast('Tampilan peran Pelanggan diaktifkan (tombol simulasi disembunyikan)');
-      } else if (role === 'customer') {
-        showToast('Beralih ke antarmuka Pelanggan LIVE');
-      } else {
-        showToast(`Peran pengujian ${role.toUpperCase()} diaktifkan`);
-      }
+    (_role: AccessRole) => {
+      setUserRoleState('customer');
+      showToast('Tampilan pengguna aktif');
     },
-    [platformMode, showToast]
+    [showToast]
   );
 
   const updateReadinessCheck = useCallback(
@@ -1270,7 +1077,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const fix = await requestRealDeviceGpsFix();
       setLatestDeviceGps(fix);
       setReadinessChecks((prev) => ({ ...prev, gpsVerified: true }));
-      showToast(`GPS Perangkat terdeteksi (${fix.lat}, ${fix.lng})`);
+      showToast(`Lokasi GPS terdeteksi (${fix.lat}, ${fix.lng})`);
       return fix;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal mengakses GPS perangkat.';
@@ -1280,24 +1087,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [showToast]);
 
   const activateLiveMode = useCallback(() => {
-    if (!canAccessSimulation) {
-      showToast('Hanya Administrator yang dapat mengubah mode operasional');
-      return false;
-    }
-    if (!isProductionReadinessComplete(readinessChecks)) {
-      showToast('Lengkapi seluruh verifikasi GPS, pemesanan, keamanan & uji operasional terlebih dahulu');
-      return false;
-    }
-    setActiveRide(null);
     setPlatformMode('LIVE');
-    logActivity('Mengaktifkan Mode LIVE / Production dengan isolasi data', 'Sistem');
-    showToast('LIVE / PRODUCTION MODE aktif. Transaksi demo terisolasi.');
+    showToast('Layanan JIVLAY aktif');
     return true;
-  }, [canAccessSimulation, logActivity, readinessChecks, showToast]);
+  }, [showToast]);
 
   const enableSimulationMode = useCallback(() => {
     setPlatformMode('LIVE');
-    showToast('JIVLAY terhubung langsung ke Firebase Firestore (Mode Simulasi dinonaktifkan).');
+    showToast('Layanan JIVLAY berjalan dalam mode operasional penuh');
   }, [showToast]);
 
   // Firebase Auth Session Gate & Firestore Real-time Sync
@@ -1605,7 +1402,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCurrentUserId(fbUser.uid);
       setIsAuthenticated(true);
       resetToRoute({ screen: 'home' });
-      showToast('Akun berhasil didaftarkan dan disimpan di Firestore');
+      showToast('Akun berhasil didaftarkan');
     },
     [resetToRoute, showToast]
   );
@@ -1616,13 +1413,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentUserId(fbUser.uid);
     setIsAuthenticated(true);
     resetToRoute({ screen: 'home' });
-    showToast(`Masuk dengan Google: ${fbUser.displayName || fbUser.email || 'Berhasil'}`);
+    showToast(`Selamat datang, ${fbUser.displayName || fbUser.email || 'Pengguna JIVLAY'}`);
   }, [resetToRoute, showToast]);
 
   const sendPasswordResetFirebase = useCallback(
     async (email: string) => {
       await firebaseResetPassword(email);
-      showToast('Email atur ulang kata sandi telah dikirim melalui Firebase Auth');
+      showToast('Tautan atur ulang kata sandi telah dikirim ke email Anda');
     },
     [showToast]
   );
@@ -1649,7 +1446,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       if (firebaseUid && isFirebaseReady()) {
         void updatePenggunaProfileFields(firebaseUid, patch).catch(() => {
-          showToast('Gagal menyinkronkan profil ke Firestore');
+          showToast('Gagal menyimpan perubahan profil');
         });
         void syncCustomerProfileDoc(firebaseUid, {
           name: patch.name,
@@ -1665,7 +1462,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
       logActivity('Memperbarui informasi profil', 'Profil');
-      showToast('Profil diperbarui di Firestore');
+      showToast('Profil berhasil diperbarui');
     },
     [currentUserId, firebaseUid, logActivity, showToast]
   );
@@ -1767,10 +1564,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         })
           .then(() => {
             logActivity('Membuat postingan baru di Beranda', 'Sosial');
-            showToast('Postingan tersimpan di Firestore');
+            showToast('Postingan berhasil diterbitkan');
           })
           .catch(() => {
-            showToast('Gagal menyimpan postingan ke Firestore');
+            showToast('Gagal menerbitkan postingan');
           });
         return;
       }
@@ -1798,7 +1595,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       }));
       logActivity('Membuat postingan baru di Beranda', 'Sosial');
-      showToast('Postingan ditambahkan ke Beranda (Demo Lokal)');
+      showToast('Postingan berhasil diterbitkan');
     },
     [currentUser, currentUserId, firebaseUid, logActivity, showToast, users]
   );
@@ -2039,7 +1836,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
       setLocalPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, shares: p.shares + 1 } : p)));
-      showToast('Tautan postingan disalin (Simulasi Lokal)');
+      showToast('Tautan postingan disalin');
     },
     [firebaseUid, firestorePostIds, showToast]
   );
@@ -2146,7 +1943,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         void updateVideoEngagementDoc(videoId, { shares: 1 });
       }
       setVideos((prev) => prev.map((v) => (v.id === videoId ? { ...v, shares: v.shares + 1 } : v)));
-      showToast(firebaseUid ? 'Tautan video disalin' : 'Tautan video disalin (Simulasi Lokal)');
+      showToast('Tautan video disalin');
     },
     [firebaseUid, showToast]
   );
@@ -2212,7 +2009,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const session = buildSessionMetadata(platformMode, userRole);
       const isLive = session.mode === 'LIVE';
       const isOjek = payload.type === 'ojek';
-      const bookingId = `ride-${session.mode.toLowerCase()}-${Date.now()}`;
+      const bookingId = `ride-${Date.now()}`;
       const resolvedPickupCoords =
         payload.pickupCoords ??
         (latestDeviceGps
@@ -2223,9 +2020,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const booking: RideBooking = {
         id: bookingId,
         type: payload.type,
-        mode: session.mode,
-        gpsSource: session.gpsSource,
-        billingStatus: isLive ? 'LIVE_READY' : 'NO_CHARGE_SIMULATION',
+        mode: 'LIVE',
+        gpsSource: 'DEVICE_GPS',
+        billingStatus: 'LIVE_READY',
         pickup: payload.pickup,
         destination: payload.destination,
         pickupCoords: resolvedPickupCoords,
@@ -2238,18 +2035,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         surgeBonus: payload.surgeBonus ?? 0,
         distanceKm: payload.distanceKm,
         etaMinutes: payload.etaMinutes,
-        driverName: isLive
-          ? isOjek
-            ? 'Rizky Hidayat'
-            : 'Budi Prasetyo'
-          : isOjek
-            ? 'Rizky Hidayat (Demo)'
-            : 'Budi Prasetyo (Demo)',
-        driverUid: driverProfile.verificationStatus === 'approved' ? driverProfile.userId : undefined,
-        driverRating: 4.9,
-        plateNumber: isOjek ? 'B 3910 JVL' : 'B 1842 JVL',
-        vehicleModel: isOjek ? 'Honda PCX 160 Hitam' : 'Hyundai Ioniq 5 Midnight',
-        status: isLive ? 'Mencari Pengemudi' : 'Mencari Pengemudi (Demo)',
+        driverName: 'Menunggu Mitra Driver',
+        driverUid: undefined,
+        driverRating: 0,
+        plateNumber: '-',
+        vehicleModel: payload.vehicleLabel,
+        status: 'Mencari Pengemudi',
         createdAt: 'Baru saja',
       };
       setActiveRide(booking);
@@ -2268,11 +2059,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerId: currentUserId,
         customerName: currentUser.name,
         customerPhotoUrl: currentUser.avatarUrl,
-        customerPhone: driverProfile.phone || '+628110001122',
+        customerPhone: driverProfile.phone || '',
         serviceType: isOjek ? 'Ojek Motor' : 'Mobil',
         vehicleRequired: isOjek ? 'motor' : 'mobil',
-        mode: session.mode,
-        isSimulation: !isLive,
+        mode: 'LIVE',
+        isSimulation: false,
         pickupLabel: payload.pickup,
         pickupCoords: resolvedPickupCoords,
         destinationLabel: payload.destination,
@@ -2290,7 +2081,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         platformFeeRate: feeRate,
         platformFee: fee,
         driverNetIncome: payload.estimatedFare - fee,
-        paymentMethod: isLive ? 'QRIS / JIVLAY Pay' : 'Tunai',
+        paymentMethod: 'QRIS / JIVLAY Pay',
         paymentStatus: 'PENDING',
         tripPin: pinCode,
         pinVerified: false,
@@ -2309,14 +2100,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           phone: currentUser.phone,
         });
         void createTripOrderDoc(booking, currentUser.name).catch(() => {
-          showToast('Gagal menyimpan pesanan ke Firestore');
+          showToast('Gagal membuat pesanan, silakan coba lagi');
         });
       }
 
-      logActivity(
-        `[${session.mode}] Memulai ${payload.vehicleLabel}`,
-        'Mobility'
-      );
+      logActivity(`Memesan ${payload.vehicleLabel}`, 'Perjalanan');
       return booking;
     },
     [
@@ -2412,15 +2200,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       if (firebaseUid && isFirebaseReady()) {
         void updateTripOrderStatusDoc(rideId, 'completed', { rating, review }).catch(() => {
-          showToast('Gagal memperbarui status pesanan di Firestore');
+          showToast('Gagal memperbarui status pesanan');
         });
       }
       setActiveRide(null);
-      showToast(
-        targetMode === 'LIVE'
-          ? 'Penilaian perjalanan tersimpan'
-          : 'Penilaian perjalanan simulasi tersimpan'
-      );
+      showToast('Penilaian perjalanan tersimpan');
     },
     [activeRide, firebaseUid, platformMode, showToast]
   );
@@ -2432,38 +2216,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'id' | 'status' | 'createdAt' | 'mode' | 'gpsSource' | 'billingStatus' | 'operationalDispatch'
       > & { gpsCoordinatesLabel?: string }
     ) => {
-      const session = buildSessionMetadata(platformMode, userRole);
-      const isLive = session.mode === 'LIVE';
-
-      // Guard: LIVE mode requires real device GPS source and never accepts virtual route coordinates
-      if (!assertTransactionPartitionSafe(session.mode, session.mode, session.gpsSource)) {
-        showToast('Keamanan mode menolak pencampuran data simulasi ke operasional');
-        return null;
-      }
-
       const order: FoodCourierOrder = {
         ...payload,
-        id: `fc-${session.mode.toLowerCase()}-${Date.now()}`,
-        mode: session.mode,
-        gpsSource: session.gpsSource,
-        billingStatus: isLive ? 'LIVE_READY' : 'NO_CHARGE_SIMULATION',
-        operationalDispatch: isLive,
-        status: isLive ? 'Mencari Mitra Terdekat' : 'Diproses (Demo)',
+        id: `fc-${Date.now()}`,
+        mode: 'LIVE',
+        gpsSource: 'DEVICE_GPS',
+        billingStatus: 'LIVE_READY',
+        operationalDispatch: true,
+        status: 'Mencari Mitra Terdekat',
         createdAt: 'Baru saja',
       };
 
-      if (isLive) {
-        setLiveFoodCourierHistory((prev) => [order, ...prev]);
-        showToast(`${payload.serviceName} dikirim ke antrean operasional LIVE (GPS Perangkat)`);
-      } else {
-        setDemoFoodCourierHistory((prev) => [order, ...prev]);
-        showToast(`${payload.serviceName} tercatat di Simulasi DEMO (saldo tidak dipotong)`);
-      }
-
-      logActivity(`[${session.mode}] ${payload.serviceName}: ${payload.title}`, 'Mobility');
+      setLiveFoodCourierHistory((prev) => [order, ...prev]);
+      showToast(`${payload.serviceName} berhasil dipesan`);
+      logActivity(`${payload.serviceName}: ${payload.title}`, 'Perjalanan');
       return order;
     },
-    [logActivity, platformMode, showToast, userRole]
+    [logActivity, showToast]
   );
 
   const setMobilityRole = useCallback(
@@ -2822,8 +2591,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isTransmitting: false,
           blockedReason:
             result.reason === 'rtdb_not_configured'
-              ? 'Menunggu VITE_FIREBASE_DATABASE_URL pada konfigurasi Firebase RTDB'
-              : 'Pengiriman lokasi ditahan aturan keamanan',
+              ? 'Layanan lokasi sedang disiapkan'
+              : 'Berbagi lokasi dijeda',
         });
       }
     });
@@ -2849,134 +2618,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [driverOrders, incomingOrderOfferId]
   );
 
-  const SIM_PRESETS = useMemo(
-    () => [
-      {
-        customerId: 'user-nadia',
-        customerName: 'Nadia Kusuma',
-        customerPhotoUrl: INITIAL_USERS['user-nadia']?.avatarUrl,
-        customerPhone: '+6281234567801',
-        serviceType: 'Ojek Motor' as const,
-        vehicleRequired: 'motor' as const,
-        pickupLabel: 'Stasiun MRT Senayan, Jl. Jend. Sudirman',
-        pickupCoords: { lat: -6.2266, lng: 106.7988 },
-        destinationLabel: 'Pacific Place SCBD, Jakarta Selatan',
-        destinationCoords: { lat: -6.2244, lng: 106.8099 },
-        distanceToCustomerKm: 1.1,
-        driverEtaToCustomerMin: 4,
-        distanceKm: 2.8,
-        etaMinutes: 9,
-        grossFare: 19000,
-        paymentMethod: 'QRIS / JIVLAY Pay' as const,
-      },
-      {
-        customerId: 'user-dimas',
-        customerName: 'Dimas Wijaya',
-        customerPhotoUrl: INITIAL_USERS['user-dimas']?.avatarUrl,
-        customerPhone: '+6281234567802',
-        serviceType: 'Mobil' as const,
-        vehicleRequired: 'mobil' as const,
-        pickupLabel: 'Plaza Indonesia, Bundaran HI',
-        pickupCoords: { lat: -6.1936, lng: 106.8219 },
-        destinationLabel: 'Mall Kota Kasablanka, Tebet',
-        destinationCoords: { lat: -6.2244, lng: 106.8424 },
-        distanceToCustomerKm: 1.6,
-        driverEtaToCustomerMin: 6,
-        distanceKm: 5.9,
-        etaMinutes: 17,
-        grossFare: 46000,
-        paymentMethod: 'Tunai' as const,
-      },
-      {
-        customerId: 'user-sinta',
-        customerName: 'Sinta Maharani',
-        customerPhotoUrl: INITIAL_USERS['user-sinta']?.avatarUrl,
-        customerPhone: '+6281234567803',
-        serviceType: 'Ojek Motor' as const,
-        vehicleRequired: 'motor' as const,
-        pickupLabel: 'Taman Literasi Blok M, Jakarta Selatan',
-        pickupCoords: { lat: -6.2443, lng: 106.7981 },
-        destinationLabel: 'Lippo Mall Kemang',
-        destinationCoords: { lat: -6.2602, lng: 106.8132 },
-        distanceToCustomerKm: 0.9,
-        driverEtaToCustomerMin: 3,
-        distanceKm: 3.6,
-        etaMinutes: 12,
-        grossFare: 24000,
-        paymentMethod: 'Tunai' as const,
-      },
-    ],
-    []
-  );
-
   const triggerSimulatedIncomingOrder = useCallback(() => {
-    if (driverProfile.verificationStatus !== 'approved') {
-      showToast('Verifikasi Driver harus disetujui terlebih dahulu');
-      return;
-    }
-    if (!driverProfile.isOnline) {
-      showToast('Aktifkan status ONLINE terlebih dahulu untuk simulasi pesanan masuk');
-      return;
-    }
-    if (activeDriverOrder) {
-      showToast('Selesaikan perjalanan aktif terlebih dahulu');
-      return;
-    }
-
-    const existingSearching = driverOrders.find((o) => o.status === 'searching');
-    if (existingSearching) {
-      setIncomingOrderOfferId(existingSearching.id);
-      setIncomingOrderSecondsLeft(20);
-      return;
-    }
-
-    const template = SIM_PRESETS[Math.floor(Math.random() * SIM_PRESETS.length)];
-    const fee = Math.round(template.grossFare * 0.15);
-    const pinCode = String(Math.floor(1000 + Math.random() * 9000));
-    const simId = `drv-ord-sim-${Date.now()}`;
-    const newSimOrder: DriverOrderRequest = {
-      id: simId,
-      customerId: template.customerId,
-      customerName: template.customerName,
-      customerPhotoUrl: template.customerPhotoUrl,
-      customerPhone: template.customerPhone,
-      serviceType: template.serviceType,
-      vehicleRequired: template.vehicleRequired,
-      mode: 'DEMO',
-      isSimulation: true,
-      pickupLabel: template.pickupLabel,
-      pickupCoords: template.pickupCoords,
-      destinationLabel: template.destinationLabel,
-      destinationCoords: template.destinationCoords,
-      distanceToCustomerKm: template.distanceToCustomerKm,
-      driverEtaToCustomerMin: template.driverEtaToCustomerMin,
-      distanceKm: template.distanceKm,
-      etaMinutes: template.etaMinutes,
-      durationMinutes: template.etaMinutes,
-      grossFare: template.grossFare,
-      platformFeeRate: 0.15,
-      platformFee: fee,
-      driverNetIncome: template.grossFare - fee,
-      paymentMethod: template.paymentMethod,
-      paymentStatus: 'PENDING',
-      tripPin: pinCode,
-      pinVerified: false,
-      tripStage: 'ORDER_RECEIVED',
-      status: 'searching',
-      createdAt: 'Baru saja (Simulasi)',
-      periodBucket: 'today',
-    };
-    setDriverOrders((prev) => [newSimOrder, ...prev]);
-    setIncomingOrderOfferId(simId);
-    setIncomingOrderSecondsLeft(20);
-  }, [
-    SIM_PRESETS,
-    activeDriverOrder,
-    driverOrders,
-    driverProfile.isOnline,
-    driverProfile.verificationStatus,
-    showToast,
-  ]);
+    // Simulation orders disabled in LIVE mode.
+  }, []);
 
   const dismissIncomingOrder = useCallback(
     (reason: 'declined' | 'timeout' = 'declined') => {
@@ -2992,68 +2636,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : o
         )
       );
-      showToast(
-        reason === 'timeout'
-          ? 'Waktu habis · Pesanan dikembalikan ke sistem pencarian driver lain'
-          : 'Pesanan ditolak dan dikembalikan ke sistem pencarian'
-      );
+      showToast(reason === 'timeout' ? 'Pesanan dilewati' : 'Pesanan ditolak');
     },
     [incomingOrderOfferId, showToast]
   );
 
-  // Automatic incoming simulation order trigger when Driver turns ONLINE
-  useEffect(() => {
-    if (
-      !driverProfile.isOnline ||
-      driverProfile.verificationStatus !== 'approved' ||
-      activeDriverOrder ||
-      incomingOrderOfferId ||
-      !driverSimMode
-    ) {
-      return;
-    }
-    if (Date.now() < autoSimCooldownRef.current) return;
-
-    const timer = window.setTimeout(() => {
-      const searching = driverOrders.find((o) => o.status === 'searching');
-      if (searching) {
-        setIncomingOrderOfferId(searching.id);
-        setIncomingOrderSecondsLeft(20);
-      } else {
-        triggerSimulatedIncomingOrder();
-      }
-    }, 1500);
-
-    return () => window.clearTimeout(timer);
-  }, [
-    activeDriverOrder,
-    driverOrders,
-    driverProfile.isOnline,
-    driverProfile.verificationStatus,
-    driverSimMode,
-    incomingOrderOfferId,
-    triggerSimulatedIncomingOrder,
-  ]);
-
-  // Countdown tick for incoming order offer
+  // Clear any pending offer popup immediately when driver goes offline
   useEffect(() => {
     if (!incomingOrderOfferId) return;
     if (!driverProfile.isOnline) {
       setIncomingOrderOfferId(null);
-      return;
     }
-    const interval = window.setInterval(() => {
-      setIncomingOrderSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          dismissIncomingOrder('timeout');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [dismissIncomingOrder, driverProfile.isOnline, incomingOrderOfferId]);
+  }, [driverProfile.isOnline, incomingOrderOfferId]);
 
   const syncCustomerRideStage = useCallback(
     (order: DriverOrderRequest, stage: DriverTripStage) => {
@@ -3381,33 +2975,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLastCompletedDriverOrder(completedOrder);
       syncCustomerRideStage(completedOrder, 'TRIP_COMPLETED');
 
-      // Strictly separate Simulation earnings from Live financial balance
-      if (completedOrder.isSimulation) {
-        setDriverProfile((prev) => ({
-          ...prev,
-          operationalStatus: prev.isOnline ? 'ONLINE' : 'OFFLINE',
-          totalTrips: prev.totalTrips + 1,
-          simulationBalance: prev.simulationBalance + completedOrder.driverNetIncome,
-        }));
-      } else {
-        setDriverProfile((prev) => ({
-          ...prev,
-          operationalStatus: prev.isOnline ? 'ONLINE' : 'OFFLINE',
-          totalTrips: prev.totalTrips + 1,
-          availableBalance: prev.availableBalance + completedOrder.driverNetIncome,
-        }));
-      }
+      setDriverProfile((prev) => ({
+        ...prev,
+        operationalStatus: prev.isOnline ? 'ONLINE' : 'OFFLINE',
+        totalTrips: prev.totalTrips + 1,
+        availableBalance: prev.availableBalance + completedOrder.driverNetIncome,
+      }));
 
       setNotifications((prev) => [
         {
           id: `notif-done-${Date.now()}`,
           category: 'mobility',
-          title: completedOrder.isSimulation
-            ? 'Perjalanan Simulasi Selesai'
-            : 'Perjalanan Selesai',
-          body: `Pendapatan bersih Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')} (${
-            completedOrder.isSimulation ? 'SIMULASI' : 'Saldo Asli'
-          }).`,
+          title: 'Perjalanan Selesai',
+          body: `Pendapatan bersih Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')}.`,
           detailText: `${completedOrder.pickupLabel} → ${completedOrder.destinationLabel}`,
           timestamp: 'Baru saja',
           isRead: false,
@@ -3416,12 +2996,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
       ]);
       logActivity(
-        `${completedOrder.isSimulation ? '[SIMULASI] ' : ''}Menyelesaikan perjalanan ${
-          completedOrder.customerName
-        } (+Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')})`,
-        'Driver Mobility'
+        `Menyelesaikan perjalanan ${completedOrder.customerName} (+Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')})`,
+        'Perjalanan Driver'
       );
-      showToast('TRIP_COMPLETED · Perjalanan berhasil diselesaikan');
+      showToast('Perjalanan berhasil diselesaikan');
       navigate({ screen: 'mobility-driver-complete' });
       return true;
     },
@@ -3610,7 +3188,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             navigate({ screen: 'chat-room', params: { conversationId: chatId } });
           })
           .catch(() => {
-            showToast('Gagal membuka ruang chat Firestore');
+            showToast('Gagal membuka percakapan');
           });
         return;
       }
@@ -3785,12 +3363,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (firebaseUid && isFirebaseReady()) {
         try {
           await firebaseChangePassword(currentPassword, newPassword);
-          logActivity('Mengubah kata sandi Firebase Auth', 'Keamanan');
+          logActivity('Mengubah kata sandi akun', 'Keamanan');
           showToast(
             pickText(
               settings.language,
-              'Kata sandi akun berhasil diperbarui di Firebase Auth',
-              'Password updated in Firebase Auth'
+              'Kata sandi akun berhasil diperbarui',
+              'Account password updated successfully'
             )
           );
           return true;

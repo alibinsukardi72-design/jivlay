@@ -13,12 +13,12 @@ import {
   Users,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { DemoNoticeBanner, JivlayLogo } from '../../components/shared/AppUI';
+import { JivlayLogo } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 
 export const SplashScreen: React.FC = () => {
-  const { resetToRoute, enterDemoApp, showDemoUiToCurrentUser, settings } = useApp();
+  const { resetToRoute, settings } = useApp();
   const lang = settings.language;
   const [ready, setReady] = useState(false);
 
@@ -86,22 +86,13 @@ export const SplashScreen: React.FC = () => {
           <span>{pickText(lang, 'Mulai Pengenalan', 'Get Started', 'ابدأ الآن')}</span>
           <ArrowRight className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
         </button>
-        {showDemoUiToCurrentUser && (
-          <button
-            type="button"
-            onClick={enterDemoApp}
-            className="w-full min-h-[44px] rounded-xl crystal-glass text-slate-100 text-xs font-medium hover:bg-white/[0.12] transition-colors"
-          >
-            {pickText(lang, 'Langsung ke Mode Demo Lokal', 'Enter Local Demo Mode', 'الدخول إلى الوضع التجريبي')}
-          </button>
-        )}
       </div>
     </div>
   );
 };
 
 export const OnboardingScreen: React.FC = () => {
-  const { navigate, enterDemoApp, showDemoUiToCurrentUser, settings } = useApp();
+  const { navigate, settings } = useApp();
   const lang = settings.language;
   const [step, setStep] = useState(0);
 
@@ -243,16 +234,6 @@ export const OnboardingScreen: React.FC = () => {
               </button>
             )}
           </div>
-
-          {showDemoUiToCurrentUser && (
-            <button
-              type="button"
-              onClick={enterDemoApp}
-              className="w-full min-h-[44px] text-xs font-medium text-violet-300 hover:text-white transition-colors text-center"
-            >
-              {pickText(lang, 'Coba langsung tanpa akun (Mode Demo Lokal)', 'Try without an account (Local Demo Mode)', 'جرّب بدون حساب (الوضع التجريبي)')}
-            </button>
-          )}
         </div>
       </main>
     </div>
@@ -272,9 +253,7 @@ export const AuthScreen: React.FC = () => {
     registerWithEmailFirebase,
     loginWithGoogleFirebase,
     sendPasswordResetFirebase,
-    enterDemoApp,
     showToast,
-    showDemoUiToCurrentUser,
   } = useApp();
   const [view, setView] = useState<AuthSubView>('login');
   const [showPass, setShowPass] = useState(false);
@@ -324,16 +303,16 @@ export const AuthScreen: React.FC = () => {
         sandboxCode?: string;
       };
       if (!res.ok || !data.ok) {
-        showToast(data.message || 'Gagal mengirim OTP WhatsApp via Fonnte');
+        showToast(data.message || 'Gagal mengirim OTP WhatsApp');
         return false;
       }
       if (data.sandbox && data.sandboxCode) {
         setSandboxOtpHint(data.sandboxCode);
       }
-      showToast(data.message || 'OTP WhatsApp dikirim via Fonnte');
+      showToast(data.message || 'Kode OTP WhatsApp telah dikirim');
       return true;
     } catch {
-      showToast('Koneksi ke layanan OTP Fonnte gagal');
+      showToast('Gagal menghubungi layanan OTP WhatsApp');
       return false;
     } finally {
       setOtpSending(false);
@@ -347,7 +326,6 @@ export const AuthScreen: React.FC = () => {
       return;
     }
     if (!firebaseConfigured) {
-      showToast('Konfigurasi Firebase (.env) belum diisi — masuk ke mode demo lokal');
       loginUser(loginId);
       return;
     }
@@ -364,7 +342,7 @@ export const AuthScreen: React.FC = () => {
 
   const handleGoogleLogin = async () => {
     if (!firebaseConfigured) {
-      showToast('Isi variabel VITE_FIREBASE_* di .env / Secrets terlebih dahulu untuk login Google');
+      showToast('Layanan masuk Google belum tersedia saat ini');
       return;
     }
     setAuthBusy(true);
@@ -408,7 +386,7 @@ export const AuthScreen: React.FC = () => {
         password: regPass,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal mendaftarkan akun Firebase';
+      const msg = err instanceof Error ? err.message : 'Gagal mendaftarkan akun';
       showToast(msg);
     } finally {
       setAuthBusy(false);
@@ -423,7 +401,7 @@ export const AuthScreen: React.FC = () => {
     }
     if (!firebaseConfigured) {
       setForgotSent(true);
-      showToast('Isi konfigurasi Firebase di .env untuk mengirim email atur ulang sandi nyata');
+      showToast('Layanan pemulihan kata sandi belum tersedia saat ini');
       return;
     }
     setAuthBusy(true);
@@ -445,7 +423,7 @@ export const AuthScreen: React.FC = () => {
       return;
     }
     if (otpCode.trim().length !== 6) {
-      showToast('Masukkan 6 digit kode OTP WhatsApp Fonnte');
+      showToast('Masukkan 6 digit kode OTP WhatsApp');
       return;
     }
     setOtpVerifying(true);
@@ -461,7 +439,7 @@ export const AuthScreen: React.FC = () => {
         return;
       }
       setVerifyChecked(true);
-      showToast('Nomor WhatsApp berhasil diverifikasi via Fonnte');
+      showToast('Nomor WhatsApp berhasil diverifikasi');
     } catch {
       showToast('Gagal memverifikasi kode OTP WhatsApp');
     } finally {
@@ -485,7 +463,7 @@ export const AuthScreen: React.FC = () => {
         whatsappVerified: true,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal membuat akun Firebase';
+      const msg = err instanceof Error ? err.message : 'Gagal membuat akun';
       showToast(msg);
     } finally {
       setAuthBusy(false);
@@ -520,7 +498,7 @@ export const AuthScreen: React.FC = () => {
             Satu Ekosistem untuk Sosial, Video, dan Mobilitas.
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Terhubung dengan Firebase Auth (Email &amp; Google), Firestore real-time untuk Beranda dan Chat, serta verifikasi OTP WhatsApp melalui gateway Fonnte.
+            Masuk dengan mudah menggunakan Email, akun Google, dan verifikasi nomor WhatsApp untuk pengalaman sosial, video, serta mobilitas terbaik.
           </p>
           <div className="grid grid-cols-3 gap-3 pt-2">
             <div className="rounded-2xl crystal-glass p-4 space-y-1.5">
@@ -541,13 +519,6 @@ export const AuthScreen: React.FC = () => {
           </div>
         </div>
         <div className="w-full lg:col-span-6 rounded-3xl crystal-surface aurora-border-glow p-5 sm:p-7 space-y-5">
-          {!firebaseConfigured && showDemoUiToCurrentUser && (
-            <DemoNoticeBanner
-              compact
-              text="Variabel VITE_FIREBASE_* di .env / Secrets belum diisi. Anda tetap dapat membuka Mode Demo Lokal tanpa error."
-            />
-          )}
-
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.05]">
             <button
               type="button"
@@ -572,9 +543,8 @@ export const AuthScreen: React.FC = () => {
           {view === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-white">Masuk ke JIVLAY</h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Masuk menggunakan Email atau akun Google melalui Firebase Auth.
+                  Masuk menggunakan Email atau akun Google.
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -646,7 +616,7 @@ export const AuthScreen: React.FC = () => {
                   className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
-                  <span>Verifikasi WhatsApp (Fonnte)</span>
+                  <span>Verifikasi WhatsApp</span>
                 </button>
                 <button
                   type="button"
@@ -664,7 +634,7 @@ export const AuthScreen: React.FC = () => {
               <div>
                 <h2 className="font-display text-xl font-bold text-white">Daftar Akun JIVLAY</h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Data profil tersimpan di Firestore collection <code className="text-violet-300">pengguna</code>.
+                  Data profil Anda tersimpan dengan aman.
                 </p>
               </div>
               <div className="space-y-1">
@@ -698,7 +668,7 @@ export const AuthScreen: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-300">Nomor WhatsApp (OTP Fonnte, Opsional)</label>
+                <label className="block text-xs font-medium text-slate-300">Nomor WhatsApp (Opsional)</label>
                 <input
                   type="tel"
                   value={regPhone}
@@ -725,7 +695,7 @@ export const AuthScreen: React.FC = () => {
                 {authBusy || otpSending
                   ? 'Memproses...'
                   : regPhone.trim()
-                    ? 'Kirim OTP WhatsApp (Fonnte)'
+                    ? 'Kirim OTP WhatsApp'
                     : 'Daftar Sekarang'}
               </button>
               <button
@@ -774,8 +744,8 @@ export const AuthScreen: React.FC = () => {
               {forgotSent && (
                 <div className="rounded-xl bg-blue-500/10 border border-blue-400/25 p-3 text-xs text-blue-200 leading-relaxed">
                   {firebaseConfigured
-                    ? 'Tautan pengaturan ulang kata sandi telah dikirim ke email Anda melalui Firebase Auth.'
-                    : 'Konfigurasi Firebase (.env) belum diisi sehingga email pemulihan belum dikirim.'}
+                    ? 'Tautan pengaturan ulang kata sandi telah dikirim ke email Anda.'
+                    : 'Layanan pemulihan email sedang tidak tersedia saat ini.'}
                 </div>
               )}
               <button
@@ -807,8 +777,8 @@ export const AuthScreen: React.FC = () => {
                   <UserCheck className="w-5 h-5 text-pink-300" />
                 </div>
                 <div>
-                  <h2 className="font-display text-lg font-bold text-white">Verifikasi OTP WhatsApp (Fonnte)</h2>
-                  <p className="text-xs text-slate-400 truncate">Dikirim melalui gateway Fonnte, bukan SMS Firebase</p>
+                  <h2 className="font-display text-lg font-bold text-white">Verifikasi OTP WhatsApp</h2>
+                  <p className="text-xs text-slate-400 truncate">Kode dikirim melalui pesan WhatsApp</p>
                 </div>
               </div>
 
@@ -835,7 +805,7 @@ export const AuthScreen: React.FC = () => {
 
               {sandboxOtpHint && (
                 <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 p-3 text-xs text-amber-200">
-                  Mode Sandbox Fonnte (FONNTE_TOKEN server belum diisi): Kode OTP uji Anda adalah{' '}
+                  Kode verifikasi Anda:{' '}
                   <strong className="font-mono-num">{sandboxOtpHint}</strong>
                 </div>
               )}
@@ -856,7 +826,7 @@ export const AuthScreen: React.FC = () => {
               {verifyChecked ? (
                 <div className="space-y-3">
                   <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 p-3 text-xs text-emerald-200 leading-relaxed">
-                    Nomor WhatsApp berhasil diverifikasi via Fonnte.
+                    Nomor WhatsApp berhasil diverifikasi.
                   </div>
                   {regEmail.trim() && regPass.length >= 6 ? (
                     <button
@@ -887,18 +857,6 @@ export const AuthScreen: React.FC = () => {
                 </button>
               )}
             </form>
-          )}
-
-          {showDemoUiToCurrentUser && (
-            <div className="pt-3 border-t border-white/[0.08]">
-              <button
-                type="button"
-                onClick={enterDemoApp}
-                className="w-full min-h-[46px] rounded-xl crystal-glass text-sm font-medium text-violet-200 hover:bg-white/[0.09] transition-colors"
-              >
-                Masuk dengan Mode Demo Lokal
-              </button>
-            </div>
           )}
         </div>
       </main>

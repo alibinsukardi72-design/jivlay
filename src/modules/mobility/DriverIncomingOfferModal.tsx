@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, MapPin, Navigation, Sparkles, Wallet, XCircle } from 'lucide-react';
+import { Clock, MapPin, Navigation, Wallet, XCircle } from 'lucide-react';
 import { Avatar } from '../../components/shared/AppUI';
 import { formatRupiah } from '../../data/demoData';
 import { useApp } from '../../state/AppContext';
@@ -7,7 +7,6 @@ import { useApp } from '../../state/AppContext';
 export const DriverIncomingOfferModal: React.FC = () => {
   const {
     incomingOrderOffer,
-    incomingOrderSecondsLeft,
     driverProfile,
     acceptDriverOrder,
     dismissIncomingOrder,
@@ -17,8 +16,6 @@ export const DriverIncomingOfferModal: React.FC = () => {
   if (!incomingOrderOffer || !driverProfile.isOnline) {
     return null;
   }
-
-  const progressPct = Math.max(0, Math.min(100, (incomingOrderSecondsLeft / 20) * 100));
 
   const handleAccept = () => {
     const ok = acceptDriverOrder(incomingOrderOffer.id);
@@ -35,42 +32,18 @@ export const DriverIncomingOfferModal: React.FC = () => {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-black/65 backdrop-blur-sm animate-[fadeIn_180ms_ease-out]"
     >
       <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#0d102b]/95 border border-violet-400/40 shadow-[0_24px_64px_rgba(6,182,212,0.28)] overflow-hidden pb-safe sm:pb-0">
-        {/* Countdown Progress Bar */}
-        <div className="h-1.5 w-full bg-white/10">
-          <div
-            className="h-full bg-gradient-to-r from-cyan-400 via-violet-500 to-pink-500 transition-[width] duration-700 ease-linear"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-
         <div className="p-4 sm:p-5 space-y-4">
-          {/* Header with Countdown & Simulation Label */}
+          {/* Header */}
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] font-bold text-cyan-300">
                 <span>PESANAN MASUK</span>
                 <span aria-hidden="true">·</span>
                 <span>{incomingOrderOffer.serviceType}</span>
-                {incomingOrderOffer.isSimulation && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-amber-300 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" />
-                      SIMULASI
-                    </span>
-                  </>
-                )}
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Status: ORDER_RECEIVED · Kunci otomatis saat diterima
+                Permintaan perjalanan baru
               </p>
-            </div>
-
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-500/25 to-cyan-500/25 border border-pink-400/40 flex flex-col items-center justify-center shrink-0">
-              <span className="font-mono-num text-sm font-extrabold text-white leading-none">
-                {incomingOrderSecondsLeft}
-              </span>
-              <span className="text-[9px] text-slate-300 leading-none mt-0.5">dtk</span>
             </div>
           </div>
 

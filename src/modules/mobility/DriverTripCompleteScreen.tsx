@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   Power,
   Receipt,
-  Sparkles,
 } from 'lucide-react';
 import { ModalSheet, TopBar } from '../../components/shared/AppUI';
 import { formatRupiah } from '../../data/demoData';
@@ -55,7 +54,7 @@ export const DriverTripCompleteScreen: React.FC = () => {
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title="Perjalanan Selesai"
-        subtitle="TRIP_COMPLETED"
+        subtitle="Ringkasan Perjalanan"
       />
 
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-10 pl-safe pr-safe">
@@ -69,12 +68,6 @@ export const DriverTripCompleteScreen: React.FC = () => {
             </div>
 
             <div className="relative space-y-1.5">
-              {summaryOrder.isSimulation && (
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>DATA SIMULASI · Tidak Masuk Transaksi Keuangan Asli</span>
-                </p>
-              )}
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white">
                 Perjalanan Berhasil Diselesaikan
               </h1>
@@ -202,13 +195,7 @@ export const DriverTripCompleteScreen: React.FC = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Status Perjalanan</span>
-              <span className="font-mono-num text-emerald-300">{summaryOrder.tripStage}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Kategori Ledger</span>
-              <span className="font-semibold text-amber-300">
-                {summaryOrder.isSimulation ? 'SIMULASI (Terpisah)' : 'Transaksi Operasional'}
-              </span>
+              <span className="font-semibold text-emerald-300">Selesai</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Status Pembayaran</span>

@@ -223,48 +223,9 @@ export const INITIAL_POSTS: SocialPost[] = [
   },
 ];
 
-export const INITIAL_RIDE_HISTORY: RideBooking[] = [
-  {
-    id: 'ride-hist-1',
-    type: 'ojek',
-    mode: 'DEMO',
-    gpsSource: 'VIRTUAL_ROUTE',
-    billingStatus: 'NO_CHARGE_SIMULATION',
-    pickup: 'Stasiun MRT Blok M',
-    destination: 'Kantor Kawasan SCBD Lot 10',
-    vehicleLabel: 'JIVLAY Ojek Motor',
-    estimatedFare: 18000,
-    distanceKm: 4.2,
-    etaMinutes: 11,
-    driverName: 'Hendra Gunawan',
-    driverRating: 4.9,
-    plateNumber: 'B 4821 JVL',
-    vehicleModel: 'Yamaha NMAX Hitam',
-    status: 'Selesai (Demo)',
-    userRating: 5,
-    userReview: 'Perjalanan aman dan pengemudi ramah.',
-    createdAt: 'Kemarin, 08:40',
-  },
-];
+export const INITIAL_RIDE_HISTORY: RideBooking[] = [];
 
-export const INITIAL_FOOD_COURIER_HISTORY: FoodCourierOrder[] = [
-  {
-    id: 'fc-hist-1',
-    type: 'food',
-    serviceName: 'JIVLAY Food',
-    mode: 'DEMO',
-    gpsSource: 'VIRTUAL_ROUTE',
-    billingStatus: 'NO_CHARGE_SIMULATION',
-    operationalDispatch: false,
-    title: 'Kopi Susu Gula Aren & Croissant Mentega',
-    summary: '2 item · Pesan Makanan',
-    pickup: 'Kedai Ruang Senja, Kemang',
-    destination: 'Jl. Wijaya II No. 14, Jakarta Selatan',
-    estimatedTotal: 78000,
-    status: 'Terkirim (Demo)',
-    createdAt: '2 hari lalu',
-  },
-];
+export const INITIAL_FOOD_COURIER_HISTORY: FoodCourierOrder[] = [];
 
 export const INITIAL_CONVERSATIONS: Conversation[] = [
   {

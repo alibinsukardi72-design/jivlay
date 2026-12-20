@@ -150,7 +150,7 @@ export const WilayahCascadingSelect: React.FC<WilayahCascadingSelectProps> = ({
         if (!cancelled) {
           setProvinces(items);
           if (items.length === 0 && db) {
-            setErrorMsg('Data wilayah belum tersedia di Firestore. Silakan import dari Admin > Pengaturan.');
+            setErrorMsg('Data wilayah belum tersedia saat ini.');
           }
         }
       })

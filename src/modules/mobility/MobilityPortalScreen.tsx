@@ -15,7 +15,6 @@ export const MobilityPortalScreen: React.FC = () => {
     navigate,
     driverProfile,
     activeDriverOrder,
-    firebaseConfigured,
     settings,
   } = useApp();
   const lang = settings.language;
@@ -41,8 +40,7 @@ export const MobilityPortalScreen: React.FC = () => {
                 JIVLAY Rider
               </h1>
               <p className="text-[11px] text-slate-200/85 truncate">
-                {pickText(lang, 'Portal Mitra Driver', 'Driver Partner Portal', 'بوابة السائقين')} ·{' '}
-                {pickText(lang, 'Mode LIVE', 'LIVE Mode', 'وضع مباشر')}
+                {pickText(lang, 'Portal Mitra Driver', 'Driver Partner Portal', 'بوابة السائقين')}
               </p>
             </div>
           </div>
@@ -110,8 +108,8 @@ export const MobilityPortalScreen: React.FC = () => {
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   {pickText(
                     lang,
-                    'Dashboard Mitra Driver, pendaftaran & verifikasi dokumen, terima pesanan real-time, navigasi GPS, chat, dan pendapatan.',
-                    'Driver Partner dashboard, registration & document review, real-time order dispatch, GPS navigation, chat, and earnings.',
+                    'Dashboard Mitra Driver, pendaftaran & verifikasi dokumen, terima pesanan langsung, navigasi GPS, chat, dan pendapatan.',
+                    'Driver Partner dashboard, registration & document review, live order dispatch, GPS navigation, chat, and earnings.',
                     'لوحة السائق الشريك، التسجيل وتوثيق المستندات، قبول الطلبات الفوري، الملاحة، المحادثة، والأرباح.'
                   )}
                 </p>
@@ -153,24 +151,15 @@ export const MobilityPortalScreen: React.FC = () => {
               <ShieldCheck className="w-4 h-4 text-violet-300 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <p className="font-semibold text-white">
-                  {firebaseConfigured
-                    ? pickText(lang, 'Terhubung Firebase Firestore', 'Connected to Firebase Firestore', 'متصل بقاعدة بيانات Firebase Firestore')
-                    : pickText(lang, 'Firebase Belum Siap', 'Firebase Not Ready', 'Firebase غير جاهز')}
+                  {pickText(lang, 'Keamanan & Privasi', 'Security & Privacy', 'الأمان والخصوصية')}
                 </p>
                 <p className="text-slate-400 leading-relaxed">
-                  {firebaseConfigured
-                    ? pickText(
-                        lang,
-                        'Data Driver, Customer, Order, Verifikasi, dan Chat disinkronkan langsung ke koleksi Firestore.',
-                        'Driver, Customer, Order, Verification, and Chat data sync directly to Firestore collections.',
-                        'تتم مزامنة بيانات السائق والعميل والطلبات والتوثيق والمحادثة مباشرة مع Firestore.'
-                      )
-                    : pickText(
-                        lang,
-                        'Konfigurasi Firebase belum ditemukan.',
-                        'Firebase configuration not found.',
-                        'لم يتم العثور على إعدادات Firebase.'
-                      )}
+                  {pickText(
+                    lang,
+                    'Data perjalanan, verifikasi, dan akun Anda terlindungi dengan baik.',
+                    'Your trip details, verification, and account data are securely protected.',
+                    'بيانات رحلاتك وتوثيقك وحسابك محمية بأمان.'
+                  )}
                 </p>
               </div>
             </div>

@@ -22,7 +22,6 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import {
-  DemoNoticeBanner,
   TopBar,
 } from '../../components/shared/AppUI';
 import { haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
@@ -56,7 +55,6 @@ export const MobilityHubScreen: React.FC = () => {
     canGoBack,
     goBack,
     platformMode,
-    canAccessSimulation,
     userRole,
     latestDeviceGps,
     settings,
@@ -168,38 +166,6 @@ export const MobilityHubScreen: React.FC = () => {
                 {latestDeviceGps.lat}, {latestDeviceGps.lng}
               </span>
             </div>
-          )}
-
-          {/* Dedicated Separated 3D Pickup Simulator Entry (Strictly Admin/Tester Only) */}
-          {canAccessSimulation && (
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-pickup-sim' })}
-              className="w-full rounded-2xl crystal-glass aurora-border-glow p-4 flex items-center justify-between gap-3 text-left hover:bg-white/[0.08] transition-all"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl aurora-cta flex items-center justify-center shrink-0">
-                  <Navigation className="w-5 h-5 text-white" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-pink-300">
-                    {platformMode === 'LIVE'
-                      ? 'Lingkungan Uji Administrator (Terisolasi)'
-                      : 'JIVLAY 3D Mobility Simulator'}
-                  </p>
-                  <p className="font-display text-sm sm:text-base font-bold text-white truncate">
-                    TEST SIMULASI PENJEMPUTAN
-                  </p>
-                  <p className="text-xs text-slate-300 truncate mt-0.5">
-                    Motor &amp; mobil 3D berhelm di atas peta OpenStreetMap interaktif
-                  </p>
-                </div>
-              </div>
-              <span className="min-h-[40px] px-3.5 rounded-xl aurora-cta text-xs font-semibold text-white flex items-center gap-1.5 shrink-0">
-                <span>Buka</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </button>
           )}
 
           {activeRide && (
@@ -316,8 +282,6 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     navigate,
     setDirtyGuard,
     showToast,
-    platformMode,
-    showDemoUiToCurrentUser,
     latestDeviceGps,
     probeDeviceGps,
   } = useApp();
@@ -354,8 +318,6 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
       setDestinationCoords({ lat: next.latitude, lng: next.longitude });
     }
   };
-
-  const isLive = platformMode === 'LIVE';
 
   useEffect(() => {
     setDirtyGuard(Boolean(pickup.trim() && destination.trim()));
@@ -459,7 +421,7 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={rideType === 'ojek' ? 'Pesan Ojek Motor' : 'Pesan Mobil'}
-        subtitle="Perjalanan Langsung (LIVE)"
+        subtitle="Perjalanan Langsung"
       />
 
       <form onSubmit={handleBook} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
@@ -621,7 +583,6 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
                   </span>
                 )}
                 <span className="font-bold text-white">{formatRupiah(regulerSurge.finalFare)}</span>
-                {!isLive ? ' (Demo)' : ''}
               </p>
             </button>
             <button
@@ -643,7 +604,6 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
                   </span>
                 )}
                 <span className="font-bold text-white">{formatRupiah(prioritasSurge.finalFare)}</span>
-                {!isLive ? ' (Demo)' : ''}
               </p>
             </button>
           </div>
@@ -670,7 +630,7 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
             <span className="font-mono-num font-semibold">Rp 0 (Gratis)</span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-white pt-1.5 border-t border-white/[0.08]">
-            <span>{isLive ? 'Total Tarif' : 'Estimasi Biaya Demo'}</span>
+            <span>Total Tarif</span>
             <span className="font-mono-num flex items-center gap-1.5">
               {activeSurge.isActive && (
                 <>
@@ -696,9 +656,7 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
           type="submit"
           className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
         >
-          {isLive
-            ? `Pesan ${rideType === 'ojek' ? 'Ojek Motor' : 'Mobil'}`
-            : 'Pesan Perjalanan (Demo)'}
+          Pesan {rideType === 'ojek' ? 'Ojek Motor' : 'Mobil'}
         </button>
       </form>
     </div>
@@ -806,8 +764,6 @@ export const MobilityRideActiveScreen: React.FC = () => {
     advanceRideStatus,
     completeRideWithRating,
     navigate,
-    showDemoUiToCurrentUser,
-    rtdbSyncStatus,
   } = useApp();
   const ride = activeRide ?? rideHistory[0];
   const [rating, setRating] = useState(5);
@@ -842,29 +798,14 @@ export const MobilityRideActiveScreen: React.FC = () => {
         lng: Number((pickupCoords.lng - 0.0045).toFixed(6)),
       };
 
-  const isRideLive = ride.mode === 'LIVE';
-  const steps = isRideLive
-    ? ['Mencari Pengemudi', 'Menuju Jemput', 'Dalam Perjalanan', 'Selesai']
-    : [
-        'Mencari Pengemudi (Demo)',
-        'Menuju Jemput (Demo)',
-        'Dalam Perjalanan (Demo)',
-        'Selesai (Demo)',
-      ];
+  const steps = ['Mencari Pengemudi', 'Menuju Jemput', 'Dalam Perjalanan', 'Selesai'];
   const stepIdx = Math.max(0, steps.indexOf(ride.status));
-  const isCompleted = ride.status === 'Selesai' || ride.status === 'Selesai (Demo)';
+  const isCompleted = ride.status === 'Selesai';
 
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar title="Status Perjalanan" subtitle={ride.vehicleLabel} />
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
-        {!isRideLive && showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="Simulasi Perjalanan Langsung: Pengemudi dan pergerakan status bersifat demonstrasi lokal."
-          />
-        )}
-
         {/* Status Stepper */}
         <div className="rounded-2xl crystal-glass p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -888,7 +829,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Peta & Monitor Lokasi Driver (Hook Firebase RTDB + OpenStreetMap) */}
+        {/* Peta & Monitor Lokasi Driver */}
         <div className="rounded-2xl crystal-glass overflow-hidden border border-white/15">
           <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.03]">
             <div className="flex items-center gap-2 text-xs font-bold text-white">
@@ -897,14 +838,12 @@ export const MobilityRideActiveScreen: React.FC = () => {
                   rtdbDriverLoc ? 'text-emerald-400 animate-pulse' : 'text-cyan-300'
                 }`}
               />
-              <span>Peta &amp; Monitor Lokasi Driver</span>
+              <span>Peta &amp; Lokasi Driver</span>
             </div>
             <span className="font-mono-num text-[10px] text-cyan-300">
               {rtdbDriverLoc
-                ? `RTDB Live: ${rtdbDriverLoc.lat}, ${rtdbDriverLoc.lng}`
-                : rtdbSyncStatus.configured
-                  ? 'Menunggu siaran GPS Driver ONLINE'
-                  : 'Mode Peta Lokal · Siap hook Firebase RTDB'}
+                ? 'Lokasi driver langsung'
+                : 'Menunggu lokasi driver'}
             </span>
           </div>
           <div className="w-full h-56">
@@ -920,7 +859,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
         <div className="rounded-2xl crystal-glass p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-sm font-semibold text-white">
-              {isRideLive ? 'Informasi Driver' : 'Informasi Driver (Demo)'}
+              Informasi Driver
             </h3>
             {ride.tripPin && (
               <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">
@@ -944,8 +883,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
             <p>Jemput: {ride.pickup}</p>
             <p>Tujuan: {ride.destination}</p>
             <p className="font-mono-num font-semibold text-violet-300">
-              {isRideLive ? 'Estimasi Tarif: ' : 'Estimasi Tarif Demo: '}
-              {formatRupiah(ride.estimatedFare)}
+              Estimasi Tarif: {formatRupiah(ride.estimatedFare)}
             </p>
           </div>
         </div>
@@ -956,7 +894,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
             onClick={() => advanceRideStatus(ride.id)}
             className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
           >
-            {isRideLive ? 'Perbarui Status Perjalanan' : 'Simulasikan Tahap Berikutnya'}
+            Perbarui Status Perjalanan
           </button>
         ) : (
           <div className="rounded-2xl crystal-glass p-4 space-y-3">
@@ -977,11 +915,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
               rows={2}
               value={review}
               onChange={(e) => setReview(e.target.value)}
-              placeholder={
-                isRideLive
-                  ? 'Tulis ulasan perjalanan Anda (opsional)...'
-                  : 'Catatan pengalaman perjalanan demo (opsional)...'
-              }
+              placeholder="Tulis ulasan perjalanan Anda (opsional)..."
               className="w-full p-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white resize-none"
             />
             <button
@@ -1005,10 +939,8 @@ export const MobilityFoodScreen: React.FC = () => {
   const {
     createFoodCourierOrder,
     navigate,
-    platformMode,
     latestDeviceGps,
     probeDeviceGps,
-    showDemoUiToCurrentUser,
   } = useApp();
   const [address, setAddress] = useState('Jl. Senopati No. 48, Jakarta Selatan');
   const [gpsPending, setGpsPending] = useState(false);
@@ -1018,7 +950,6 @@ export const MobilityFoodScreen: React.FC = () => {
     { id: 'f3', name: 'Matcha Latte Dingin', price: 34000, qty: 0 },
   ]);
 
-  const isLive = platformMode === 'LIVE';
   const deliveryFee = LOGISTICS_SERVICES.food.baseFare;
   const total = useMemo(
     () => selectedMenu.reduce((sum, item) => sum + item.price * item.qty, 0) + deliveryFee,
@@ -1043,13 +974,12 @@ export const MobilityFoodScreen: React.FC = () => {
       serviceName: LOGISTICS_SERVICES.food.brandTitle,
       title: activeItems.map((i) => `${i.qty}x ${i.name}`).join(', '),
       summary: `${activeItems.length} menu · Ongkir ${formatRupiah(deliveryFee)}`,
-      pickup: isLive ? 'Dapur Nusantara Kemang' : 'Dapur Nusantara Kemang (Simulasi)',
+      pickup: 'Dapur Nusantara Kemang',
       destination: address,
       estimatedTotal: total,
-      gpsCoordinatesLabel:
-        isLive && latestDeviceGps
-          ? `${latestDeviceGps.lat}, ${latestDeviceGps.lng}`
-          : undefined,
+      gpsCoordinatesLabel: latestDeviceGps
+        ? `${latestDeviceGps.lat}, ${latestDeviceGps.lng}`
+        : undefined,
     });
     if (created) {
       navigate({ screen: 'mobility-history' });
@@ -1060,12 +990,11 @@ export const MobilityFoodScreen: React.FC = () => {
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title="JIVLAY Food"
-        subtitle="Pesan & Antar Kuliner (LIVE)"
+        subtitle="Pesan & Antar Kuliner"
       />
       <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
 
-        {isLive && (
-          <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-emerald-100 space-y-0.5">
               <p className="font-semibold">GPS Perangkat Operasional</p>
               <p className="text-[11px] text-emerald-200/80 font-mono-num">
@@ -1082,12 +1011,11 @@ export const MobilityFoodScreen: React.FC = () => {
             >
               {gpsPending ? 'Mengambil GPS...' : 'Ambil GPS Perangkat'}
             </button>
-          </div>
-        )}
+        </div>
 
         <div className="rounded-2xl crystal-glass p-4 space-y-3">
           <h2 className="font-display text-sm font-semibold text-white">
-            {isLive ? 'Menu Tersedia' : 'Pilih Menu Simulasi'}
+            Menu Tersedia
           </h2>
           {selectedMenu.map((item) => (
             <div key={item.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04]">
@@ -1133,13 +1061,13 @@ export const MobilityFoodScreen: React.FC = () => {
             className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
           />
           <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/[0.08]">
-            <span>{isLive ? 'Total Biaya (Termasuk Ongkir)' : 'Ringkasan Biaya Simulasi'}</span>
+            <span>Total Biaya (Termasuk Ongkir)</span>
             <span className="font-mono-num text-violet-300">{formatRupiah(total)}</span>
           </div>
         </div>
 
         <button type="submit" className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold">
-          {isLive ? 'Pesan JIVLAY Food' : 'Jalankan Simulasi JIVLAY Food'}
+          Pesan JIVLAY Food
         </button>
       </form>
     </div>
@@ -1161,10 +1089,8 @@ export const MobilityCourierScreen: React.FC<{
     navigate,
     setDirtyGuard,
     showToast,
-    platformMode,
     latestDeviceGps,
     probeDeviceGps,
-    showDemoUiToCurrentUser,
   } = useApp();
 
   const [serviceId, setServiceId] = useState<Exclude<LogisticsServiceId, 'food'>>(mode);
@@ -1187,8 +1113,6 @@ export const MobilityCourierScreen: React.FC<{
     setDestWilayah(next);
     if (next.formatted) setDestination(next.formatted);
   };
-
-  const isLive = platformMode === 'LIVE';
 
   const handleSelectTier = (nextId: Exclude<LogisticsServiceId, 'food'>) => {
     const nextSpec = LOGISTICS_SERVICES[nextId];
@@ -1228,10 +1152,9 @@ export const MobilityCourierScreen: React.FC<{
       pickup: pickup.trim(),
       destination: destination.trim(),
       estimatedTotal: fare,
-      gpsCoordinatesLabel:
-        isLive && latestDeviceGps
-          ? `${latestDeviceGps.lat}, ${latestDeviceGps.lng}`
-          : undefined,
+      gpsCoordinatesLabel: latestDeviceGps
+        ? `${latestDeviceGps.lat}, ${latestDeviceGps.lng}`
+        : undefined,
     });
     if (created) {
       navigate({ screen: 'mobility-history' });
@@ -1242,30 +1165,28 @@ export const MobilityCourierScreen: React.FC<{
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={spec.brandTitle}
-        subtitle={`${spec.capacityLabel} · Mode LIVE`}
+        subtitle={spec.capacityLabel}
       />
       <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
 
-        {isLive && (
-          <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-emerald-100 space-y-0.5">
-              <p className="font-semibold">Lokasi Penjemputan GPS Perangkat</p>
-              <p className="text-[11px] text-emerald-200/80 font-mono-num">
-                {latestDeviceGps
-                  ? `Terkunci: ${latestDeviceGps.lat}, ${latestDeviceGps.lng} (±${latestDeviceGps.accuracyMeters}m)`
-                  : 'Mode LIVE menggunakan GPS perangkat pengirim/kurir nyata'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCaptureGps}
-              disabled={gpsPending}
-              className="min-h-[38px] px-3 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-semibold text-white"
-            >
-              {gpsPending ? 'Mengambil GPS...' : 'Gunakan GPS Saya'}
-            </button>
+        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-emerald-100 space-y-0.5">
+            <p className="font-semibold">Lokasi Penjemputan GPS Perangkat</p>
+            <p className="text-[11px] text-emerald-200/80 font-mono-num">
+              {latestDeviceGps
+                ? `Terkunci: ${latestDeviceGps.lat}, ${latestDeviceGps.lng} (±${latestDeviceGps.accuracyMeters}m)`
+                : 'Gunakan lokasi GPS perangkat untuk penjemputan akurat'}
+            </p>
           </div>
-        )}
+          <button
+            type="button"
+            onClick={handleCaptureGps}
+            disabled={gpsPending}
+            className="min-h-[38px] px-3 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-semibold text-white"
+          >
+            {gpsPending ? 'Mengambil GPS...' : 'Gunakan GPS Saya'}
+          </button>
+        </div>
 
         {/* Armada Switcher: Courier Motor, Pickup, Box, Truck */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1355,13 +1276,13 @@ export const MobilityCourierScreen: React.FC<{
 
         <div className="rounded-2xl crystal-glass p-4 flex items-center justify-between">
           <span className="text-sm font-medium text-slate-300">
-            {isLive ? 'Estimasi Tarif' : 'Estimasi Tarif Simulasi (Tanpa Potong Saldo)'}
+            Estimasi Tarif
           </span>
           <span className="font-mono-num text-lg font-bold text-violet-300">{formatRupiah(fare)}</span>
         </div>
 
         <button type="submit" className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold">
-          {isLive ? `Pesan ${spec.brandTitle}` : `Konfirmasi Simulasi ${spec.brandTitle}`}
+          Pesan {spec.brandTitle}
         </button>
       </form>
     </div>
@@ -1370,69 +1291,29 @@ export const MobilityCourierScreen: React.FC<{
 
 export const MobilityHistoryScreen: React.FC = () => {
   const {
-    platformMode,
-    canAccessSimulation,
-    demoRideHistory,
     liveRideHistory,
-    demoFoodCourierHistory,
     liveFoodCourierHistory,
   } = useApp();
-
-  const [historyTab, setHistoryTab] = useState<'LIVE' | 'DEMO'>(
-    platformMode === 'LIVE' ? 'LIVE' : 'DEMO'
-  );
-
-  // Customers in LIVE mode never see DEMO simulation records mixed into their history
-  const effectiveTab = canAccessSimulation ? historyTab : platformMode;
-  const shownRides = effectiveTab === 'LIVE' ? liveRideHistory : demoRideHistory;
-  const shownOrders = effectiveTab === 'LIVE' ? liveFoodCourierHistory : demoFoodCourierHistory;
 
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title="Riwayat Mobility"
-        subtitle={
-          effectiveTab === 'LIVE'
-            ? 'Transaksi Operasional LIVE (Terisolasi dari Demo)'
-            : 'Arsip Simulasi DEMO (Tidak Memotong Saldo)'
-        }
+        title="Riwayat Perjalanan"
+        subtitle="Daftar perjalanan dan pesanan Anda"
       />
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-5">
-        {canAccessSimulation && (
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl crystal-glass">
-            <button
-              type="button"
-              onClick={() => setHistoryTab('LIVE')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                effectiveTab === 'LIVE' ? 'aurora-cta text-white' : 'text-slate-300'
-              }`}
-            >
-              Operasional LIVE ({liveRideHistory.length + liveFoodCourierHistory.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setHistoryTab('DEMO')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                effectiveTab === 'DEMO' ? 'bg-white/15 text-white' : 'text-slate-400'
-              }`}
-            >
-              Simulasi DEMO ({demoRideHistory.length + demoFoodCourierHistory.length})
-            </button>
-          </div>
-        )}
-
         <section className="space-y-2.5">
           <h2 className="font-display text-sm font-semibold text-slate-300">Ojek &amp; Mobil</h2>
-          {shownRides.length === 0 ? (
+          {liveRideHistory.length === 0 ? (
             <div className="rounded-2xl crystal-glass p-4 text-xs text-slate-400">
-              Belum ada perjalanan {effectiveTab === 'LIVE' ? 'operasional LIVE' : 'simulasi'} yang tercatat.
+              Tidak ada pesanan
             </div>
           ) : (
-            shownRides.map((r) => (
+            liveRideHistory.map((r) => (
               <div key={r.id} className="rounded-2xl crystal-glass p-4 space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-violet-300">
-                    {r.vehicleLabel} · {r.mode}
+                    {r.vehicleLabel}
                   </span>
                   <span className="text-slate-400">{r.createdAt}</span>
                 </div>
@@ -1461,16 +1342,16 @@ export const MobilityHistoryScreen: React.FC = () => {
           <h2 className="font-display text-sm font-semibold text-slate-300">
             Food, Courier Motor, Pickup, Box &amp; Truck
           </h2>
-          {shownOrders.length === 0 ? (
+          {liveFoodCourierHistory.length === 0 ? (
             <div className="rounded-2xl crystal-glass p-4 text-xs text-slate-400">
-              Belum ada pesanan {effectiveTab === 'LIVE' ? 'operasional LIVE' : 'simulasi'} yang tercatat.
+              Tidak ada pesanan
             </div>
           ) : (
-            shownOrders.map((fc) => (
+            liveFoodCourierHistory.map((fc) => (
               <div key={fc.id} className="rounded-2xl crystal-glass p-4 space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-pink-300">
-                    {fc.serviceName} · {fc.mode} · {fc.status}
+                    {fc.serviceName} · {fc.status}
                   </span>
                   <span className="text-slate-400">{fc.createdAt}</span>
                 </div>
@@ -1480,11 +1361,9 @@ export const MobilityHistoryScreen: React.FC = () => {
                 </p>
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-[11px] text-slate-400">
-                    {fc.gpsSource === 'DEVICE_GPS'
-                      ? fc.gpsCoordinatesLabel
-                        ? `GPS Perangkat (${fc.gpsCoordinatesLabel})`
-                        : 'GPS Perangkat'
-                      : 'Rute Virtual · Saldo Tidak Dipotong'}
+                    {fc.gpsCoordinatesLabel
+                      ? `Lokasi GPS (${fc.gpsCoordinatesLabel})`
+                      : 'Pengiriman terdaftar'}
                   </span>
                   <span className="font-mono-num text-sm font-bold text-violet-300">
                     {formatRupiah(fc.estimatedTotal)}

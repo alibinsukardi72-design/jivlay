@@ -390,17 +390,17 @@ export const SettingsOperationalModeScreen: React.FC = () => {
   if (!canAccessSimulation) {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <TopBar title="Akses Terbatas" subtitle="Khusus Administrator & Penguji" />
+        <TopBar title="Akses Terbatas" subtitle="Halaman tidak tersedia" />
         <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] flex items-center justify-center p-6">
           <div className="max-w-sm rounded-2xl crystal-glass p-6 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6 text-rose-300" />
             </div>
             <h2 className="font-display text-base font-bold text-white">
-              Mode Pelanggan Aktif
+              Halaman Tidak Tersedia
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Pengaturan transisi mode dan akses simulasi hanya tersedia untuk Administrator atau Penguji berizin.
+              Pengaturan ini tidak tersedia untuk akun Anda.
             </p>
             <button
               type="button"
@@ -966,11 +966,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={titleMap[screen] ?? pickText(lang, 'Pengaturan', 'Settings')}
-        subtitle={
-          platformMode === 'LIVE'
-            ? pickText(lang, 'JIVLO · Pengaturan Akun', 'JIVLO · Account Settings')
-            : pickText(lang, 'JIVLO · Pusat Pengaturan Tersinkron', 'JIVLO · Synced Settings Center')
-        }
+        subtitle={pickText(lang, 'JIVLO · Pengaturan Akun', 'JIVLO · Account Settings')}
       />
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         {/* 1. ACCOUNT SETTINGS */}
@@ -1402,8 +1398,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <p className="text-xs text-slate-300 leading-relaxed">
                 {pickText(
                   lang,
-                  'Perubahan di bawah langsung menyaring feed Beranda, daftar Video, komentar, serta pesan masuk secara real-time.',
-                  'Changes below immediately filter your Home feed, Video stream, comments, and direct messages in real time.'
+                  'Perubahan di bawah langsung menyaring feed Beranda, daftar Video, komentar, serta pesan masuk Anda.',
+                  'Changes below immediately filter your Home feed, Video stream, comments, and direct messages.'
                 )}
               </p>
               <div className="space-y-2.5">
@@ -1556,7 +1552,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[
-                      { id: 'whatsapp_fonnte' as const, label: 'WhatsApp OTP (Fonnte)' },
+                      { id: 'whatsapp_fonnte' as const, label: 'WhatsApp OTP' },
                       { id: 'authenticator' as const, label: 'Authenticator App' },
                       { id: 'email' as const, label: 'Email Security Code' },
                     ].map((m) => (

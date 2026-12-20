@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import {
   Avatar,
-  DemoNoticeBanner,
   SmartImage,
   TopBar,
 } from '../../components/shared/AppUI';
@@ -748,15 +747,6 @@ export const ActivityHistoryScreen: React.FC = () => {
         subtitle={pickText(lang, 'Catatan aktivitas akun Anda', 'Your account activity log', 'سجل نشاط حسابك')}
       />
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-3">
-        <DemoNoticeBanner
-          compact
-          text={pickText(
-            lang,
-            'Catatan aktivitas akun disimpan secara lokal & tersinkron selama sesi Anda.',
-            'Your account activity log is recorded locally and synced during your session.',
-            'يتم حفظ سجل نشاط حسابك محليًا ومزامنته أثناء جلستك.'
-          )}
-        />
         {activities.length === 0 ? (
           <div className="rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
             {pickText(lang, 'Belum ada aktivitas tercatat.', 'No activity recorded yet.', 'لا يوجد نشاط مسجل بعد.')}

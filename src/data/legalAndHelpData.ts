@@ -165,7 +165,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
       id: [
         {
           heading: '1. Penyimpanan Esensial & Autentikasi',
-          body: 'Digunakan untuk menjaga status sesi login Firebase Auth atau sesi demo lokal, perlindungan CSRF pada rute komunikasi, serta pencatatan perangkat terpercaya.',
+          body: 'Digunakan untuk menjaga status sesi masuk akun Anda, keamanan komunikasi, serta pencatatan perangkat terpercaya.',
         },
         {
           heading: '2. Penyimpanan Preferensi & Bahasa',
@@ -179,7 +179,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
       en: [
         {
           heading: '1. Essential Authentication & Security Storage',
-          body: 'Used to maintain active Firebase Auth or local session state, protect request integrity, and track trusted device sessions.',
+          body: 'Used to maintain your active sign-in session, protect request integrity, and track trusted device sessions.',
         },
         {
           heading: '2. Preference & Localization Storage',
@@ -378,7 +378,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '3. Standar Keamanan & Lisensi Perangkat Lunak',
-          body: 'Mengintegrasikan antarmuka fullscreen responsif, autentikasi Firebase (Email & Google), verifikasi OTP WhatsApp via gateway server Fonnte, pemisahan skema Customer/Driver Mobility, serta sistem moderasi tiga lapis.',
+          body: 'Mengintegrasikan antarmuka fullscreen responsif, masuk menggunakan Email & Google, verifikasi OTP WhatsApp, layanan Customer & Driver Mobility, serta sistem moderasi tiga lapis.',
         },
       ],
       en: [
@@ -392,7 +392,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '3. Security Architecture & Licensing',
-          body: 'Integrates responsive fullscreen UI, Firebase Auth (Email & Google), server-side Fonnte WhatsApp OTP verification, strict Customer/Driver Mobility isolation, and three-layer moderation.',
+          body: 'Integrates responsive fullscreen UI, Email & Google sign-in, WhatsApp OTP verification, Customer & Driver Mobility services, and three-layer moderation.',
         },
       ],
     },

@@ -166,9 +166,7 @@ export const HomeScreen: React.FC = () => {
             <div className="text-start hidden sm:block">
               <p className="text-sm font-semibold text-white leading-tight">{currentUser.name}</p>
               <p className="text-[11px] text-slate-200/85">
-                {showDemoUiToCurrentUser
-                  ? pickText(lang, 'Beranda · Mode Demo', 'Home · Demo Mode', 'الرئيسية · وضع تجريبي')
-                  : pickText(lang, 'Beranda JIVLAY', 'JIVLAY Home', 'الرئيسية · JIVLAY')}
+                {pickText(lang, 'Beranda JIVLAY', 'JIVLAY Home', 'الرئيسية · JIVLAY')}
               </p>
             </div>
           </button>
@@ -349,9 +347,7 @@ export const HomeScreen: React.FC = () => {
             <Avatar user={currentUser} size="sm" />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-white truncate">{currentUser.name}</p>
-              <p className="text-xs text-slate-400">
-                {showDemoUiToCurrentUser ? 'Publik · Mode Demo' : 'Publik'}
-              </p>
+              <p className="text-xs text-slate-400">Publik</p>
             </div>
           </div>
 
@@ -539,7 +535,7 @@ export const HomeScreen: React.FC = () => {
               type="text"
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
-              placeholder="Tulis komentar demo..."
+              placeholder="Tulis komentar..."
               className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
             />
             <button

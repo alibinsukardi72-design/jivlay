@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import {
   Avatar,
-  DemoNoticeBanner,
   ModalSheet,
   SmartImage,
   TopBar,
@@ -763,7 +762,7 @@ export const UploadVideoScreen: React.FC<{
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title="Unggah Video Pendek"
-        subtitle="Batas maksimal 60 detik · Simulasi Lokal"
+        subtitle="Batas maksimal 60 detik"
         rightSlot={
           <button
             type="button"
@@ -776,11 +775,6 @@ export const UploadVideoScreen: React.FC<{
       />
 
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-4">
-        <DemoNoticeBanner
-          compact
-          text="Pemilih file perangkat didukung untuk pratinjau lokal. Video tidak diunggah ke server online pada tahap frontend ini."
-        />
-
         {previewMode ? (
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="w-full lg:col-span-5 aspect-[9/16] rounded-3xl overflow-hidden crystal-glass aurora-border-glow relative">
@@ -813,7 +807,7 @@ export const UploadVideoScreen: React.FC<{
                 onClick={handlePublish}
                 className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
               >
-                Publikasikan ke Feed Lokal
+                Publikasikan Video
               </button>
             </div>
           </div>
@@ -859,7 +853,7 @@ export const UploadVideoScreen: React.FC<{
               {!localVideoUrl && (
                 <div className="space-y-1.5 pt-1">
                   <label className="block text-xs text-slate-400">
-                    Simulasi Durasi Klip Demo (detik)
+                    Durasi Klip (detik)
                   </label>
                   <input
                     type="range"

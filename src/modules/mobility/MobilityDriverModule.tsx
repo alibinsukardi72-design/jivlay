@@ -34,7 +34,6 @@ import {
   Receipt,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Star,
   Upload,
   UserCog,
@@ -297,8 +296,6 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     driverProfile,
     driverOrders,
     activeDriverOrder,
-    driverSimMode,
-    setDriverSimMode,
     isNetworkOffline,
     latestDeviceGps,
     probeDeviceGps,
@@ -309,8 +306,6 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     toggleDriverOnline,
     emergencyBeaconActive,
     setEmergencyBeaconActive,
-    rtdbSyncStatus,
-    triggerSimulatedIncomingOrder,
     navigate,
     canGoBack,
     goBack,
@@ -334,16 +329,8 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     [driverOrders]
   );
 
-  const todaySimEarnings = useMemo(
-    () =>
-      driverOrders
-        .filter((o) => o.status === 'completed' && o.isSimulation && o.periodBucket === 'today')
-        .reduce((sum, o) => sum + o.driverNetIncome, 0),
-    [driverOrders]
-  );
-
   const completedHistory = useMemo(
-    () => driverOrders.filter((o) => o.status === 'completed').slice(0, 4),
+    () => driverOrders.filter((o) => o.status === 'completed' && !o.isSimulation).slice(0, 4),
     [driverOrders]
   );
 
@@ -455,7 +442,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
           {/* Dual-Mode Switcher + Guard Indicator */}
           <UserModeSwitcherCard compact />
 
-          {/* ONLINE / OFFLINE Bar + Ready Indicator + Simulation Toggle */}
+          {/* ONLINE / OFFLINE Bar */}
           <div className="rounded-2xl bg-[#0b0e24]/88 backdrop-blur-xl border border-white/15 p-3 space-y-2 shadow-xl">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="min-w-0 space-y-0.5">
@@ -473,41 +460,13 @@ export const MobilityDriverHomeScreen: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                   <span>
                     {latestDeviceGps
-                      ? `GPS Aktif (${latestDeviceGps.lat}, ${latestDeviceGps.lng})`
-                      : 'Ketuk pusatkan peta untuk GPS perangkat'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    className={
-                      rtdbSyncStatus.isTransmitting
-                        ? 'text-cyan-300 font-medium'
-                        : 'text-slate-400'
-                    }
-                  >
-                    {rtdbSyncStatus.isTransmitting
-                      ? 'RTDB: Lokasi Aktif'
-                      : rtdbSyncStatus.blockedReason === 'blocked_offline'
-                        ? 'RTDB: Dijeda saat OFFLINE'
-                        : rtdbSyncStatus.blockedReason === 'blocked_unverified'
-                          ? 'RTDB: Terkunci (Belum Terverifikasi)'
-                          : 'RTDB: Siap'}
+                      ? 'Lokasi GPS aktif'
+                      : 'Ketuk pusatkan peta untuk mengaktifkan GPS'}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setDriverSimMode(!driverSimMode)}
-                  className={`min-h-[40px] px-3 rounded-xl text-[11px] font-bold border transition-colors ${
-                    driverSimMode
-                      ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                      : 'bg-white/[0.05] border-white/15 text-slate-300'
-                  }`}
-                >
-                  {driverSimMode ? 'Simulasi: AKTIF' : 'Simulasi: MATI'}
-                </button>
-
                 <button
                   type="button"
                   onClick={handleToggleOnline}
@@ -529,7 +488,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             {!driverProfile.isOnline && (
               <div className="pt-2 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="text-slate-400">
-                  Guard OFFLINE: Pengiriman lokasi ke RTDB diblokir kecuali suar darurat aktif.
+                  Lokasi Anda dijeda selama status OFFLINE kecuali suar darurat aktif.
                 </span>
                 <button
                   type="button"
@@ -593,24 +552,14 @@ export const MobilityDriverHomeScreen: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-2">
               {driverProfile.isOnline && isApproved && !activeDriverOrder && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => navigate({ screen: 'mobility-driver-orders' })}
-                    className="min-h-[36px] px-3 rounded-xl bg-white/[0.08] border border-white/15 text-[11px] font-bold text-white flex items-center gap-1.5"
-                  >
-                    <ClipboardList className="w-3.5 h-3.5 text-pink-300" />
-                    <span>Pesanan Masuk ({nearbySearching.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={triggerSimulatedIncomingOrder}
-                    className="min-h-[36px] px-3 rounded-xl bg-gradient-to-r from-cyan-500/25 via-violet-500/25 to-pink-500/25 border border-cyan-400/45 text-[11px] font-bold text-cyan-200 flex items-center gap-1.5"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Simulasi Order</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => navigate({ screen: 'mobility-driver-orders' })}
+                  className="min-h-[36px] px-3 rounded-xl bg-white/[0.08] border border-white/15 text-[11px] font-bold text-white flex items-center gap-1.5"
+                >
+                  <ClipboardList className="w-3.5 h-3.5 text-pink-300" />
+                  <span>Pesanan Masuk ({nearbySearching.length})</span>
+                </button>
               )}
               {activeDriverOrder && (
                 <button
@@ -636,11 +585,6 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               <p className="font-mono-num text-sm sm:text-base font-extrabold text-white truncate">
                 {formatRupiah(todayRealEarnings)}
               </p>
-              {todaySimEarnings > 0 && (
-                <p className="font-mono-num text-[10px] text-amber-300 truncate">
-                  Simulasi: {formatRupiah(todaySimEarnings)}
-                </p>
-              )}
             </button>
 
             <div className="p-2.5 rounded-2xl bg-white/[0.04] space-y-0.5">
@@ -675,29 +619,30 @@ export const MobilityDriverHomeScreen: React.FC = () => {
                 </button>
               </div>
               <div className="space-y-2">
-                {completedHistory.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-white truncate">
-                        {item.customerName} · {item.serviceType}
-                        {item.isSimulation && (
-                          <span className="ml-1.5 text-[10px] text-amber-300 font-bold">
-                            SIMULASI
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {item.pickupLabel} → {item.destinationLabel}
-                      </p>
-                    </div>
-                    <span className="font-mono-num font-bold text-emerald-300 shrink-0">
-                      +{formatRupiah(item.driverNetIncome)}
-                    </span>
+                {completedHistory.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-white/[0.03] text-center text-xs text-slate-400">
+                    Tidak ada pesanan
                   </div>
-                ))}
+                ) : (
+                  completedHistory.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-white truncate">
+                          {item.customerName} · {item.serviceType}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {item.pickupLabel} → {item.destinationLabel}
+                        </p>
+                      </div>
+                      <span className="font-mono-num font-bold text-emerald-300 shrink-0">
+                        +{formatRupiah(item.driverNetIncome)}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -765,9 +710,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
   const {
     driverProfile,
     submitDriverVerification,
-    reviewDriverVerification,
-    resetDriverVerificationForTest,
-    canAccessSimulation,
     showToast,
   } = useApp();
 
@@ -834,15 +776,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
     });
   };
 
-  const handleQuickFillSample = () => {
-    setPhone('081298765432');
-    setKtpNumber('3174091205950003');
-    setSimNumber('950512098877');
-    setVehicleModel(vehicleType === 'motor' ? 'Honda PCX 160 ABS' : 'Hyundai Ioniq 5');
-    setPlateNumber(vehicleType === 'motor' ? 'B 4820 JVL' : 'B 1842 JVL');
-    showToast('Contoh data pendaftaran Driver diisi');
-  };
-
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar title="Pendaftaran & Verifikasi Driver" subtitle="Dokumen Resmi & Kendaraan" />
@@ -876,8 +809,7 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
               <p className="text-xs text-rose-200">{driverProfile.rejectionReason}</p>
             )}
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Profil Driver disimpan terpisah pada koleksi Firestore{' '}
-              <span className="font-mono-num text-cyan-300">drivers/{'{uid}'}</span> dengan dokumen pribadi terisolasi, tanpa menggandakan akun dasar pengguna.
+              Lengkapi dokumen resmi kendaraan dan identitas Anda untuk verifikasi Mitra Driver.
             </p>
           </div>
 
@@ -885,13 +817,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
             <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-sm font-semibold text-white">1. Data Pribadi &amp; Identitas</h2>
-                <button
-                  type="button"
-                  onClick={handleQuickFillSample}
-                  className="text-xs font-semibold text-cyan-300 hover:text-white"
-                >
-                  Isi Contoh Data Uji
-                </button>
               </div>
 
               <div className="flex items-center gap-3">
@@ -946,7 +871,7 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">NIK KTP (Terproteksi Firebase Rules)</label>
+                  <label className="block text-xs text-slate-300">NIK KTP</label>
                   <input
                     type="text"
                     value={ktpNumber}
@@ -1093,56 +1018,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
                 : 'Perbarui & Ajukan Ulang Verifikasi'}
             </button>
           </form>
-
-          {canAccessSimulation && (
-            <div className="rounded-2xl border border-violet-400/30 bg-violet-500/[0.08] p-4 space-y-3">
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-white">
-                  Uji Status Verifikasi &amp; Guard Keamanan (Lingkungan Uji Lokal)
-                </p>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
-                  Uji pemblokiran Mode Driver saat status belum terdaftar, menunggu, atau ditolak sebelum disetujui admin.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => reviewDriverVerification('approved')}
-                  className="min-h-[42px] rounded-xl bg-emerald-500/25 border border-emerald-400/40 text-xs font-semibold text-emerald-100 flex items-center justify-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Setujui Driver</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    reviewDriverVerification(
-                      'rejected',
-                      'Simulasi Penolakan: Nomor polisi pada foto kendaraan kurang terbaca.'
-                    )
-                  }
-                  className="min-h-[42px] rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-semibold text-rose-100 flex items-center justify-center gap-1.5"
-                >
-                  <XCircle className="w-4 h-4" />
-                  <span>Tolak (Uji)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => resetDriverVerificationForTest('pending')}
-                  className="min-h-[40px] rounded-xl bg-amber-500/15 border border-amber-400/35 text-xs font-semibold text-amber-100"
-                >
-                  Uji Status Pending
-                </button>
-                <button
-                  type="button"
-                  onClick={() => resetDriverVerificationForTest('unregistered')}
-                  className="min-h-[40px] rounded-xl bg-white/[0.07] border border-white/15 text-xs font-semibold text-slate-200"
-                >
-                  Reset Belum Daftar
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -1160,14 +1035,13 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
     driverOrders,
     activeDriverOrder,
     toggleDriverOnline,
-    triggerSimulatedIncomingOrder,
     acceptDriverOrder,
     declineDriverOrder,
     navigate,
   } = useApp();
 
   const isApproved = driverProfile.verificationStatus === 'approved';
-  const searchingOrders = driverOrders.filter((o) => o.status === 'searching');
+  const searchingOrders = driverOrders.filter((o) => o.status === 'searching' && !o.isSimulation);
 
   const handleAccept = (orderId: string) => {
     const ok = acceptDriverOrder(orderId);
@@ -1184,18 +1058,6 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
           driverProfile.isOnline
             ? `ONLINE · ${searchingOrders.length} permintaan aktif`
             : 'Status OFFLINE'
-        }
-        rightSlot={
-          isApproved && driverProfile.isOnline && !activeDriverOrder ? (
-            <button
-              type="button"
-              onClick={triggerSimulatedIncomingOrder}
-              className="min-h-[36px] px-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-[11px] font-bold text-cyan-200 flex items-center gap-1"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Simulasi</span>
-            </button>
-          ) : undefined
         }
       />
 
@@ -1225,7 +1087,7 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                 Anda Sedang OFFLINE
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Aktifkan status ONLINE untuk mulai menerima permintaan perjalanan dari Customer atau menguji simulasi order.
+                Aktifkan status ONLINE untuk mulai menerima permintaan perjalanan dari Customer.
               </p>
               <button
                 type="button"
@@ -1252,19 +1114,11 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
               </button>
             </div>
           ) : searchingOrders.length === 0 ? (
-            <div className="rounded-2xl crystal-glass p-8 text-center space-y-3">
-              <p className="text-sm font-semibold text-white">Belum ada permintaan pesanan baru</p>
+            <div className="rounded-2xl crystal-glass p-8 text-center space-y-2">
+              <p className="text-sm font-semibold text-white">Tidak ada pesanan</p>
               <p className="text-xs text-slate-400">
-                Tekan tombol di bawah untuk memicu simulasi pesanan masuk kapan saja.
+                Pesanan dari Customer akan muncul otomatis di sini saat Anda ONLINE.
               </p>
-              <button
-                type="button"
-                onClick={triggerSimulatedIncomingOrder}
-                className="min-h-[44px] px-5 rounded-xl aurora-cta text-xs font-bold text-white inline-flex items-center gap-2"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Picu Simulasi Pesanan Masuk</span>
-              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1287,7 +1141,6 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-cyan-300 truncate">
                           {order.serviceType} · {order.paymentMethod}
-                          {order.isSimulation ? ' · SIMULASI' : ''}
                         </p>
                         <h3 className="font-display text-base font-bold text-white mt-0.5 truncate">
                           {order.customerName}
@@ -1524,7 +1377,6 @@ const DriverActiveOsmMap: React.FC<{
 export const MobilityDriverActiveScreen: React.FC = () => {
   const {
     activeDriverOrder,
-    driverSimMode,
     isNetworkOffline,
     latestDeviceGps,
     probeDeviceGps,
@@ -1537,7 +1389,6 @@ export const MobilityDriverActiveScreen: React.FC = () => {
     completeDriverTrip,
     cancelDriverOrder,
     reportDriverIncident,
-    advanceDriverOrderStage,
     openDriverCustomerChat,
     navigate,
     canGoBack,
@@ -1641,14 +1492,14 @@ export const MobilityDriverActiveScreen: React.FC = () => {
     const timer = window.setInterval(() => {
       setNavProgress((prev) => {
         if (prev >= 1) return 1;
-        const step = activeDriverOrder.isSimulation || driverSimMode ? 0.14 : 0.08;
+        const step = 0.08;
         const next = Math.min(1, Number((prev + step).toFixed(2)));
         return next;
       });
     }, 950);
 
     return () => window.clearInterval(timer);
-  }, [activeDriverOrder?.id, activeDriverOrder?.tripStage, activeDriverOrder?.isSimulation, driverSimMode]);
+  }, [activeDriverOrder?.id, activeDriverOrder?.tripStage]);
 
   // Proximity alert when approaching pickup
   useEffect(() => {
@@ -1666,7 +1517,7 @@ export const MobilityDriverActiveScreen: React.FC = () => {
 
   const currentDriverCoord = useMemo<GeoPoint>(() => {
     if (!activeDriverOrder) return { lat: -6.2088, lng: 106.8456 };
-    if (latestDeviceGps && !activeDriverOrder.isSimulation) {
+    if (latestDeviceGps) {
       return { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng };
     }
     switch (activeDriverOrder.tripStage) {
@@ -1768,20 +1619,6 @@ export const MobilityDriverActiveScreen: React.FC = () => {
     }
   };
 
-  const handleContinueSimulation = () => {
-    if (stage === 'GOING_TO_PICKUP' && navProgress < 1) {
-      setNavProgress(1);
-      markArrivedAtPickup(activeDriverOrder.id);
-      return;
-    }
-    if (stage === 'ON_TRIP' && navProgress < 1) {
-      setNavProgress(1);
-      markArrivedAtDestination(activeDriverOrder.id);
-      return;
-    }
-    advanceDriverOrderStage(activeDriverOrder.id);
-  };
-
   return (
     <div className="relative w-full h-full min-w-0 min-h-0 overflow-hidden">
       {/* Fullscreen Interactive Road Map */}
@@ -1811,8 +1648,7 @@ export const MobilityDriverActiveScreen: React.FC = () => {
             <div className="flex-1 min-w-0 px-3.5 py-2 rounded-2xl bg-[#0b0e24]/88 backdrop-blur-md border border-white/15">
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                 <span className="text-cyan-300 truncate">
-                  {stage}
-                  {activeDriverOrder.isSimulation ? ' · SIMULASI' : ''}
+                  {isDestinationLeg ? 'Menuju Tujuan' : 'Menuju Jemput'}
                 </span>
                 <span className="font-mono-num text-white shrink-0">
                   {remainingDistKm} km · {remainingEtaMin} mnt
@@ -1872,28 +1708,6 @@ export const MobilityDriverActiveScreen: React.FC = () => {
       {/* Bottom Interactive Operational Sheet */}
       <section className="fixed bottom-[calc(4rem+var(--safe-bottom,0px))] inset-x-0 z-30 px-3 sm:px-6 pb-2 pointer-events-none">
         <div className="w-full space-y-2 pointer-events-auto">
-          {/* Quick LANJUTKAN SIMULASI Bar */}
-          {(activeDriverOrder.isSimulation || driverSimMode) && (
-            <div className="rounded-2xl bg-[#101435]/95 backdrop-blur-xl border border-amber-400/45 px-3.5 py-2 flex items-center justify-between gap-2 shadow-lg">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span>MODE SIMULASI DRIVER</span>
-                </p>
-                <p className="text-[10px] text-slate-300 truncate">
-                  PIN: {activeDriverOrder.tripPin} · Tahap: {stage}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleContinueSimulation}
-                className="min-h-[38px] px-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 text-xs font-extrabold whitespace-nowrap shrink-0 active:scale-95"
-              >
-                LANJUTKAN SIMULASI
-              </button>
-            </div>
-          )}
-
           <div className="rounded-3xl bg-[#090d24]/94 backdrop-blur-2xl border border-white/15 p-4 space-y-3.5 shadow-2xl max-h-[50dvh] overflow-y-auto">
             {/* Stage Progress Bar */}
             <div className="flex items-center justify-between gap-2">
@@ -2043,11 +1857,6 @@ export const MobilityDriverActiveScreen: React.FC = () => {
                   </p>
                   <p className="text-[11px] text-cyan-300">
                     Masukkan 4 digit PIN perjalanan dari {activeDriverOrder.customerName} sebelum berangkat.
-                    {activeDriverOrder.isSimulation && (
-                      <span className="ml-1 font-mono-num font-bold text-amber-300">
-                        (PIN Simulasi: {activeDriverOrder.tripPin})
-                      </span>
-                    )}
                   </p>
                 </div>
 
@@ -2195,7 +2004,7 @@ export const MobilityDriverActiveScreen: React.FC = () => {
                   </div>
                 ) : (
                   <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs font-bold text-emerald-200 text-center">
-                    PAYMENT_CONFIRMED · Pembayaran Terkonfirmasi Lunas
+                    Pembayaran Terkonfirmasi Lunas
                   </div>
                 )}
 
@@ -2418,7 +2227,7 @@ export const MobilityDriverActiveScreen: React.FC = () => {
 };
 
 /* ============================================================================
- * F. PENDAPATAN & RIWAYAT PERJALANAN DRIVER (SEPARATE REAL VS SIMULATION)
+ * F. PENDAPATAN & RIWAYAT PERJALANAN DRIVER
  * ============================================================================ */
 export const MobilityDriverEarningsScreen: React.FC = () => {
   const {
@@ -2426,10 +2235,8 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
     driverOrders,
     driverPayouts,
     requestDriverPayout,
-    navigate,
   } = useApp();
 
-  const [ledgerType, setLedgerType] = useState<'real' | 'simulation'>('real');
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState('100000');
@@ -2437,13 +2244,8 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<DriverOrderRequest | null>(null);
 
   const completedOrders = useMemo(
-    () =>
-      driverOrders.filter(
-        (o) =>
-          o.status === 'completed' &&
-          (ledgerType === 'simulation' ? o.isSimulation : !o.isSimulation)
-      ),
-    [driverOrders, ledgerType]
+    () => driverOrders.filter((o) => o.status === 'completed' && !o.isSimulation),
+    [driverOrders]
   );
 
   const periodOrders = useMemo(() => {
@@ -2477,54 +2279,22 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
           {/* Balance Card */}
           <section className="rounded-3xl crystal-glass aurora-border-glow p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs text-slate-300">
-                {ledgerType === 'real' ? 'Saldo Asli Driver Tersedia' : 'Saldo Uji Simulasi (Non-Tunai)'}
-              </p>
+              <p className="text-xs text-slate-300">Saldo Driver Tersedia</p>
               <p className="font-mono-num text-2xl sm:text-3xl font-bold aurora-text">
-                {formatRupiah(
-                  ledgerType === 'real'
-                    ? driverProfile.availableBalance
-                    : driverProfile.simulationBalance
-                )}
+                {formatRupiah(driverProfile.availableBalance)}
               </p>
               <p className="text-[11px] text-slate-400">
-                {ledgerType === 'simulation'
-                  ? 'Data arsip pengujian terpisah dari saldo utama'
-                  : 'Siap dicairkan ke rekening terdaftar'}
+                Siap dicairkan ke rekening terdaftar
               </p>
             </div>
-            {ledgerType === 'real' && (
-              <button
-                type="button"
-                onClick={() => setPayoutModalOpen(true)}
-                className="min-h-[44px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white shrink-0"
-              >
-                Cairkan Saldo
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setPayoutModalOpen(true)}
+              className="min-h-[44px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white shrink-0"
+            >
+              Cairkan Saldo
+            </button>
           </section>
-
-          {/* Real vs Simulation Ledger Switch */}
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl crystal-glass">
-            <button
-              type="button"
-              onClick={() => setLedgerType('real')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                ledgerType === 'real' ? 'bg-white/15 text-white' : 'text-slate-400'
-              }`}
-            >
-              Transaksi Asli
-            </button>
-            <button
-              type="button"
-              onClick={() => setLedgerType('simulation')}
-              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                ledgerType === 'simulation' ? 'bg-amber-500/25 text-amber-200' : 'text-slate-400'
-              }`}
-            >
-              Riwayat Simulasi
-            </button>
-          </div>
 
           {/* Period Tabs: Harian / Mingguan / Bulanan */}
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl crystal-glass">
@@ -2574,7 +2344,7 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
             <h2 className="font-display text-sm font-semibold text-white">Riwayat Pesanan Selesai</h2>
             {periodOrders.length === 0 ? (
               <div className="rounded-2xl crystal-glass p-6 text-center text-xs text-slate-400">
-                Belum ada riwayat perjalanan pada kategori &amp; periode ini.
+                Tidak ada pesanan
               </div>
             ) : (
               periodOrders.map((ord) => (
@@ -2588,7 +2358,6 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
                     <div>
                       <p className="text-xs font-semibold text-cyan-300">
                         {ord.serviceType} · {ord.completedAt ?? ord.createdAt}
-                        {ord.isSimulation ? ' · SIMULASI' : ''}
                       </p>
                       <p className="text-sm font-bold text-white mt-0.5">{ord.customerName}</p>
                     </div>
@@ -2609,10 +2378,14 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
             )}
           </section>
 
-          {ledgerType === 'real' && (
-            <section className="space-y-2.5">
-              <h2 className="font-display text-sm font-semibold text-white">Riwayat Pencairan</h2>
-              {driverPayouts.map((pay) => (
+          <section className="space-y-2.5">
+            <h2 className="font-display text-sm font-semibold text-white">Riwayat Pencairan</h2>
+            {driverPayouts.length === 0 ? (
+              <div className="rounded-2xl crystal-glass p-5 text-center text-xs text-slate-400">
+                Belum ada riwayat pencairan
+              </div>
+            ) : (
+              driverPayouts.map((pay) => (
                 <div
                   key={pay.id}
                   className="rounded-2xl crystal-glass p-3.5 flex items-center justify-between gap-3 text-xs"
@@ -2625,9 +2398,9 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
                     {formatRupiah(pay.amount)}
                   </span>
                 </div>
-              ))}
-            </section>
-          )}
+              ))
+            )}
+          </section>
         </div>
       </div>
 
@@ -2678,11 +2451,7 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
             </div>
             <div className="flex items-center gap-2 text-[11px] text-slate-400">
               <Receipt className="w-3.5 h-3.5" />
-              <span>
-                {selectedOrderDetail.isSimulation
-                  ? 'Tercatat pada arsip SIMULASI (terpisah dari saldo asli).'
-                  : 'Tercatat pada buku besar pendapatan Driver.'}
-              </span>
+              <span>Tercatat pada ringkasan pendapatan Driver.</span>
             </div>
           </div>
         )}
@@ -2955,9 +2724,9 @@ export const MobilityDriverProfileScreen: React.FC = () => {
             </p>
           </div>
           <div className="p-3 rounded-xl bg-white/[0.04] space-y-1">
-            <p className="font-semibold text-white">Alur 10 Status &amp; Pemisahan Simulasi</p>
+            <p className="font-semibold text-white">Keamanan Perjalanan</p>
             <p>
-              Semua perjalanan melewati verifikasi PIN 4 digit di lokasi jemput dan konfirmasi pembayaran sebelum TRIP_COMPLETED. Data simulasi terpisah penuh dari saldo transaksi asli.
+              Semua perjalanan melewati verifikasi PIN 4 digit di lokasi jemput dan konfirmasi pembayaran sebelum perjalanan dinyatakan selesai.
             </p>
           </div>
         </div>
