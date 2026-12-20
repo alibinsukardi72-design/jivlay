@@ -458,16 +458,10 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={rideType === 'ojek' ? 'Pesan Ojek Motor' : 'Pesan Mobil'}
-        subtitle={isLive ? 'Perjalanan Langsung (LIVE)' : 'Mode Simulasi · Tanpa Potong Saldo'}
+        subtitle="Perjalanan Langsung (LIVE)"
       />
 
       <form onSubmit={handleBook} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        {!isLive && showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="MODE SIMULASI (DEMO): Pemesanan perjalanan ini terisolasi dan tidak memotong saldo atau dikirim ke layanan berbayar."
-          />
-        )}
 
         {/* Lokasi Penjemputan GPS Perangkat (Gratis via navigator.geolocation) */}
         <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -1065,15 +1059,9 @@ export const MobilityFoodScreen: React.FC = () => {
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title="JIVLAY Food"
-        subtitle={isLive ? 'Pesan & Antar Kuliner (LIVE)' : 'Mode Simulasi · Tanpa Potong Saldo'}
+        subtitle="Pesan & Antar Kuliner (LIVE)"
       />
       <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
-        {!isLive && showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="MODE SIMULASI (DEMO): Pesanan JIVLAY Food tidak dikirim ke sistem operasional dan tidak memotong saldo."
-          />
-        )}
 
         {isLive && (
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -1253,19 +1241,9 @@ export const MobilityCourierScreen: React.FC<{
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={spec.brandTitle}
-        subtitle={
-          isLive
-            ? `${spec.capacityLabel} · Mode LIVE`
-            : `${spec.capacityLabel} · Mode Simulasi`
-        }
+        subtitle={`${spec.capacityLabel} · Mode LIVE`}
       />
       <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
-        {!isLive && showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text={`MODE SIMULASI (DEMO): ${spec.brandTitle} berjalan terisolasi tanpa memotong saldo dan tidak dikirim ke armada operasional nyata.`}
-          />
-        )}
 
         {isLive && (
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">

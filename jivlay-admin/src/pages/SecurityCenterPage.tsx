@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -17,7 +16,7 @@ import { GenericFirestoreDoc } from '../types/admin';
 type SecurityTab = 'ai_layer1' | 'moderator_layer2' | 'reports_layer3';
 
 export const SecurityCenterPage: React.FC = () => {
-  const { showToast, isDemoMode, demoData, updateDemoData, adminProfile } = useAdminAuth();
+  const { showToast } = useAdminAuth();
   const [tab, setTab] = useState<SecurityTab>('ai_layer1');
   const [loading, setLoading] = useState(true);
   const [aiEvents, setAiEvents] = useState<GenericFirestoreDoc[]>([]);
@@ -37,16 +36,6 @@ export const SecurityCenterPage: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    if (isDemoMode) {
-      setAiEvents(demoData.aiSecurityEvents);
-      setRiskScores(demoData.riskScores);
-      setModQueue(demoData.moderationQueue);
-      setUserReports(demoData.userReports);
-      setModActions(demoData.moderatorActions);
-      setErrors([]);
-      setLoading(false);
-      return;
-    }
     const [aiRes, riskRes, queueRes, reportRes, actionsRes] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>('ai_security_events', { orderByField: 'createdAt', maxLimit: 100 }),
       fetchCollectionSafe<GenericFirestoreDoc>('risk_scores', { maxLimit: 100 }),
@@ -65,7 +54,7 @@ export const SecurityCenterPage: React.FC = () => {
     setUserReports(reportRes.items);
     setModActions(actionsRes.items);
     setLoading(false);
-  }, [demoData, isDemoMode]);
+  }, []);
 
   useEffect(() => {
     void loadData();
@@ -75,58 +64,6 @@ export const SecurityCenterPage: React.FC = () => {
     e.preventDefault();
     if (!selectedItem) return;
     setSubmitting(true);
-
-    if (isDemoMode) {
-      const nextStatus = actionType === 'escalate_admin' ? 'escalated' : 'resolved';
-      const targetId = String(selectedItem.doc.targetId || selectedItem.doc.reportedUserId || selectedItem.doc.id);
-      const nowIso = new Date().toISOString();
-
-      updateDemoData((prev) => ({
-        ...prev,
-        aiSecurityEvents:
-          selectedItem.sourceCollection === 'ai_security_events'
-            ? prev.aiSecurityEvents.map((ev) => (ev.id === selectedItem.doc.id ? { ...ev, status: nextStatus } : ev))
-            : prev.aiSecurityEvents,
-        moderationQueue:
-          selectedItem.sourceCollection === 'moderation_queue'
-            ? prev.moderationQueue.map((q) => (q.id === selectedItem.doc.id ? { ...q, status: nextStatus } : q))
-            : prev.moderationQueue,
-        userReports:
-          selectedItem.sourceCollection === 'user_reports'
-            ? prev.userReports.map((r) => (r.id === selectedItem.doc.id ? { ...r, status: nextStatus } : r))
-            : prev.userReports,
-        moderatorActions: [
-          {
-            id: `ma-demo-${Date.now()}`,
-            action: actionType,
-            targetType: String(selectedItem.doc.targetType || 'account'),
-            targetId,
-            sourceCollection: selectedItem.sourceCollection,
-            reason: `[DEMO] ${actionReason.trim()}`,
-            createdAt: nowIso,
-          },
-          ...prev.moderatorActions,
-        ],
-        adminLogs: [
-          {
-            id: `log-demo-${Date.now()}`,
-            action: `moderate_${actionType}_DEMO`,
-            actorUid: adminProfile?.uid || 'demo-admin',
-            actorRole: adminProfile?.role || 'moderator',
-            targetCollection: selectedItem.sourceCollection,
-            targetId: selectedItem.doc.id,
-            createdAt: nowIso,
-          },
-          ...prev.adminLogs,
-        ],
-      }));
-      showToast('Keputusan moderasi DEMO tersimpan ke simulasi audit log.');
-      setSelectedItem(null);
-      setActionReason('');
-      setSubmitting(false);
-      return;
-    }
-
     try {
       await AdminFunctions.moderateCaseAction({
         sourceCollection: selectedItem.sourceCollection,
@@ -168,8 +105,7 @@ export const SecurityCenterPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errors.length > 0 && <ErrorAlertStrip message={errors[0]} />}
+      {errors.length > 0 && <ErrorAlertStrip message={errors[0]} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Sinyal AI Terdeteksi" value={aiEvents.length} sublabel="/ai_security_events" tone={aiEvents.length > 0 ? 'warning' : 'neutral'} />

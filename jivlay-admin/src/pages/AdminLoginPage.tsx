@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  Eye,
   KeyRound,
   Lock,
   Mail,
@@ -11,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AdminLogo, AdminLogoMark } from '../components/AdminLogo';
 import { useAdminAuth } from '../state/AdminAuthContext';
-import { AdminRole, ROLE_LABELS } from '../types/admin';
+import { ROLE_LABELS } from '../types/admin';
 
 export const AdminLoginPage: React.FC = () => {
   const {
@@ -21,7 +20,6 @@ export const AdminLoginPage: React.FC = () => {
     mfaVerified,
     failedAttempts,
     lockUntilMs,
-    enterDemoPreview,
     signInOfficer,
     signInOfficerGoogle,
     verifySecondFactor,
@@ -34,7 +32,6 @@ export const AdminLoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [passcode, setPasscode] = useState('');
   const [otpCode, setOtpCode] = useState('');
-  const [demoRole, setDemoRole] = useState<AdminRole>('super_admin');
   const [bootstrapMode, setBootstrapMode] = useState(false);
   const [bootstrapKey, setBootstrapKey] = useState('');
   const [bootstrapName, setBootstrapName] = useState('Super Admin JIVLAY');
@@ -59,7 +56,7 @@ export const AdminLoginPage: React.FC = () => {
     setErrorMsg(null);
     setInfoMsg(null);
     if (!firebaseReady) {
-      enterDemoPreview(demoRole);
+      setErrorMsg('Firebase belum terhubung. Periksa konfigurasi Firebase project jivplay.');
       return;
     }
     setSubmitting(true);
@@ -167,45 +164,10 @@ export const AdminLoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Preview Demo Quick Access when Firebase is not connected */}
         {!firebaseReady && (
-          <div className="rounded-2xl border border-violet-400/35 bg-violet-500/10 p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                <Eye className="w-4 h-4 text-violet-300" />
-                <span>Mode Preview Dashboard</span>
-              </div>
-              <span className="px-2 py-0.5 rounded bg-violet-500/30 border border-violet-300/40 font-mono-num text-[10px] font-bold text-white">
-                DEMO
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Firebase belum terhubung di Preview. Buka seluruh 14 halaman Control Center dengan data simulasi berlabel <b className="text-white">DEMO</b>.
-            </p>
-            <div className="space-y-2">
-              <label className="block text-[11px] font-medium text-slate-300">
-                Pilih Peran Admin untuk Diuji:
-              </label>
-              <select
-                value={demoRole}
-                onChange={(e) => setDemoRole(e.target.value as AdminRole)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs"
-              >
-                {Object.entries(ROLE_LABELS).map(([k, label]) => (
-                  <option key={k} value={k} className="bg-slate-900">
-                    {label} (DEMO)
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => enterDemoPreview(demoRole)}
-                className="w-full min-h-[44px] rounded-xl aurora-btn text-sm font-semibold text-white flex items-center justify-center gap-2"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Masuk Dashboard Preview (DEMO)</span>
-              </button>
-            </div>
+          <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
+            <span>Konfigurasi Firebase belum ditemukan. Hubungkan project Firebase JIVLAY terlebih dahulu.</span>
           </div>
         )}
 
@@ -436,10 +398,10 @@ export const AdminLoginPage: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={submitting || remainingLockSec > 0}
+                disabled={submitting || remainingLockSec > 0 || !firebaseReady}
                 className="w-full min-h-[44px] rounded-xl aurora-btn text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
               >
-                {submitting ? 'Mengautentikasi...' : firebaseReady ? 'Masuk ke Dasbor Admin' : 'Masuk Mode Preview (DEMO)'}
+                {submitting ? 'Mengautentikasi...' : 'Masuk ke Dasbor Admin'}
               </button>
 
               {firebaseReady && (

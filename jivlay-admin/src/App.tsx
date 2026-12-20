@@ -81,7 +81,7 @@ class AdminErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 }
 
 const AdminRouterShell: React.FC = () => {
-  const { authLoading, isDemoMode, firebaseUser, adminProfile, mfaVerified } = useAdminAuth();
+  const { authLoading, firebaseUser, adminProfile, mfaVerified } = useAdminAuth();
   const [historyStack, setHistoryStack] = useState<AdminModuleId[]>(() => [
     resolveModuleFromPathname(typeof window !== 'undefined' ? window.location.pathname : '/admin'),
   ]);
@@ -139,8 +139,7 @@ const AdminRouterShell: React.FC = () => {
   }
 
   const isAuthenticated =
-    (isDemoMode && Boolean(adminProfile) && mfaVerified) ||
-    (Boolean(firebaseUser) && Boolean(adminProfile) && adminProfile?.status === 'active' && mfaVerified);
+    Boolean(firebaseUser) && Boolean(adminProfile) && adminProfile?.status === 'active' && mfaVerified;
 
   if (!isAuthenticated) {
     return <AdminLoginPage />;

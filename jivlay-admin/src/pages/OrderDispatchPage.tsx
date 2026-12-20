@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -26,7 +25,7 @@ const SERVICE_FILTERS = [
 ];
 
 export const OrderDispatchPage: React.FC = () => {
-  const { canAccessModule, isDemoMode, demoData } = useAdminAuth();
+  const { canAccessModule } = useAdminAuth();
   const allowed = canAccessModule('order_dispatch');
 
   const [loading, setLoading] = useState(true);
@@ -40,18 +39,21 @@ export const OrderDispatchPage: React.FC = () => {
   const loadOrders = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setTrips(demoData.trips);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
-    const res = await fetchCollectionSafe<TripDoc>('trips', { orderByField: 'createdAt', maxLimit: 250 });
+    const [res, ordersRes, mobilityRes] = await Promise.all([
+      fetchCollectionSafe<TripDoc>('trips', { orderByField: 'createdAt', maxLimit: 250 }),
+      fetchCollectionSafe<TripDoc>('orders', { maxLimit: 150 }),
+      fetchCollectionSafe<TripDoc>('mobility', { maxLimit: 150 }),
+    ]);
     setErrorMsg(res.error || null);
-    setTrips(res.items);
+    const seen = new Set(res.items.map((x) => x.id));
+    setTrips([
+      ...res.items,
+      ...ordersRes.items.filter((x) => !seen.has(x.id)),
+      ...mobilityRes.items.filter((x) => !seen.has(x.id)),
+    ]);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadOrders();
@@ -97,8 +99,7 @@ export const OrderDispatchPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Order Baru / Cari Driver" value={trips.filter((t) => t.status === 'new' || t.status === 'searching_driver').length} tone="warning" />

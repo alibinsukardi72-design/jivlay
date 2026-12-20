@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -16,7 +15,7 @@ import { useAdminAuth } from '../state/AdminAuthContext';
 import { PlatformWalletDoc, PlatformWalletTxDoc } from '../types/admin';
 
 export const PlatformWalletPage: React.FC = () => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData, adminProfile } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('platform_wallet');
 
   const [loading, setLoading] = useState(true);
@@ -32,13 +31,6 @@ export const PlatformWalletPage: React.FC = () => {
   const loadWallet = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setWallet(demoData.platformWallet);
-      setTxs(demoData.platformWalletTxs);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
     const [walletRes, txRes] = await Promise.all([
       fetchDocSafe<PlatformWalletDoc>('platform_wallets', 'main'),
       fetchCollectionSafe<PlatformWalletTxDoc>('platform_wallet_transactions', {
@@ -50,7 +42,7 @@ export const PlatformWalletPage: React.FC = () => {
     setWallet(walletRes.data);
     setTxs(txRes.items);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadWallet();
@@ -67,32 +59,6 @@ export const PlatformWalletPage: React.FC = () => {
 
   const handleReconcile = async () => {
     setSubmitting(true);
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        platformWallet: {
-          ...prev.platformWallet,
-          lastDiscrepancy: 0,
-          lastReconciledAt: new Date().toISOString(),
-        },
-        adminLogs: [
-          {
-            id: `log-demo-${Date.now()}`,
-            action: 'reconcile_ledgers_DEMO',
-            actorUid: adminProfile?.uid || 'demo-admin',
-            actorRole: adminProfile?.role || 'finance_admin',
-            targetCollection: 'platform_wallets',
-            targetId: 'main',
-            createdAt: new Date().toISOString(),
-          },
-          ...prev.adminLogs,
-        ],
-      }));
-      showToast('Rekonsiliasi DEMO selesai: selisih Rp 0, 0 duplikat.');
-      setSubmitting(false);
-      return;
-    }
-
     try {
       const res = await AdminFunctions.reconcileFinancialLedgers();
       showToast(
@@ -114,39 +80,6 @@ export const PlatformWalletPage: React.FC = () => {
       return;
     }
     setSubmitting(true);
-    if (isDemoMode) {
-      const nowIso = new Date().toISOString();
-      updateDemoData((prev) => ({
-        ...prev,
-        platformWallet: {
-          ...prev.platformWallet,
-          balance: Math.max(0, Number(prev.platformWallet.balance ?? 0) - num),
-          availableBalance: Math.max(0, Number(prev.platformWallet.availableBalance ?? 0) - num),
-          totalOutflow: Number(prev.platformWallet.totalOutflow ?? 0) + num,
-          operationalExpenses: Number(prev.platformWallet.operationalExpenses ?? 0) + num,
-        },
-        platformWalletTxs: [
-          {
-            id: `ptx-demo-${Date.now()}`,
-            txId: `DEMO-EXP-${Date.now().toString().slice(-4)}`,
-            source: 'platform_wallets/main',
-            destination: expenseDesc.trim(),
-            type: 'operational_expense',
-            amount: num,
-            orderRef: 'EXP-DEMO',
-            status: 'posted_demo',
-            createdAt: nowIso,
-          },
-          ...prev.platformWalletTxs,
-        ],
-      }));
-      setExpenseAmount('');
-      setExpenseDesc('');
-      showToast('Pengeluaran operasional DEMO dicatat.');
-      setSubmitting(false);
-      return;
-    }
-
     try {
       await AdminFunctions.recordPlatformExpense({
         amount: num,
@@ -205,8 +138,7 @@ export const PlatformWalletPage: React.FC = () => {
         </div>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Total Saldo Platform" value={formatRupiah(wallet?.balance)} tone="success" />

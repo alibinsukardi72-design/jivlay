@@ -55,7 +55,7 @@ export const DriverTripCompleteScreen: React.FC = () => {
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title="Perjalanan Selesai"
-        subtitle={summaryOrder.isSimulation ? 'Mode Simulasi · TRIP_COMPLETED' : 'TRIP_COMPLETED'}
+        subtitle="TRIP_COMPLETED"
       />
 
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-10 pl-safe pr-safe">

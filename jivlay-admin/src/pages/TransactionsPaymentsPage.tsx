@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -17,7 +16,7 @@ import { GenericFirestoreDoc } from '../types/admin';
 type TxTab = 'payments' | 'wallet_tx' | 'top_ups' | 'withdrawals' | 'payouts' | 'refunds';
 
 export const TransactionsPaymentsPage: React.FC = () => {
-  const { canAccessModule, isDemoMode, demoData } = useAdminAuth();
+  const { canAccessModule } = useAdminAuth();
   const allowed = canAccessModule('transactions_payments');
 
   const [tab, setTab] = useState<TxTab>('payments');
@@ -44,21 +43,6 @@ export const TransactionsPaymentsPage: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setData({
-        payments: demoData.payments,
-        walletTx: demoData.walletTxs,
-        topUps: [],
-        withdrawals: demoData.withdrawals,
-        payouts: [],
-        refunds: demoData.refunds,
-        tripsCount: demoData.trips.length,
-      });
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
-
     const [payRes, wtxRes, top1Res, top2Res, wdrRes, payOutRes, refRes, tripsRes] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>('payments', { maxLimit: 120 }),
       fetchCollectionSafe<GenericFirestoreDoc>('wallet_transactions', { maxLimit: 120 }),
@@ -81,7 +65,7 @@ export const TransactionsPaymentsPage: React.FC = () => {
     });
     setErrorMsg(payRes.error || wtxRes.error || wdrRes.error || null);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -130,8 +114,7 @@ export const TransactionsPaymentsPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Volume Payments" value={formatRupiah(sumAmount(data.payments))} sublabel={`${data.payments.length} transaksi · Ref ${data.tripsCount} trip`} tone="success" />

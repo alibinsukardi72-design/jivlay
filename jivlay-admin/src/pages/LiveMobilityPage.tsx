@@ -3,7 +3,6 @@ import L from 'leaflet';
 import { RefreshCw, Siren } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -18,7 +17,7 @@ import { useAdminAuth } from '../state/AdminAuthContext';
 import { DriverDoc, GenericFirestoreDoc, TripDoc, TripTrackingDoc } from '../types/admin';
 
 export const LiveMobilityPage: React.FC = () => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData, adminProfile } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const canView = canAccessModule('live_mobility');
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -28,6 +27,8 @@ export const LiveMobilityPage: React.FC = () => {
   const [drivers, setDrivers] = useState<DriverDoc[]>([]);
   const [trips, setTrips] = useState<TripDoc[]>([]);
   const [tracking, setTracking] = useState<TripTrackingDoc[]>([]);
+  const [locations, setLocations] = useState<GenericFirestoreDoc[]>([]);
+  const [gpsPoints, setGpsPoints] = useState<GenericFirestoreDoc[]>([]);
   const [tripAlerts, setTripAlerts] = useState<GenericFirestoreDoc[]>([]);
   const [sosAlerts, setSosAlerts] = useState<GenericFirestoreDoc[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -35,25 +36,17 @@ export const LiveMobilityPage: React.FC = () => {
 
   useEffect(() => {
     if (!canView) return;
-    if (isDemoMode) {
-      setDrivers(demoData.drivers);
-      setTrips(demoData.trips);
-      setTracking(demoData.tripTracking);
-      setTripAlerts(demoData.tripAlerts);
-      setSosAlerts(demoData.sosAlerts);
-      setErrorMsg(null);
-      return;
-    }
-
     const unsubs = [
       subscribeCollectionSafe<DriverDoc>('drivers', 150, setDrivers, setErrorMsg),
       subscribeCollectionSafe<TripDoc>('trips', 150, setTrips, setErrorMsg),
       subscribeCollectionSafe<TripTrackingDoc>('trip_tracking', 150, setTracking, setErrorMsg),
+      subscribeCollectionSafe<GenericFirestoreDoc>('locations', 150, setLocations, setErrorMsg),
+      subscribeCollectionSafe<GenericFirestoreDoc>('gps', 150, setGpsPoints, setErrorMsg),
       subscribeCollectionSafe<GenericFirestoreDoc>('trip_alerts', 80, setTripAlerts, setErrorMsg),
       subscribeCollectionSafe<GenericFirestoreDoc>('sos_alerts', 80, setSosAlerts, setErrorMsg),
     ];
     return () => unsubs.forEach((u) => u());
-  }, [canView, demoData, isDemoMode]);
+  }, [canView]);
 
   useEffect(() => {
     if (!canView || !mapContainerRef.current || mapInstanceRef.current) return;
@@ -133,10 +126,23 @@ export const LiveMobilityPage: React.FC = () => {
       }
     }
 
+    for (const loc of [...locations, ...gpsPoints]) {
+      if (typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+        bounds.push([loc.lat, loc.lng]);
+        L.circleMarker([loc.lat, loc.lng], {
+          radius: 5,
+          color: '#22d3ee',
+          fillOpacity: 0.7,
+        })
+          .bindPopup(`<b>Lokasi:</b> ${String(loc.driverId || loc.uid || loc.id)}`)
+          .addTo(group);
+      }
+    }
+
     if (bounds.length > 0) {
       map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
     }
-  }, [drivers, tracking, sosAlerts]);
+  }, [drivers, tracking, locations, gpsPoints, sosAlerts]);
 
   if (!canView) {
     return (
@@ -152,27 +158,6 @@ export const LiveMobilityPage: React.FC = () => {
   const openSos = sosAlerts.filter((s) => s.status !== 'resolved');
 
   const handleResolveSos = async (docId: string) => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        sosAlerts: prev.sosAlerts.map((s) => (s.id === docId ? { ...s, status: 'resolved' } : s)),
-        adminLogs: [
-          {
-            id: `log-demo-${Date.now()}`,
-            action: 'resolve_sos_DEMO',
-            actorUid: adminProfile?.uid || 'demo-admin',
-            actorRole: adminProfile?.role || 'operational_admin',
-            targetCollection: 'sos_alerts',
-            targetId: docId,
-            createdAt: new Date().toISOString(),
-          },
-          ...prev.adminLogs,
-        ],
-      }));
-      showToast('Status SOS DEMO diperbarui menjadi resolved.');
-      return;
-    }
-
     try {
       await AdminFunctions.resolveEmergencyIncident({
         collectionName: 'sos_alerts',
@@ -199,12 +184,11 @@ export const LiveMobilityPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 text-xs text-emerald-300">
           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-          <span>{isDemoMode ? 'Simulasi Telemetri DEMO' : 'Sinkronisasi Langsung Firestore'}</span>
+          <span>Sinkronisasi Langsung Firestore</span>
         </div>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Driver Online" value={onlineDrivers.length} tone="success" />

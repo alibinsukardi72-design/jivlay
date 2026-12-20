@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -21,7 +20,7 @@ import {
 } from '../types/admin';
 
 export const CustomerDriverWalletsPage: React.FC = () => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('user_driver_wallets');
 
   const [tab, setTab] = useState<'customer' | 'driver'>('customer');
@@ -33,25 +32,16 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [customerId, setCustomerId] = useState('usr-demo-01');
-  const [topupAmount, setTopupAmount] = useState('50000');
-  const [refundOrderRef, setRefundOrderRef] = useState('JVL-DEMO-103');
+  const [customerId, setCustomerId] = useState('');
+  const [topupAmount, setTopupAmount] = useState('');
+  const [refundOrderRef, setRefundOrderRef] = useState('');
   const [refundReason, setRefundReason] = useState('');
-  const [rentalDriverId, setRentalDriverId] = useState('drv-demo-01');
-  const [rentalAmount, setRentalAmount] = useState('15000');
+  const [rentalDriverId, setRentalDriverId] = useState('');
+  const [rentalAmount, setRentalAmount] = useState('');
 
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setCustomerWallets(demoData.customerWallets);
-      setDriverWallets(demoData.driverWallets);
-      setWithdrawals(demoData.withdrawals);
-      setWalletTxs(demoData.walletTxs);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
     const [cwRes, dwRes, wdRes, wtxRes] = await Promise.all([
       fetchCollectionSafe<CustomerWalletDoc>('customer_wallets', { maxLimit: 150 }),
       fetchCollectionSafe<DriverWalletDoc>('driver_wallets', { maxLimit: 150 }),
@@ -64,7 +54,7 @@ export const CustomerDriverWalletsPage: React.FC = () => {
     setWithdrawals(wdRes.items);
     setWalletTxs(wtxRes.items);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -82,41 +72,6 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   const handleTopUp = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(topupAmount);
-    if (isDemoMode) {
-      const targetId = customerId.trim() || 'usr-demo-01';
-      updateDemoData((prev) => {
-        const exists = prev.customerWallets.some((w) => w.id === targetId || w.customerId === targetId);
-        const nextCustomerWallets = exists
-          ? prev.customerWallets.map((w) =>
-              w.id === targetId || w.customerId === targetId
-                ? { ...w, balance: Number(w.balance ?? 0) + num, totalTopUp: Number(w.totalTopUp ?? 0) + num }
-                : w
-            )
-          : [
-              { id: targetId, customerId: targetId, balance: num, totalTopUp: num, totalSpent: 0, totalRefunded: 0 },
-              ...prev.customerWallets,
-            ];
-        return {
-          ...prev,
-          customerWallets: nextCustomerWallets,
-          walletTxs: [
-            {
-              id: `wtx-demo-${Date.now()}`,
-              walletType: 'customer',
-              ownerId: targetId,
-              txType: 'topup_demo',
-              amount: num,
-              status: 'posted_demo',
-              createdAt: new Date().toISOString(),
-            },
-            ...prev.walletTxs,
-          ],
-        };
-      });
-      showToast(`Top-up DEMO ${formatRupiah(num)} ke ${customerId} berhasil.`);
-      return;
-    }
-
     setSubmitting(true);
     try {
       const res = await AdminFunctions.processCustomerTopUp({
@@ -138,39 +93,6 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   const handleRefund = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(topupAmount);
-    if (isDemoMode) {
-      const targetId = customerId.trim() || 'usr-demo-01';
-      updateDemoData((prev) => ({
-        ...prev,
-        customerWallets: prev.customerWallets.map((w) =>
-          w.id === targetId || w.customerId === targetId
-            ? { ...w, balance: Number(w.balance ?? 0) + num, totalRefunded: Number(w.totalRefunded ?? 0) + num }
-            : w
-        ),
-        platformWallet: {
-          ...prev.platformWallet,
-          balance: Math.max(0, Number(prev.platformWallet.balance ?? 0) - num),
-          totalRefunds: Number(prev.platformWallet.totalRefunds ?? 0) + num,
-        },
-        walletTxs: [
-          {
-            id: `wtx-demo-${Date.now()}`,
-            walletType: 'customer',
-            ownerId: targetId,
-            txType: 'refund_demo',
-            amount: num,
-            orderRef: refundOrderRef.trim(),
-            status: 'posted_demo',
-            createdAt: new Date().toISOString(),
-          },
-          ...prev.walletTxs,
-        ],
-      }));
-      showToast(`Refund DEMO ${formatRupiah(num)} dikirim ke ${targetId}.`);
-      setRefundReason('');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.processCustomerRefund({
@@ -194,41 +116,6 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   const handleRentalCharge = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(rentalAmount);
-    if (isDemoMode) {
-      const targetDriver = rentalDriverId.trim() || 'drv-demo-01';
-      updateDemoData((prev) => ({
-        ...prev,
-        driverWallets: prev.driverWallets.map((d) =>
-          d.id === targetDriver || d.driverId === targetDriver
-            ? {
-                ...d,
-                availableBalance: Math.max(0, Number(d.availableBalance ?? 0) - num),
-                totalRentalFees: Number(d.totalRentalFees ?? 0) + num,
-              }
-            : d
-        ),
-        platformWallet: {
-          ...prev.platformWallet,
-          balance: Number(prev.platformWallet.balance ?? 0) + num,
-          driverRentalRevenue: Number(prev.platformWallet.driverRentalRevenue ?? 0) + num,
-        },
-        walletTxs: [
-          {
-            id: `wtx-demo-${Date.now()}`,
-            walletType: 'driver',
-            ownerId: targetDriver,
-            txType: 'app_rental_fee_demo',
-            amount: num,
-            status: 'posted_demo',
-            createdAt: new Date().toISOString(),
-          },
-          ...prev.walletTxs,
-        ],
-      }));
-      showToast(`Biaya sewa aplikasi DEMO ${formatRupiah(num)} dipotong dari ${targetDriver}.`);
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.processDriverAppRentalCharge({
@@ -246,17 +133,6 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   };
 
   const handleWithdrawal = async (withdrawalId: string, decision: 'paid' | 'reject') => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        withdrawals: prev.withdrawals.map((w) =>
-          w.id === withdrawalId ? { ...w, status: decision === 'paid' ? 'paid' : 'rejected' } : w
-        ),
-      }));
-      showToast(`Penarikan dana DEMO ${withdrawalId} ditandai ${decision}.`);
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.processDriverWithdrawal({
@@ -298,8 +174,7 @@ export const CustomerDriverWalletsPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-3 gap-4">
         <MetricCard label="Total Saldo Customer" value={formatRupiah(totalCustBalance)} sublabel={`${customerWallets.length} dompet aktif`} />

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -17,7 +16,7 @@ import { GenericFirestoreDoc } from '../types/admin';
 type VideoFinTab = 'gifts' | 'coins' | 'payouts';
 
 export const VideoFinancePage: React.FC = () => {
-  const { canAccessModule, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('video_finance');
 
   const [tab, setTab] = useState<VideoFinTab>('gifts');
@@ -32,17 +31,6 @@ export const VideoFinancePage: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setGifts(demoData.videoGifts);
-      setCoinTxs(demoData.coinTransactions);
-      setPayouts(demoData.creatorPayouts);
-      setCoinPriceIdr(demoData.pricingSettings.coinPriceIdr || 250);
-      setVideoFeePct(demoData.pricingSettings.videoPlatformFeePercent || 20);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
-
     const [pricingRes, payoutRes, topUpRes, revRes] = await Promise.all([
       fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
       fetchCollectionSafe<GenericFirestoreDoc>('payouts', { maxLimit: 120 }),
@@ -62,7 +50,7 @@ export const VideoFinancePage: React.FC = () => {
     setPayouts(payoutRes.items);
     setErrorMsg(payoutRes.error || topUpRes.error || null);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -78,16 +66,6 @@ export const VideoFinancePage: React.FC = () => {
   }
 
   const handlePayoutDecision = (payoutId: string, nextStatus: 'paid' | 'rejected') => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        creatorPayouts: prev.creatorPayouts.map((p) =>
-          p.id === payoutId ? { ...p, status: nextStatus } : p
-        ),
-      }));
-      showToast(`Payout creator DEMO #${payoutId} ditandai ${nextStatus}.`);
-      return;
-    }
     showToast(`Gunakan Cloud Function atomik untuk memproses payout #${payoutId} menjadi ${nextStatus}.`);
   };
 
@@ -119,8 +97,7 @@ export const VideoFinancePage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Pendapatan Gift Video" value={formatRupiah(totalGiftValue)} sublabel={`${gifts.length} transaksi gift`} tone="success" />

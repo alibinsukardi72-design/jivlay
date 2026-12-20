@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldPlus } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   RoleBlockedState,
@@ -20,7 +19,7 @@ import {
 } from '../types/admin';
 
 export const AdminManagementPage: React.FC = () => {
-  const { canAccessModule, showToast, adminProfile, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { canAccessModule, showToast, adminProfile } = useAdminAuth();
   const allowed = canAccessModule('admin_management');
 
   const [loading, setLoading] = useState(true);
@@ -39,27 +38,21 @@ export const AdminManagementPage: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setAdmins(demoData.adminUsers);
-      setSessions(demoData.adminSessions);
-      setLogs(demoData.adminLogs);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
-    const [aRes, sRes, lRes, audRes] = await Promise.all([
+    const [aRes, rRes, sRes, lRes, audRes] = await Promise.all([
       fetchCollectionSafe<AdminUserRecord>('admin_users', { maxLimit: 100 }),
+      fetchCollectionSafe<GenericFirestoreDoc>('admin_roles', { maxLimit: 50 }),
       fetchCollectionSafe<AdminSessionRecord>('admin_sessions', { orderByField: 'lastActiveAt', maxLimit: 80 }),
       fetchCollectionSafe<GenericFirestoreDoc>('admin_logs', { orderByField: 'createdAt', maxLimit: 120 }),
       fetchCollectionSafe<GenericFirestoreDoc>('audit_logs', { orderByField: 'createdAt', maxLimit: 80 }),
     ]);
+    void rRes;
     setErrorMsg(aRes.error || sRes.error || lRes.error || null);
     setAdmins(aRes.items);
     setSessions(sRes.items);
     setLogs([...lRes.items, ...audRes.items]);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -76,44 +69,6 @@ export const AdminManagementPage: React.FC = () => {
 
   const handleAssignRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemoMode) {
-      const nowIso = new Date().toISOString();
-      const newUid = `demo-${Date.now()}`;
-      updateDemoData((prev) => ({
-        ...prev,
-        adminUsers: [
-          {
-            id: newUid,
-            uid: newUid,
-            email: email.trim(),
-            displayName: `${displayName.trim()} (DEMO)`,
-            role,
-            status,
-            canReadPlatformWallet: role === 'moderator' ? canReadPlatformWallet : role === 'super_admin' || role === 'finance_admin',
-            lastDevice: 'Preview Browser (DEMO)',
-            lastLoginAt: nowIso,
-          },
-          ...prev.adminUsers,
-        ],
-        adminLogs: [
-          {
-            id: `log-demo-${Date.now()}`,
-            action: 'assign_admin_role_DEMO',
-            actorUid: adminProfile?.uid || 'demo-super-admin',
-            actorRole: adminProfile?.role || 'super_admin',
-            targetCollection: 'admin_users',
-            targetId: email.trim(),
-            createdAt: nowIso,
-          },
-          ...prev.adminLogs,
-        ],
-      }));
-      showToast(`Petugas DEMO ${displayName.trim()} (${ROLE_LABELS[role]}) ditambahkan.`);
-      setEmail('');
-      setDisplayName('');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.assignAdminRole({
@@ -135,15 +90,6 @@ export const AdminManagementPage: React.FC = () => {
   };
 
   const handleRevokeSession = async (sessionId: string) => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        adminSessions: prev.adminSessions.map((s) => (s.id === sessionId ? { ...s, status: 'revoked' } : s)),
-      }));
-      showToast('Sesi perangkat petugas DEMO dicabut.');
-      return;
-    }
-
     try {
       await AdminFunctions.revokeAdminSession({ sessionId });
       showToast('Sesi perangkat petugas dicabut.');
@@ -174,8 +120,7 @@ export const AdminManagementPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       {adminProfile?.role === 'super_admin' && (
         <form onSubmit={handleAssignRole} className="rounded-2xl crystal-panel p-5 space-y-4">

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   MetricCard,
   SemanticStatusText,
@@ -9,7 +8,6 @@ import {
   formatTimestamp,
 } from '../components/AdminUI';
 import { fetchCollectionSafe } from '../repositories/firestoreRepo';
-import { useAdminAuth } from '../state/AdminAuthContext';
 import { TripDoc } from '../types/admin';
 import { CustomerDriverWalletsPage } from './CustomerDriverWalletsPage';
 import { PlatformWalletPage } from './PlatformWalletPage';
@@ -17,7 +15,6 @@ import { PlatformWalletPage } from './PlatformWalletPage';
 export const SmartWalletHubPage: React.FC<{
   initialTab?: 'platform' | 'users_drivers' | 'order_wallet';
 }> = ({ initialTab = 'platform' }) => {
-  const { isDemoMode, demoData } = useAdminAuth();
   const [tab, setTab] = useState<'platform' | 'users_drivers' | 'order_wallet'>(initialTab);
   const [orders, setOrders] = useState<TripDoc[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -28,15 +25,10 @@ export const SmartWalletHubPage: React.FC<{
 
   const loadOrderWallet = useCallback(async () => {
     setLoadingOrders(true);
-    if (isDemoMode) {
-      setOrders(demoData.trips);
-      setLoadingOrders(false);
-      return;
-    }
     const res = await fetchCollectionSafe<TripDoc>('trips', { maxLimit: 200 });
     setOrders(res.items);
     setLoadingOrders(false);
-  }, [demoData.trips, isDemoMode]);
+  }, []);
 
   useEffect(() => {
     if (tab === 'order_wallet') {
@@ -108,8 +100,6 @@ export const SmartWalletHubPage: React.FC<{
               <span>Segarkan</span>
             </button>
           </div>
-
-          {isDemoMode && <DemoDataBanner />}
 
           <div className="grid grid-cols-4 gap-4">
             <MetricCard label="Dana Tertahan (Aktif)" value={formatRupiah(escrowHeld)} sublabel="Order sedang berjalan" tone="warning" />

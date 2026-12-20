@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -15,7 +14,7 @@ import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc } from '../types/admin';
 
 export const GPlayMonitoringPage: React.FC = () => {
-  const { canAccessModule, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('gplay_monitoring');
 
   const [loading, setLoading] = useState(true);
@@ -28,14 +27,6 @@ export const GPlayMonitoringPage: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setEvents(demoData.gplayEvents);
-      setPayments(demoData.payments);
-      setAiAlerts(demoData.aiSecurityEvents);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     const [revRes, payRes, ordRes, aiRes] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>('revenue', { maxLimit: 120 }),
@@ -65,7 +56,7 @@ export const GPlayMonitoringPage: React.FC = () => {
     setAiAlerts(aiRes.items);
     setErrorMsg(revRes.error || payRes.error || null);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -80,17 +71,7 @@ export const GPlayMonitoringPage: React.FC = () => {
     );
   }
 
-  const handleFlagToggle = (eventId: string, nextStatus: 'verified' | 'flagged') => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        gplayEvents: prev.gplayEvents.map((ev) =>
-          ev.id === eventId ? { ...ev, status: nextStatus } : ev
-        ),
-      }));
-      showToast(`Status transaksi G Play DEMO #${eventId} diubah menjadi ${nextStatus}.`);
-      return;
-    }
+  const handleFlagToggle = (eventId: string, _nextStatus: 'verified' | 'flagged') => {
     showToast(`Status event ${eventId} ditandai untuk peninjauan Security Admin.`);
   };
 
@@ -128,8 +109,7 @@ export const GPlayMonitoringPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard

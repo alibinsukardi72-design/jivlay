@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -19,7 +18,7 @@ import { DriverDoc, DriverVerificationDoc, DriverWalletDoc } from '../types/admi
 export const DriverManagementPage: React.FC<{
   onOpenLiveMap?: () => void;
 }> = ({ onOpenLiveMap }) => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('driver_management');
 
   const [loading, setLoading] = useState(true);
@@ -36,26 +35,22 @@ export const DriverManagementPage: React.FC<{
   const loadDrivers = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setDrivers(demoData.drivers);
-      setVerifications(demoData.driverVerifications);
-      setWallets(demoData.driverWallets);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
-    const [dRes, vRes, wRes] = await Promise.all([
+    const [dRes, vRes, wRes, dvRes, vehRes] = await Promise.all([
       fetchCollectionSafe<DriverDoc>('drivers', { maxLimit: 200 }),
       fetchCollectionSafe<DriverVerificationDoc>('driver_verifications', { maxLimit: 200 }),
       fetchCollectionSafe<DriverWalletDoc>('driver_wallets', { maxLimit: 200 }),
+      fetchCollectionSafe('driver_vehicles', { maxLimit: 200 }),
+      fetchCollectionSafe('vehicles', { maxLimit: 200 }),
     ]);
+    void dvRes;
+    void vehRes;
     setErrorMsg(dRes.error || vRes.error || wRes.error || null);
     setDrivers(dRes.items);
     setVerifications(vRes.items);
     setWallets(wRes.items);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadDrivers();
@@ -75,20 +70,6 @@ export const DriverManagementPage: React.FC<{
       showToast('Isi alasan penolakan dokumen terlebih dahulu.');
       return;
     }
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        drivers: prev.drivers.map((d) => (d.id === driverId ? { ...d, verificationStatus: status } : d)),
-        driverVerifications: prev.driverVerifications.map((v) =>
-          v.id === driverId || v.driverId === driverId ? { ...v, status, rejectionReason: rejectionReason.trim() } : v
-        ),
-      }));
-      showToast(`Verifikasi KYC driver DEMO ${driverId} diperbarui: ${status}.`);
-      setSelectedDriver(null);
-      setRejectionReason('');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.verifyDriverApplication({
@@ -108,16 +89,6 @@ export const DriverManagementPage: React.FC<{
   };
 
   const handleToggleAccount = async (driverId: string, accountStatus: 'active' | 'restricted' | 'suspended') => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        drivers: prev.drivers.map((d) => (d.id === driverId ? { ...d, accountStatus } : d)),
-      }));
-      showToast(`Status akun driver DEMO ${driverId}: ${accountStatus}.`);
-      setSelectedDriver(null);
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.updateAccountStatus({
@@ -170,8 +141,7 @@ export const DriverManagementPage: React.FC<{
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Total Driver Terdaftar" value={drivers.length} />
@@ -299,7 +269,7 @@ export const DriverManagementPage: React.FC<{
                     <SafeAdminImage src={docImg.url} alt={docImg.label} className="w-full h-28 object-cover rounded-lg" />
                   ) : (
                     <div className="h-28 rounded-lg bg-white/[0.03] flex items-center justify-center text-[11px] text-slate-500">
-                      {isDemoMode ? 'Dokumen KYC (DEMO)' : 'Belum diunggah'}
+                      Belum diunggah
                     </div>
                   )}
                 </div>

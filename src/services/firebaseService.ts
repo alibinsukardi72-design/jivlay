@@ -876,13 +876,12 @@ export async function openOrCreateChatDoc(payload: {
   currentUserId: string;
   partnerId: string;
   contextLabel?: string;
-  productId?: string;
 }): Promise<string | null> {
-  if (!db) return null;
+  if (!db) {
+    throw new Error('Firestore belum terhubung.');
+  }
   const participants = [payload.currentUserId, payload.partnerId].sort();
-  const chatId = payload.productId
-    ? `chat_${participants[0]}_${participants[1]}_${payload.productId}`
-    : `chat_${participants[0]}_${participants[1]}`;
+  const chatId = `chat_${participants[0]}_${participants[1]}`;
   const path = `chat/${chatId}`;
   try {
     const ref = doc(db, 'chat', chatId);
@@ -891,7 +890,6 @@ export async function openOrCreateChatDoc(payload: {
       await setDoc(ref, {
         participants,
         contextLabel: (payload.contextLabel ?? 'Percakapan').slice(0, 120),
-        productId: (payload.productId ?? '').slice(0, 128),
         lastMessage: '',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1215,9 +1213,116 @@ export async function syncDriverProfileDoc(
     if (profile.plateNumber || profile.vehicleModel) {
       await syncDriverVehicleDoc(uid, profile);
     }
-  } catch {
-    // Graceful local persistence fallback if rules block admin-only approval field or network offline
-    console.warn(`Sinkronisasi profil Driver ke Firestore (${path}) ditunda / memakai status lokal.`);
+    // Keep driver_verifications synchronized when verification is pending
+    if (profile.verificationStatus === 'pending') {
+      await submitDriverVerificationDoc(uid, profile);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function submitDriverVerificationDoc(
+  uid: string,
+  profile: DriverProfileState
+): Promise<void> {
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  const path = `driver_verifications/${uid}`;
+  try {
+    const ref = doc(db, 'driver_verifications', uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      // driver_verifications updates are restricted to admins once created
+      return;
+    }
+    await setDoc(ref, {
+      driverId: uid,
+      fullName: (profile.fullName || 'Mitra Driver JIVLAY').slice(0, 80),
+      city: (profile.city || 'Indonesia').slice(0, 80),
+      vehicleType: profile.vehicleType === 'mobil' ? 'mobil' : 'motor',
+      vehicleModel: (profile.vehicleModel || '').slice(0, 80),
+      plateNumber: (profile.plateNumber || '').slice(0, 24),
+      phone: (profile.phone || '').slice(0, 24),
+      ktpNumber: (profile.ktpNumber || '').slice(0, 32),
+      simNumber: (profile.simNumber || '').slice(0, 32),
+      ktpPhotoUrl: sanitizeExternalHttpUrl(profile.ktpPhotoUrl),
+      simPhotoUrl: sanitizeExternalHttpUrl(profile.simPhotoUrl),
+      stnkPhotoUrl: sanitizeExternalHttpUrl(profile.stnkPhotoUrl),
+      skckPhotoUrl: sanitizeExternalHttpUrl(profile.skckPhotoUrl),
+      vehiclePhotoUrl: sanitizeExternalHttpUrl(profile.vehiclePhotoUrl),
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.warn(`Sinkronisasi ${path} gagal:`, error);
+  }
+}
+
+export function subscribeDriverVerificationStatus(
+  uid: string,
+  onUpdate: (status: DriverVerificationStatus, rejectionReason?: string) => void
+): () => void {
+  if (!db || !uid) return () => {};
+  const ref = doc(db, 'driver_verifications', uid);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() as Record<string, unknown>;
+      const raw = d.status;
+      if (raw === 'pending' || raw === 'approved' || raw === 'rejected') {
+        onUpdate(raw, typeof d.rejectionReason === 'string' ? d.rejectionReason : undefined);
+      }
+    },
+    (error) => {
+      console.warn('Listener driver_verifications error:', error);
+    }
+  );
+}
+
+export async function syncCustomerProfileDoc(
+  uid: string,
+  profile: {
+    name?: string;
+    username?: string;
+    location?: string;
+    provinsi_id?: number | null;
+    provinsi_nama?: string;
+    kota_id?: number | null;
+    kota_nama?: string;
+    kecamatan_id?: number | null;
+    kecamatan_nama?: string;
+    phone?: string;
+  }
+): Promise<void> {
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
+  const path = `customers/${uid}`;
+  try {
+    const ref = doc(db, 'customers', uid);
+    const snap = await getDoc(ref);
+    const payload: Record<string, unknown> = {
+      uid,
+      updatedAt: serverTimestamp(),
+    };
+    if (profile.name !== undefined) payload.name = profile.name.slice(0, 80);
+    if (profile.username !== undefined) payload.username = profile.username.slice(0, 40);
+    if (profile.location !== undefined) payload.location = profile.location.slice(0, 200);
+    if (profile.provinsi_id !== undefined) payload.provinsi_id = profile.provinsi_id ?? null;
+    if (profile.provinsi_nama !== undefined) payload.provinsi_nama = (profile.provinsi_nama ?? '').slice(0, 160);
+    if (profile.kota_id !== undefined) payload.kota_id = profile.kota_id ?? null;
+    if (profile.kota_nama !== undefined) payload.kota_nama = (profile.kota_nama ?? '').slice(0, 160);
+    if (profile.kecamatan_id !== undefined) payload.kecamatan_id = profile.kecamatan_id ?? null;
+    if (profile.kecamatan_nama !== undefined) payload.kecamatan_nama = (profile.kecamatan_nama ?? '').slice(0, 160);
+    if (profile.phone !== undefined) payload.phone = profile.phone.slice(0, 24);
+    if (!snap.exists()) {
+      payload.createdAt = serverTimestamp();
+      await setDoc(ref, payload);
+    } else {
+      await setDoc(ref, payload, { merge: true });
+    }
+  } catch (error) {
+    console.warn(`Sinkronisasi ${path} gagal:`, error);
   }
 }
 
@@ -1460,8 +1565,11 @@ export async function createTripOrderDoc(
   booking: RideBooking,
   customerName: string
 ): Promise<void> {
-  if (!db || !auth?.currentUser || booking.mode !== 'LIVE') return;
+  if (!db || !auth?.currentUser) {
+    throw new Error('Silakan masuk ke akun Firebase terlebih dahulu untuk membuat order.');
+  }
   const tripId = booking.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const path = `trips/${tripId}`;
   try {
     await setDoc(doc(db, 'trips', tripId), {
       orderCode: tripId.toUpperCase().slice(0, 24),
@@ -1490,8 +1598,8 @@ export async function createTripOrderDoc(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-  } catch {
-    // Graceful local fallback if rules block or offline
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
 
@@ -1502,6 +1610,7 @@ export async function updateTripOrderStatusDoc(
 ): Promise<void> {
   if (!db || !auth?.currentUser) return;
   const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const path = `trips/${tripId}`;
   try {
     const payload: Record<string, unknown> = {
       status,
@@ -1510,9 +1619,105 @@ export async function updateTripOrderStatusDoc(
     if (typeof extra?.rating === 'number') payload.customerRating = extra.rating;
     if (typeof extra?.review === 'string') payload.customerReview = extra.review.slice(0, 300);
     await updateDoc(doc(db, 'trips', tripId), payload);
-  } catch {
-    // Ignore if demo/local-only trip
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
+}
+
+function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBooking {
+  const statusRaw = String(d.status || 'searching_driver');
+  const status: RideBooking['status'] =
+    statusRaw === 'completed'
+      ? 'Selesai'
+      : statusRaw === 'active'
+        ? 'Dalam Perjalanan'
+        : statusRaw === 'heading_to_pickup'
+          ? 'Menuju Jemput'
+          : 'Mencari Pengemudi';
+  const isMobil = d.serviceType === 'mobil';
+  return {
+    id,
+    type: isMobil ? 'mobil' : 'ojek',
+    mode: 'LIVE',
+    gpsSource: 'DEVICE_GPS',
+    billingStatus: 'LIVE_READY',
+    pickup: typeof d.pickupLabel === 'string' ? d.pickupLabel : '-',
+    destination: typeof d.destinationLabel === 'string' ? d.destinationLabel : '-',
+    vehicleLabel: typeof d.vehicleLabel === 'string' ? d.vehicleLabel : (isMobil ? 'Mobil' : 'Ojek Motor'),
+    estimatedFare: typeof d.fareAmount === 'number' ? d.fareAmount : 0,
+    normalFare: typeof d.normalFare === 'number' ? d.normalFare : undefined,
+    surgePercent: typeof d.surgePercent === 'number' ? d.surgePercent : 0,
+    surgeLabel: typeof d.surgeLabel === 'string' ? d.surgeLabel : undefined,
+    surgeBonus: typeof d.surgeBonus === 'number' ? d.surgeBonus : 0,
+    distanceKm: typeof d.distanceKm === 'number' ? d.distanceKm : 0,
+    etaMinutes: typeof d.etaMinutes === 'number' ? d.etaMinutes : 5,
+    driverName: typeof d.driverName === 'string' && d.driverName ? d.driverName : 'Menunggu Driver',
+    driverUid: typeof d.driverId === 'string' && d.driverId ? d.driverId : undefined,
+    driverRating: typeof d.customerRating === 'number' ? d.customerRating : 5,
+    plateNumber: typeof d.plateNumber === 'string' ? d.plateNumber : '-',
+    vehicleModel: typeof d.vehicleModel === 'string' ? d.vehicleModel : (isMobil ? 'Mobil' : 'Motor'),
+    pickupCoords:
+      typeof d.pickupLat === 'number' && typeof d.pickupLng === 'number' && (d.pickupLat !== 0 || d.pickupLng !== 0)
+        ? { lat: d.pickupLat, lng: d.pickupLng }
+        : undefined,
+    destinationCoords:
+      typeof d.destLat === 'number' && typeof d.destLng === 'number' && (d.destLat !== 0 || d.destLng !== 0)
+        ? { lat: d.destLat, lng: d.destLng }
+        : undefined,
+    status,
+    userRating: typeof d.customerRating === 'number' ? d.customerRating : undefined,
+    userReview: typeof d.customerReview === 'string' ? d.customerReview : undefined,
+    tripPin: typeof d.tripPin === 'string' ? d.tripPin : undefined,
+    createdAt: formatFirestoreTime(d.createdAt),
+  };
+}
+
+export function subscribeCustomerTrips(
+  customerId: string,
+  onUpdate: (orders: RideBooking[]) => void
+): () => void {
+  if (!db || !customerId) return () => {};
+  const q = query(
+    collection(db, 'trips'),
+    where('customerId', '==', customerId),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((docSnap) =>
+        mapTripDocToRideBooking(docSnap.id, docSnap.data() as Record<string, unknown>)
+      );
+      onUpdate(list);
+    },
+    (error) => {
+      console.warn('Listener trips (customer) error:', error);
+    }
+  );
+}
+
+export function subscribeDriverTrips(
+  driverId: string,
+  onUpdate: (orders: RideBooking[]) => void
+): () => void {
+  if (!db || !driverId) return () => {};
+  const q = query(
+    collection(db, 'trips'),
+    where('driverId', '==', driverId),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((docSnap) =>
+        mapTripDocToRideBooking(docSnap.id, docSnap.data() as Record<string, unknown>)
+      );
+      onUpdate(list);
+    },
+    (error) => {
+      console.warn('Listener trips (driver) error:', error);
+    }
+  );
 }
 
 export async function syncDriverTrackingDoc(

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Save } from 'lucide-react';
 import {
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -16,7 +15,7 @@ import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc } from '../types/admin';
 
 export const FinancialManagementPage: React.FC = () => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('financial_management');
 
   const [loading, setLoading] = useState(true);
@@ -32,25 +31,15 @@ export const FinancialManagementPage: React.FC = () => {
   const [dailyAppRentalFee, setDailyAppRentalFee] = useState('0');
   const [savingConfig, setSavingConfig] = useState(false);
 
-  const [orderRef, setOrderRef] = useState('JVL-DEMO-105');
-  const [customerId, setCustomerId] = useState('usr-demo-03');
-  const [driverId, setDriverId] = useState('drv-demo-01');
-  const [grossFare, setGrossFare] = useState('50000');
+  const [orderRef, setOrderRef] = useState('');
+  const [customerId, setCustomerId] = useState('');
+  const [driverId, setDriverId] = useState('');
+  const [grossFare, setGrossFare] = useState('');
   const [payMethod, setPayMethod] = useState<'digital_wallet' | 'cash'>('digital_wallet');
 
   const loadFinancials = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setCommissionPercent(String(demoData.pricingSettings.commissionPercent));
-      setServiceFeeFlat(String(demoData.pricingSettings.serviceFeeFlat));
-      setDailyAppRentalFee(String(demoData.pricingSettings.dailyAppRentalFee));
-      setPayments(demoData.payments);
-      setCommissions(demoData.commissions);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     const [pricingRes, payRes, commRes, revRes, expRes] = await Promise.all([
       fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
@@ -70,7 +59,7 @@ export const FinancialManagementPage: React.FC = () => {
     setRevenueTotal(revRes.items.reduce((s, r) => s + Number(r.amount ?? 0), 0));
     setExpensesTotal(expRes.items.reduce((s, r) => s + Number(r.amount ?? 0), 0));
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadFinancials();
@@ -87,19 +76,6 @@ export const FinancialManagementPage: React.FC = () => {
 
   const handleSavePricing = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        pricingSettings: {
-          ...prev.pricingSettings,
-          commissionPercent: 5,
-          serviceFeeFlat: 0,
-          dailyAppRentalFee: 0,
-        },
-      }));
-      showToast('Konfigurasi tarif terkunci: Komisi 5%, Biaya Layanan Rp 0, Sewa App Rp 0.');
-      return;
-    }
     setSavingConfig(true);
     try {
       await AdminFunctions.updatePlatformConfig({
@@ -121,59 +97,6 @@ export const FinancialManagementPage: React.FC = () => {
   const handleSettleTrip = async (e: React.FormEvent) => {
     e.preventDefault();
     const fare = Number(grossFare);
-    if (isDemoMode) {
-      const pct = Number(commissionPercent) || 15;
-      const fee = Number(serviceFeeFlat) || 2000;
-      const commissionAmount = Math.round((fare * pct) / 100);
-      const driverNetAmount = Math.max(0, fare - commissionAmount - fee);
-      const nowIso = new Date().toISOString();
-
-      updateDemoData((prev) => ({
-        ...prev,
-        payments: [
-          {
-            id: `pay-demo-${Date.now()}`,
-            customerId: customerId.trim(),
-            method: payMethod,
-            amount: fare,
-            status: 'settled_demo',
-            isSuspicious: false,
-            createdAt: nowIso,
-          },
-          ...prev.payments,
-        ],
-        commissions: [
-          {
-            id: `com-demo-${Date.now()}`,
-            orderRef: orderRef.trim(),
-            amount: commissionAmount,
-            serviceFee: fee,
-            status: 'settled_demo',
-            createdAt: nowIso,
-          },
-          ...prev.commissions,
-        ],
-        platformWallet: {
-          ...prev.platformWallet,
-          balance: Number(prev.platformWallet.balance ?? 0) + commissionAmount + fee,
-          tripCommissionRevenue: Number(prev.platformWallet.tripCommissionRevenue ?? 0) + commissionAmount,
-          serviceFeeRevenue: Number(prev.platformWallet.serviceFeeRevenue ?? 0) + fee,
-        },
-        driverWallets: prev.driverWallets.map((dw) =>
-          dw.id === driverId.trim() || dw.driverId === driverId.trim()
-            ? {
-                ...dw,
-                availableBalance: Number(dw.availableBalance ?? 0) + driverNetAmount,
-                totalEarnings: Number(dw.totalEarnings ?? 0) + driverNetAmount,
-                totalCommissions: Number(dw.totalCommissions ?? 0) + commissionAmount,
-              }
-            : dw
-        ),
-      }));
-      showToast(`Settlement DEMO sukses: Komisi ${formatRupiah(commissionAmount)}, Net Driver ${formatRupiah(driverNetAmount)}.`);
-      return;
-    }
-
     setSavingConfig(true);
     try {
       const res = await AdminFunctions.processTripSettlement({
@@ -227,8 +150,7 @@ export const FinancialManagementPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Volume Pembayaran Digital" value={formatRupiah(digitalVolume)} sublabel={`Revenue: ${formatRupiah(revenueTotal)}`} tone="success" />
@@ -241,20 +163,10 @@ export const FinancialManagementPage: React.FC = () => {
         <div className="rounded-2xl crystal-panel p-5 space-y-3">
           <h2 className="font-display text-sm font-semibold text-white">Ringkasan Keuangan JIVLAY (G Play &amp; Ekosistem)</h2>
           {(() => {
-            const gplayIncome = isDemoMode
-              ? demoData.gplayEvents.reduce((s, e) => s + Number(e.amount ?? 0), 0)
-              : revenueTotal;
-            const videoFeeIncome = isDemoMode
-              ? Math.round(
-                  demoData.videoGifts.reduce((s, g) => s + Number(g.grossAmountIdr ?? g.amount ?? 0), 0) *
-                    ((demoData.pricingSettings.videoPlatformFeePercent || 20) / 100)
-                )
-              : 0;
+            const gplayIncome = revenueTotal;
+            const videoFeeIncome = 0;
             const ojekCommissionTotal = commissions.reduce((s, c) => s + Number(c.amount ?? 0), 0);
-            const totalExpense = isDemoMode
-              ? demoData.withdrawals.reduce((s, w) => s + Number(w.amount ?? 0), 0) +
-                demoData.refunds.reduce((s, r) => s + Number(r.amount ?? 0), 0)
-              : expensesTotal;
+            const totalExpense = expensesTotal;
             const netProfit = gplayIncome + ojekCommissionTotal + videoFeeIncome - totalExpense;
             return (
               <div className="grid grid-cols-2 gap-3 text-xs">

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Lock, MapPin, RefreshCw, Save, Settings2, Zap } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
-  DemoDataBanner,
   ErrorAlertStrip,
   RoleBlockedState,
   SemanticStatusText,
@@ -57,8 +56,12 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
   { name: 'trip_tracking', area: 'APP_JIVLAY', purpose: 'Koordinat GPS live perjalanan' },
   { name: 'locations', area: 'APP_JIVLAY', purpose: 'Data lokasi perangkat' },
   { name: 'gps', area: 'APP_JIVLAY', purpose: 'Telemetri GPS aplikasi' },
+  { name: 'trip_alerts', area: 'APP_JIVLAY', purpose: 'Peringatan rute & perjalanan' },
   { name: 'laporan', area: 'APP_JIVLAY', purpose: 'Laporan pengguna & konten' },
+  { name: 'user_reports', area: 'APP_JIVLAY', purpose: 'Laporan akun & pelanggaran pengguna' },
+  { name: 'video_reports', area: 'APP_JIVLAY', purpose: 'Laporan konten video' },
   { name: 'sos_alerts', area: 'APP_JIVLAY', purpose: 'Peringatan darurat SOS' },
+  { name: 'emergency_cases', area: 'APP_JIVLAY', purpose: 'Kasus penanganan darurat' },
   { name: 'wilayah', area: 'APP_JIVLAY', purpose: 'Wilayah Indonesia (Provinsi, Kota, Kecamatan)' },
 
   // B. Dashboard Admin GFly (Finance, Smart Wallet, Security, Audit)
@@ -78,9 +81,13 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
   { name: 'refunds', area: 'GFLY_ADMIN', purpose: 'Pengembalian dana' },
   { name: 'financial_reports', area: 'GFLY_ADMIN', purpose: 'Laporan keuangan tersimpan' },
   { name: 'incident_cases', area: 'GFLY_ADMIN', purpose: 'Kasus keamanan & insiden' },
+  { name: 'moderation_queue', area: 'GFLY_ADMIN', purpose: 'Antrean moderasi konten & akun' },
+  { name: 'moderator_actions', area: 'GFLY_ADMIN', purpose: 'Riwayat keputusan moderator' },
   { name: 'ai_security_events', area: 'GFLY_ADMIN', purpose: 'Deteksi risiko & anomali' },
+  { name: 'risk_scores', area: 'GFLY_ADMIN', purpose: 'Skor risiko akun' },
   { name: 'admin_users', area: 'GFLY_ADMIN', purpose: 'Daftar administrator' },
   { name: 'admin_roles', area: 'GFLY_ADMIN', purpose: 'Definisi peran RBAC' },
+  { name: 'admin_sessions', area: 'GFLY_ADMIN', purpose: 'Sesi aktif administrator' },
   { name: 'admin_logs', area: 'GFLY_ADMIN', purpose: 'Audit log admin permanen' },
   { name: 'audit_logs', area: 'GFLY_ADMIN', purpose: 'Audit log keuangan & sistem' },
   { name: 'pricing_settings', area: 'GFLY_ADMIN', purpose: 'Pengaturan tarif & komisi' },
@@ -90,7 +97,7 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
 ];
 
 export const SystemSettingsPage: React.FC = () => {
-  const { canAccessModule, adminProfile, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
+  const { canAccessModule, adminProfile, showToast } = useAdminAuth();
   const allowed = canAccessModule('system_settings');
 
   const [activeTab, setActiveTab] = useState<'surge' | 'system' | 'wilayah' | 'registry'>('surge');
@@ -118,27 +125,18 @@ export const SystemSettingsPage: React.FC = () => {
   const loadSettings = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      const p = demoData.pricingSettings;
-      setOjekMotorBaseFare(String(p.ojekMotorBaseFare));
-      setOjekMotorPerKm(String(p.ojekMotorPerKm));
-      setOjekMobilBaseFare(String(p.ojekMobilBaseFare));
-      setOjekMobilPerKm(String(p.ojekMobilPerKm));
-      setCoinPriceIdr(String(p.coinPriceIdr));
-      setVideoPlatformFeePercent(String(p.videoPlatformFeePercent));
-      setSurgeSlots(normalizeSurgeSlots(p.surgeSlots));
-      setMaintenanceMode(false);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     try {
-      const [sysRes, secRes, priceRes] = await Promise.all([
+      const [sysRes, secRes, priceRes, appRes] = await Promise.all([
         fetchDocSafe<GenericFirestoreDoc>('system_settings', 'default'),
         fetchDocSafe<GenericFirestoreDoc>('security_settings', 'default'),
         fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
+        fetchDocSafe<GenericFirestoreDoc>('app_settings', 'default'),
       ]);
+      if (appRes.data && !sysRes.data) {
+        if (typeof appRes.data.platformName === 'string') setPlatformName(appRes.data.platformName);
+        if (typeof appRes.data.supportEmail === 'string') setSupportEmail(appRes.data.supportEmail);
+      }
       if (sysRes.data) {
         setMaintenanceMode(sysRes.data.maintenanceMode === true);
         if (typeof sysRes.data.platformName === 'string') setPlatformName(sysRes.data.platformName);
@@ -170,7 +168,7 @@ export const SystemSettingsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [allowed, demoData.pricingSettings, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadSettings();
@@ -201,14 +199,6 @@ export const SystemSettingsPage: React.FC = () => {
 
   const handleSaveSurgeOnly = async () => {
     const pricingPayload = buildLockedPricingPayload();
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        pricingSettings: pricingPayload,
-      }));
-      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
-      return;
-    }
     if (!db) {
       showToast('Firestore belum terhubung.');
       return;
@@ -236,14 +226,6 @@ export const SystemSettingsPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const pricingPayload = buildLockedPricingPayload();
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        pricingSettings: pricingPayload,
-      }));
-      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
-      return;
-    }
     if (!db) {
       showToast('Firestore belum terhubung.');
       return;
@@ -315,8 +297,7 @@ export const SystemSettingsPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       {/* Sub-menu Tabs inside Pengaturan */}
       <div className="flex flex-wrap gap-2">

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -17,7 +16,7 @@ import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc, TripDoc, UserAccountDoc } from '../types/admin';
 
 export const CustomerManagementPage: React.FC = () => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('customer_management');
 
   const [loading, setLoading] = useState(true);
@@ -33,15 +32,6 @@ export const CustomerManagementPage: React.FC = () => {
   const loadCustomers = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setCustomers(demoData.users);
-      setTrips(demoData.trips);
-      setPayments(demoData.payments);
-      setReports(demoData.userReports);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     const [uRes, pRes, tRes, payRes, repRes] = await Promise.all([
       fetchCollectionSafe<UserAccountDoc>('users', { maxLimit: 200 }),
@@ -62,7 +52,7 @@ export const CustomerManagementPage: React.FC = () => {
     setPayments(payRes.items);
     setReports(repRes.items);
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadCustomers();
@@ -78,16 +68,6 @@ export const CustomerManagementPage: React.FC = () => {
   }
 
   const handleStatusChange = async (userId: string, accountStatus: 'active' | 'restricted' | 'suspended') => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        users: prev.users.map((u) => (u.id === userId || u.uid === userId ? { ...u, accountStatus } : u)),
-      }));
-      showToast(`Status akun customer DEMO diperbarui: ${accountStatus}.`);
-      setSelectedUser(null);
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.updateAccountStatus({
@@ -141,8 +121,7 @@ export const CustomerManagementPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-3 gap-4">
         <MetricCard label="Total Akun Customer" value={customers.length} />

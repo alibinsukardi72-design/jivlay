@@ -14,7 +14,6 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { useAdminAuth } from '../state/AdminAuthContext';
 
 const GITHUB_WILAYAH_BASE_URL =
   'https://raw.githubusercontent.com/yusufsyaifudin/wilayah-indonesia/master/data/list_of_area';
@@ -217,7 +216,6 @@ function buildSample(rows: WilayahRow[]): WilayahRow[] {
 }
 
 export const WilayahImportCard: React.FC = () => {
-  const { isDemoMode } = useAdminAuth();
 
   const [firestoreCount, setFirestoreCount] = useState<number | null>(null);
   const [checkingCount, setCheckingCount] = useState(false);
@@ -234,7 +232,7 @@ export const WilayahImportCard: React.FC = () => {
   const cancelRef = useRef(false);
 
   const loadFirestoreCount = useCallback(async () => {
-    if (!db || isDemoMode) {
+    if (!db) {
       setFirestoreCount(null);
       return;
     }
@@ -247,7 +245,7 @@ export const WilayahImportCard: React.FC = () => {
     } finally {
       setCheckingCount(false);
     }
-  }, [isDemoMode]);
+  }, []);
 
   useEffect(() => {
     void loadFirestoreCount();
@@ -256,10 +254,6 @@ export const WilayahImportCard: React.FC = () => {
   const handleImport = async () => {
     if (!db) {
       setErrorMsg('Firebase Firestore belum terhubung. Periksa konfigurasi Firebase Anda.');
-      return;
-    }
-    if (isDemoMode) {
-      setErrorMsg('Login sebagai Admin Firebase terlebih dahulu untuk menyimpan ke koleksi wilayah.');
       return;
     }
 

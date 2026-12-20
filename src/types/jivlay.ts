@@ -525,7 +525,7 @@ export interface DriverPayoutRecord {
   id: string;
   amount: number;
   bankLabel: string;
-  status: 'Belum Terhubung Payment Gateway' | 'Tercatat Lokal';
+  status: 'Menunggu Verifikasi Admin' | 'Belum Terhubung Payment Gateway' | 'Tercatat Lokal';
   createdAt: string;
 }
 

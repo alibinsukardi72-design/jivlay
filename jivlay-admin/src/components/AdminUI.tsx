@@ -157,19 +157,6 @@ export const ErrorAlertStrip: React.FC<{ message: string }> = ({ message }) => (
   </div>
 );
 
-export const DemoDataBanner: React.FC<{ label?: string }> = ({ label }) => (
-  <div className="rounded-xl border border-violet-400/35 bg-violet-500/12 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-violet-100">
-    <div className="flex items-center gap-2">
-      <span className="px-2 py-0.5 rounded-md bg-violet-500/30 border border-violet-300/40 font-mono-num font-bold text-[11px] text-white">
-        DEMO
-      </span>
-      <span>
-        {label || 'Data Simulasi Preview — Firebase belum terhubung. Seluruh angka & transaksi di halaman ini adalah data DEMO, bukan transaksi asli.'}
-      </span>
-    </div>
-  </div>
-);
-
 export function formatRupiah(amount: unknown): string {
   const num = Number(amount ?? 0);
   if (!Number.isFinite(num)) return 'Rp 0';

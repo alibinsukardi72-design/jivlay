@@ -57,7 +57,7 @@ import {
   fetchRoadRoute,
   sampleCoordinateOnRoute,
 } from '../../services/osrmRouting';
-import { maskIdentityNumber } from '../../services/supabaseMobilityStatus';
+import { maskIdentityNumber } from '../../utils/maskIdentity';
 import { useApp } from '../../state/AppContext';
 import {
   AppScreenId,
@@ -768,7 +768,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
     reviewDriverVerification,
     resetDriverVerificationForTest,
     canAccessSimulation,
-    supabaseBackendStatus,
     showToast,
   } = useApp();
 
@@ -1095,7 +1094,7 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
             </button>
           </form>
 
-          {(canAccessSimulation || !supabaseBackendStatus.configured) && (
+          {canAccessSimulation && (
             <div className="rounded-2xl border border-violet-400/30 bg-violet-500/[0.08] p-4 space-y-3">
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-white">
@@ -2427,7 +2426,6 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
     driverOrders,
     driverPayouts,
     requestDriverPayout,
-    supabaseBackendStatus,
     navigate,
   } = useApp();
 
@@ -2491,10 +2489,8 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
               </p>
               <p className="text-[11px] text-slate-400">
                 {ledgerType === 'simulation'
-                  ? 'Data simulasi terisolasi dan tidak pernah masuk ke saldo keuangan asli'
-                  : supabaseBackendStatus.configured
-                    ? 'Siap dicairkan ke rekening terdaftar'
-                    : 'Payment gateway belum dikonfigurasi · pencairan tercatat lokal'}
+                  ? 'Data arsip pengujian terpisah dari saldo utama'
+                  : 'Siap dicairkan ke rekening terdaftar'}
               </p>
             </div>
             {ledgerType === 'real' && (

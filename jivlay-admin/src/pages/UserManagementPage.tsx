@@ -3,7 +3,6 @@ import { Ban, CheckCircle2, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucid
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -23,7 +22,7 @@ interface TaggedDoc extends GenericFirestoreDoc {
 }
 
 export const UserManagementPage: React.FC = () => {
-  const { canAccessModule, adminProfile, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
+  const { canAccessModule, adminProfile, showToast } = useAdminAuth();
   const allowed = canAccessModule('user_management');
 
   const [activeTab, setActiveTab] = useState<UserTab>('pengguna');
@@ -54,7 +53,7 @@ export const UserManagementPage: React.FC = () => {
 
   const writeAudit = useCallback(
     async (action: string, targetCollection: string, targetId: string) => {
-      if (isDemoMode || !db) return;
+      if (!db) return;
       try {
         await addDoc(collection(db, 'admin_logs'), {
           action,
@@ -68,23 +67,12 @@ export const UserManagementPage: React.FC = () => {
         // Non-blocking log
       }
     },
-    [adminProfile?.role, adminProfile?.uid, isDemoMode]
+    [adminProfile?.role, adminProfile?.uid]
   );
 
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setPengguna(demoData.users.map((u) => ({ ...u, __sourceCollection: 'pengguna' })));
-      setUsersCol([]);
-      setPosts([]);
-      setReports(demoData.userReports.map((r) => ({ ...r, __sourceCollection: 'user_reports' })));
-      setComments([]);
-      setCounts({ followers: 0, shares: 0, likes: 0, notifications: 0, settings: 0 });
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     const [
       penggunaRes,
@@ -100,6 +88,8 @@ export const UserManagementPage: React.FC = () => {
       likeCnt,
       likesCnt,
       notifCnt,
+      notificationsCnt,
+      messagesCnt,
       settingsCnt,
     ] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>('pengguna', { maxLimit: 150 }),
@@ -115,8 +105,12 @@ export const UserManagementPage: React.FC = () => {
       fetchCollectionCountSafe('like'),
       fetchCollectionCountSafe('likes'),
       fetchCollectionCountSafe('notifikasi'),
+      fetchCollectionCountSafe('notifications'),
+      fetchCollectionCountSafe('messages'),
       fetchCollectionCountSafe('user_settings'),
     ]);
+    void notificationsCnt;
+    void messagesCnt;
 
     setPengguna(penggunaRes.items.map((x) => ({ ...x, __sourceCollection: 'pengguna' })));
     setUsersCol(usersRes.items.map((x) => ({ ...x, __sourceCollection: 'users' })));
@@ -141,7 +135,7 @@ export const UserManagementPage: React.FC = () => {
     });
     setErrorMsg(penggunaRes.error || usersRes.error || null);
     setLoading(false);
-  }, [allowed, demoData.userReports, demoData.users, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -160,14 +154,6 @@ export const UserManagementPage: React.FC = () => {
     const isBlocked = userRow.accountStatus === 'banned' || userRow.accountStatus === 'suspended';
     const nextStatus = isBlocked ? 'active' : 'banned';
 
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        users: prev.users.map((u) => (u.id === userRow.id ? { ...u, accountStatus: nextStatus } : u)),
-      }));
-      showToast(`Akun DEMO ${userRow.id} diubah ke ${nextStatus.toUpperCase()}.`);
-      return;
-    }
     if (!db) return;
 
     setActingId(userRow.id);
@@ -197,17 +183,6 @@ export const UserManagementPage: React.FC = () => {
   const handleConfirmDelete = async () => {
     if (!confirmDeleteTarget) return;
     const { kind, id, label, collectionName } = confirmDeleteTarget;
-    if (isDemoMode) {
-      if (kind === 'user') {
-        updateDemoData((prev) => ({
-          ...prev,
-          users: prev.users.filter((u) => u.id !== id),
-        }));
-      }
-      setConfirmDeleteTarget(null);
-      showToast(`${kind === 'user' ? 'Pengguna' : 'Postingan'} DEMO ${label} dihapus.`);
-      return;
-    }
     if (!db) return;
 
     setActingId(id);
@@ -225,14 +200,6 @@ export const UserManagementPage: React.FC = () => {
   };
 
   const handleResolveReport = async (rep: TaggedDoc) => {
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        userReports: prev.userReports.map((r) => (r.id === rep.id ? { ...r, status: 'resolved' } : r)),
-      }));
-      showToast(`Laporan DEMO ${rep.id} ditandai selesai.`);
-      return;
-    }
     if (!db) return;
     setActingId(rep.id);
     try {
@@ -281,8 +248,7 @@ export const UserManagementPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Total Pengguna" value={combinedUsers.length} sublabel="/pengguna + /users" />

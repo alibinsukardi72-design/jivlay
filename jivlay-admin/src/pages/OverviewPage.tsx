@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
   BarChartPanel,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -48,7 +47,7 @@ interface OverviewState {
 export const OverviewPage: React.FC<{
   onNavigateModule: (id: AdminModuleId) => void;
 }> = ({ onNavigateModule }) => {
-  const { canAccessModule, isDemoMode, demoData } = useAdminAuth();
+  const { canAccessModule } = useAdminAuth();
   const canReadWallet = canAccessModule('platform_wallet');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<OverviewState>({
@@ -74,53 +73,6 @@ export const OverviewPage: React.FC<{
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
-    if (isDemoMode) {
-      const onlineDrivers = demoData.drivers.filter(
-        (d) => d.operationalStatus === 'ONLINE' || d.operationalStatus === 'ON_TRIP' || d.isOnline === true
-      ).length;
-      const serviceMap = new Map<string, number>();
-      for (const t of demoData.trips) {
-        const k = String(t.serviceType || 'lainnya');
-        serviceMap.set(k, (serviceMap.get(k) ?? 0) + 1);
-      }
-      const w = demoData.platformWallet;
-      const totalRev =
-        Number(w.tripCommissionRevenue ?? 0) +
-        Number(w.serviceFeeRevenue ?? 0) +
-        Number(w.driverRentalRevenue ?? 0);
-
-      setData({
-        totalUsers: demoData.users.length,
-        totalPosts: demoData.videos.length,
-        totalDrivers: demoData.drivers.length,
-        onlineDrivers,
-        offlineDrivers: Math.max(0, demoData.drivers.length - onlineDrivers),
-        activeOrders: demoData.trips.filter(
-          (t) => t.status === 'new' || t.status === 'searching_driver' || t.status === 'active'
-        ).length,
-        completedTrips: demoData.trips.filter((t) => t.status === 'completed').length,
-        incomingReports: demoData.userReports.filter((r) => r.status !== 'resolved').length,
-        totalReports: demoData.userReports.length + demoData.videoReports.length,
-        pendingVideos:
-          demoData.videos.filter((v) => v.moderationStatus === 'pending').length +
-          demoData.moderationQueue.filter((q) => q.status === 'pending').length,
-        safetyIncidents:
-          demoData.sosAlerts.filter((s) => s.status !== 'resolved').length +
-          demoData.emergencyCases.filter((e) => e.status !== 'resolved').length,
-        platformBalance: Number(w.balance ?? 0),
-        totalPlatformRevenue: totalRev,
-        suspiciousTxCount: demoData.payments.filter((p) => p.isSuspicious === true || p.duplicateSuspected === true).length,
-        criticalAlertsCount: demoData.aiSecurityEvents.filter((a) => a.severity === 'critical' || a.severity === 'high').length,
-        serviceCounts: Array.from(serviceMap.entries()).map(([label, value]) => ({
-          label: `${label.toUpperCase()} (DEMO)`,
-          value,
-        })),
-        recentAlerts: [...demoData.sosAlerts, ...demoData.aiSecurityEvents].slice(0, 8),
-        errors: [],
-      });
-      setLoading(false);
-      return;
-    }
 
     const errors: string[] = [];
     const [
@@ -210,13 +162,13 @@ export const OverviewPage: React.FC<{
       errors: Array.from(new Set(errors)),
     });
     setLoading(false);
-  }, [canReadWallet, demoData, isDemoMode]);
+  }, [canReadWallet]);
 
   useEffect(() => {
     void loadOverview();
   }, [loadOverview]);
 
-  const demoTag = isDemoMode ? ' · DEMO' : '';
+  const demoTag = '';
 
   return (
     <div className="space-y-6">
@@ -250,8 +202,7 @@ export const OverviewPage: React.FC<{
         </div>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && data.errors.length > 0 && (
+      {data.errors.length > 0 && (
         <ErrorAlertStrip message={`Sebagian koleksi belum terbaca: ${data.errors[0]}`} />
       )}
 

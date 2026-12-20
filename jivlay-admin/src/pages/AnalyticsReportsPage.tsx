@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import {
   BarChartPanel,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   formatRupiah,
@@ -33,7 +32,7 @@ const REPORT_CATEGORIES = [
 ];
 
 export const AnalyticsReportsPage: React.FC = () => {
-  const { canAccessModule, isDemoMode, demoData } = useAdminAuth();
+  const { canAccessModule } = useAdminAuth();
   const canReadWallet = canAccessModule('platform_wallet');
 
   const [selectedCat, setSelectedCat] = useState(REPORT_CATEGORIES[0].id);
@@ -72,38 +71,6 @@ export const AnalyticsReportsPage: React.FC = () => {
       return;
     }
     setLoading(true);
-    if (isDemoMode) {
-      const demoMap: Record<string, GenericFirestoreDoc[]> = {
-        payments: demoData.payments,
-        platform_wallet_transactions: demoData.platformWalletTxs,
-        customer_wallets: demoData.customerWallets,
-        driver_wallets: demoData.driverWallets,
-        commissions: demoData.commissions,
-        wallet_transactions: demoData.walletTxs,
-        withdrawals: demoData.withdrawals,
-        refunds: demoData.refunds,
-        trips: demoData.trips,
-        videos: demoData.videos,
-        incident_cases: [...demoData.sosAlerts, ...demoData.emergencyCases, ...demoData.incidentCases],
-        revenue: demoData.gplayEvents,
-        payouts: demoData.creatorPayouts,
-        audit_logs: demoData.adminLogs,
-      };
-      setRows(demoMap[activeCategory.collection] ?? []);
-      const demoIn =
-        demoData.payments.reduce((s, p) => s + Number(p.amount ?? 0), 0) +
-        demoData.gplayEvents.reduce((s, g) => s + Number(g.amount ?? 0), 0) +
-        demoData.videoGifts.reduce((s, v) => s + Number(v.grossAmountIdr ?? v.amount ?? 0), 0);
-      const demoOut =
-        demoData.withdrawals.reduce((s, w) => s + Number(w.amount ?? 0), 0) +
-        demoData.refunds.reduce((s, r) => s + Number(r.amount ?? 0), 0) +
-        demoData.creatorPayouts.reduce((s, p) => s + Number(p.amount ?? 0), 0);
-      setSummaryIncome(demoIn);
-      setSummaryExpense(demoOut);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     const [res, revRes, payRes, expRes, refRes, wdRes, poRes] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>(activeCategory.collection, {
@@ -130,7 +97,7 @@ export const AnalyticsReportsPage: React.FC = () => {
     setErrorMsg(res.error || null);
     setRows(res.items);
     setLoading(false);
-  }, [activeCategory.collection, demoData, isDemoMode, walletRestricted]);
+  }, [activeCategory.collection, walletRestricted]);
 
   useEffect(() => {
     void loadReport();
@@ -211,14 +178,13 @@ export const AnalyticsReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <div className="rounded-2xl crystal-panel p-4 space-y-1">
           <p className="text-xs text-slate-400">Total Pemasukan</p>
           <p className="font-mono-num text-lg font-bold text-emerald-300">{formatRupiah(summaryIncome)}</p>
-          <p className="text-[11px] text-slate-500">Revenue + Payments{isDemoMode ? ' + Video' : ''}</p>
+          <p className="text-[11px] text-slate-500">Revenue + Payments</p>
         </div>
         <div className="rounded-2xl crystal-panel p-4 space-y-1">
           <p className="text-xs text-slate-400">Total Pengeluaran</p>
@@ -295,7 +261,7 @@ export const AnalyticsReportsPage: React.FC = () => {
               ]}
             />
             <BarChartPanel
-              title={`Distribusi ${activeCategory.label}${isDemoMode ? ' (DEMO)' : ''}`}
+              title={`Distribusi ${activeCategory.label}`}
               subtitle={`Total ${filteredRows.length} baris dari /${activeCategory.collection}`}
               data={Array.from(chartGroups.entries()).map(([label, value]) => ({ label, value }))}
             />

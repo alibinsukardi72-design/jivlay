@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -20,7 +19,7 @@ interface CombinedIncident {
 }
 
 export const EmergencyIncidentPage: React.FC = () => {
-  const { showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { showToast } = useAdminAuth();
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<CombinedIncident[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -31,16 +30,6 @@ export const EmergencyIncidentPage: React.FC = () => {
 
   const loadIncidents = useCallback(async () => {
     setLoading(true);
-    if (isDemoMode) {
-      setItems([
-        ...demoData.sosAlerts.map((doc) => ({ collectionName: 'sos_alerts' as const, doc })),
-        ...demoData.emergencyCases.map((doc) => ({ collectionName: 'emergency_cases' as const, doc })),
-        ...demoData.incidentCases.map((doc) => ({ collectionName: 'incident_cases' as const, doc })),
-      ]);
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
 
     const [sosRes, emRes, incRes] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>('sos_alerts', { orderByField: 'createdAt', maxLimit: 100 }),
@@ -54,7 +43,7 @@ export const EmergencyIncidentPage: React.FC = () => {
       ...incRes.items.map((doc) => ({ collectionName: 'incident_cases' as const, doc })),
     ]);
     setLoading(false);
-  }, [demoData, isDemoMode]);
+  }, []);
 
   useEffect(() => {
     void loadIncidents();
@@ -63,28 +52,6 @@ export const EmergencyIncidentPage: React.FC = () => {
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) return;
-    if (isDemoMode) {
-      updateDemoData((prev) => ({
-        ...prev,
-        sosAlerts:
-          selected.collectionName === 'sos_alerts'
-            ? prev.sosAlerts.map((d) => (d.id === selected.doc.id ? { ...d, status, resolutionNote: note } : d))
-            : prev.sosAlerts,
-        emergencyCases:
-          selected.collectionName === 'emergency_cases'
-            ? prev.emergencyCases.map((d) => (d.id === selected.doc.id ? { ...d, status, resolutionNote: note } : d))
-            : prev.emergencyCases,
-        incidentCases:
-          selected.collectionName === 'incident_cases'
-            ? prev.incidentCases.map((d) => (d.id === selected.doc.id ? { ...d, status, resolutionNote: note } : d))
-            : prev.incidentCases,
-      }));
-      showToast(`Status insiden DEMO diperbarui menjadi ${status}.`);
-      setSelected(null);
-      setNote('');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.resolveEmergencyIncident({
@@ -127,8 +94,7 @@ export const EmergencyIncidentPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-3 gap-4">
         <MetricCard label="Total Kasus Tercatat" value={items.length} />

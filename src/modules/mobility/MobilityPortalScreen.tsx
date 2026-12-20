@@ -15,8 +15,7 @@ export const MobilityPortalScreen: React.FC = () => {
     navigate,
     driverProfile,
     activeDriverOrder,
-    platformMode,
-    supabaseBackendStatus,
+    firebaseConfigured,
     settings,
   } = useApp();
   const lang = settings.language;
@@ -43,9 +42,7 @@ export const MobilityPortalScreen: React.FC = () => {
               </h1>
               <p className="text-[11px] text-slate-200/85 truncate">
                 {pickText(lang, 'Portal Mitra Driver', 'Driver Partner Portal', 'بوابة السائقين')} ·{' '}
-                {platformMode === 'LIVE'
-                  ? pickText(lang, 'Mode LIVE', 'LIVE Mode', 'وضع مباشر')
-                  : pickText(lang, 'Mode Simulasi', 'Simulation Mode', 'وضع محاكاة')}
+                {pickText(lang, 'Mode LIVE', 'LIVE Mode', 'وضع مباشر')}
               </p>
             </div>
           </div>
@@ -155,9 +152,25 @@ export const MobilityPortalScreen: React.FC = () => {
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-violet-300 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <p className="font-semibold text-white">{supabaseBackendStatus.statusLabel}</p>
+                <p className="font-semibold text-white">
+                  {firebaseConfigured
+                    ? pickText(lang, 'Terhubung Firebase Firestore', 'Connected to Firebase Firestore', 'متصل بقاعدة بيانات Firebase Firestore')
+                    : pickText(lang, 'Firebase Belum Siap', 'Firebase Not Ready', 'Firebase غير جاهز')}
+                </p>
                 <p className="text-slate-400 leading-relaxed">
-                  {supabaseBackendStatus.detailMessage}
+                  {firebaseConfigured
+                    ? pickText(
+                        lang,
+                        'Data Driver, Customer, Order, Verifikasi, dan Chat disinkronkan langsung ke koleksi Firestore.',
+                        'Driver, Customer, Order, Verification, and Chat data sync directly to Firestore collections.',
+                        'تتم مزامنة بيانات السائق والعميل والطلبات والتوثيق والمحادثة مباشرة مع Firestore.'
+                      )
+                    : pickText(
+                        lang,
+                        'Konfigurasi Firebase belum ditemukan.',
+                        'Firebase configuration not found.',
+                        'لم يتم العثور على إعدادات Firebase.'
+                      )}
                 </p>
               </div>
             </div>

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   AdminModal,
-  DemoDataBanner,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -16,7 +15,7 @@ import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc } from '../types/admin';
 
 export const VideoModerationPage: React.FC = () => {
-  const { canAccessModule, showToast, isDemoMode, demoData, updateDemoData } = useAdminAuth();
+  const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('video_moderation');
 
   const [loading, setLoading] = useState(true);
@@ -34,15 +33,6 @@ export const VideoModerationPage: React.FC = () => {
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    if (isDemoMode) {
-      setVideos(demoData.videos);
-      setVideoReports(demoData.videoReports);
-      setModActions(demoData.moderatorActions.filter((a) => a.targetType === 'video' || a.sourceCollection === 'videos'));
-      setErrorMsg(null);
-      setLoading(false);
-      return;
-    }
-
     const [vRes, vrRes, maRes] = await Promise.all([
       fetchCollectionSafe<GenericFirestoreDoc>('videos', { orderByField: 'createdAt', maxLimit: 120 }),
       fetchCollectionSafe<GenericFirestoreDoc>('video_reports', { orderByField: 'createdAt', maxLimit: 100 }),
@@ -53,7 +43,7 @@ export const VideoModerationPage: React.FC = () => {
     setVideoReports(vrRes.items);
     setModActions(maRes.items.filter((a) => a.targetType === 'video' || a.sourceCollection === 'videos'));
     setLoading(false);
-  }, [allowed, demoData, isDemoMode]);
+  }, [allowed]);
 
   useEffect(() => {
     void loadData();
@@ -71,44 +61,6 @@ export const VideoModerationPage: React.FC = () => {
   const handleDecision = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedVideo) return;
-    if (isDemoMode) {
-      const nextModStatus =
-        decision === 'remove_content'
-          ? 'removed'
-          : decision === 'escalate_admin'
-            ? 'flagged'
-            : 'approved';
-      const nowIso = new Date().toISOString();
-      updateDemoData((prev) => ({
-        ...prev,
-        videos: prev.videos.map((v) =>
-          v.id === selectedVideo.id
-            ? {
-                ...v,
-                moderationStatus: nextModStatus,
-                appealStatus: decision === 'approve_appeal' ? 'approved' : v.appealStatus,
-              }
-            : v
-        ),
-        moderatorActions: [
-          {
-            id: `ma-demo-${Date.now()}`,
-            action: decision,
-            targetType: 'video',
-            targetId: selectedVideo.id,
-            sourceCollection: 'videos',
-            reason: `[DEMO] ${reason.trim()}`,
-            createdAt: nowIso,
-          },
-          ...prev.moderatorActions,
-        ],
-      }));
-      showToast('Keputusan moderasi video DEMO berhasil disimpan.');
-      setSelectedVideo(null);
-      setReason('');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await AdminFunctions.moderateCaseAction({
@@ -159,8 +111,7 @@ export const VideoModerationPage: React.FC = () => {
         </button>
       </div>
 
-      {isDemoMode && <DemoDataBanner />}
-      {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
+      {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
       <div className="grid grid-cols-4 gap-4">
         <MetricCard label="Total Video" value={videos.length} sublabel="/videos" />

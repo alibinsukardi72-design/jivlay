@@ -60,7 +60,6 @@ function computeCompactBounds(wsW: number, wsH: number): WindowBounds {
 export const DesktopWindowShell: React.FC<{
   windowTitle: string;
   windowSubtitle?: string;
-  isDemoMode?: boolean;
   activeModule: AdminModuleId;
   visibleItems: NavModuleItem[];
   onSelectModule: (id: AdminModuleId) => void;
@@ -71,7 +70,6 @@ export const DesktopWindowShell: React.FC<{
 }> = ({
   windowTitle,
   windowSubtitle,
-  isDemoMode,
   activeModule,
   visibleItems,
   onSelectModule,
@@ -611,11 +609,6 @@ export const DesktopWindowShell: React.FC<{
                 {windowSubtitle && bounds.width >= 600 && (
                   <span className="text-xs text-slate-400 truncate">
                     · {windowSubtitle}
-                  </span>
-                )}
-                {isDemoMode && bounds.width >= 520 && (
-                  <span className="text-[10px] font-mono-num font-bold text-violet-300 shrink-0">
-                    DEMO
                   </span>
                 )}
               </div>

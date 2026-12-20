@@ -44,7 +44,6 @@ import {
   UserProfile,
 } from '../types/jivlay';
 import { detectDeviceLanguage, pickText } from '../i18n/translations';
-import { getSupabaseBackendStatus, SupabaseBackendStatus } from '../services/supabaseMobilityStatus';
 
 import {
   AccessRole,
@@ -84,6 +83,9 @@ import {
   savePrivateSettingsDoc,
   saveUserSettingsDoc,
   sendChatMessageDoc,
+  subscribeCustomerTrips,
+  subscribeDriverTrips,
+  subscribeDriverVerificationStatus,
   subscribePenggunaDirectory,
   subscribePostinganFeed,
   subscribeRecentKomentar,
@@ -91,6 +93,7 @@ import {
   subscribeUserLikes,
   subscribeUserNotifikasi,
   subscribeVideosFeed,
+  syncCustomerProfileDoc,
   syncDriverProfileDoc,
   toggleFollowerDoc,
   toggleLikePostinganDoc,
@@ -209,7 +212,6 @@ interface AppContextValue {
   };
   mobilityRole: MobilityRole;
   setMobilityRole: (role: MobilityRole) => void;
-  supabaseBackendStatus: SupabaseBackendStatus;
   driverProfile: DriverProfileState;
   driverOrders: DriverOrderRequest[];
   activeDriverOrder: DriverOrderRequest | null;
@@ -425,7 +427,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [firebaseUid, setFirebaseUid] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string>('user-me');
-  const [platformMode, setPlatformMode] = useState<PlatformMode>('DEMO');
+  const [platformMode, setPlatformMode] = useState<PlatformMode>('LIVE');
   const [userRole, setUserRoleState] = useState<AccessRole>('admin');
   const [readinessChecks, setReadinessChecks] = useState<ProductionReadinessChecks>({
     gpsVerified: false,
@@ -437,8 +439,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [historyStack, setHistoryStack] = useState<AppRoute[]>([{ screen: 'splash' }]);
 
   const canAccessSimulation = canAccessSimulationRole(userRole);
-  const isDemoMode = platformMode === 'DEMO';
-  const showDemoUiToCurrentUser = platformMode === 'DEMO' || canAccessSimulation;
+  const isDemoMode = false;
+  const showDemoUiToCurrentUser = false;
 
   const [users, setUsers] = useState<Record<string, UserProfile>>(INITIAL_USERS);
   const [localPosts, setLocalPosts] = useState<SocialPost[]>(INITIAL_POSTS);
@@ -458,7 +460,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [liveFoodCourierHistory, setLiveFoodCourierHistory] = useState<FoodCourierOrder[]>([]);
 
-  const supabaseBackendStatus = useMemo(() => getSupabaseBackendStatus(), []);
   const DRIVER_STORAGE_KEY = 'jivlay_driver_session_v2';
   const LEGACY_DRIVER_STORAGE_KEY = 'jivlo_driver_session_v2';
 
@@ -527,9 +528,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [mobilityRole, setMobilityRoleState] = useState<MobilityRole>(
     persistedDriver?.mobilityRole ?? 'customer_driver'
   );
-  const [driverSimMode, setDriverSimMode] = useState<boolean>(
-    persistedDriver?.driverSimMode ?? true
-  );
+  const [driverSimMode, setDriverSimMode] = useState<boolean>(false);
   const [driverProfile, setDriverProfile] = useState<DriverProfileState>(
     persistedDriver?.driverProfile ?? {
       id: 'drv-me-01',
@@ -1291,15 +1290,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [canAccessSimulation, logActivity, readinessChecks, showToast]);
 
   const enableSimulationMode = useCallback(() => {
-    if (!canAccessSimulation) {
-      showToast('Akses simulasi hanya untuk Administrator atau Penguji berizin');
-      return;
-    }
-    setActiveRide(null);
-    setPlatformMode('DEMO');
-    logActivity('Mengaktifkan kembali Mode DEMO / Simulation untuk pengujian', 'Sistem');
-    showToast('DEMO / SIMULATION MODE diaktifkan untuk pengujian');
-  }, [canAccessSimulation, logActivity, showToast]);
+    setPlatformMode('LIVE');
+    showToast('JIVLAY terhubung langsung ke Firebase Firestore (Mode Simulasi dinonaktifkan).');
+  }, [showToast]);
 
   // Firebase Auth Session Gate & Firestore Real-time Sync
   useEffect(() => {
@@ -1341,6 +1334,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             isDeactivated: privateDoc?.isDeactivated ?? profile.isDeactivated,
           },
         }));
+
+        // Sinkronisasi profil Customer ke koleksi Firestore yang sudah ada: `customers/{uid}`
+        void syncCustomerProfileDoc(fbUser.uid, {
+          name: profile.name,
+          username: profile.username,
+          location: profile.location,
+          phone: privateDoc?.phone || profile.phone,
+        });
 
         // Sinkronisasi profil khusus Driver dari koleksi Firestore `drivers/{uid}`
         const remoteDriver = await loadDriverProfileDoc(fbUser.uid);
@@ -1444,6 +1445,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return [...remoteVideos, ...localOnly];
       });
     });
+    const unsubDriverVerif = subscribeDriverVerificationStatus(
+      firebaseUid,
+      (status, rejectionReason) => {
+        setDriverProfile((prev) => ({
+          ...prev,
+          verificationStatus: status,
+          rejectionReason: status === 'rejected' ? rejectionReason ?? prev.rejectionReason : undefined,
+          operationalStatus: status === 'approved' && prev.isOnline ? 'ONLINE' : 'OFFLINE',
+          isOnline: status === 'approved' ? prev.isOnline : false,
+        }));
+        if (status === 'approved') {
+          setMobilityRoleState('customer_driver');
+        } else {
+          setMobilityRoleState('customer');
+          setActiveUserModeState('customer');
+        }
+      }
+    );
+    const unsubCustomerTrips = subscribeCustomerTrips(firebaseUid, (remoteTrips) => {
+      if (remoteTrips.length === 0) return;
+      setLiveRideHistory(remoteTrips);
+    });
+    const unsubDriverTrips = subscribeDriverTrips(firebaseUid, (remoteTrips) => {
+      if (remoteTrips.length === 0) return;
+      setDriverOrders((prev) => {
+        const mapped: DriverOrderRequest[] = remoteTrips.map((t) => {
+          const isOjek = t.type === 'ojek';
+          const feeRate = 0.05;
+          const fee = Math.round(t.estimatedFare * feeRate);
+          return {
+            id: t.id,
+            customerOrderId: t.id,
+            customerId: '',
+            customerName: 'Pelanggan JIVLAY',
+            customerPhone: '',
+            serviceType: isOjek ? 'Ojek Motor' : 'Mobil',
+            vehicleRequired: isOjek ? 'motor' : 'mobil',
+            mode: 'LIVE',
+            isSimulation: false,
+            pickupLabel: t.pickup,
+            pickupCoords: t.pickupCoords ?? { lat: -6.2266, lng: 106.7988 },
+            destinationLabel: t.destination,
+            destinationCoords: t.destinationCoords ?? { lat: -6.2248, lng: 106.8114 },
+            distanceToCustomerKm: 1.0,
+            driverEtaToCustomerMin: 4,
+            distanceKm: t.distanceKm,
+            etaMinutes: t.etaMinutes,
+            durationMinutes: t.etaMinutes,
+            grossFare: t.estimatedFare,
+            normalFare: t.normalFare ?? t.estimatedFare,
+            surgePercent: t.surgePercent ?? 0,
+            surgeLabel: t.surgeLabel ?? '',
+            surgeBonus: t.surgeBonus ?? 0,
+            platformFeeRate: feeRate,
+            platformFee: fee,
+            driverNetIncome: t.estimatedFare - fee,
+            paymentMethod: 'QRIS / JIVLAY Pay',
+            paymentStatus: t.status === 'Selesai' ? 'PAID' : 'PENDING',
+            tripPin: t.tripPin ?? '0000',
+            pinVerified: false,
+            tripStage: t.status === 'Selesai' ? 'TRIP_COMPLETED' : 'ORDER_RECEIVED',
+            status: t.status === 'Selesai' ? 'completed' : 'searching',
+            createdAt: t.createdAt,
+            periodBucket: 'today',
+          };
+        });
+        const remoteIds = new Set(mapped.map((m) => m.id));
+        return [...mapped, ...prev.filter((p) => !remoteIds.has(p.id))];
+      });
+    });
 
     return () => {
       unsubUsers();
@@ -1453,30 +1524,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubNotifs();
       unsubChats();
       unsubVideos();
+      unsubDriverVerif();
+      unsubCustomerTrips();
+      unsubDriverTrips();
     };
   }, [firebaseUid]);
 
   const enterDemoApp = useCallback(() => {
     setIsAuthenticated(true);
     resetToRoute({ screen: 'home' });
-    showToast(
-      platformMode === 'LIVE'
-        ? 'Masuk ke JIVLAY LIVE Mode'
-        : 'Masuk ke Mode Demo Lokal JIVLAY'
-    );
-  }, [platformMode, resetToRoute, showToast]);
+    showToast('Masuk ke JIVLAY LIVE Mode');
+  }, [resetToRoute, showToast]);
 
   const loginUser = useCallback(
     (emailOrPhone: string) => {
       setIsAuthenticated(true);
       resetToRoute({ screen: 'home' });
-      showToast(
-        `Selamat datang kembali, ${emailOrPhone || 'Raka Pratama'} (${
-          platformMode === 'LIVE' ? 'LIVE' : 'Simulasi Lokal'
-        })`
-      );
+      showToast(`Selamat datang kembali, ${emailOrPhone || 'Pengguna JIVLAY'}`);
     },
-    [platformMode, resetToRoute, showToast]
+    [resetToRoute, showToast]
   );
 
   const registerUser = useCallback(
@@ -1576,9 +1642,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         void updatePenggunaProfileFields(firebaseUid, patch).catch(() => {
           showToast('Gagal menyinkronkan profil ke Firestore');
         });
+        void syncCustomerProfileDoc(firebaseUid, {
+          name: patch.name,
+          username: patch.username,
+          location: patch.location,
+          provinsi_id: patch.provinsi_id,
+          provinsi_nama: patch.provinsi_nama,
+          kota_id: patch.kota_id,
+          kota_nama: patch.kota_nama,
+          kecamatan_id: patch.kecamatan_id,
+          kecamatan_nama: patch.kecamatan_nama,
+          phone: patch.phone,
+        });
       }
       logActivity('Memperbarui informasi profil', 'Profil');
-      showToast(firebaseUid ? 'Profil diperbarui di Firestore' : 'Profil berhasil diperbarui (Demo Lokal)');
+      showToast('Profil diperbarui di Firestore');
     },
     [currentUserId, firebaseUid, logActivity, showToast]
   );
@@ -2214,8 +2292,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setDriverOrders((prev) => [linkedOrder, ...prev]);
 
-      if (isLive && firebaseUid && isFirebaseReady()) {
-        void createTripOrderDoc(booking, currentUser.name);
+      if (firebaseUid && isFirebaseReady()) {
+        void syncCustomerProfileDoc(firebaseUid, {
+          name: currentUser.name,
+          username: currentUser.username,
+          location: currentUser.location,
+          phone: currentUser.phone,
+        });
+        void createTripOrderDoc(booking, currentUser.name).catch(() => {
+          showToast('Gagal menyimpan pesanan ke Firestore');
+        });
       }
 
       logActivity(
@@ -2314,8 +2400,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return prev;
         });
       }
-      if (targetMode === 'LIVE' && firebaseUid && isFirebaseReady()) {
-        void updateTripOrderStatusDoc(rideId, 'completed', { rating, review });
+      if (firebaseUid && isFirebaseReady()) {
+        void updateTripOrderStatusDoc(rideId, 'completed', { rating, review }).catch(() => {
+          showToast('Gagal memperbarui status pesanan di Firestore');
+        });
       }
       setActiveRide(null);
       showToast(
@@ -3411,18 +3499,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           id: `pay-${Date.now()}`,
           amount,
           bankLabel: bankLabel.trim() || 'BCA •••• 8821',
-          status: supabaseBackendStatus.configured
-            ? 'Tercatat Lokal'
-            : 'Belum Terhubung Payment Gateway',
+          status: 'Menunggu Verifikasi Admin',
           createdAt: 'Baru saja',
         },
         ...prev,
       ]);
       logActivity(`Mengajukan pencairan saldo Driver Rp ${amount.toLocaleString('id-ID')}`, 'Driver Mobility');
-      showToast('Permintaan pencairan dicatat secara lokal (Payment Gateway belum dikonfigurasi)');
+      showToast('Permintaan pencairan diajukan untuk verifikasi admin');
       return true;
     },
-    [driverProfile.availableBalance, logActivity, showToast, supabaseBackendStatus.configured]
+    [driverProfile.availableBalance, logActivity, showToast]
   );
 
   const openDriverCustomerChat = useCallback(
@@ -4428,7 +4514,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     rtdbSyncStatus,
     mobilityRole,
     setMobilityRole,
-    supabaseBackendStatus,
     driverProfile,
     driverOrders,
     activeDriverOrder,

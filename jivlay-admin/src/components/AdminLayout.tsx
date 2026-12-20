@@ -24,7 +24,7 @@ import {
 import { AdminLogo, AdminLogoMark } from './AdminLogo';
 import { DesktopWindowShell } from './DesktopWindowShell';
 import { useAdminAuth } from '../state/AdminAuthContext';
-import { AdminModuleId, AdminRole, ROLE_LABELS } from '../types/admin';
+import { AdminModuleId, ROLE_LABELS } from '../types/admin';
 
 export interface NavModuleItem {
   id: AdminModuleId;
@@ -68,7 +68,7 @@ export const AdminLayout: React.FC<{
   onGoBack?: () => void;
   children: React.ReactNode;
 }> = ({ activeModule, onSelectModule, canGoBack = false, onGoBack, children }) => {
-  const { adminProfile, isDemoMode, switchDemoRole, logoutOfficer, canAccessModule, toastMessage } = useAdminAuth();
+  const { adminProfile, logoutOfficer, canAccessModule, toastMessage } = useAdminAuth();
 
   const activeItem = ADMIN_NAV_ITEMS.find((n) => n.id === activeModule) ?? ADMIN_NAV_ITEMS[0];
   const visibleItems = ADMIN_NAV_ITEMS.filter((item) => canAccessModule(item.id));
@@ -77,7 +77,6 @@ export const AdminLayout: React.FC<{
     <DesktopWindowShell
       windowTitle="JIVLAY ADMIN — Unified Control Center & Finance"
       windowSubtitle={activeItem.label}
-      isDemoMode={isDemoMode}
       activeModule={activeModule}
       visibleItems={visibleItems}
       onSelectModule={onSelectModule}
@@ -91,11 +90,6 @@ export const AdminLayout: React.FC<{
           <div className="space-y-4 min-h-0 flex-1 flex flex-col">
             <div className="flex items-center justify-between gap-2 px-1">
               <AdminLogo size="md" subtitle="GFly · Control Center" suffix="ADMIN" />
-              {isDemoMode && (
-                <span className="px-1.5 py-0.5 rounded bg-violet-500/30 border border-violet-300/40 text-[10px] font-mono-num font-bold text-white shrink-0">
-                  DEMO
-                </span>
-              )}
             </div>
 
             <div className="flex-1 overflow-y-auto admin-scroll pr-1">
@@ -135,24 +129,6 @@ export const AdminLayout: React.FC<{
           </div>
 
           <div className="pt-3 border-t border-white/10 space-y-2 shrink-0">
-            {isDemoMode && adminProfile && (
-              <div className="px-1 space-y-1">
-                <label className="block text-[10px] uppercase tracking-wider text-slate-400">
-                  Uji Role RBAC (DEMO)
-                </label>
-                <select
-                  value={adminProfile.role}
-                  onChange={(e) => switchDemoRole(e.target.value as AdminRole)}
-                  className="w-full min-h-[34px] rounded-xl crystal-input px-2.5 text-xs"
-                >
-                  {Object.entries(ROLE_LABELS).map(([k, label]) => (
-                    <option key={k} value={k} className="bg-slate-900">
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
             <div className="px-1.5">
               <p className="text-xs font-semibold text-white truncate">{adminProfile?.displayName}</p>
               <p className="text-[11px] text-violet-300 truncate">
@@ -165,7 +141,7 @@ export const AdminLayout: React.FC<{
               className="w-full min-h-[36px] px-3 rounded-xl crystal-subtle text-xs font-medium text-rose-200 hover:bg-rose-500/15 flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>{isDemoMode ? 'Keluar ke Login' : 'Keluar Sesi'}</span>
+              <span>Keluar Sesi</span>
             </button>
           </div>
         </aside>
@@ -191,28 +167,9 @@ export const AdminLayout: React.FC<{
               </span>
               <span className="text-slate-600">/</span>
               <span className="font-display text-sm font-semibold text-white truncate">{activeItem.label}</span>
-              {isDemoMode && (
-                <span className="px-2 py-0.5 rounded-md bg-violet-500/25 border border-violet-300/35 text-[10px] font-mono-num font-bold text-violet-100 shrink-0">
-                  MODE DEMO
-                </span>
-              )}
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              {isDemoMode && adminProfile && (
-                <select
-                  aria-label="Ganti Role Demo"
-                  value={adminProfile.role}
-                  onChange={(e) => switchDemoRole(e.target.value as AdminRole)}
-                  className="min-h-[34px] rounded-xl crystal-input px-2.5 text-xs"
-                >
-                  {Object.entries(ROLE_LABELS).map(([k, label]) => (
-                    <option key={k} value={k} className="bg-slate-900">
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              )}
               <span className="text-xs text-slate-300 whitespace-nowrap">
                 {adminProfile?.displayName} ·{' '}
                 <span className="text-violet-300">
