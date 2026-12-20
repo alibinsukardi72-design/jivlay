@@ -487,11 +487,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     allowedExamples: {
       id: [
         'Edukasi literasi digital tentang cara mengenali tautan palsu dan menjaga kerahasiaan OTP WhatsApp.',
-        'Penawaran resmi produk dan jasa di Jivlo Market dengan harga serta deskripsi sebenarnya.',
+        'Berbagi informasi dan diskusi yang jujur serta transparan tanpa menyalahgunakan data pihak lain.',
       ],
       en: [
         'Digital literacy posts teaching users how to spot phishing links and safeguard WhatsApp OTPs.',
-        'Legitimate product and service listings in Jivlo Market with truthful pricing and descriptions.',
+        'Honest and transparent community discussions that never misuse third-party data.',
       ],
     },
     prohibitedExamples: {
@@ -623,11 +623,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     prohibitedExamples: {
       id: [
         'Mengunggah ulang film utuh, siaran olahraga berbayar, atau video kreator lain secara penuh tanpa izin dan kredit.',
-        'Menjual barang tiruan/bajakan dengan logo merek terdaftar seolah-olah asli di Jivlo Market.',
+        'Menggunakan logo atau merek dagang terdaftar milik pihak lain secara menyesatkan tanpa izin.',
       ],
       en: [
         'Re-uploading full movies, pay-per-view sports broadcasts, or another creator’s entire video without permission.',
-        'Selling counterfeit goods bearing registered trademarks as authentic merchandise in Jivlo Market.',
+        'Using registered trademarks or brand logos deceptively without authorization.',
       ],
     },
     enforcementActions: {
@@ -733,16 +733,16 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '18. Comments and Direct Messaging Rules',
     },
     explanation: {
-      id: 'Komentar publik dan obrolan pribadi antar pengguna, termasuk chat pembeli-penjual Market serta chat Driver-Customer Mobility, harus digunakan secara sopan dan relevan. Pengguna dapat mengendalikan siapa yang berhak berkomentar atau mengirim pesan melalui menu Privasi Jivlo.',
-      en: 'Public comments and direct messages—including Market buyer-seller chats and Mobility Driver-Customer threads—must remain respectful and relevant. Users can control who may comment or message them via Jivlo Privacy Settings.',
+      id: 'Komentar publik dan obrolan pribadi antar pengguna, termasuk chat Driver-Customer Mobility, harus digunakan secara sopan dan relevan. Pengguna dapat mengendalikan siapa yang berhak berkomentar atau mengirim pesan melalui menu Privasi.',
+      en: 'Public comments and direct messages—including Mobility Driver-Customer threads—must remain respectful and relevant. Users can control who may comment or message them via Privacy Settings.',
     },
     allowedExamples: {
       id: [
-        'Bertanya ketersediaan barang, kondisi produk, atau mengonfirmasi titik jemput perjalanan secara jelas.',
+        'Mengonfirmasi titik jemput perjalanan atau berdiskusi dengan jelas dan ramah.',
         'Memberikan apresiasi, masukan ramah, atau berbagi informasi bermanfaat di kolom komentar.',
       ],
       en: [
-        'Asking about item availability, product condition, or clarifying ride pickup points politely.',
+        'Clarifying ride pickup points or discussing topics politely.',
         'Leaving appreciative remarks, friendly feedback, or helpful tips in comment threads.',
       ],
     },
@@ -813,41 +813,41 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     number: 20,
     category: 'commerce',
     title: {
-      id: '20. Aturan Jivlo Market, Penjual, Pembeli, dan Iklan',
-      en: '20. Jivlo Market, Sellers, Buyers, and Listings Rules',
+      id: '20. Kejujuran Informasi & Anti-Spam',
+      en: '20. Information Honesty & Anti-Spam',
     },
     explanation: {
-      id: 'Jivlo Market mempertemukan penjual dan pembeli lokal maupun lintas wilayah. Penjual wajib mencantumkan foto asli, kondisi produk jujur (Baru / Bekas Seperti Baru / Bekas Layak), harga akurat, serta lokasi perkiraan yang benar. Pembeli wajib bertransaksi dengan itikad baik.',
-      en: 'Jivlo Market connects sellers and buyers locally and across regions. Sellers must provide real photos, truthful condition grades, accurate pricing, and honest area locations. Buyers must engage in good faith.',
+      id: 'Setiap pengguna wajib menyampaikan informasi yang akurat, tidak menyesatkan, serta menghindari tindakan spam atau manipulasi interaksi di dalam komunitas.',
+      en: 'Every user must share accurate, non-misleading information and avoid spam or artificial engagement manipulation within the community.',
     },
     allowedExamples: {
       id: [
-        'Menjual barang elektronik, fesyen, hobi, atau perlengkapan rumah tangga yang sah dengan deskripsi kekurangan yang jujur.',
-        'Menggunakan fitur chat Jivlo Market untuk menegosiasikan kondisi dan pengantaran via kurir resmi.',
+        'Berbagi ulasan pengalaman pribadi yang jujur terkait lokasi, perjalanan, atau konten kreatif.',
+        'Berkomunikasi secara sopan melalui pesan langsung dan kolom komentar.',
       ],
       en: [
-        'Listing legal electronics, fashion, hobby gear, or home goods with honest disclosure of wear or defects.',
-        'Using Jivlo Market chat to confirm item condition and arrange safe courier delivery.',
+        'Sharing honest personal reviews about places, routes, or creative content.',
+        'Communicating respectfully through direct messages and comment threads.',
       ],
     },
     prohibitedExamples: {
       id: [
-        'Memasang harga Rp 1 atau harga umpan palsu padahal harga jual jauh lebih tinggi di deskripsi.',
-        'Mengunggah foto produk palsu, menipu pembeli dengan barang kosong/batu, atau melakukan spam iklan identik.',
+        'Memasang informasi umpan palsu atau judul menyesatkan untuk menipu pengguna lain.',
+        'Melakukan spam komentar, pesan massal berulang, atau promosi ilegal.',
       ],
       en: [
-        'Posting bait prices (such as Rp 1) when the actual requested price is dramatically higher.',
-        'Uploading deceptive photos, shipping empty packages, or flooding Market with duplicate spam listings.',
+        'Posting deceptive clickbait or false information to mislead other users.',
+        'Sending mass spam comments, repetitive messages, or illegal promotions.',
       ],
     },
     enforcementActions: {
       id: [
-        'Penurunan iklan yang menyesatkan dan pembatasan hak berjualan di Jivlo Market.',
-        'Pemblokiran permanen penjual maupun pembeli yang terbukti melakukan penipuan transaksi.',
+        'Penurunan konten yang menyesatkan atau bersifat spam.',
+        'Pembatasan fitur interaksi hingga penonaktifan akun pelanggar berulang.',
       ],
       en: [
-        'Delisting misleading product ads and restricting Jivlo Market selling privileges.',
-        'Permanent ban for sellers or buyers proven to have committed transaction fraud.',
+        'Removal of misleading or spam content.',
+        'Feature restrictions up to account suspension for repeat offenders.',
       ],
     },
   },

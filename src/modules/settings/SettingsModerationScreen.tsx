@@ -153,9 +153,8 @@ export const SettingsReportScreen: React.FC<{
                 >
                   <option value="post">{pickText(lang, 'Postingan Beranda', 'Feed Post')}</option>
                   <option value="video">{pickText(lang, 'Video Pendek / LIVE', 'Short Video / LIVE')}</option>
-                  <option value="user">{pickText(lang, 'Akun Pengguna', 'User Account')}</option>
-                  <option value="product">{pickText(lang, 'Produk Market', 'Market Product')}</option>
-                  <option value="comment">{pickText(lang, 'Komentar / Pesan', 'Comment / Chat')}</option>
+                  <option value="user">{pickText(lang, 'Akun Pengguna', 'User Account', 'حساب مستخدم')}</option>
+                  <option value="comment">{pickText(lang, 'Komentar / Pesan', 'Comment / Chat', 'تعليق / رسالة')}</option>
                   <option value="general">{pickText(lang, 'Bug / Kendala Sistem', 'System Bug / General')}</option>
                 </select>
               </div>

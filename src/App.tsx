@@ -43,22 +43,6 @@ const CreatorVideosScreen = lazy(() =>
   import('./modules/video/VideoModule').then((m) => ({ default: m.CreatorVideosScreen }))
 );
 
-const MarketDetailScreen = lazy(() =>
-  import('./modules/market/MarketModule').then((m) => ({ default: m.MarketDetailScreen }))
-);
-const MarketCreateEditScreen = lazy(() =>
-  import('./modules/market/MarketModule').then((m) => ({ default: m.MarketCreateEditScreen }))
-);
-const MarketMyListingsScreen = lazy(() =>
-  import('./modules/market/MarketModule').then((m) => ({ default: m.MarketMyListingsScreen }))
-);
-const MarketFavoritesScreen = lazy(() =>
-  import('./modules/market/MarketModule').then((m) => ({ default: m.MarketFavoritesScreen }))
-);
-const MarketOrdersScreen = lazy(() =>
-  import('./modules/market/MarketModule').then((m) => ({ default: m.MarketOrdersScreen }))
-);
-
 const MobilityPortalScreen = lazy(() =>
   import('./modules/mobility/MobilityPortalScreen').then((m) => ({
     default: m.MobilityPortalScreen,
@@ -121,24 +105,6 @@ const MobilityCourierScreen = lazy(() =>
 );
 const MobilityHistoryScreen = lazy(() =>
   import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityHistoryScreen }))
-);
-const MobilityTicketSearchScreen = lazy(() =>
-  import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityTicketSearchScreen }))
-);
-const MobilityTicketResultsScreen = lazy(() =>
-  import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityTicketResultsScreen }))
-);
-const MobilityTicketDetailScreen = lazy(() =>
-  import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityTicketDetailScreen }))
-);
-const MobilityTicketPassengerScreen = lazy(() =>
-  import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityTicketPassengerScreen }))
-);
-const MobilityTicketConfirmScreen = lazy(() =>
-  import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityTicketConfirmScreen }))
-);
-const MobilityTicketHistoryScreen = lazy(() =>
-  import('./modules/mobility/MobilityModule').then((m) => ({ default: m.MobilityTicketHistoryScreen }))
 );
 
 const ProfileScreen = lazy(() =>
@@ -269,18 +235,6 @@ const JivlayRouter: React.FC = () => {
         return <VideoHistoryScreen />;
       case 'creator-videos':
         return <CreatorVideosScreen userId={String(params?.userId ?? 'user-dimas')} />;
-      case 'market-detail':
-        return <MarketDetailScreen productId={String(params?.productId ?? '')} />;
-      case 'market-create':
-        return <MarketCreateEditScreen />;
-      case 'market-edit':
-        return <MarketCreateEditScreen productId={String(params?.productId ?? '')} />;
-      case 'market-my-listings':
-        return <MarketMyListingsScreen />;
-      case 'market-favorites':
-        return <MarketFavoritesScreen />;
-      case 'market-orders':
-        return <MarketOrdersScreen />;
       case 'mobility':
         return <MobilityPortalScreen />;
       case 'mobility-customer':
@@ -323,18 +277,6 @@ const JivlayRouter: React.FC = () => {
       }
       case 'mobility-history':
         return <MobilityHistoryScreen />;
-      case 'mobility-tickets':
-        return <MobilityTicketSearchScreen />;
-      case 'mobility-ticket-results':
-        return <MobilityTicketResultsScreen />;
-      case 'mobility-ticket-detail':
-        return <MobilityTicketDetailScreen />;
-      case 'mobility-ticket-passenger':
-        return <MobilityTicketPassengerScreen />;
-      case 'mobility-ticket-confirm':
-        return <MobilityTicketConfirmScreen />;
-      case 'mobility-ticket-history':
-        return <MobilityTicketHistoryScreen />;
       case 'profile':
         return <ProfileScreen />;
       case 'profile-edit':
@@ -358,7 +300,7 @@ const JivlayRouter: React.FC = () => {
           <SettingsReportScreen
             initialTargetType={
               typeof params?.targetType === 'string'
-                ? (params.targetType as 'post' | 'video' | 'user' | 'comment' | 'product' | 'general')
+                ? (params.targetType as 'post' | 'video' | 'user' | 'comment' | 'general')
                 : undefined
             }
             initialTargetId={typeof params?.targetId === 'string' ? params.targetId : undefined}
@@ -373,7 +315,6 @@ const JivlayRouter: React.FC = () => {
       case 'settings-copyright':
       case 'settings-content-policy':
       case 'settings-live-policy':
-      case 'settings-market-policy':
       case 'settings-star-policy':
       case 'settings-developer-info':
         return <SettingsLegalDocScreen screen={screen} />;

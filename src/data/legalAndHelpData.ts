@@ -7,7 +7,6 @@ export type LegalPolicyId =
   | 'settings-copyright'
   | 'settings-content-policy'
   | 'settings-live-policy'
-  | 'settings-market-policy'
   | 'settings-star-policy'
   | 'settings-developer-info';
 
@@ -45,44 +44,44 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     title: { id: 'Ketentuan Layanan (Terms of Service)', en: 'Terms of Service' },
     subtitle: { id: 'Aturan penggunaan resmi ekosistem Jivlo', en: 'Official rules governing use of the Jivlo ecosystem' },
     summary: {
-      id: 'Ketentuan Layanan ini mengatur hak, kewajiban, dan batasan tanggung jawab Anda saat mengakses Beranda Sosial, Social Video, Jivlo Market, Jivlo Customer & Rider Mobility, Hadiah Star, serta fitur akun Jivlo.',
-      en: 'These Terms of Service govern your rights, obligations, and responsibilities when accessing Jivlo Social Home, Short Video, Jivlo Market, Customer & Rider Mobility, Star Gifts, and account services.',
+      id: 'Ketentuan Layanan ini mengatur hak, kewajiban, dan batasan tanggung jawab Anda saat mengakses Beranda Sosial, Social Video, JIVLAY Customer & Rider Mobility, Hadiah Star, serta fitur akun.',
+      en: 'These Terms of Service govern your rights, obligations, and responsibilities when accessing JIVLAY Social Home, Short Video, Customer & Rider Mobility, Star Gifts, and account services.',
     },
     sections: {
       id: [
         {
           heading: '1. Kelayakan Akun & Tanggung Jawab Pengguna',
-          body: 'Anda harus berusia minimal sesuai batas usia legal di wilayah Anda (atau memiliki persetujuan wali yang sah jika diizinkan hukum setempat) untuk mendaftarkan akun Jivlo. Anda bertanggung jawab penuh atas kerahasiaan kata sandi, kode OTP WhatsApp, serta seluruh aktivitas yang terjadi melalui sesi akun Anda.',
+          body: 'Anda harus berusia minimal sesuai batas usia legal di wilayah Anda (atau memiliki persetujuan wali yang sah jika diizinkan hukum setempat) untuk mendaftarkan akun JIVLAY. Anda bertanggung jawab penuh atas kerahasiaan kata sandi, kode OTP WhatsApp, serta seluruh aktivitas yang terjadi melalui sesi akun Anda.',
         },
         {
           heading: '2. Ruang Lingkup Layanan Terintegrasi',
-          body: 'Jivlo menyediakan layanan terpadu meliputi jejaring sosial Beranda, pemutaran dan unggahan video pendek hingga 60 detik, siaran langsung (LIVE), Jivlo Market, layanan perjalanan & logistik Customer/Rider, serta pemesanan tiket. Pada mode simulasi atau pratinjau lokal, transaksi penandaan demo terisolasi dan tidak memproses penarikan dana nyata.',
+          body: 'JIVLAY menyediakan layanan terpadu meliputi jejaring sosial Beranda, pemutaran dan unggahan video pendek hingga 60 detik, siaran langsung (LIVE), serta layanan perjalanan & logistik Customer/Rider.',
         },
         {
           heading: '3. Lisensi Konten Pengguna',
-          body: 'Anda tetap memegang kepemilikan penuh atas foto, video, teks, dan daftar produk asli yang Anda unggah. Dengan mempublikasikan konten di ruang publik Jivlo, Anda memberikan izin terbatas kepada Jivlo untuk menyimpan, menampilkan, menyesuaikan ukuran layar, dan mendistribusikan konten tersebut sesuai pengaturan Privasi yang Anda pilih.',
+          body: 'Anda tetap memegang kepemilikan penuh atas foto, video, dan teks asli yang Anda unggah. Dengan mempublikasikan konten di ruang publik, Anda memberikan izin terbatas kepada JIVLAY untuk menyimpan, menampilkan, menyesuaikan ukuran layar, dan mendistribusikan konten tersebut sesuai pengaturan Privasi yang Anda pilih.',
         },
         {
           heading: '4. Kepatuhan Panduan Komunitas & Penegakan Aturan',
-          body: 'Seluruh pengguna wajib mematuhi Panduan Komunitas Jivlo (Pasal 1–30). Jivlo berhak melakukan pemeriksaan otomatis AI, peninjauan moderator manusia, penghapusan konten, pembatasan fitur, atau penghentian akun atas pelanggaran serius maupun berulang.',
+          body: 'Seluruh pengguna wajib mematuhi Panduan Komunitas (Pasal 1–30). JIVLAY berhak melakukan pemeriksaan otomatis, peninjauan moderator manusia, penghapusan konten, pembatasan fitur, atau penghentian akun atas pelanggaran serius maupun berulang.',
         },
         {
           heading: '5. Hukum yang Berlaku & Penyelesaian Sengketa',
-          body: 'Ketentuan ini ditafsirkan sesuai peraturan perundang-undangan yang berlaku di wilayah operasional utama layanan Jivlo di Indonesia serta memperhatikan ketentuan perlindungan konsumen wajib di yurisdiksi tempat Anda mengakses layanan.',
+          body: 'Ketentuan ini ditafsirkan sesuai peraturan perundang-undangan yang berlaku di wilayah operasional utama layanan di Indonesia serta memperhatikan ketentuan perlindungan konsumen wajib di yurisdiksi tempat Anda mengakses layanan.',
         },
       ],
       en: [
         {
           heading: '1. Account Eligibility & User Responsibility',
-          body: 'You must meet the minimum legal age required in your jurisdiction (or have verifiable guardian consent where permitted by local law) to create a Jivlo account. You are solely responsible for safeguarding your password, WhatsApp OTP codes, and all activity occurring under your authenticated sessions.',
+          body: 'You must meet the minimum legal age required in your jurisdiction (or have verifiable guardian consent where permitted by local law) to create a JIVLAY account. You are solely responsible for safeguarding your password, WhatsApp OTP codes, and all activity occurring under your authenticated sessions.',
         },
         {
           heading: '2. Scope of Integrated Services',
-          body: 'Jivlo offers an integrated ecosystem covering Social Home feeds, short videos up to 60 seconds, LIVE broadcasts, Jivlo Market, Customer & Rider Mobility, and ticket search. In local demonstration or simulation modes, demo transactions remain strictly isolated and do not execute real financial charges.',
+          body: 'JIVLAY offers an integrated ecosystem covering Social Home feeds, short videos up to 60 seconds, LIVE broadcasts, and Customer & Rider Mobility services.',
         },
         {
           heading: '3. License to User Content',
-          body: 'You retain full ownership of original photos, videos, text posts, and Market listings you publish. By posting publicly on Jivlo, you grant Jivlo a limited license to host, render, format, and distribute that content strictly in accordance with your chosen Privacy settings.',
+          body: 'You retain full ownership of original photos, videos, and text posts you publish. By posting publicly on JIVLAY, you grant JIVLAY a limited license to host, render, format, and distribute that content strictly in accordance with your chosen Privacy settings.',
         },
         {
           heading: '4. Community Guidelines Compliance & Enforcement',
@@ -200,8 +199,8 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     title: { id: 'Kebijakan Hak Cipta', en: 'Copyright & IP Policy' },
     subtitle: { id: 'Pelindungan karya kreatif dan prosedur pelaporan pelanggaran', en: 'Protection of creative works and infringement reporting procedure' },
     summary: {
-      id: 'Kebijakan Hak Cipta Jivlo melindungi hak kreator konten, musisi, fotografer, serta pemilik merek dagang di seluruh layanan unggahan sosial, video pendek, dan Jivlo Market.',
-      en: 'Jivlo’s Copyright Policy protects content creators, musicians, photographers, and brand owners across social posts, short videos, and Jivlo Market.',
+      id: 'Kebijakan Hak Cipta melindungi hak kreator konten, musisi, fotografer, serta pemilik merek dagang di seluruh layanan unggahan sosial dan video pendek.',
+      en: 'The Copyright Policy protects content creators, musicians, photographers, and brand owners across social posts and short videos.',
     },
     sections: {
       id: [
@@ -312,47 +311,6 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         {
           heading: '3. Chat Moderation & Stream Termination',
           body: 'Automated AI checks and human moderators may terminate a live broadcast immediately upon detecting violence, prohibited sexual content, scams, or imminent safety threats.',
-        },
-      ],
-    },
-  },
-  'settings-market-policy': {
-    id: 'settings-market-policy',
-    version: 'v2.4 · 2026',
-    effectiveDate: '2026-12-01',
-    title: { id: 'Kebijakan Jivlo Market', en: 'Jivlo Market Policy' },
-    subtitle: { id: 'Standar listing produk, keaslian barang, dan keamanan transaksi', en: 'Product listing standards, authenticity, and buyer-seller safety' },
-    summary: {
-      id: 'Kebijakan Jivlo Market memastikan setiap daftar produk memiliki deskripsi akurat, foto asli hingga 5 gambar, lokasi perkiraan yang jujur, serta bebas dari barang terlarang maupun penipuan harga.',
-      en: 'Jivlo Market Policy ensures every product listing contains accurate descriptions, genuine photos (up to 5 images), honest area locations, and zero counterfeit or illegal items.',
-    },
-    sections: {
-      id: [
-        {
-          heading: '1. Akurasi Iklan & Foto Produk',
-          body: 'Setiap penjual wajib menampilkan foto asli barang yang ditawarkan, kondisi sebenarnya (Baru, Bekas Seperti Baru, atau Bekas Layak), dan harga total yang wajar tanpa tarif tersembunyi.',
-        },
-        {
-          heading: '2. Barang yang Dilarang Keras',
-          body: 'Narkotika, senjata, bahan berbahaya, barang bajakan/tiruan bermerek, obat tanpa izin edar, satwa dilindungi, dan data pribadi pihak ketiga dilarang tampil di Market.',
-        },
-        {
-          heading: '3. Perlindungan Lokasi & Pengiriman',
-          body: 'Peta Market menampilkan area perkiraan untuk melindungi privasi alamat lengkap penjual sampai kesepakatan pengiriman tercapai.',
-        },
-      ],
-      en: [
-        {
-          heading: '1. Listing Accuracy & Genuine Photos',
-          body: 'Sellers must upload authentic photos of the listed item, disclose its true condition accurately, and display transparent pricing without hidden surcharges.',
-        },
-        {
-          heading: '2. Strictly Prohibited Goods',
-          body: 'Narcotics, weapons, hazardous materials, counterfeit branded goods, unapproved medicines, endangered wildlife, and third-party personal data are strictly banned from Market.',
-        },
-        {
-          heading: '3. Area Privacy & Delivery Safety',
-          body: 'Market maps display approximate areas to protect seller home privacy until legitimate delivery coordination occurs.',
         },
       ],
     },
@@ -548,26 +506,6 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
         'Star gifts are sent voluntarily to appreciate creators during videos or LIVE broadcasts.',
         'Toggle Star Gift notifications anytime in Settings Center → Notifications.',
         'Report any account running fake Star giveaways or coerced gifting via the Reporting Center.',
-      ],
-    },
-  },
-  {
-    id: 'market-guide',
-    title: { id: 'Panduan Jivlo Market', en: 'Jivlo Market Guide' },
-    summary: {
-      id: 'Tips memasang iklan hingga 5 foto, menyaring lokasi produk, dan bertransaksi secara aman.',
-      en: 'How to list products with up to 5 photos, filter by location, and trade safely.',
-    },
-    steps: {
-      id: [
-        'Gunakan hingga 5 foto asli dengan pencahayaan jelas serta sebutkan kondisi produk yang jujur.',
-        'Manfaatkan filter lokasi atau peta Market untuk menemukan penjual terpercaya di sekitar wilayah Anda.',
-        'Gunakan obrolan internal Jivlo Market dan simpan bukti percakapan apabila memerlukan bantuan moderasi.',
-      ],
-      en: [
-        'Upload up to 5 clear authentic photos and disclose true product condition.',
-        'Use location filters or the Market map to browse nearby verified listings.',
-        'Keep communications inside Jivlo Market chat in case moderation assistance is needed later.',
       ],
     },
   },

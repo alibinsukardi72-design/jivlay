@@ -815,7 +815,7 @@ export function subscribeUserNotifikasi(
         const d = docSnap.data() as Record<string, unknown>;
         const cat = d.category;
         const category: NotificationCategory =
-          cat === 'market' || cat === 'mobility' || cat === 'tiket' ? cat : 'sosial';
+          cat === 'mobility' ? 'mobility' : 'sosial';
         list.push({
           id: docSnap.id,
           category,
@@ -969,7 +969,6 @@ export function subscribeUserChats(
           id: docSnap.id,
           participantId: partnerId,
           contextLabel: typeof d.contextLabel === 'string' ? d.contextLabel : undefined,
-          productId: typeof d.productId === 'string' && d.productId ? d.productId : undefined,
           unreadCount: 0,
           messages: lastMsgText
             ? [

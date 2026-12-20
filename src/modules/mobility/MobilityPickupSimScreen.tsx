@@ -24,7 +24,6 @@ import {
   Star,
 } from 'lucide-react';
 import { DemoNoticeBanner, ModalSheet } from '../../components/shared/AppUI';
-import { ASSET_IMAGES } from '../../data/demoData';
 import { useApp } from '../../state/AppContext';
 import {
   MapVehicleLiveState,
@@ -482,7 +481,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           ? 'Motor Listrik Futuristik · JVL-X1'
           : 'Mobil Listrik Aurora · JVL-EV',
       plateNumber: vehicleKind === 'motor' ? 'B 4829 JVL' : 'B 7310 JVL',
-      avatarUrl: ASSET_IMAGES.driverAvatar,
+      avatarUrl: '',
     }),
     [vehicleKind]
   );

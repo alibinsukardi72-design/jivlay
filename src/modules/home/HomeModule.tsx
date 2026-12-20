@@ -30,17 +30,15 @@ import {
   DeviceCameraResult,
   SimpleDeviceCameraModal,
 } from '../../components/shared/SimpleDeviceCameraModal';
-import { ASSET_IMAGES, formatRupiah } from '../../data/demoData';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
-import { SocialPost } from '../../types/jivlay';
+import { AppLanguage, SocialPost } from '../../types/jivlay';
 
 export const HomeScreen: React.FC = () => {
   const {
     currentUser,
     users,
     posts,
-    products,
     videos,
     unreadMessagesCount,
     unreadNotificationsCount,
@@ -53,7 +51,6 @@ export const HomeScreen: React.FC = () => {
     createPost,
     showToast,
     setActiveVideoId,
-    setTicketSearchQuery,
     showDemoUiToCurrentUser,
     settings,
     markNotInterested,
@@ -162,14 +159,16 @@ export const HomeScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => switchTab('profile')}
-            aria-label="Buka profil saya"
-            className="min-h-[44px] flex items-center gap-2.5 pr-2 bg-transparent hover:opacity-85 active:scale-95 transition-all pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]"
+            aria-label={pickText(lang, 'Buka profil saya', 'Open my profile', 'فتح ملفي الشخصي')}
+            className="min-h-[44px] flex items-center gap-2.5 pe-2 bg-transparent hover:opacity-85 active:scale-95 transition-all pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]"
           >
             <Avatar user={currentUser} size="sm" />
-            <div className="text-left hidden sm:block">
+            <div className="text-start hidden sm:block">
               <p className="text-sm font-semibold text-white leading-tight">{currentUser.name}</p>
               <p className="text-[11px] text-slate-200/85">
-                {showDemoUiToCurrentUser ? 'Beranda · Mode Demo' : 'Beranda JIVLAY'}
+                {showDemoUiToCurrentUser
+                  ? pickText(lang, 'Beranda · Mode Demo', 'Home · Demo Mode', 'الرئيسية · وضع تجريبي')
+                  : pickText(lang, 'Beranda JIVLAY', 'JIVLAY Home', 'الرئيسية · JIVLAY')}
               </p>
             </div>
           </button>
@@ -178,7 +177,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'search' })}
-              aria-label="Pencarian"
+              aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
               className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <Search className="w-5 h-5" />
@@ -187,12 +186,12 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'notifications' })}
-              aria-label="Notifikasi"
+              aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
               className="relative min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <Bell className="w-5 h-5" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
+                <span className="absolute top-2 end-2 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
                   {unreadNotificationsCount}
                 </span>
               )}
@@ -201,12 +200,12 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'messages' })}
-              aria-label={pickText(lang, 'Pesan', 'Messages')}
+              aria-label={pickText(lang, 'Pesan', 'Messages', 'الرسائل')}
               className="relative min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <MessageCircle className="w-5 h-5" />
               {unreadMessagesCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
+                <span className="absolute top-2 end-2 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
                   {unreadMessagesCount}
                 </span>
               )}
@@ -215,7 +214,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings' })}
-              aria-label={pickText(lang, 'Buka Pusat Pengaturan Jivlo', 'Open Jivlo Settings Center')}
+              aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
               className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <Menu className="w-5 h-5" />
@@ -224,34 +223,34 @@ export const HomeScreen: React.FC = () => {
         </div>
       </header>
 
-      {/* Scrollable Home Content (100% Full Height behind floating Top Bar & Bottom Nav) */}
+      {/* Scrollable Home Content */}
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.5rem)] pb-24 lg:pb-10 pl-safe pr-safe">
         <div className="w-full px-3 sm:px-5 py-3.5 lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 space-y-4">
-            {/* Post Composer Trigger ONLY (Foto Profil + Kolom "Apa yang sedang kamu pikirkan?") */}
-            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
+            {/* Post Composer Trigger */}
+            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
                 <Avatar user={currentUser} size="sm" />
                 <button
                   type="button"
                   onClick={() => setComposerOpen(true)}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-left text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
+                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
                 >
-                  {pickText(lang, 'Apa yang sedang kamu pikirkan?', "What's on your mind?")}
+                  {pickText(lang, 'Apa yang sedang kamu pikirkan?', "What's on your mind?", 'بماذا تفكر الآن؟')}
                 </button>
               </div>
             </section>
 
-            {/* Demo Notice */}
+            {/* Feed Header */}
             <div className="flex items-center justify-between px-1 text-xs text-slate-400">
-              <span>{pickText(lang, 'Aliran Beranda · Data Demo Lokal', 'Home Feed · Local Demo Data')}</span>
+              <span>{pickText(lang, 'Aliran Beranda', 'Home Feed', 'آخر المنشورات')}</span>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'video-upload' })}
                 className="text-violet-300 hover:text-white font-medium"
               >
-                {pickText(lang, 'Unggah Video 60d', 'Upload 60s Video')}
+                {pickText(lang, 'Unggah Video 60d', 'Upload 60s Video', 'رفع فيديو 60ث')}
               </button>
             </div>
 
@@ -260,9 +259,6 @@ export const HomeScreen: React.FC = () => {
               {posts.map((post) => {
                 const author = users[post.authorId] ?? currentUser;
                 const linkedVideo = post.videoId ? videos.find((v) => v.id === post.videoId) : undefined;
-                const linkedProduct = post.marketProductId
-                  ? products.find((p) => p.id === post.marketProductId)
-                  : undefined;
 
                 return (
                   <FeedPostCard
@@ -270,28 +266,12 @@ export const HomeScreen: React.FC = () => {
                     post={post}
                     author={author}
                     linkedVideo={linkedVideo}
-                    linkedProduct={linkedProduct}
                     onOpenAuthor={() =>
                       author.id === currentUser.id
                         ? switchTab('profile')
                         : navigate({ screen: 'profile-other', params: { userId: author.id } })
                     }
                     onOpenVideo={() => linkedVideo && handleOpenVideoFromFeed(linkedVideo.id)}
-                    onOpenProduct={() =>
-                      linkedProduct &&
-                      navigate({ screen: 'market-detail', params: { productId: linkedProduct.id } })
-                    }
-                    onOpenTravel={() => {
-                      if (post.travelHighlight) {
-                        setTicketSearchQuery((prev) => ({
-                          ...prev,
-                          transportType: post.travelHighlight!.transportType,
-                          origin: post.travelHighlight!.origin,
-                          destination: post.travelHighlight!.destination,
-                        }));
-                      }
-                      navigate({ screen: 'mobility-tickets' });
-                    }}
                     onToggleLike={() => toggleLikePost(post.id)}
                     onToggleBookmark={() => toggleBookmarkPost(post.id)}
                     onOpenComments={() => setCommentPostId(post.id)}
@@ -314,42 +294,28 @@ export const HomeScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Sidebar Discovery on Desktop */}
+          {/* Right Sidebar Quick Mobility Shortcut on Desktop */}
           <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
             <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-semibold text-white">Inspirasi Perjalanan</h2>
-                <button
-                  type="button"
-                  onClick={() => switchTab('customer')}
-                  className="text-xs text-pink-300 hover:text-white"
-                >
-                  Buka Customer
-                </button>
-              </div>
-              <div className="rounded-xl overflow-hidden border border-white/10">
-                <SmartImage
-                  src={ASSET_IMAGES.auroraHero}
-                  alt="Swiss Alpine Route"
-                  className="w-full h-32 object-cover"
-                />
-                <div className="p-3 bg-white/[0.03] space-y-2">
-                  <p className="text-xs font-semibold text-white">
-                    Amerika Serikat → Swiss &amp; Jakarta → Surabaya
-                  </p>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Simulasikan pencarian jadwal tiket bus, kereta, hingga pesawat di dalam JIVLAY Mobility.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => navigate({ screen: 'mobility-tickets' })}
-                    className="w-full min-h-[40px] rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white flex items-center justify-center gap-1.5"
-                  >
-                    <span>Cari Tiket di Mobility</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+              <h2 className="font-display text-sm font-semibold text-white">
+                {pickText(lang, 'Layanan JIVLAY', 'JIVLAY Services', 'خدمات JIVLAY')}
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {pickText(
+                  lang,
+                  'Pesan ojek motor, mobil, pesan antar makanan, dan kurir langsung dari menu Customer.',
+                  'Book motorbike rides, cars, food delivery, and couriers directly from the Customer tab.',
+                  'اطلب رحلات الدراجة النارية والسيارة وتوصيل الطعام والطرود مباشرة من قسم العميل.'
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => switchTab('customer')}
+                className="w-full min-h-[42px] rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-1.5"
+              >
+                <span>{pickText(lang, 'Buka Customer', 'Open Customer', 'فتح قسم العميل')}</span>
+                <ArrowRight className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+              </button>
             </section>
           </aside>
         </div>
@@ -523,14 +489,7 @@ export const HomeScreen: React.FC = () => {
                   onClick={() => composerFileRef.current?.click()}
                   className="min-h-[36px] px-3 rounded-lg bg-white/[0.07] text-xs text-white"
                 >
-                  Pilih dari Perangkat
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setComposerImage(ASSET_IMAGES.auroraHero)}
-                  className="min-h-[36px] px-3 rounded-lg bg-white/[0.07] text-xs text-slate-200"
-                >
-                  Pakai Foto Contoh Aurora
+                  {pickText(lang, 'Pilih dari Perangkat', 'Choose from Device', 'اختر من الجهاز')}
                 </button>
               </div>
             )}
@@ -631,29 +590,23 @@ interface FeedPostCardProps {
   post: SocialPost;
   author: ReturnType<typeof useApp>['currentUser'];
   linkedVideo?: ReturnType<typeof useApp>['videos'][number];
-  linkedProduct?: ReturnType<typeof useApp>['products'][number];
   onOpenAuthor: () => void;
   onOpenVideo: () => void;
-  onOpenProduct: () => void;
-  onOpenTravel: () => void;
   onToggleLike: () => void;
   onToggleBookmark: () => void;
   onOpenComments: () => void;
   onShare: () => void;
   onNotInterested: () => void;
   onReport: () => void;
-  lang: 'id' | 'en';
+  lang: AppLanguage;
 }
 
 const FeedPostCard: React.FC<FeedPostCardProps> = ({
   post,
   author,
   linkedVideo,
-  linkedProduct,
   onOpenAuthor,
   onOpenVideo,
-  onOpenProduct,
-  onOpenTravel,
   onToggleLike,
   onToggleBookmark,
   onOpenComments,
@@ -663,12 +616,10 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
   lang,
 }) => {
   const categoryLabel = {
-    text: pickText(lang, 'Postingan', 'Post'),
-    photo: pickText(lang, 'Foto', 'Photo'),
-    video: pickText(lang, 'Video Pendek', 'Short Video'),
-    activity: pickText(lang, 'Aktivitas Teman', 'Friend Activity'),
-    market: 'JIVLAY Market',
-    travel: pickText(lang, 'Info Perjalanan', 'Travel Info'),
+    text: pickText(lang, 'Postingan', 'Post', 'منشور'),
+    photo: pickText(lang, 'Foto', 'Photo', 'صورة'),
+    video: pickText(lang, 'Video Pendek', 'Short Video', 'فيديو قصير'),
+    activity: pickText(lang, 'Aktivitas Teman', 'Friend Activity', 'نشاط صديق'),
   }[post.type];
 
   return (
@@ -765,56 +716,6 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
               </div>
             </div>
           </button>
-        )}
-
-        {/* Embedded Market Product Card */}
-        {linkedProduct && (
-          <button
-            type="button"
-            onClick={onOpenProduct}
-            className="w-full flex items-center gap-3.5 p-3 rounded-xl bg-white/[0.04] border border-white/[0.09] hover:bg-white/[0.08] transition-colors text-left"
-          >
-            <SmartImage
-              src={linkedProduct.images[0]}
-              alt={linkedProduct.title}
-              className="w-20 h-20 rounded-xl object-cover shrink-0"
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs text-blue-300 font-medium">JIVLAY Market · {linkedProduct.category}</p>
-              <p className="text-sm font-semibold text-white line-clamp-1">{linkedProduct.title}</p>
-              <p className="font-mono-num text-sm font-bold text-violet-300">
-                {formatRupiah(linkedProduct.price)}
-              </p>
-              <p className="text-xs text-slate-400 flex items-center gap-1">
-                <MapPin className="w-3 h-3" />
-                <span>{linkedProduct.location} · {linkedProduct.condition}</span>
-              </p>
-            </div>
-          </button>
-        )}
-
-        {/* Embedded Travel Highlight */}
-        {post.travelHighlight && (
-          <div className="p-3.5 rounded-xl bg-gradient-to-r from-blue-500/10 via-violet-500/10 to-pink-500/10 border border-white/10 space-y-2.5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs text-pink-300 font-medium">JIVLAY Mobility · Tiket Perjalanan</p>
-                <p className="text-sm font-semibold text-white mt-0.5">{post.travelHighlight.title}</p>
-                <p className="text-xs text-slate-300 mt-0.5">{post.travelHighlight.routeLabel}</p>
-              </div>
-              <span className="font-mono-num text-xs font-semibold text-violet-200 shrink-0">
-                {post.travelHighlight.priceLabel}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenTravel}
-              className="min-h-[40px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5"
-            >
-              <span>Buka Pemesanan Tiket di Mobility</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
         )}
 
         {/* Action Footer */}
@@ -976,13 +877,6 @@ export const CreatePostScreen: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedImage(ASSET_IMAGES.auroraHero)}
-                className="min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-slate-200"
-              >
-                {pickText(lang, 'Pakai Foto Contoh Aurora', 'Use Sample Photo')}
-              </button>
-              <button
-                type="button"
                 onClick={() => navigate({ screen: 'video-upload' })}
                 className="min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-pink-200 flex items-center gap-2"
               >
@@ -1005,7 +899,7 @@ export const CreatePostScreen: React.FC = () => {
 };
 
 export const GlobalSearchScreen: React.FC = () => {
-  const { posts, products, videos, users, currentUser, navigate, setActiveVideoId, settings } = useApp();
+  const { posts, videos, users, currentUser, navigate, setActiveVideoId, settings } = useApp();
   const lang = settings.language;
   const [query, setQuery] = useState('');
 
@@ -1019,18 +913,6 @@ export const GlobalSearchScreen: React.FC = () => {
           (!q || u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q))
       ),
     [q, settings.blockedUserIds, users]
-  );
-
-  const matchedProducts = useMemo(
-    () =>
-      products.filter(
-        (p) =>
-          !q ||
-          p.title.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.location.toLowerCase().includes(q)
-      ),
-    [products, q]
   );
 
   const matchedVideos = useMemo(
@@ -1049,26 +931,26 @@ export const GlobalSearchScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title={pickText(lang, 'Pencarian JIVLAY', 'Search JIVLAY')}
-        subtitle={pickText(lang, 'Sosial, Video, Market, dan Rute', 'Social, Video, Market, and Routes')}
+        title={pickText(lang, 'Pencarian JIVLAY', 'Search JIVLAY', 'البحث في JIVLAY')}
+        subtitle={pickText(lang, 'Pengguna, Video, dan Postingan', 'Users, Videos, and Posts', 'المستخدمون والفيديوهات والمنشورات')}
       />
 
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-5">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={pickText(lang, 'Cari pengguna, produk Market, video, atau postingan...', 'Search users, products, videos, or posts...')}
+            placeholder={pickText(lang, 'Cari pengguna, video, atau postingan...', 'Search users, videos, or posts...', 'ابحث عن مستخدمين أو فيديوهات أو منشورات...')}
             autoFocus
-            className="w-full min-h-[48px] pl-10 pr-4 rounded-xl crystal-glass text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+            className="w-full min-h-[48px] ps-10 pe-4 rounded-xl crystal-glass text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
           />
         </div>
 
         <section className="space-y-2.5">
           <h2 className="font-display text-sm font-semibold text-slate-300">
-            {pickText(lang, 'Pengguna & Kreator', 'Users & Creators')}
+            {pickText(lang, 'Pengguna & Kreator', 'Users & Creators', 'المستخدمون وصنّاع المحتوى')}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {matchedUsers.map((u) => (
@@ -1080,7 +962,7 @@ export const GlobalSearchScreen: React.FC = () => {
                     ? navigate({ screen: 'profile' })
                     : navigate({ screen: 'profile-other', params: { userId: u.id } })
                 }
-                className="flex items-center gap-3 p-3 rounded-xl crystal-glass hover:bg-white/[0.07] text-left"
+                className="flex items-center gap-3 p-3 rounded-xl crystal-glass hover:bg-white/[0.07] text-start"
               >
                 <Avatar user={u} size="sm" />
                 <div className="min-w-0">
@@ -1093,29 +975,8 @@ export const GlobalSearchScreen: React.FC = () => {
         </section>
 
         <section className="space-y-2.5">
-          <h2 className="font-display text-sm font-semibold text-slate-300">Produk JIVLAY Market</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {matchedProducts.slice(0, 6).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => navigate({ screen: 'market-detail', params: { productId: p.id } })}
-                className="flex items-center gap-3 p-2.5 rounded-xl crystal-glass hover:bg-white/[0.07] text-left"
-              >
-                <SmartImage src={p.images[0]} alt={p.title} className="w-14 h-14 rounded-lg object-cover shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">{p.title}</p>
-                  <p className="font-mono-num text-xs text-violet-300 font-semibold mt-0.5">{formatRupiah(p.price)}</p>
-                  <p className="text-[11px] text-slate-400">{p.location}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-2.5">
           <h2 className="font-display text-sm font-semibold text-slate-300">
-            {pickText(lang, 'Video Pendek (Maks 60d)', 'Short Videos (Max 60s)')}
+            {pickText(lang, 'Video Pendek (Maks 60d)', 'Short Videos (Max 60s)', 'فيديوهات قصيرة (حد أقصى 60ث)')}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
             {matchedVideos.map((v) => (

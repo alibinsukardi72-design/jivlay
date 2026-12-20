@@ -49,7 +49,7 @@ import {
 } from '../../components/shared/AppUI';
 import { GeoPoint, haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
 import { UserModeSwitcherCard } from '../../components/shared/UserModeSwitcherCard';
-import { ASSET_IMAGES, formatRupiah } from '../../data/demoData';
+import { formatRupiah } from '../../data/demoData';
 import { buildGoogleMapsDirectionsUrl } from '../../services/gpsNavigationService';
 import {
   RoadRouteResult,
@@ -841,11 +841,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
     setSimNumber('950512098877');
     setVehicleModel(vehicleType === 'motor' ? 'Honda PCX 160 ABS' : 'Hyundai Ioniq 5');
     setPlateNumber(vehicleType === 'motor' ? 'B 4820 JVL' : 'B 1842 JVL');
-    setKtpPhotoUrl(ASSET_IMAGES.driverAvatar);
-    setSimPhotoUrl(ASSET_IMAGES.driverAvatar);
-    setVehiclePhotoUrl(ASSET_IMAGES.auroraHero);
-    setStnkPhotoUrl(ASSET_IMAGES.auroraHero);
-    setSkckPhotoUrl(ASSET_IMAGES.auroraHero);
     showToast('Contoh data pendaftaran Driver diisi');
   };
 

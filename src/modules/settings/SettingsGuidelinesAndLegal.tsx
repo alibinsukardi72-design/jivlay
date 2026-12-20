@@ -32,6 +32,7 @@ import { useApp } from '../../state/AppContext';
 export const SettingsGuidelinesScreen: React.FC = () => {
   const { settings, navigate } = useApp();
   const lang = settings.language;
+  const docLang: 'id' | 'en' = lang === 'id' ? 'id' : 'en';
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCat, setSelectedCat] = useState<
     'all' | 'safety' | 'integrity' | 'content' | 'commerce' | 'governance'
@@ -44,24 +45,24 @@ export const SettingsGuidelinesScreen: React.FC = () => {
       if (selectedCat !== 'all' && sec.category !== selectedCat) return false;
       if (!q) return true;
       const hay = [
-        sec.title[lang],
-        sec.explanation[lang],
-        ...sec.allowedExamples[lang],
-        ...sec.prohibitedExamples[lang],
-        ...sec.enforcementActions[lang],
+        sec.title[docLang],
+        sec.explanation[docLang],
+        ...sec.allowedExamples[docLang],
+        ...sec.prohibitedExamples[docLang],
+        ...sec.enforcementActions[docLang],
       ]
         .join(' ')
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [lang, searchQuery, selectedCat]);
+  }, [docLang, searchQuery, selectedCat]);
 
   const categories = [
     { id: 'all' as const, label: pickText(lang, 'Semua (30)', 'All (30)') },
     { id: 'safety' as const, label: pickText(lang, 'Keselamatan', 'Safety') },
     { id: 'integrity' as const, label: pickText(lang, 'Integritas', 'Integrity') },
     { id: 'content' as const, label: pickText(lang, 'Konten & Media', 'Content') },
-    { id: 'commerce' as const, label: pickText(lang, 'Market & Star', 'Commerce') },
+    { id: 'commerce' as const, label: pickText(lang, 'Integritas & Star', 'Integrity & Star', 'النزاهة والنجوم') },
     { id: 'governance' as const, label: pickText(lang, 'Moderasi & Banding', 'Governance') },
   ];
 
@@ -173,11 +174,11 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <h3 className="font-display text-sm font-bold text-white leading-snug">
-                        {sec.title[lang]}
+                        {sec.title[docLang]}
                       </h3>
                       {!isOpen && (
                         <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
-                          {sec.explanation[lang]}
+                          {sec.explanation[docLang]}
                         </p>
                       )}
                     </div>
@@ -194,7 +195,7 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                         <p className="font-semibold text-violet-200 uppercase tracking-wide text-[11px]">
                           {pickText(lang, 'Penjelasan Resmi', 'Official Explanation')}
                         </p>
-                        <p className="text-slate-200">{sec.explanation[lang]}</p>
+                        <p className="text-slate-200">{sec.explanation[docLang]}</p>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -205,8 +206,8 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                               {pickText(lang, 'Contoh yang Diperbolehkan', 'Allowed Examples')}
                             </span>
                           </p>
-                          <ul className="space-y-1 text-slate-200 list-disc pl-4">
-                            {sec.allowedExamples[lang].map((item, idx) => (
+                          <ul className="space-y-1 text-slate-200 list-disc ps-4">
+                            {sec.allowedExamples[docLang].map((item, idx) => (
                               <li key={idx}>{item}</li>
                             ))}
                           </ul>
@@ -219,8 +220,8 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                               {pickText(lang, 'Contoh yang Dilarang', 'Prohibited Examples')}
                             </span>
                           </p>
-                          <ul className="space-y-1 text-slate-200 list-disc pl-4">
-                            {sec.prohibitedExamples[lang].map((item, idx) => (
+                          <ul className="space-y-1 text-slate-200 list-disc ps-4">
+                            {sec.prohibitedExamples[docLang].map((item, idx) => (
                               <li key={idx}>{item}</li>
                             ))}
                           </ul>
@@ -234,8 +235,8 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                             {pickText(lang, 'Tindakan Penegakan', 'Enforcement Actions')}
                           </span>
                         </p>
-                        <ul className="space-y-1 text-slate-200 list-disc pl-4">
-                          {sec.enforcementActions[lang].map((item, idx) => (
+                        <ul className="space-y-1 text-slate-200 list-disc ps-4">
+                          {sec.enforcementActions[docLang].map((item, idx) => (
                             <li key={idx}>{item}</li>
                           ))}
                         </ul>
@@ -263,7 +264,6 @@ export const SettingsLegalHubScreen: React.FC = () => {
     'settings-copyright',
     'settings-content-policy',
     'settings-live-policy',
-    'settings-market-policy',
     'settings-star-policy',
     'settings-developer-info',
   ];
@@ -314,6 +314,7 @@ export const SettingsLegalHubScreen: React.FC = () => {
 export const SettingsLegalDocScreen: React.FC<{ screen: LegalPolicyId }> = ({ screen }) => {
   const { settings, navigate } = useApp();
   const lang = settings.language;
+  const docLang: 'id' | 'en' = lang === 'id' ? 'id' : 'en';
   const doc = LEGAL_POLICY_DOCUMENTS[screen];
 
   return (
@@ -334,7 +335,7 @@ export const SettingsLegalDocScreen: React.FC<{ screen: LegalPolicyId }> = ({ sc
         </section>
 
         <section className="space-y-3">
-          {doc.sections[lang].map((sec, idx) => (
+          {doc.sections[docLang].map((sec, idx) => (
             <article
               key={idx}
               className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-2 border border-white/10"
@@ -399,6 +400,7 @@ export const SettingsHelpScreen: React.FC = () => {
     showToast,
   } = useApp();
   const lang = settings.language;
+  const docLang: 'id' | 'en' = lang === 'id' ? 'id' : 'en';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [openGuideId, setOpenGuideId] = useState<string | null>('faq');
@@ -414,10 +416,10 @@ export const SettingsHelpScreen: React.FC = () => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return HELP_CENTER_GUIDES;
     return HELP_CENTER_GUIDES.filter((g) => {
-      const hay = [g.title[lang], g.summary[lang], ...g.steps[lang]].join(' ').toLowerCase();
+      const hay = [g.title[docLang], g.summary[docLang], ...g.steps[docLang]].join(' ').toLowerCase();
       return hay.includes(q);
     });
-  }, [lang, searchQuery]);
+  }, [docLang, searchQuery]);
 
   const handleRunDiagnostics = async () => {
     setDiagBusy(true);
@@ -484,8 +486,9 @@ export const SettingsHelpScreen: React.FC = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={pickText(
               lang,
-              'Cari panduan Video, LIVE, Star, Market, atau Akun...',
-              'Search guides for Video, LIVE, Star, Market, or Account...'
+              'Cari panduan Video, LIVE, Star, atau Akun...',
+              'Search guides for Video, LIVE, Star, or Account...',
+              'ابحث في أدلة الفيديو والبث المباشر والنجوم والحساب...'
             )}
             className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
           />
@@ -562,9 +565,9 @@ export const SettingsHelpScreen: React.FC = () => {
                     <HelpCircle className="w-4 h-4 text-violet-300 shrink-0" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white truncate">
-                        {guide.title[lang]}
+                        {guide.title[docLang]}
                       </p>
-                      <p className="text-xs text-slate-400 truncate">{guide.summary[lang]}</p>
+                      <p className="text-xs text-slate-400 truncate">{guide.summary[docLang]}</p>
                     </div>
                   </div>
                   {isOpen ? (
@@ -575,8 +578,8 @@ export const SettingsHelpScreen: React.FC = () => {
                 </button>
                 {isOpen && (
                   <div className="px-4 pb-4 pt-2 border-t border-white/[0.07] space-y-2">
-                    <ol className="space-y-2 list-decimal pl-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                      {guide.steps[lang].map((step, i) => (
+                    <ol className="space-y-2 list-decimal ps-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      {guide.steps[docLang].map((step, i) => (
                         <li key={i}>{step}</li>
                       ))}
                     </ol>
@@ -623,8 +626,9 @@ export const SettingsHelpScreen: React.FC = () => {
                   <option value="Star & Hadiah Virtual">
                     {pickText(lang, 'Star & Hadiah Virtual', 'Star & Virtual Gifts')}
                   </option>
-                  <option value="Jivlo Market">Jivlo Market</option>
-                  <option value="Customer & Rider Mobility">Customer &amp; Rider Mobility</option>
+                  <option value="Customer & Rider Mobility">
+                    {pickText(lang, 'Customer & Rider Mobility', 'Customer & Rider Mobility', 'العميل والسائق')}
+                  </option>
                 </select>
               </div>
               <div className="space-y-1">

@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Bike,
-  Bus,
   Car,
   CheckCircle2,
   Clock,
@@ -16,18 +15,14 @@ import {
   MapPin,
   Navigation,
   Package,
-  Plane,
   Radio,
   Search,
   Star,
-  Ticket,
-  Train,
   Truck,
   UtensilsCrossed,
 } from 'lucide-react';
 import {
   DemoNoticeBanner,
-  SmartImage,
   TopBar,
 } from '../../components/shared/AppUI';
 import { haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
@@ -36,7 +31,7 @@ import {
   WilayahCascadingSelect,
   type WilayahSelection,
 } from '../../components/shared/WilayahCascadingSelect';
-import { ASSET_IMAGES, DEMO_TICKET_SCHEDULES, formatRupiah } from '../../data/demoData';
+import { formatRupiah } from '../../data/demoData';
 import { subscribeSurgePricingSlots } from '../../services/firebaseService';
 import {
   DEFAULT_SURGE_SLOTS,
@@ -53,7 +48,6 @@ import {
   LogisticsServiceId,
 } from '../../state/operationalMode';
 import { useApp } from '../../state/AppContext';
-import { TicketTransportType } from '../../types/jivlay';
 
 export const MobilityHubScreen: React.FC = () => {
   const {
@@ -61,7 +55,6 @@ export const MobilityHubScreen: React.FC = () => {
     navigate,
     canGoBack,
     goBack,
-    setTicketSearchQuery,
     platformMode,
     canAccessSimulation,
     userRole,
@@ -75,15 +68,15 @@ export const MobilityHubScreen: React.FC = () => {
   const directServices = [
     {
       id: 'ojek',
-      title: 'Ojek Motor',
-      subtitle: 'Cepat & ringkas',
+      title: pickText(lang, 'Ojek Motor', 'Motorbike Ride', 'دراجة نارية'),
+      subtitle: pickText(lang, 'Cepat & ringkas', 'Fast & nimble', 'سريعة ومناسبة'),
       icon: Bike,
       onClick: () => navigate({ screen: 'mobility-ride', params: { rideType: 'ojek' } }),
     },
     {
       id: 'mobil',
-      title: 'Mobil',
-      subtitle: 'Nyaman ber-AC',
+      title: pickText(lang, 'Mobil', 'Car Ride', 'سيارة'),
+      subtitle: pickText(lang, 'Nyaman ber-AC', 'Comfortable AC ride', 'مريحة ومكيفة'),
       icon: Car,
       onClick: () => navigate({ screen: 'mobility-ride', params: { rideType: 'mobil' } }),
     },
@@ -124,70 +117,6 @@ export const MobilityHubScreen: React.FC = () => {
     },
   ];
 
-  const ticketCategories: {
-    type: TicketTransportType;
-    label: string;
-    desc: string;
-    icon: React.ComponentType<{ className?: string }>;
-    presetOrigin: string;
-    presetDest: string;
-  }[] = [
-    {
-      type: 'bus',
-      label: 'Bus',
-      desc: 'Antar kota & sleeper',
-      icon: Bus,
-      presetOrigin: 'Jakarta',
-      presetDest: 'Surabaya',
-    },
-    {
-      type: 'travel',
-      label: 'Travel Antarkota',
-      desc: 'Shuttle pintu ke pintu',
-      icon: Car,
-      presetOrigin: 'Jakarta Selatan',
-      presetDest: 'Bandung',
-    },
-    {
-      type: 'kereta',
-      label: 'Kereta Api',
-      desc: 'Eksekutif & panoramic',
-      icon: Train,
-      presetOrigin: 'Jakarta',
-      presetDest: 'Surabaya',
-    },
-    {
-      type: 'pesawat-domestik',
-      label: 'Pesawat Domestik',
-      desc: 'Contoh: Jakarta → Surabaya',
-      icon: Plane,
-      presetOrigin: 'Jakarta',
-      presetDest: 'Surabaya',
-    },
-    {
-      type: 'pesawat-internasional',
-      label: 'Pesawat Internasional',
-      desc: 'Contoh: Amerika Serikat → Swiss',
-      icon: Plane,
-      presetOrigin: 'Amerika Serikat',
-      presetDest: 'Swiss',
-    },
-  ];
-
-  const openTicketPreset = (
-    type: TicketTransportType,
-    origin: string,
-    destination: string
-  ) => {
-    setTicketSearchQuery((prev) => ({
-      ...prev,
-      transportType: type,
-      origin,
-      destination,
-    }));
-    navigate({ screen: 'mobility-tickets' });
-  };
-
   return (
     <div className="relative w-full h-full overflow-hidden">
       <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
@@ -197,19 +126,19 @@ export const MobilityHubScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={goBack}
-                aria-label="Kembali ke halaman sebelumnya"
+                aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all shrink-0"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className={`w-5 h-5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
               </button>
             )}
             <MapPin className="w-5 h-5 text-cyan-300 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
-                Customer
+                {pickText(lang, 'Customer', 'Customer', 'العميل')}
               </h1>
               <p className="text-[11px] text-slate-200/85 truncate">
-                {pickText(lang, 'Perjalanan Langsung & Tiket', 'Direct Rides & Tickets')}
+                {pickText(lang, 'Perjalanan, Makanan & Kurir', 'Rides, Food & Delivery', 'الرحلات والطعام والتوصيل')}
               </p>
             </div>
           </div>
@@ -221,15 +150,7 @@ export const MobilityHubScreen: React.FC = () => {
               className="min-h-[40px] px-2 bg-transparent text-xs font-medium text-white hover:opacity-80 active:scale-95 transition-all flex items-center gap-1.5"
             >
               <History className="w-5 h-5 text-blue-300" />
-              <span className="hidden sm:inline">{pickText(lang, 'Riwayat', 'History')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-ticket-history' })}
-              className="min-h-[40px] px-2 bg-transparent text-xs font-medium text-white hover:opacity-80 active:scale-95 transition-all flex items-center gap-1.5"
-            >
-              <Ticket className="w-5 h-5 text-pink-300" />
-              <span>{pickText(lang, 'Tiket Saya', 'My Tickets')}</span>
+              <span>{pickText(lang, 'Riwayat', 'History', 'السجل')}</span>
             </button>
           </div>
         </div>
@@ -300,18 +221,18 @@ export const MobilityHubScreen: React.FC = () => {
             </button>
           )}
 
-          {/* GROUP A: PERJALANAN, MAKANAN & LOGISTIK */}
-          <section aria-label="Perjalanan & Pengiriman" className="space-y-3">
+          {/* PERJALANAN, MAKANAN & LOGISTIK */}
+          <section aria-label={pickText(lang, 'Perjalanan & Pengiriman', 'Rides & Delivery', 'الرحلات والتوصيل')} className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                A. Perjalanan, Makanan &amp; Logistik
+                {pickText(lang, 'Perjalanan, Makanan & Logistik', 'Rides, Food & Logistics', 'الرحلات والطعام واللوجستيات')}
               </h2>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-history' })}
                 className="text-xs text-violet-300 hover:text-white"
               >
-                Riwayat Perjalanan
+                {pickText(lang, 'Riwayat Perjalanan', 'Trip History', 'سجل الرحلات')}
               </button>
             </div>
 
@@ -323,7 +244,7 @@ export const MobilityHubScreen: React.FC = () => {
                     key={srv.id}
                     type="button"
                     onClick={srv.onClick}
-                    className="min-h-[112px] p-4 rounded-2xl crystal-glass hover:border-violet-400/45 transition-all text-left flex flex-col justify-between"
+                    className="min-h-[112px] p-4 rounded-2xl crystal-glass hover:border-violet-400/45 transition-all text-start flex flex-col justify-between"
                   >
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/25 to-violet-500/25 border border-white/15 flex items-center justify-center">
                       <Icon className="w-5 h-5 text-blue-200" />
@@ -335,90 +256,6 @@ export const MobilityHubScreen: React.FC = () => {
                   </button>
                 );
               })}
-            </div>
-          </section>
-
-          {/* GROUP B: BELI TIKET PERJALANAN */}
-          <section aria-label="Beli Tiket Perjalanan" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                B. Beli Tiket Perjalanan
-              </h2>
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'mobility-tickets' })}
-                className="text-xs text-pink-300 hover:text-white font-medium"
-              >
-                Cari Semua Tiket
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {ticketCategories.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.type}
-                    type="button"
-                    onClick={() => openTicketPreset(item.type, item.presetOrigin, item.presetDest)}
-                    className="p-4 rounded-2xl crystal-glass hover:border-pink-400/40 transition-all text-left flex items-center gap-3.5"
-                  >
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500/25 to-pink-500/25 border border-white/15 flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5 text-pink-200" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-display text-sm font-semibold text-white">{item.label}</p>
-                      <p className="text-xs text-slate-400 truncate mt-0.5">{item.desc}</p>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Featured Route Cards: Domestic & International */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => openTicketPreset('pesawat-domestik', 'Jakarta', 'Surabaya')}
-                className="rounded-2xl crystal-glass p-4 text-left hover:bg-white/[0.07] transition-colors flex items-center justify-between gap-3"
-              >
-                <div className="space-y-1">
-                  <p className="text-xs text-blue-300 font-medium">
-                    {isLiveCustomer ? 'Rute Domestik Populer' : 'Contoh Rute Domestik'}
-                  </p>
-                  <p className="font-display text-base font-bold text-white">Jakarta → Surabaya</p>
-                  <p className="text-xs text-slate-400">
-                    {isLiveCustomer ? 'Pesawat · Kereta Api · Bus' : 'Pesawat · Kereta Api · Bus (Demo)'}
-                  </p>
-                </div>
-                <span className="font-mono-num text-xs font-semibold text-violet-200 shrink-0">
-                  Mulai Rp 420rb
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openTicketPreset('pesawat-internasional', 'Amerika Serikat', 'Swiss')}
-                className="rounded-2xl crystal-glass overflow-hidden text-left hover:bg-white/[0.07] transition-colors flex items-center justify-between gap-3 p-4"
-              >
-                <div className="space-y-1">
-                  <p className="text-xs text-pink-300 font-medium">
-                    {isLiveCustomer ? 'Rute Internasional' : 'Contoh Rute Internasional'}
-                  </p>
-                  <p className="font-display text-base font-bold text-white">Amerika Serikat → Swiss</p>
-                  <p className="text-xs text-slate-400">
-                    {isLiveCustomer
-                      ? 'Termasuk pengingat paspor & visa'
-                      : 'Termasuk pengingat paspor & visa (Demo)'}
-                  </p>
-                </div>
-                <SmartImage
-                  src={ASSET_IMAGES.auroraHero}
-                  alt="Swiss Route"
-                  className="w-16 h-12 rounded-xl object-cover shrink-0"
-                />
-              </button>
             </div>
           </section>
         </div>
@@ -1678,628 +1515,6 @@ export const MobilityHistoryScreen: React.FC = () => {
             ))
           )}
         </section>
-      </div>
-    </div>
-  );
-};
-
-// ========================
-// TICKET BOOKING INSIDE MOBILITY (BAGIAN 7.B)
-// ========================
-
-const TRANSPORT_OPTIONS: { id: TicketTransportType; label: string }[] = [
-  { id: 'bus', label: 'Bus' },
-  { id: 'travel', label: 'Travel Antarkota' },
-  { id: 'kereta', label: 'Kereta Api' },
-  { id: 'pesawat-domestik', label: 'Pesawat Domestik' },
-  { id: 'pesawat-internasional', label: 'Pesawat Internasional' },
-];
-
-export const MobilityTicketSearchScreen: React.FC = () => {
-  const { ticketSearchQuery, setTicketSearchQuery, navigate, showDemoUiToCurrentUser } = useApp();
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate({ screen: 'mobility-ticket-results' });
-  };
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title="Beli Tiket Perjalanan"
-        subtitle={showDemoUiToCurrentUser ? 'Bagian dari JIVLAY Mobility · Demo' : 'JIVLAY Mobility'}
-        rightSlot={
-          <button
-            type="button"
-            onClick={() => navigate({ screen: 'mobility-ticket-history' })}
-            className="min-h-[38px] px-2 bg-transparent text-xs font-medium text-white hover:opacity-80"
-          >
-            Tiket Saya
-          </button>
-        }
-      />
-
-      <form onSubmit={handleSearch} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        {showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="Semua jadwal, harga, dan ketersediaan kursi adalah simulasi lokal. Tidak ada pemesanan tiket nyata."
-          />
-        )}
-
-        {/* Quick Route Presets */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setTicketSearchQuery((q) => ({
-                ...q,
-                transportType: 'pesawat-domestik',
-                origin: 'Jakarta',
-                destination: 'Surabaya',
-              }))
-            }
-            className="min-h-[38px] px-3 rounded-xl crystal-glass text-xs font-medium text-blue-200"
-          >
-            Domestik: Jakarta → Surabaya
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setTicketSearchQuery((q) => ({
-                ...q,
-                transportType: 'pesawat-internasional',
-                origin: 'Amerika Serikat',
-                destination: 'Swiss',
-              }))
-            }
-            className="min-h-[38px] px-3 rounded-xl crystal-glass text-xs font-medium text-pink-200"
-          >
-            Internasional: Amerika Serikat → Swiss
-          </button>
-        </div>
-
-        {/* 1. Transport Type */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-3">
-          <label className="block text-xs font-semibold text-white">1. Jenis Transportasi</label>
-          <div className="flex flex-wrap gap-2">
-            {TRANSPORT_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() =>
-                  setTicketSearchQuery((prev) => ({
-                    ...prev,
-                    transportType: opt.id,
-                    origin:
-                      opt.id === 'pesawat-internasional'
-                        ? 'Amerika Serikat'
-                        : prev.origin === 'Amerika Serikat'
-                          ? 'Jakarta'
-                          : prev.origin,
-                    destination:
-                      opt.id === 'pesawat-internasional'
-                        ? 'Swiss'
-                        : prev.destination === 'Swiss'
-                          ? 'Surabaya'
-                          : prev.destination,
-                  }))
-                }
-                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium transition-colors ${
-                  ticketSearchQuery.transportType === opt.id
-                    ? 'aurora-cta text-white font-semibold'
-                    : 'bg-white/[0.06] text-slate-300 hover:text-white'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* 2 & 3. Origin & Destination + Dates + Passengers */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-300">Kota / Negara Asal</label>
-              <input
-                type="text"
-                value={ticketSearchQuery.origin}
-                onChange={(e) =>
-                  setTicketSearchQuery((q) => ({ ...q, origin: e.target.value }))
-                }
-                placeholder="Contoh: Jakarta atau Amerika Serikat"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-300">Kota / Negara Tujuan</label>
-              <input
-                type="text"
-                value={ticketSearchQuery.destination}
-                onChange={(e) =>
-                  setTicketSearchQuery((q) => ({ ...q, destination: e.target.value }))
-                }
-                placeholder="Contoh: Surabaya atau Swiss"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs font-medium text-slate-300">Perjalanan Pulang-Pergi</span>
-            <button
-              type="button"
-              onClick={() =>
-                setTicketSearchQuery((q) => ({ ...q, isRoundTrip: !q.isRoundTrip }))
-              }
-              className={`min-h-[34px] px-3.5 rounded-lg text-xs font-semibold ${
-                ticketSearchQuery.isRoundTrip
-                  ? 'bg-violet-500 text-white'
-                  : 'bg-white/[0.08] text-slate-300'
-              }`}
-            >
-              {ticketSearchQuery.isRoundTrip ? 'Aktif (PP)' : 'Sekali Jalan'}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-300">Tanggal Keberangkatan</label>
-              <input
-                type="date"
-                value={ticketSearchQuery.departDate}
-                onChange={(e) =>
-                  setTicketSearchQuery((q) => ({ ...q, departDate: e.target.value }))
-                }
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-              />
-            </div>
-            {ticketSearchQuery.isRoundTrip && (
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-300">Tanggal Pulang</label>
-                <input
-                  type="date"
-                  value={ticketSearchQuery.returnDate ?? '2026-12-28'}
-                  onChange={(e) =>
-                    setTicketSearchQuery((q) => ({ ...q, returnDate: e.target.value }))
-                  }
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs font-medium text-slate-300">Jumlah Penumpang</span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setTicketSearchQuery((q) => ({
-                    ...q,
-                    passengers: Math.max(1, q.passengers - 1),
-                  }))
-                }
-                className="w-9 h-9 rounded-lg bg-white/10 text-white font-bold"
-              >
-                -
-              </button>
-              <span className="font-mono-num text-sm font-semibold text-white w-8 text-center">
-                {ticketSearchQuery.passengers}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  setTicketSearchQuery((q) => ({
-                    ...q,
-                    passengers: Math.min(8, q.passengers + 1),
-                  }))
-                }
-                className="w-9 h-9 rounded-lg aurora-cta text-white font-bold"
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
-        >
-          {showDemoUiToCurrentUser ? 'Cari Tiket Demo' : 'Cari Tiket'}
-        </button>
-      </form>
-    </div>
-  );
-};
-
-export const MobilityTicketResultsScreen: React.FC = () => {
-  const { ticketSearchQuery, setSelectedTicketSchedule, navigate, showDemoUiToCurrentUser } = useApp();
-
-  const matchingSchedules = useMemo(() => {
-    const exact = DEMO_TICKET_SCHEDULES.filter(
-      (s) => s.transportType === ticketSearchQuery.transportType
-    );
-    return exact.length > 0 ? exact : DEMO_TICKET_SCHEDULES;
-  }, [ticketSearchQuery.transportType]);
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title={showDemoUiToCurrentUser ? 'Jadwal & Harga Demo' : 'Jadwal & Harga Tiket'}
-        subtitle={`${ticketSearchQuery.origin} → ${ticketSearchQuery.destination} · ${ticketSearchQuery.passengers} penumpang`}
-      />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-3 pb-20">
-        {showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="Jadwal dan harga di bawah adalah data simulasi lokal untuk pengujian alur pemesanan."
-          />
-        )}
-        {matchingSchedules.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              setSelectedTicketSchedule(item);
-              navigate({ screen: 'mobility-ticket-detail' });
-            }}
-            className="w-full rounded-2xl crystal-glass hover:border-violet-400/45 p-4 text-left space-y-2.5 transition-all"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-display text-sm font-bold text-white">{item.operator}</p>
-                <p className="text-xs text-slate-400">
-                  <span className="font-mono-num">{item.code}</span> · {item.cabinClass}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="font-mono-num text-base font-bold text-violet-300">
-                  {formatRupiah(item.pricePerPerson)}
-                </p>
-                <p className="text-[11px] text-slate-400">per orang (demo)</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-2 border-t border-white/[0.08] text-xs">
-              <div>
-                <p className="font-mono-num text-sm font-semibold text-white">{item.departTime}</p>
-                <p className="text-slate-400">{item.origin}</p>
-              </div>
-              <div className="text-center text-slate-400">
-                <Clock className="w-3.5 h-3.5 mx-auto mb-0.5 text-blue-300" />
-                <span>{item.durationLabel}</span>
-              </div>
-              <div className="text-right">
-                <p className="font-mono-num text-sm font-semibold text-white">{item.arriveTime}</p>
-                <p className="text-slate-400">{item.destination}</p>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-slate-400">
-              Sisa {item.seatsLeftDemo} kursi simulasi · {item.facilities.join(' · ')}
-            </p>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-export const MobilityTicketDetailScreen: React.FC = () => {
-  const { selectedTicketSchedule, ticketSearchQuery, navigate } = useApp();
-  const schedule = selectedTicketSchedule ?? DEMO_TICKET_SCHEDULES[0];
-
-  const isIntl =
-    schedule.isInternational || ticketSearchQuery.transportType === 'pesawat-internasional';
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar title="Detail Perjalanan" subtitle={`${schedule.operator} · ${schedule.code}`} />
-
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        <div className="rounded-2xl crystal-glass p-5 space-y-3">
-          <p className="text-xs text-violet-300 font-medium">{schedule.cabinClass}</p>
-          <h2 className="font-display text-xl font-bold text-white">
-            {schedule.origin} → {schedule.destination}
-          </h2>
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.08] text-xs">
-            <div>
-              <p className="text-slate-400">Berangkat ({ticketSearchQuery.departDate})</p>
-              <p className="font-mono-num text-sm font-semibold text-white mt-0.5">{schedule.departTime}</p>
-            </div>
-            <div>
-              <p className="text-slate-400">Tiba</p>
-              <p className="font-mono-num text-sm font-semibold text-white mt-0.5">{schedule.arriveTime}</p>
-            </div>
-          </div>
-          <p className="text-xs text-slate-300 pt-1">
-            Fasilitas Simulasi: {schedule.facilities.join(' · ')}
-          </p>
-        </div>
-
-        {/* International Passport & Visa Reminder */}
-        {isIntl && (
-          <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] p-4 space-y-2">
-            <div className="flex items-center gap-2 text-amber-200 font-display text-sm font-semibold">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>Pengingat Persyaratan Paspor &amp; Visa</span>
-            </div>
-            <p className="text-xs text-slate-200 leading-relaxed">
-              Untuk perjalanan internasional (seperti Amerika Serikat ke Swiss), pastikan paspor masih berlaku minimal 6 bulan dari tanggal kepulangan dan siapkan visa atau otorisasi masuk negara tujuan sesuai ketentuan resmi.
-            </p>
-            <p className="text-[11px] text-amber-200/90">
-              Catatan jujur: Informasi ini hanyalah pengingat statis. JIVLAY tidak memverifikasi persyaratan visa secara langsung.
-            </p>
-          </div>
-        )}
-
-        <div className="rounded-2xl crystal-glass p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-400">
-              Total Estimasi ({ticketSearchQuery.passengers} penumpang{ticketSearchQuery.isRoundTrip ? ' · PP' : ''})
-            </p>
-            <p className="font-mono-num text-xl font-bold text-violet-300 mt-0.5">
-              {formatRupiah(
-                schedule.pricePerPerson *
-                  ticketSearchQuery.passengers *
-                  (ticketSearchQuery.isRoundTrip ? 2 : 1)
-              )}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate({ screen: 'mobility-ticket-passenger' })}
-            className="min-h-[46px] px-5 rounded-xl aurora-cta text-white text-sm font-semibold"
-          >
-            Isi Data Penumpang
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export const MobilityTicketPassengerScreen: React.FC = () => {
-  const {
-    currentUser,
-    selectedTicketSchedule,
-    ticketSearchQuery,
-    confirmDemoTicketBooking,
-    navigate,
-    setDirtyGuard,
-    showToast,
-    showDemoUiToCurrentUser,
-  } = useApp();
-
-  const schedule = selectedTicketSchedule ?? DEMO_TICKET_SCHEDULES[0];
-  const [name, setName] = useState(currentUser.name);
-  const [idNumber, setIdNumber] = useState('3174012345670001');
-  const [email, setEmail] = useState('raka@jivlay.demo');
-  const [phone, setPhone] = useState('0812-0000-1122');
-
-  useEffect(() => {
-    setDirtyGuard(Boolean(name.trim() || idNumber.trim()));
-    return () => setDirtyGuard(false);
-  }, [idNumber, name, setDirtyGuard]);
-
-  const total =
-    schedule.pricePerPerson *
-    ticketSearchQuery.passengers *
-    (ticketSearchQuery.isRoundTrip ? 2 : 1);
-
-  const handleConfirm = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !idNumber.trim()) {
-      showToast('Lengkapi nama dan nomor identitas/paspor');
-      return;
-    }
-    setDirtyGuard(false);
-    confirmDemoTicketBooking({
-      name: name.trim(),
-      idNumber: idNumber.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-    });
-    navigate({ screen: 'mobility-ticket-confirm' });
-  };
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title="Data Penumpang & Ringkasan"
-        subtitle={showDemoUiToCurrentUser ? 'Tahap Simulasi Pembelian Tiket' : 'Konfirmasi Data Penumpang'}
-      />
-      <form onSubmit={handleConfirm} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        {showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="Tahap frontend ini belum terhubung ke pembayaran nyata. Menekan konfirmasi hanya menerbitkan tiket demo lokal."
-          />
-        )}
-
-        <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Nama Lengkap Sesuai Identitas / Paspor</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Nomor KTP / Paspor (Demo)</label>
-            <input
-              type="text"
-              value={idNumber}
-              onChange={(e) => setIdNumber(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-300">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-slate-300">Nomor Telepon</label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl crystal-glass p-4 space-y-2">
-          <h3 className="font-display text-sm font-semibold text-white">Ringkasan Pemesanan</h3>
-          <p className="text-xs text-slate-300">
-            {schedule.operator} ({schedule.code}) · {schedule.origin} → {schedule.destination}
-          </p>
-          <p className="text-xs text-slate-400">
-            {ticketSearchQuery.departDate} · {ticketSearchQuery.passengers} penumpang
-          </p>
-          <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/[0.08]">
-            <span>Total Simulasi</span>
-            <span className="font-mono-num text-violet-300">{formatRupiah(total)}</span>
-          </div>
-        </div>
-
-        <button type="submit" className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold">
-          {showDemoUiToCurrentUser ? 'Konfirmasi Pemesanan Demo' : 'Konfirmasi Pemesanan Tiket'}
-        </button>
-      </form>
-    </div>
-  );
-};
-
-export const MobilityTicketConfirmScreen: React.FC = () => {
-  const { latestTicketBooking, ticketHistory, navigate, switchTab, activeMainTab, showDemoUiToCurrentUser } = useApp();
-  const booking = latestTicketBooking ?? ticketHistory[0];
-
-  if (!booking) {
-    return (
-      <div className="relative w-full h-full overflow-hidden">
-        <TopBar title="Konfirmasi Tiket" />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-6 text-center text-sm text-slate-400">Belum ada tiket tercatat.</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title={showDemoUiToCurrentUser ? 'Konfirmasi Tiket Demo' : 'Konfirmasi Tiket'}
-        subtitle={booking.bookingCode}
-      />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
-        <div className="rounded-2xl crystal-glass aurora-border-glow p-5 text-center space-y-2">
-          <CheckCircle2 className="w-10 h-10 text-blue-300 mx-auto" />
-          <h2 className="font-display text-lg font-bold text-white">
-            {showDemoUiToCurrentUser ? 'Tiket Demo Lokal Diterbitkan' : 'Tiket Berhasil Diterbitkan'}
-          </h2>
-          {showDemoUiToCurrentUser && (
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Ini adalah simulasi tiket frontend. Tidak ada pembayaran nyata yang diproses dan tiket tidak berlaku untuk perjalanan sungguhan.
-            </p>
-          )}
-        </div>
-
-        <div className="rounded-2xl crystal-glass p-5 space-y-3">
-          <div className="flex items-center justify-between border-b border-dashed border-white/15 pb-3">
-            <div>
-              <p className="text-xs text-slate-400">Kode Booking Simulasi</p>
-              <p className="font-mono-num text-lg font-bold text-violet-300">{booking.bookingCode}</p>
-            </div>
-            <span className="text-xs font-semibold text-blue-200">{booking.status}</span>
-          </div>
-          <p className="font-display text-base font-bold text-white">
-            {booking.schedule.origin} → {booking.schedule.destination}
-          </p>
-          <p className="text-xs text-slate-300">
-            {booking.schedule.operator} ({booking.schedule.code}) · {booking.query.departDate} · {booking.schedule.departTime}
-          </p>
-          <p className="text-xs text-slate-300">
-            Penumpang: {booking.passengerName} (<span className="font-mono-num">{booking.passengerIdNumber}</span>)
-          </p>
-          <p className="font-mono-num text-sm font-bold text-white pt-1">
-            Total Demo: {formatRupiah(booking.totalPrice)}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => navigate({ screen: 'mobility-ticket-history' })}
-            className="min-h-[46px] rounded-xl crystal-glass text-xs font-semibold text-white"
-          >
-            Lihat Riwayat Tiket
-          </button>
-          <button
-            type="button"
-            onClick={() => switchTab(activeMainTab === 'rider' ? 'rider' : 'customer')}
-            className="min-h-[46px] rounded-xl aurora-cta text-xs font-semibold text-white"
-          >
-            {activeMainTab === 'rider' ? 'Kembali ke Rider' : 'Kembali ke Customer'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export const MobilityTicketHistoryScreen: React.FC = () => {
-  const { ticketHistory, navigate, showDemoUiToCurrentUser } = useApp();
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title={showDemoUiToCurrentUser ? 'Tiket Demo & Riwayat' : 'Tiket & Riwayat Perjalanan'}
-        subtitle="Pemesanan tiket dalam JIVLAY Mobility"
-        rightSlot={
-          <button
-            type="button"
-            onClick={() => navigate({ screen: 'mobility-tickets' })}
-            className="min-h-[38px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80"
-          >
-            Cari Tiket
-          </button>
-        }
-      />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-3">
-        {showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text="Semua e-tiket di halaman ini bersifat simulasi antarmuka lokal."
-          />
-        )}
-        {ticketHistory.map((tb) => (
-          <div key={tb.id} className="rounded-2xl crystal-glass p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-mono-num font-bold text-violet-300">{tb.bookingCode}</span>
-              <span className="text-slate-400">{tb.status} · {tb.createdAt}</span>
-            </div>
-            <p className="font-display text-base font-bold text-white">
-              {tb.schedule.origin} → {tb.schedule.destination}
-            </p>
-            <p className="text-xs text-slate-300">
-              {tb.schedule.operator} · {tb.query.departDate} · {tb.passengerName}
-            </p>
-            <p className="font-mono-num text-sm font-semibold text-white">
-              {formatRupiah(tb.totalPrice)}
-            </p>
-          </div>
-        ))}
       </div>
     </div>
   );

@@ -18,12 +18,6 @@ export type AppScreenId =
   | 'video-saved'
   | 'video-history'
   | 'creator-videos'
-  | 'market-detail'
-  | 'market-create'
-  | 'market-edit'
-  | 'market-my-listings'
-  | 'market-favorites'
-  | 'market-orders'
   | 'mobility'
   | 'mobility-customer'
   | 'mobility-driver'
@@ -39,12 +33,6 @@ export type AppScreenId =
   | 'mobility-food'
   | 'mobility-courier'
   | 'mobility-history'
-  | 'mobility-tickets'
-  | 'mobility-ticket-results'
-  | 'mobility-ticket-detail'
-  | 'mobility-ticket-passenger'
-  | 'mobility-ticket-confirm'
-  | 'mobility-ticket-history'
   | 'profile'
   | 'profile-edit'
   | 'profile-other'
@@ -73,11 +61,10 @@ export type AppScreenId =
   | 'settings-copyright'
   | 'settings-content-policy'
   | 'settings-live-policy'
-  | 'settings-market-policy'
   | 'settings-star-policy'
   | 'settings-developer-info';
 
-export type AppLanguage = 'id' | 'en';
+export type AppLanguage = 'id' | 'en' | 'ar';
 
 export type PrivacyAudience = 'everyone' | 'followers' | 'friends' | 'none';
 
@@ -122,7 +109,7 @@ export interface PostComment {
   timestamp: string;
 }
 
-export type FeedItemType = 'text' | 'photo' | 'video' | 'activity' | 'market' | 'travel';
+export type FeedItemType = 'text' | 'photo' | 'video' | 'activity';
 
 export interface SocialPost {
   id: string;
@@ -132,15 +119,6 @@ export interface SocialPost {
   content: string;
   imageUrl?: string;
   videoId?: string;
-  marketProductId?: string;
-  travelHighlight?: {
-    title: string;
-    routeLabel: string;
-    priceLabel: string;
-    transportType: TicketTransportType;
-    origin: string;
-    destination: string;
-  };
   likes: number;
   isLiked: boolean;
   isBookmarked: boolean;
@@ -166,40 +144,6 @@ export interface ShortVideo {
   views: number;
   comments: PostComment[];
   createdAt: string;
-}
-
-export type MarketCondition = 'Baru' | 'Bekas Seperti Baru' | 'Bekas Layak';
-
-export interface MarketProduct {
-  id: string;
-  sellerId: string;
-  title: string;
-  category: string;
-  price: number;
-  condition: MarketCondition;
-  location: string;
-  province?: string;
-  approxLat?: number;
-  approxLng?: number;
-  approxAreaLabel?: string;
-  distanceKm: number;
-  description: string;
-  images: string[];
-  createdAt: string;
-  isRecommended?: boolean;
-  isFavorite: boolean;
-}
-
-export interface MarketOrder {
-  id: string;
-  productId: string;
-  productTitle: string;
-  productImage?: string;
-  price: number;
-  sellerName: string;
-  status: 'Menunggu Konfirmasi Demo' | 'Diproses (Simulasi)' | 'Selesai (Demo)';
-  createdAt: string;
-  shippingAddress: string;
 }
 
 export type DirectMobilityType = 'ojek' | 'mobil' | LogisticsServiceId | 'makanan' | 'kurir' | 'pengiriman';
@@ -267,54 +211,6 @@ export interface FoodCourierOrder {
   createdAt: string;
 }
 
-export type TicketTransportType =
-  | 'bus'
-  | 'travel'
-  | 'kereta'
-  | 'pesawat-domestik'
-  | 'pesawat-internasional';
-
-export interface TicketSchedule {
-  id: string;
-  transportType: TicketTransportType;
-  operator: string;
-  code: string;
-  origin: string;
-  destination: string;
-  departTime: string;
-  arriveTime: string;
-  durationLabel: string;
-  cabinClass: string;
-  pricePerPerson: number;
-  seatsLeftDemo: number;
-  isInternational: boolean;
-  facilities: string[];
-}
-
-export interface TicketSearchQuery {
-  transportType: TicketTransportType;
-  origin: string;
-  destination: string;
-  departDate: string;
-  returnDate?: string;
-  isRoundTrip: boolean;
-  passengers: number;
-}
-
-export interface TicketBookingRecord {
-  id: string;
-  bookingCode: string;
-  schedule: TicketSchedule;
-  query: TicketSearchQuery;
-  passengerName: string;
-  passengerIdNumber: string;
-  passengerEmail: string;
-  passengerPhone: string;
-  totalPrice: number;
-  status: 'Tiket Demo Terbit';
-  createdAt: string;
-}
-
 export interface ChatMessage {
   id: string;
   senderId: string;
@@ -327,12 +223,11 @@ export interface Conversation {
   id: string;
   participantId: string;
   contextLabel?: string;
-  productId?: string;
   messages: ChatMessage[];
   unreadCount: number;
 }
 
-export type NotificationCategory = 'sosial' | 'market' | 'mobility' | 'tiket';
+export type NotificationCategory = 'sosial' | 'mobility';
 
 export interface AppNotification {
   id: string;
@@ -392,9 +287,7 @@ export interface AppSettingsState {
   notifJivloAnnouncements: boolean;
   notifSecurityAlerts: boolean;
   notifSocial: boolean;
-  notifMarket: boolean;
   notifMobility: boolean;
-  notifTicket: boolean;
 
   // Language & Region
   language: AppLanguage;
@@ -469,7 +362,7 @@ export type ModerationReportStatus =
 export interface ModerationReport {
   id: string;
   reporterId: string;
-  targetType: 'post' | 'video' | 'user' | 'product' | 'comment' | 'general';
+  targetType: 'post' | 'video' | 'user' | 'comment' | 'general';
   targetId?: string;
   targetTitle: string;
   category: ModerationReportCategory;

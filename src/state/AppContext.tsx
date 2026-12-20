@@ -1,19 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ASSET_IMAGES,
   INITIAL_ACTIVITIES,
   INITIAL_CONVERSATIONS,
   INITIAL_CURRENT_USER,
   INITIAL_FOOD_COURIER_HISTORY,
   INITIAL_MODERATION_REPORTS,
   INITIAL_NOTIFICATIONS,
-  INITIAL_ORDERS,
   INITIAL_POSTS,
-  INITIAL_PRODUCTS,
   INITIAL_RIDE_HISTORY,
   INITIAL_SETTINGS,
   INITIAL_SUPPORT_TICKETS,
-  INITIAL_TICKET_HISTORY,
   INITIAL_USERS,
   INITIAL_VIDEOS,
 } from '../data/demoData';
@@ -36,8 +32,6 @@ import {
   FoodCourierOrder,
   LoginHistoryEntry,
   MainTab,
-  MarketOrder,
-  MarketProduct,
   MobilityRole,
   ModerationReport,
   ModerationReportCategory,
@@ -47,9 +41,6 @@ import {
   ShortVideo,
   SocialPost,
   SupportTicket,
-  TicketBookingRecord,
-  TicketSchedule,
-  TicketSearchQuery,
   UserProfile,
 } from '../types/jivlay';
 import { detectDeviceLanguage, pickText } from '../i18n/translations';
@@ -112,7 +103,6 @@ import {
   clearDriverLocationFromRtdb,
   publishDriverLocationToRtdb,
 } from '../services/gpsNavigationService';
-import { resolveSellerApproxLocation } from '../components/shared/JivlayMapEngine';
 
 interface ConfirmDialogState {
   title: string;
@@ -203,16 +193,7 @@ interface AppContextValue {
   shareVideo: (videoId: string) => void;
   publishShortVideo: (video: Omit<ShortVideo, 'id' | 'creatorId' | 'likes' | 'isLiked' | 'isSaved' | 'shares' | 'views' | 'comments' | 'createdAt'>) => string;
 
-  // Market
-  products: MarketProduct[];
-  orders: MarketOrder[];
-  createProduct: (product: Omit<MarketProduct, 'id' | 'sellerId' | 'createdAt' | 'isFavorite'>) => string;
-  updateProduct: (productId: string, patch: Partial<MarketProduct>) => void;
-  deleteProduct: (productId: string) => void;
-  toggleFavoriteProduct: (productId: string) => void;
-  placeDemoMarketOrder: (productId: string, shippingAddress: string) => MarketOrder | null;
-
-  // Mobility, Dual-Mode Customer/Driver & Tickets (strictly partitioned DEMO vs LIVE)
+  // Mobility, Dual-Mode Customer/Driver (strictly partitioned DEMO vs LIVE)
   activeUserMode: ActiveUserMode;
   switchUserMode: (
     targetMode: ActiveUserMode,
@@ -307,23 +288,10 @@ interface AppContextValue {
       'id' | 'status' | 'createdAt' | 'mode' | 'gpsSource' | 'billingStatus' | 'operationalDispatch'
     > & { gpsCoordinatesLabel?: string }
   ) => FoodCourierOrder | null;
-  ticketSearchQuery: TicketSearchQuery;
-  setTicketSearchQuery: React.Dispatch<React.SetStateAction<TicketSearchQuery>>;
-  selectedTicketSchedule: TicketSchedule | null;
-  setSelectedTicketSchedule: (schedule: TicketSchedule | null) => void;
-  ticketHistory: TicketBookingRecord[];
-  latestTicketBooking: TicketBookingRecord | null;
-  confirmDemoTicketBooking: (passenger: {
-    name: string;
-    idNumber: string;
-    email: string;
-    phone: string;
-  }) => TicketBookingRecord | null;
-
   // Messaging & Notifications
   conversations: Conversation[];
   unreadMessagesCount: number;
-  openChatWithUser: (userId: string, contextLabel?: string, productId?: string) => void;
+  openChatWithUser: (userId: string, contextLabel?: string) => void;
   sendChatMessage: (conversationId: string, text: string, imageUrl?: string) => void;
   markConversationRead: (conversationId: string) => void;
   notifications: AppNotification[];
@@ -430,13 +398,7 @@ function resolveScreenForTab(tab: MainTab): AppRoute['screen'] {
   }
 }
 
-function resolveTabForScreen(screen: AppRoute['screen'], stack?: AppRoute[]): MainTab {
-  if (screen.startsWith('mobility-ticket')) {
-    const cameFromRider =
-      stack?.some((r) => r.screen === 'mobility') &&
-      !stack?.some((r) => r.screen === 'mobility-customer');
-    return cameFromRider ? 'rider' : 'customer';
-  }
+function resolveTabForScreen(screen: AppRoute['screen'], _stack?: AppRoute[]): MainTab {
   if (
     screen === 'mobility-customer' ||
     screen === 'mobility-ride' ||
@@ -487,8 +449,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [videos, setVideos] = useState<ShortVideo[]>(INITIAL_VIDEOS);
   const [activeVideoId, setActiveVideoId] = useState<string>(INITIAL_VIDEOS[0].id);
   const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>(['vid-2', 'vid-1']);
-  const [products, setProducts] = useState<MarketProduct[]>(INITIAL_PRODUCTS);
-  const [orders, setOrders] = useState<MarketOrder[]>(INITIAL_ORDERS);
 
   const [activeRide, setActiveRide] = useState<RideBooking | null>(null);
   const [demoRideHistory, setDemoRideHistory] = useState<RideBooking[]>(INITIAL_RIDE_HISTORY);
@@ -577,18 +537,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       fullName: INITIAL_CURRENT_USER.name,
       phone: '081298765432',
       city: INITIAL_CURRENT_USER.location,
-      avatarUrl: ASSET_IMAGES.driverAvatar,
       ktpNumber: '3174091205950003',
       simNumber: '950512098877',
-      ktpPhotoUrl: ASSET_IMAGES.driverAvatar,
-      simPhotoUrl: ASSET_IMAGES.driverAvatar,
       vehicleType: 'motor',
       vehicleModel: 'Honda PCX 160 ABS',
       plateNumber: 'B 4820 JVL',
       serviceTypes: ['ojek', 'courier', 'food'],
-      vehiclePhotoUrl: ASSET_IMAGES.auroraHero,
-      stnkPhotoUrl: ASSET_IMAGES.auroraHero,
-      skckPhotoUrl: ASSET_IMAGES.auroraHero,
       verificationStatus: 'approved',
       operationalStatus: 'OFFLINE',
       approvedAt: 'Terverifikasi Mitra JIVLAY',
@@ -844,19 +798,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
   ]);
 
-  const [ticketSearchQuery, setTicketSearchQuery] = useState<TicketSearchQuery>({
-    transportType: 'pesawat-domestik',
-    origin: 'Jakarta',
-    destination: 'Surabaya',
-    departDate: '2026-12-24',
-    returnDate: '2026-12-28',
-    isRoundTrip: false,
-    passengers: 1,
-  });
-  const [selectedTicketSchedule, setSelectedTicketSchedule] = useState<TicketSchedule | null>(null);
-  const [ticketHistory, setTicketHistory] = useState<TicketBookingRecord[]>(INITIAL_TICKET_HISTORY);
-  const [latestTicketBooking, setLatestTicketBooking] = useState<TicketBookingRecord | null>(null);
-
   const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
   const [firestoreConversations, setFirestoreConversations] = useState<Conversation[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
@@ -1005,6 +946,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const serialized = JSON.stringify(settings);
       window.localStorage.setItem(`jivlay_settings_v2_${activeStorageKey}`, serialized);
       document.documentElement.lang = settings.language;
+      document.documentElement.dir = settings.language === 'ar' ? 'rtl' : 'ltr';
       if (firebaseUid && isFirebaseReady()) {
         void savePrivateSettingsDoc(firebaseUid, { settingsJson: serialized }).catch(() => undefined);
       }
@@ -2162,135 +2104,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return newId;
     },
     [firebaseUid, logActivity, showToast]
-  );
-
-  const createProduct = useCallback(
-    (product: Omit<MarketProduct, 'id' | 'sellerId' | 'createdAt' | 'isFavorite'>) => {
-      const id = `prod-${Date.now()}`;
-      const approx = resolveSellerApproxLocation(
-        product.location,
-        'user-me',
-        product.approxLat != null && product.approxLng != null
-          ? { lat: product.approxLat, lng: product.approxLng }
-          : undefined
-      );
-      const newProduct: MarketProduct = {
-        ...product,
-        id,
-        sellerId: 'user-me',
-        province: product.province ?? approx.province,
-        approxLat: approx.coords.lat,
-        approxLng: approx.coords.lng,
-        approxAreaLabel: product.approxAreaLabel ?? approx.areaLabel,
-        createdAt: 'Baru saja',
-        isFavorite: false,
-      };
-      setProducts((prev) => [newProduct, ...prev]);
-      logActivity(`Membuat iklan produk "${product.title}"`, 'Market');
-      showToast('Iklan produk berhasil dibuat di Market');
-      return id;
-    },
-    [logActivity, showToast]
-  );
-
-  const updateProduct = useCallback(
-    (productId: string, patch: Partial<MarketProduct>) => {
-      setProducts((prev) =>
-        prev.map((p) => {
-          if (p.id !== productId) return p;
-          const nextLocation = patch.location ?? p.location;
-          const shouldRecomputeApprox =
-            patch.location !== undefined ||
-            patch.approxLat !== undefined ||
-            patch.approxLng !== undefined;
-          const approx = shouldRecomputeApprox
-            ? resolveSellerApproxLocation(
-                nextLocation,
-                p.sellerId,
-                patch.approxLat != null && patch.approxLng != null
-                  ? { lat: patch.approxLat, lng: patch.approxLng }
-                  : undefined
-              )
-            : null;
-          return {
-            ...p,
-            ...patch,
-            ...(approx
-              ? {
-                  province: patch.province ?? approx.province,
-                  approxLat: approx.coords.lat,
-                  approxLng: approx.coords.lng,
-                  approxAreaLabel: patch.approxAreaLabel ?? approx.areaLabel,
-                }
-              : {}),
-          };
-        })
-      );
-      logActivity('Memperbarui iklan produk Market', 'Market');
-      showToast('Perubahan iklan berhasil disimpan');
-    },
-    [logActivity, showToast]
-  );
-
-  const deleteProduct = useCallback(
-    (productId: string) => {
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
-      logActivity('Menghapus iklan produk dari daftar lokal', 'Market');
-      showToast('Iklan produk dihapus');
-    },
-    [logActivity, showToast]
-  );
-
-  const toggleFavoriteProduct = useCallback(
-    (productId: string) => {
-      setProducts((prev) =>
-        prev.map((p) => {
-          if (p.id !== productId) return p;
-          const next = !p.isFavorite;
-          showToast(next ? 'Ditambahkan ke Favorit Market' : 'Dihapus dari Favorit Market');
-          return { ...p, isFavorite: next };
-        })
-      );
-    },
-    [showToast]
-  );
-
-  const placeDemoMarketOrder = useCallback(
-    (productId: string, shippingAddress: string) => {
-      const product = products.find((p) => p.id === productId);
-      if (!product) return null;
-      const seller = users[product.sellerId]?.name ?? 'Penjual JIVLAY';
-      const order: MarketOrder = {
-        id: `ord-${Date.now()}`,
-        productId: product.id,
-        productTitle: product.title,
-        productImage: product.images[0],
-        price: product.price,
-        sellerName: seller,
-        status: 'Menunggu Konfirmasi Demo',
-        createdAt: 'Baru saja',
-        shippingAddress,
-      };
-      setOrders((prev) => [order, ...prev]);
-      setNotifications((prev) => [
-        {
-          id: `notif-${Date.now()}`,
-          category: 'market',
-          title: 'Pesanan Market Demo dibuat',
-          body: `${product.title} · simulasi lokal tercatat.`,
-          detailText:
-            'Pesanan ini adalah simulasi frontend lokal JIVLAY Market. Belum ada transaksi pembayaran atau pengiriman nyata.',
-          timestamp: 'Baru saja',
-          isRead: false,
-          targetRoute: { screen: 'market-orders' },
-        },
-        ...prev,
-      ]);
-      logActivity(`Membuat pesanan demo "${product.title}"`, 'Market');
-      showToast('Pesanan simulasi tercatat (Belum terhubung pembayaran nyata)');
-      return order;
-    },
-    [logActivity, products, showToast, users]
   );
 
   const createDemoRide = useCallback(
@@ -3647,46 +3460,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [conversations, navigate]
   );
 
-  const confirmDemoTicketBooking = useCallback(
-    (passenger: { name: string; idNumber: string; email: string; phone: string }) => {
-      if (!selectedTicketSchedule) return null;
-      const multiplier = ticketSearchQuery.isRoundTrip ? 2 : 1;
-      const totalPrice = selectedTicketSchedule.pricePerPerson * ticketSearchQuery.passengers * multiplier;
-      const record: TicketBookingRecord = {
-        id: `tb-${Date.now()}`,
-        bookingCode: `JVL-DEMO-${Math.floor(1000 + Math.random() * 9000)}`,
-        schedule: selectedTicketSchedule,
-        query: { ...ticketSearchQuery },
-        passengerName: passenger.name,
-        passengerIdNumber: passenger.idNumber,
-        passengerEmail: passenger.email,
-        passengerPhone: passenger.phone,
-        totalPrice,
-        status: 'Tiket Demo Terbit',
-        createdAt: 'Baru saja',
-      };
-      setTicketHistory((prev) => [record, ...prev]);
-      setLatestTicketBooking(record);
-      setNotifications((prev) => [
-        {
-          id: `notif-${Date.now()}`,
-          category: 'tiket',
-          title: `Tiket Demo ${record.schedule.origin} → ${record.schedule.destination}`,
-          body: `Kode booking simulasi ${record.bookingCode} telah dibuat.`,
-          detailText:
-            'Tiket ini bersifat simulasi antarmuka frontend JIVLAY Mobility. Pembayaran nyata dan penerbitan maskapai/operator belum terhubung.',
-          timestamp: 'Baru saja',
-          isRead: false,
-          targetRoute: { screen: 'mobility-ticket-history' },
-        },
-        ...prev,
-      ]);
-      logActivity(`Menerbitkan tiket demo ${record.bookingCode}`, 'Mobility Tiket');
-      return record;
-    },
-    [logActivity, selectedTicketSchedule, ticketSearchQuery]
-  );
-
   const mergedConversations = useMemo(() => {
     const remoteIds = new Set(firestoreConversations.map((c) => c.id));
     return [...firestoreConversations, ...conversations.filter((c) => !remoteIds.has(c.id))];
@@ -3699,23 +3472,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...notifications.filter((n) => !remoteIds.has(n.id)),
     ];
     return combined.filter((n) => {
-      if (n.category === 'market' && !settings.notifMarket) return false;
       if (n.category === 'mobility' && !settings.notifMobility) return false;
-      if (n.category === 'tiket' && !settings.notifTicket) return false;
       if (n.category === 'sosial' && !settings.notifSocial) return false;
       return true;
     });
   }, [
     firestoreNotifications,
     notifications,
-    settings.notifMarket,
     settings.notifMobility,
     settings.notifSocial,
-    settings.notifTicket,
   ]);
 
   const openChatWithUser = useCallback(
-    (userId: string, contextLabel?: string, productId?: string) => {
+    (userId: string, contextLabel?: string) => {
       const permission = canViewerMessageUser(userId);
       if (!permission.allowed) {
         showToast(permission.reason || 'Pesan dibatasi oleh pengaturan privasi');
@@ -3726,7 +3495,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           currentUserId: firebaseUid,
           partnerId: userId,
           contextLabel,
-          productId,
         })
           .then((chatId) => {
             if (!chatId) return;
@@ -3737,7 +3505,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   id: chatId,
                   participantId: userId,
                   contextLabel: contextLabel ?? 'Percakapan Baru',
-                  productId,
                   unreadCount: 0,
                   messages: [],
                 },
@@ -3752,9 +3519,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const existing = conversations.find(
-        (c) => c.participantId === userId && (!productId || c.productId === productId)
-      );
+      const existing = conversations.find((c) => c.participantId === userId);
       if (existing) {
         setConversations((prev) =>
           prev.map((c) => (c.id === existing.id ? { ...c, unreadCount: 0 } : c))
@@ -3767,7 +3532,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: newConvId,
         participantId: userId,
         contextLabel: contextLabel ?? 'Percakapan Baru',
-        productId,
         unreadCount: 0,
         messages: [],
       };
@@ -4012,7 +3776,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       videosCreatedCount: videos.filter((v) => v.creatorId === currentUserId).length,
       savedVideosCount: videos.filter((v) => v.isSaved).length,
       watchHistoryIds: videoHistoryIds,
-      marketOrdersCount: orders.length,
       activitiesCount: activities.length,
       reportsSubmittedCount: moderationReports.length,
     };
@@ -4032,7 +3795,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pickText(
         settings.language,
         'Arsip data pribadi berhasil diunduh (.json)',
-        'Personal data archive downloaded (.json)'
+        'Personal data archive downloaded (.json)',
+        'تم تنزيل أرشيف البيانات الشخصية (.json)'
       )
     );
   }, [
@@ -4041,7 +3805,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentUserId,
     logActivity,
     moderationReports.length,
-    orders.length,
     rawPosts,
     settings,
     showToast,
@@ -4657,13 +4420,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addVideoComment,
     shareVideo,
     publishShortVideo,
-    products,
-    orders,
-    createProduct,
-    updateProduct,
-    deleteProduct,
-    toggleFavoriteProduct,
-    placeDemoMarketOrder,
     activeRide,
     activeUserMode,
     switchUserMode,
@@ -4715,13 +4471,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     advanceRideStatus,
     completeRideWithRating,
     createFoodCourierOrder,
-    ticketSearchQuery,
-    setTicketSearchQuery,
-    selectedTicketSchedule,
-    setSelectedTicketSchedule,
-    ticketHistory,
-    latestTicketBooking,
-    confirmDemoTicketBooking,
     conversations: mergedConversations,
     unreadMessagesCount,
     openChatWithUser,

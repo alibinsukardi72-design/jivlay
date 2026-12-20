@@ -201,10 +201,10 @@ export const TopBar: React.FC<{
           <button
             type="button"
             onClick={onBack ?? goBack}
-            aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen')}
+            aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
             className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all shrink-0"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className={`w-5 h-5 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0">
             <h1 className="font-display text-base sm:text-lg font-semibold text-white truncate">
@@ -232,7 +232,7 @@ export const ModalSheet: React.FC<{
   children: React.ReactNode;
   footer?: React.ReactNode;
 }> = ({ open, title, onClose, children, footer }) => {
-  const { requestLeaveWithDirtyCheck } = useApp();
+  const { requestLeaveWithDirtyCheck, settings } = useApp();
   if (!open) return null;
 
   const handleClose = () => {
@@ -248,14 +248,14 @@ export const ModalSheet: React.FC<{
     >
       <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl crystal-surface border border-white/15 shadow-2xl overflow-hidden pb-safe">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.10]">
-          <h2 className="font-display text-base font-semibold text-white truncate pr-2">
+          <h2 className="font-display text-base font-semibold text-white truncate pe-2">
             {title}
           </h2>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Tutup modal"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-300 hover:bg-white/[0.08] transition-colors"
+            aria-label={pickText(settings.language, 'Tutup modal', 'Close dialog', 'إغلاق النافذة')}
+            className="min-w-[44px] min-h-[44px] -me-2 flex items-center justify-center rounded-xl text-slate-300 hover:bg-white/[0.08] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -289,8 +289,8 @@ export const ConfirmDialogOverlay: React.FC = () => {
           <button
             type="button"
             onClick={closeConfirmDialog}
-            aria-label={pickText(settings.language, 'Tutup konfirmasi', 'Close dialog')}
-            className="min-w-[36px] min-h-[36px] -mt-1 -mr-1 flex items-center justify-center rounded-lg text-slate-400 hover:bg-white/10"
+            aria-label={pickText(settings.language, 'Tutup konfirmasi', 'Close dialog', 'إغلاق التأكيد')}
+            className="min-w-[36px] min-h-[36px] -mt-1 -me-1 flex items-center justify-center rounded-lg text-slate-400 hover:bg-white/10"
           >
             <X className="w-4 h-4" />
           </button>
@@ -302,7 +302,7 @@ export const ConfirmDialogOverlay: React.FC = () => {
             onClick={closeConfirmDialog}
             className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.08] transition-colors whitespace-nowrap"
           >
-            {confirmDialog.cancelLabel ?? pickText(settings.language, 'Batal', 'Cancel')}
+            {confirmDialog.cancelLabel ?? pickText(settings.language, 'Batal', 'Cancel', 'إلغاء')}
           </button>
           <button
             type="button"
@@ -334,24 +334,25 @@ const NAV_ITEMS: {
   id: MainTab;
   labelId: string;
   labelEn: string;
+  labelAr: string;
   icon: React.ComponentType<AuroraIconProps>;
 }[] = [
-  { id: 'home', labelId: 'Beranda', labelEn: 'Home', icon: AuroraHome3DIcon },
-  { id: 'customer', labelId: 'Customer', labelEn: 'Customer', icon: AuroraCustomerPin3DIcon },
-  { id: 'video', labelId: 'Video', labelEn: 'Video', icon: AuroraVideo3DIcon },
-  { id: 'rider', labelId: 'Rider', labelEn: 'Rider', icon: AuroraRider3DIcon },
-  { id: 'profile', labelId: 'Profil', labelEn: 'Profile', icon: AuroraProfile3DIcon },
+  { id: 'home', labelId: 'Beranda', labelEn: 'Home', labelAr: 'الرئيسية', icon: AuroraHome3DIcon },
+  { id: 'customer', labelId: 'Customer', labelEn: 'Customer', labelAr: 'العميل', icon: AuroraCustomerPin3DIcon },
+  { id: 'video', labelId: 'Video', labelEn: 'Video', labelAr: 'فيديو', icon: AuroraVideo3DIcon },
+  { id: 'rider', labelId: 'Rider', labelEn: 'Rider', labelAr: 'السائق', icon: AuroraRider3DIcon },
+  { id: 'profile', labelId: 'Profil', labelEn: 'Profile', labelAr: 'الملف الشخصي', icon: AuroraProfile3DIcon },
 ];
 
 const navLabel = (lang: AppLanguage, item: (typeof NAV_ITEMS)[number]) =>
-  lang === 'en' ? item.labelEn : item.labelId;
+  lang === 'en' ? item.labelEn : lang === 'ar' ? item.labelAr : item.labelId;
 
 export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
   const { activeMainTab, switchTab, settings } = useApp();
 
   return (
     <nav
-      aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation')}
+      aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation', 'التنقل الرئيسي')}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none"
     >
       <div className="grid grid-cols-5 items-center h-16 w-full px-1 bg-transparent border-0 shadow-none pointer-events-none">
@@ -400,13 +401,13 @@ export const DesktopSidebar: React.FC = () => {
   const lang = settings.language;
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-r border-white/[0.12] bg-[#0b0e24]/45 backdrop-blur-2xl p-4 justify-between">
+    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-e border-white/[0.12] bg-[#0b0e24]/45 backdrop-blur-2xl p-4 justify-between">
       <div className="space-y-6">
         <div className="px-2 pt-1">
           <JivlayLogo size="sm" />
         </div>
 
-        <nav className="space-y-1" aria-label={pickText(lang, 'Menu Desktop', 'Desktop Menu')}>
+        <nav className="space-y-1" aria-label={pickText(lang, 'Menu Desktop', 'Desktop Menu', 'قائمة سطح المكتب')}>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeMainTab === item.id;
@@ -434,7 +435,7 @@ export const DesktopSidebar: React.FC = () => {
             onClick={() => navigate({ screen: 'messages' })}
             className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
-            <span>{pickText(lang, 'Pesan', 'Messages')}</span>
+            <span>{pickText(lang, 'Pesan', 'Messages', 'الرسائل')}</span>
             {unreadMessagesCount > 0 && (
               <span className="font-mono-num text-xs font-semibold text-pink-300">
                 {unreadMessagesCount}
@@ -446,7 +447,7 @@ export const DesktopSidebar: React.FC = () => {
             onClick={() => navigate({ screen: 'notifications' })}
             className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
-            <span>{pickText(lang, 'Notifikasi', 'Notifications')}</span>
+            <span>{pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}</span>
             {unreadNotificationsCount > 0 && (
               <span className="font-mono-num text-xs font-semibold text-violet-300">
                 {unreadNotificationsCount}
@@ -458,7 +459,7 @@ export const DesktopSidebar: React.FC = () => {
             onClick={() => navigate({ screen: 'settings' })}
             className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
-            <span>{pickText(lang, 'Pengaturan', 'Settings')}</span>
+            <span>{pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}</span>
           </button>
         </div>
       </div>

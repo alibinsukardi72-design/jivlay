@@ -25,7 +25,6 @@ import {
   WilayahCascadingSelect,
   type WilayahSelection,
 } from '../../components/shared/WilayahCascadingSelect';
-import { formatRupiah } from '../../data/demoData';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 
@@ -34,14 +33,13 @@ export const ProfileScreen: React.FC = () => {
     currentUser,
     posts,
     videos,
-    products,
     navigate,
     setActiveVideoId,
     settings,
   } = useApp();
   const lang = settings.language;
 
-  const [activeTab, setActiveTab] = useState<'posts' | 'videos' | 'selling' | 'favorites'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'videos'>('posts');
 
   const myPosts = useMemo(
     () => posts.filter((p) => p.authorId === currentUser.id),
@@ -51,11 +49,6 @@ export const ProfileScreen: React.FC = () => {
     () => videos.filter((v) => v.creatorId === currentUser.id),
     [currentUser.id, videos]
   );
-  const myProducts = useMemo(
-    () => products.filter((p) => p.sellerId === currentUser.id),
-    [currentUser.id, products]
-  );
-  const favProducts = useMemo(() => products.filter((p) => p.isFavorite), [products]);
 
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -68,7 +61,7 @@ export const ProfileScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'profile-activity' })}
-              aria-label={pickText(lang, 'Riwayat aktivitas', 'Activity history')}
+              aria-label={pickText(lang, 'Riwayat aktivitas', 'Activity history', 'سجل النشاط')}
               className="min-w-[42px] min-h-[42px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <History className="w-5 h-5" />
@@ -76,7 +69,7 @@ export const ProfileScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-privacy' })}
-              aria-label={pickText(lang, 'Pengaturan privasi', 'Privacy settings')}
+              aria-label={pickText(lang, 'Pengaturan privasi', 'Privacy settings', 'إعدادات الخصوصية')}
               className="min-w-[42px] min-h-[42px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <Lock className="w-5 h-5" />
@@ -84,7 +77,7 @@ export const ProfileScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings' })}
-              aria-label={pickText(lang, 'Pengaturan', 'Settings')}
+              aria-label={pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}
               className="min-w-[42px] min-h-[42px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
             >
               <Settings className="w-5 h-5" />
@@ -111,7 +104,9 @@ export const ProfileScreen: React.FC = () => {
                   </div>
                   <p className="text-xs text-slate-400">
                     @{currentUser.username} · {currentUser.location}
-                    {settings.privateAccount ? ` · ${pickText(lang, 'Akun Privat', 'Private Account')}` : ''}
+                    {settings.privateAccount
+                      ? ` · ${pickText(lang, 'Akun Privat', 'Private Account', 'حساب خاص')}`
+                      : ''}
                   </p>
                 </div>
               </div>
@@ -123,14 +118,14 @@ export const ProfileScreen: React.FC = () => {
                   className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-white hover:bg-white/[0.08] flex items-center gap-1.5"
                 >
                   <Edit3 className="w-3.5 h-3.5 text-violet-300" />
-                  <span>{pickText(lang, 'Edit Profil', 'Edit Profile')}</span>
+                  <span>{pickText(lang, 'Edit Profil', 'Edit Profile', 'تعديل الملف')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate({ screen: 'settings' })}
                   className="min-h-[42px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white"
                 >
-                  {pickText(lang, 'Pengaturan', 'Settings')}
+                  {pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}
                 </button>
               </div>
             </div>
@@ -143,30 +138,40 @@ export const ProfileScreen: React.FC = () => {
                 <p className="font-mono-num text-lg font-bold text-white">
                   {currentUser.followersCount}
                 </p>
-                <p className="text-xs text-slate-400">{pickText(lang, 'Pengikut', 'Followers')}</p>
+                <p className="text-xs text-slate-400">
+                  {pickText(lang, 'Pengikut', 'Followers', 'المتابعون')}
+                </p>
               </div>
               <div className="p-2 rounded-xl bg-white/[0.03]">
                 <p className="font-mono-num text-lg font-bold text-white">
                   {currentUser.followingCount}
                 </p>
-                <p className="text-xs text-slate-400">{pickText(lang, 'Mengikuti', 'Following')}</p>
+                <p className="text-xs text-slate-400">
+                  {pickText(lang, 'Mengikuti', 'Following', 'يتابع')}
+                </p>
               </div>
               <div className="p-2 rounded-xl bg-white/[0.03]">
                 <p className="font-mono-num text-lg font-bold text-white">
                   {currentUser.postsCount}
                 </p>
-                <p className="text-xs text-slate-400">{pickText(lang, 'Postingan', 'Posts')}</p>
+                <p className="text-xs text-slate-400">
+                  {pickText(lang, 'Postingan', 'Posts', 'المنشورات')}
+                </p>
               </div>
             </div>
           </section>
 
-          {/* Tabs */}
-          <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl crystal-glass">
+          {/* Clean Profile Tabs: Posts & Videos only */}
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl crystal-glass">
             {[
-              { id: 'posts' as const, label: pickText(lang, 'Postingan', 'Posts') },
-              { id: 'videos' as const, label: pickText(lang, 'Video', 'Videos') },
-              { id: 'selling' as const, label: pickText(lang, 'Dijual', 'Selling') },
-              { id: 'favorites' as const, label: pickText(lang, 'Favorit', 'Saved') },
+              {
+                id: 'posts' as const,
+                label: `${pickText(lang, 'Postingan', 'Posts', 'المنشورات')} (${myPosts.length})`,
+              },
+              {
+                id: 'videos' as const,
+                label: `${pickText(lang, 'Video', 'Videos', 'الفيديوهات')} (${myVideos.length})`,
+              },
             ].map((t) => (
               <button
                 key={t.id}
@@ -186,13 +191,20 @@ export const ProfileScreen: React.FC = () => {
             <div className="space-y-3">
               {myPosts.length === 0 ? (
                 <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
-                  <p className="text-sm text-slate-400">Anda belum membuat postingan di sesi ini.</p>
+                  <p className="text-sm text-slate-400">
+                    {pickText(
+                      lang,
+                      'Anda belum membuat postingan di sesi ini.',
+                      'You have not created any posts in this session yet.',
+                      'لم تقم بإنشاء أي منشورات في هذه الجلسة بعد.'
+                    )}
+                  </p>
                   <button
                     type="button"
                     onClick={() => navigate({ screen: 'create-post' })}
                     className="min-h-[42px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white"
                   >
-                    Buat Postingan Pertama
+                    {pickText(lang, 'Buat Postingan Pertama', 'Create First Post', 'أنشئ أول منشور')}
                   </button>
                 </div>
               ) : (
@@ -201,7 +213,11 @@ export const ProfileScreen: React.FC = () => {
                     <p className="text-xs text-slate-400">{p.timestamp}</p>
                     <p className="text-sm text-slate-200">{p.content}</p>
                     {p.imageUrl && (
-                      <SmartImage src={p.imageUrl} alt="Postingan saya" className="w-full max-h-64 rounded-xl object-cover" />
+                      <SmartImage
+                        src={p.imageUrl}
+                        alt={pickText(lang, 'Postingan saya', 'My post', 'منشوري')}
+                        className="w-full max-h-64 rounded-xl object-cover"
+                      />
                     )}
                   </div>
                 ))
@@ -214,13 +230,20 @@ export const ProfileScreen: React.FC = () => {
               {myVideos.length === 0 ? (
                 <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
                   <PlaySquare className="w-7 h-7 text-violet-300 mx-auto" />
-                  <p className="text-sm text-slate-400">Belum ada video pendek milik Anda.</p>
+                  <p className="text-sm text-slate-400">
+                    {pickText(
+                      lang,
+                      'Belum ada video pendek milik Anda.',
+                      'You have not uploaded any short videos yet.',
+                      'لم تقم برفع أي فيديوهات قصيرة بعد.'
+                    )}
+                  </p>
                   <button
                     type="button"
                     onClick={() => navigate({ screen: 'video-upload' })}
                     className="min-h-[42px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white"
                   >
-                    Unggah Video 60 Detik
+                    {pickText(lang, 'Unggah Video 60 Detik', 'Upload 60s Video', 'رفع فيديو 60 ثانية')}
                   </button>
                 </div>
               ) : (
@@ -233,74 +256,26 @@ export const ProfileScreen: React.FC = () => {
                         setActiveVideoId(v.id);
                         navigate({ screen: 'video', params: { videoId: v.id } });
                       }}
-                      className="rounded-2xl overflow-hidden crystal-glass text-left"
+                      className="rounded-2xl overflow-hidden crystal-glass text-start"
                     >
                       <div className="aspect-[9/14] relative">
-                        <SmartImage src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover" />
+                        <SmartImage
+                          src={v.thumbnailUrl}
+                          alt={v.title}
+                          className="w-full h-full object-cover"
+                        />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
                         <div className="absolute bottom-2.5 left-2.5 right-2.5">
                           <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
-                          <p className="font-mono-num text-[11px] text-violet-300">{v.durationSec}d</p>
+                          <p className="font-mono-num text-[11px] text-violet-300">
+                            {v.durationSec}
+                            {pickText(lang, 'd', 's', 'ث')}
+                          </p>
                         </div>
                       </div>
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'selling' && (
-            <div className="space-y-3">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => navigate({ screen: 'market-create' })}
-                  className="min-h-[40px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white"
-                >
-                  + Pasang Iklan Baru
-                </button>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-                {myProducts.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate({ screen: 'market-detail', params: { productId: item.id } })}
-                    className="rounded-2xl crystal-glass overflow-hidden text-left"
-                  >
-                    <SmartImage src={item.images[0]} alt={item.title} className="w-full aspect-[4/3] object-cover" />
-                    <div className="p-3 space-y-1">
-                      <p className="text-xs font-semibold text-white line-clamp-1">{item.title}</p>
-                      <p className="font-mono-num text-xs font-bold text-violet-300">{formatRupiah(item.price)}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'favorites' && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-              {favProducts.length === 0 ? (
-                <div className="col-span-full rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
-                  Belum ada produk favorit.
-                </div>
-              ) : (
-                favProducts.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate({ screen: 'market-detail', params: { productId: item.id } })}
-                    className="rounded-2xl crystal-glass overflow-hidden text-left"
-                  >
-                    <SmartImage src={item.images[0]} alt={item.title} className="w-full aspect-[4/3] object-cover" />
-                    <div className="p-3 space-y-1">
-                      <p className="text-xs font-semibold text-white line-clamp-1">{item.title}</p>
-                      <p className="font-mono-num text-xs font-bold text-violet-300">{formatRupiah(item.price)}</p>
-                    </div>
-                  </button>
-                ))
               )}
             </div>
           )}
@@ -311,7 +286,9 @@ export const ProfileScreen: React.FC = () => {
 };
 
 export const EditProfileScreen: React.FC = () => {
-  const { currentUser, updateCurrentUser, goBack, setDirtyGuard, showToast } = useApp();
+  const { currentUser, updateCurrentUser, goBack, setDirtyGuard, showToast, settings } = useApp();
+  const lang = settings.language;
+
   const [name, setName] = useState(currentUser.name);
   const [username, setUsername] = useState(currentUser.username);
   const [bio, setBio] = useState(currentUser.bio);
@@ -345,7 +322,14 @@ export const EditProfileScreen: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !username.trim()) {
-      showToast('Nama dan username wajib diisi');
+      showToast(
+        pickText(
+          lang,
+          'Nama dan username wajib diisi',
+          'Name and username are required',
+          'الاسم واسم المستخدم مطلوبان'
+        )
+      );
       return;
     }
     const nextLocation = wilayah.formatted.trim() || currentUser.location;
@@ -368,8 +352,14 @@ export const EditProfileScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-full overflow-hidden">
-      <TopBar title="Edit Profil" subtitle="Perbarui informasi profil lokal" />
-      <form onSubmit={handleSave} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
+      <TopBar
+        title={pickText(lang, 'Edit Profil', 'Edit Profile', 'تعديل الملف الشخصي')}
+        subtitle={pickText(lang, 'Perbarui informasi profil Anda', 'Update your profile information', 'حدّث معلومات ملفك الشخصي')}
+      />
+      <form
+        onSubmit={handleSave}
+        className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4"
+      >
         <div className="flex items-center gap-4">
           <Avatar user={{ ...currentUser, avatarUrl }} size="lg" />
           <input
@@ -387,13 +377,15 @@ export const EditProfileScreen: React.FC = () => {
             onClick={() => fileRef.current?.click()}
             className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-white"
           >
-            Ganti Foto Profil
+            {pickText(lang, 'Ganti Foto Profil', 'Change Profile Photo', 'تغيير صورة الملف')}
           </button>
         </div>
 
         <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Nama Pengguna</label>
+            <label className="block text-xs font-medium text-slate-300">
+              {pickText(lang, 'Nama Pengguna', 'Display Name', 'الاسم الكامل')}
+            </label>
             <input
               type="text"
               value={name}
@@ -402,7 +394,9 @@ export const EditProfileScreen: React.FC = () => {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Username</label>
+            <label className="block text-xs font-medium text-slate-300">
+              {pickText(lang, 'Username', 'Username', 'اسم المستخدم')}
+            </label>
             <input
               type="text"
               value={username}
@@ -418,12 +412,15 @@ export const EditProfileScreen: React.FC = () => {
             />
             {wilayah.formatted && (
               <p className="text-[11px] text-emerald-300/90">
-                Lokasi tersimpan: <strong className="text-white">{wilayah.formatted}</strong>
+                {pickText(lang, 'Lokasi tersimpan', 'Saved location', 'الموقع المحفوظ')}:{' '}
+                <strong className="text-white">{wilayah.formatted}</strong>
               </p>
             )}
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Bio</label>
+            <label className="block text-xs font-medium text-slate-300">
+              {pickText(lang, 'Bio', 'Bio', 'النبذة التعريفية')}
+            </label>
             <textarea
               rows={3}
               value={bio}
@@ -433,8 +430,11 @@ export const EditProfileScreen: React.FC = () => {
           </div>
         </div>
 
-        <button type="submit" className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold">
-          Simpan Perubahan
+        <button
+          type="submit"
+          className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
+        >
+          {pickText(lang, 'Simpan Perubahan', 'Save Changes', 'حفظ التغييرات')}
         </button>
       </form>
     </div>
@@ -446,7 +446,6 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
     users,
     posts,
     videos,
-    products,
     settings,
     toggleFollowUser,
     blockUser,
@@ -463,14 +462,14 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
   const lang = settings.language;
 
   const user = users[userId];
-  const [tab, setTab] = useState<'posts' | 'videos' | 'market'>('posts');
+  const [tab, setTab] = useState<'posts' | 'videos'>('posts');
 
   if (!user) {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <TopBar title={pickText(lang, 'Profil Pengguna', 'User Profile')} />
+        <TopBar title={pickText(lang, 'Profil Pengguna', 'User Profile', 'ملف المستخدم')} />
         <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-6 text-center text-sm text-slate-400">
-          {pickText(lang, 'Pengguna tidak ditemukan.', 'User not found.')}
+          {pickText(lang, 'Pengguna tidak ditemukan.', 'User not found.', 'لم يتم العثور على المستخدم.')}
         </div>
       </div>
     );
@@ -489,13 +488,14 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
           <div className="max-w-md w-full rounded-3xl crystal-glass p-6 text-center space-y-4">
             <UserX className="w-10 h-10 text-rose-400 mx-auto" />
             <h2 className="font-display text-lg font-bold text-white">
-              {pickText(lang, 'Akun Ini Telah Diblokir', 'This Account Is Blocked')}
+              {pickText(lang, 'Akun Ini Telah Diblokir', 'This Account Is Blocked', 'هذا الحساب محظور')}
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
               {pickText(
                 lang,
                 'Konten, komentar, dan pesan dari akun ini disembunyikan sesuai pengaturan privasi Anda.',
-                'Posts, comments, and direct messages from this account are hidden based on your privacy settings.'
+                'Posts, comments, and direct messages from this account are hidden based on your privacy settings.',
+                'تم إخفاء المنشورات والتعليقات والرسائل من هذا الحساب حسب إعدادات الخصوصية لديك.'
               )}
             </p>
             <div className="flex flex-wrap gap-2 justify-center">
@@ -504,7 +504,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 onClick={() => unblockUser(user.id)}
                 className="min-h-[42px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white"
               >
-                {pickText(lang, 'Buka Blokir', 'Unblock')}
+                {pickText(lang, 'Buka Blokir', 'Unblock', 'إلغاء الحظر')}
               </button>
               <button
                 type="button"
@@ -516,7 +516,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 }
                 className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-rose-200"
               >
-                {pickText(lang, 'Laporkan Akun', 'Report Account')}
+                {pickText(lang, 'Laporkan Akun', 'Report Account', 'الإبلاغ عن الحساب')}
               </button>
             </div>
           </div>
@@ -527,7 +527,6 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
 
   const userPosts = canView ? posts.filter((p) => p.authorId === user.id) : [];
   const userVideos = canView ? videos.filter((v) => v.creatorId === user.id) : [];
-  const userProducts = canView ? products.filter((p) => p.sellerId === user.id) : [];
 
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -543,7 +542,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 params: { targetType: 'user', targetId: user.id, targetTitle: user.name },
               })
             }
-            aria-label={pickText(lang, 'Laporkan akun', 'Report account')}
+            aria-label={pickText(lang, 'Laporkan akun', 'Report account', 'الإبلاغ عن الحساب')}
             className="min-w-[40px] min-h-[40px] flex items-center justify-center text-rose-200 hover:text-rose-100"
           >
             <Flag className="w-4 h-4" />
@@ -560,7 +559,9 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                   <h2 className="font-display text-lg font-bold text-white">{user.name}</h2>
                   {user.isVerifiedAccount && <BadgeCheck className="w-4 h-4 text-cyan-300 shrink-0" />}
                 </div>
-                <p className="text-xs text-slate-400">@{user.username} · {user.location}</p>
+                <p className="text-xs text-slate-400">
+                  @{user.username} · {user.location}
+                </p>
                 <p className="text-xs text-slate-500 mt-0.5">{user.joinedLabel}</p>
               </div>
             </div>
@@ -576,12 +577,12 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 {user.isFollowed ? (
                   <>
                     <UserCheck className="w-4 h-4 text-violet-300" />
-                    <span>{pickText(lang, 'Mengikuti', 'Following')}</span>
+                    <span>{pickText(lang, 'Mengikuti', 'Following', 'تتابع')}</span>
                   </>
                 ) : (
                   <>
                     <UserPlus className="w-4 h-4" />
-                    <span>{pickText(lang, 'Ikuti', 'Follow')}</span>
+                    <span>{pickText(lang, 'Ikuti', 'Follow', 'متابعة')}</span>
                   </>
                 )}
               </button>
@@ -589,15 +590,25 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 type="button"
                 onClick={() => {
                   if (!canMsg) {
-                    showToast(pickText(lang, 'Pengguna ini membatasi pesan masuk.', 'This user restricts direct messages.'));
+                    showToast(
+                      pickText(
+                        lang,
+                        'Pengguna ini membatasi pesan masuk.',
+                        'This user restricts direct messages.',
+                        'هذا المستخدم يقيّد الرسائل الخاصة.'
+                      )
+                    );
                     return;
                   }
-                  openChatWithUser(user.id, `${pickText(lang, 'Percakapan dengan', 'Chat with')} ${user.name}`);
+                  openChatWithUser(
+                    user.id,
+                    `${pickText(lang, 'Percakapan dengan', 'Chat with', 'محادثة مع')} ${user.name}`
+                  );
                 }}
                 className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-white flex items-center gap-1.5"
               >
                 <MessageCircle className="w-4 h-4 text-pink-300" />
-                <span>{pickText(lang, 'Pesan', 'Message')}</span>
+                <span>{pickText(lang, 'Pesan', 'Message', 'رسالة')}</span>
               </button>
               <button
                 type="button"
@@ -605,7 +616,11 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 className="min-h-[42px] px-3 rounded-xl crystal-glass text-xs font-medium text-amber-200 flex items-center gap-1.5"
               >
                 <EyeOff className="w-3.5 h-3.5" />
-                <span>{isRestricted ? pickText(lang, 'Buka Batasan', 'Unrestrict') : pickText(lang, 'Batasi', 'Restrict')}</span>
+                <span>
+                  {isRestricted
+                    ? pickText(lang, 'Buka Batasan', 'Unrestrict', 'إلغاء التقييد')
+                    : pickText(lang, 'Batasi', 'Restrict', 'تقييد')}
+                </span>
               </button>
               <button
                 type="button"
@@ -613,7 +628,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 className="min-h-[42px] px-3 rounded-xl crystal-glass text-xs font-medium text-rose-200 flex items-center gap-1.5"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>{pickText(lang, 'Blokir', 'Block')}</span>
+                <span>{pickText(lang, 'Blokir', 'Block', 'حظر')}</span>
               </button>
             </div>
           </div>
@@ -623,20 +638,26 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
           <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.08] text-center">
             <div>
               <p className="font-mono-num text-base font-bold text-white">{user.followersCount}</p>
-              <p className="text-xs text-slate-400">{pickText(lang, 'Pengikut', 'Followers')}</p>
+              <p className="text-xs text-slate-400">
+                {pickText(lang, 'Pengikut', 'Followers', 'المتابعون')}
+              </p>
             </div>
             <div>
               <p className="font-mono-num text-base font-bold text-white">{user.followingCount}</p>
-              <p className="text-xs text-slate-400">{pickText(lang, 'Mengikuti', 'Following')}</p>
+              <p className="text-xs text-slate-400">
+                {pickText(lang, 'Mengikuti', 'Following', 'يتابع')}
+              </p>
             </div>
             <div>
               <p className="font-mono-num text-base font-bold text-white">{user.postsCount}</p>
-              <p className="text-xs text-slate-400">{pickText(lang, 'Postingan', 'Posts')}</p>
+              <p className="text-xs text-slate-400">
+                {pickText(lang, 'Postingan', 'Posts', 'المنشورات')}
+              </p>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl crystal-glass">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl crystal-glass">
           <button
             type="button"
             onClick={() => setTab('posts')}
@@ -644,7 +665,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
               tab === 'posts' ? 'bg-white/15 text-white' : 'text-slate-400'
             }`}
           >
-            {pickText(lang, 'Postingan', 'Posts')} ({userPosts.length})
+            {pickText(lang, 'Postingan', 'Posts', 'المنشورات')} ({userPosts.length})
           </button>
           <button
             type="button"
@@ -653,71 +674,62 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
               tab === 'videos' ? 'bg-white/15 text-white' : 'text-slate-400'
             }`}
           >
-            {pickText(lang, 'Video', 'Videos')} ({userVideos.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('market')}
-            className={`min-h-[40px] rounded-lg text-xs font-semibold ${
-              tab === 'market' ? 'bg-white/15 text-white' : 'text-slate-400'
-            }`}
-          >
-            Market ({userProducts.length})
+            {pickText(lang, 'Video', 'Videos', 'الفيديوهات')} ({userVideos.length})
           </button>
         </div>
 
         {tab === 'posts' && (
           <div className="space-y-3">
-            {userPosts.map((p) => (
-              <div key={p.id} className="rounded-2xl crystal-glass p-4 space-y-2">
-                <p className="text-xs text-slate-400">{p.timestamp}</p>
-                <p className="text-sm text-slate-200">{p.content}</p>
+            {userPosts.length === 0 ? (
+              <div className="rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
+                {pickText(lang, 'Belum ada postingan.', 'No posts yet.', 'لا توجد منشورات بعد.')}
               </div>
-            ))}
+            ) : (
+              userPosts.map((p) => (
+                <div key={p.id} className="rounded-2xl crystal-glass p-4 space-y-2">
+                  <p className="text-xs text-slate-400">{p.timestamp}</p>
+                  <p className="text-sm text-slate-200">{p.content}</p>
+                </div>
+              ))
+            )}
           </div>
         )}
 
         {tab === 'videos' && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-            {userVideos.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => {
-                  setActiveVideoId(v.id);
-                  navigate({ screen: 'video', params: { videoId: v.id } });
-                }}
-                className="rounded-2xl overflow-hidden crystal-glass text-left"
-              >
-                <div className="aspect-[9/14] relative">
-                  <SmartImage src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
-                    <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
-                    <p className="font-mono-num text-[11px] text-violet-300">{v.durationSec}d</p>
+            {userVideos.length === 0 ? (
+              <div className="col-span-full rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
+                {pickText(lang, 'Belum ada video.', 'No videos yet.', 'لا توجد فيديوهات بعد.')}
+              </div>
+            ) : (
+              userVideos.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveVideoId(v.id);
+                    navigate({ screen: 'video', params: { videoId: v.id } });
+                  }}
+                  className="rounded-2xl overflow-hidden crystal-glass text-start"
+                >
+                  <div className="aspect-[9/14] relative">
+                    <SmartImage
+                      src={v.thumbnailUrl}
+                      alt={v.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                      <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
+                      <p className="font-mono-num text-[11px] text-violet-300">
+                        {v.durationSec}
+                        {pickText(lang, 'd', 's', 'ث')}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {tab === 'market' && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-            {userProducts.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate({ screen: 'market-detail', params: { productId: item.id } })}
-                className="rounded-2xl crystal-glass overflow-hidden text-left"
-              >
-                <SmartImage src={item.images[0]} alt={item.title} className="w-full aspect-[4/3] object-cover" />
-                <div className="p-3 space-y-1">
-                  <p className="text-xs font-semibold text-white line-clamp-1">{item.title}</p>
-                  <p className="font-mono-num text-xs font-bold text-violet-300">{formatRupiah(item.price)}</p>
-                </div>
-              </button>
-            ))}
+                </button>
+              ))
+            )}
           </div>
         )}
       </div>
@@ -732,8 +744,8 @@ export const ActivityHistoryScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title={pickText(lang, 'Riwayat Aktivitas', 'Activity History')}
-        subtitle={pickText(lang, 'Catatan aktivitas akun Anda', 'Your account activity log')}
+        title={pickText(lang, 'Riwayat Aktivitas', 'Activity History', 'سجل النشاط')}
+        subtitle={pickText(lang, 'Catatan aktivitas akun Anda', 'Your account activity log', 'سجل نشاط حسابك')}
       />
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-3">
         <DemoNoticeBanner
@@ -741,22 +753,29 @@ export const ActivityHistoryScreen: React.FC = () => {
           text={pickText(
             lang,
             'Catatan aktivitas akun disimpan secara lokal & tersinkron selama sesi Anda.',
-            'Your account activity log is recorded locally and synced during your session.'
+            'Your account activity log is recorded locally and synced during your session.',
+            'يتم حفظ سجل نشاط حسابك محليًا ومزامنته أثناء جلستك.'
           )}
         />
-        {activities.map((act) => (
-          <div key={act.id} className="rounded-2xl crystal-glass p-4 flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center shrink-0">
-              <Activity className="w-4 h-4 text-violet-300" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-white">{act.label}</p>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {act.category} · {act.timestamp}
-              </p>
-            </div>
+        {activities.length === 0 ? (
+          <div className="rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
+            {pickText(lang, 'Belum ada aktivitas tercatat.', 'No activity recorded yet.', 'لا يوجد نشاط مسجل بعد.')}
           </div>
-        ))}
+        ) : (
+          activities.map((act) => (
+            <div key={act.id} className="rounded-2xl crystal-glass p-4 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center shrink-0">
+                <Activity className="w-4 h-4 text-violet-300" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white">{act.label}</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {act.category} · {act.timestamp}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

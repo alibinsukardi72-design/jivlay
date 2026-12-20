@@ -72,6 +72,8 @@ export const SettingsScreen: React.FC = () => {
     logoutUser,
     platformMode,
     settings,
+    updateSettings,
+    showToast,
     currentUser,
   } = useApp();
   const lang = settings.language;
@@ -131,8 +133,8 @@ export const SettingsScreen: React.FC = () => {
           },
           {
             screen: 'settings-language',
-            label: pickText(lang, 'Bahasa dan Wilayah', 'Language & Region'),
-            subtitle: `${lang === 'en' ? 'English' : 'Bahasa Indonesia'} · ${settings.country} · ${settings.dateFormat}`,
+            label: pickText(lang, 'Bahasa dan Wilayah', 'Language & Region', 'اللغة والمنطقة'),
+            subtitle: `${lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'} · ${settings.country} · ${settings.dateFormat}`,
             icon: Globe,
           },
           {
@@ -160,8 +162,8 @@ export const SettingsScreen: React.FC = () => {
         items: [
           {
             screen: 'settings-help',
-            label: pickText(lang, 'Pusat Bantuan', 'Help Center'),
-            subtitle: pickText(lang, 'FAQ, Panduan Video/LIVE/Star/Market, Tiket', 'FAQ, Feature Guides, Diagnostics & Support'),
+            label: pickText(lang, 'Pusat Bantuan', 'Help Center', 'مركز المساعدة'),
+            subtitle: pickText(lang, 'FAQ, Panduan Video/LIVE/Star, Bantuan', 'FAQ, Feature Guides, Diagnostics & Support', 'الأسئلة الشائعة والأدلة والدعم'),
             icon: HelpCircle,
           },
           {
@@ -181,8 +183,9 @@ export const SettingsScreen: React.FC = () => {
             label: pickText(lang, 'Hukum dan Kebijakan', 'Legal & Policies'),
             subtitle: pickText(
               lang,
-              'Ketentuan, Privasi, Cookie, Hak Cipta, LIVE, Market, Star',
-              'Terms, Privacy, Cookies, Copyright, LIVE, Market, Star'
+              'Ketentuan, Privasi, Cookie, Hak Cipta, LIVE, Star',
+              'Terms, Privacy, Cookies, Copyright, LIVE, Star',
+              'الشروط والخصوصية وملفات الارتباط وحقوق النشر والبث'
             ),
             icon: FileText,
           },
@@ -259,7 +262,7 @@ export const SettingsScreen: React.FC = () => {
 
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
@@ -267,11 +270,53 @@ export const SettingsScreen: React.FC = () => {
             placeholder={pickText(
               lang,
               'Cari pengaturan (privasi, kata sandi, 2FA, bahasa, panduan...)',
-              'Search settings (privacy, password, 2FA, language, guidelines...)'
+              'Search settings (privacy, password, 2FA, language, guidelines...)',
+              'ابحث في الإعدادات (الخصوصية، كلمة المرور، اللغة...)'
             )}
-            className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+            className="w-full min-h-[46px] ps-10 pe-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
           />
         </div>
+
+        {/* Quick 3-Language Switcher (Indonesia / English / العربية) */}
+        <section className="rounded-2xl crystal-glass p-3.5 space-y-2.5 border border-violet-400/20">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-white flex items-center gap-2">
+              <Globe className="w-4 h-4 text-violet-300 shrink-0" />
+              <span>{pickText(lang, 'Bahasa Aplikasi', 'App Language', 'لغة التطبيق')}</span>
+            </p>
+            <span className="text-[11px] text-violet-200/90">
+              {lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'id' as const, label: 'Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
+                { id: 'en' as const, label: 'English', toast: 'App language switched to English' },
+                { id: 'ar' as const, label: 'العربية', toast: 'تم تغيير لغة التطبيق إلى العربية' },
+              ]
+            ).map((item) => {
+              const active = settings.language === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    updateSettings({ language: item.id, autoDetectLanguage: false });
+                    showToast(item.toast);
+                  }}
+                  className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold border transition-all ${
+                    active
+                      ? 'border-violet-400 bg-violet-500/30 text-white shadow-[0_0_16px_rgba(139,92,246,0.28)]'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         {filteredGroups.map((grp) => (
           <section key={grp.title} className="space-y-2">
@@ -1762,8 +1807,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(v) => updateSettings({ notifCommentReplies: v })}
               />
               <ToggleRow
-                label={pickText(lang, 'Pesan Langsung', 'Direct Messages')}
-                description={pickText(lang, 'Pemberitahuan pesan obrolan baru dari teman & Market', 'Notify for incoming direct messages and Market chats')}
+                label={pickText(lang, 'Pesan Langsung', 'Direct Messages', 'الرسائل المباشرة')}
+                description={pickText(lang, 'Pemberitahuan pesan obrolan baru dari teman', 'Notify for incoming direct messages', 'إشعار بالرسائل الجديدة من الأصدقاء')}
                 value={settings.notifMessages}
                 onChange={(v) => updateSettings({ notifMessages: v })}
               />
@@ -1792,15 +1837,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(v) => updateSettings({ notifFriendActivity: v, notifSocial: v })}
               />
               <ToggleRow
-                label={pickText(lang, 'Pengumuman Resmi Jivlo', 'Jivlo Announcements')}
-                description={pickText(lang, 'Pembaruan fitur ekosistem, Market, Mobility, dan Tiket', 'Platform feature updates across Market, Mobility & Tickets')}
+                label={pickText(lang, 'Pengumuman Resmi JIVLAY', 'JIVLAY Announcements', 'إعلانات JIVLAY')}
+                description={pickText(lang, 'Pembaruan fitur ekosistem dan layanan Mobility', 'Platform feature updates across social and Mobility', 'تحديثات الميزات والخدمات في المنصة')}
                 value={settings.notifJivloAnnouncements}
                 onChange={(v) =>
                   updateSettings({
                     notifJivloAnnouncements: v,
-                    notifMarket: v,
                     notifMobility: v,
-                    notifTicket: v,
                   })
                 }
               />
@@ -1850,13 +1893,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
               <div className="p-4 space-y-2.5">
                 <p className="text-sm font-medium text-white">
-                  {pickText(lang, 'Bahasa Aplikasi', 'Application Language')}
+                  {pickText(lang, 'Bahasa Aplikasi', 'Application Language', 'لغة التطبيق')}
                 </p>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {(
                     [
-                      { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia' },
-                      { id: 'en' as const, label: 'English', sub: 'EN · International' },
+                      { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
+                      { id: 'en' as const, label: 'English', sub: 'EN · International', toast: 'App language switched to English' },
+                      { id: 'ar' as const, label: 'العربية', sub: 'AR · RTL', toast: 'تم تغيير لغة التطبيق إلى العربية' },
                     ]
                   ).map((item) => {
                     const active = settings.language === item.id;
@@ -1866,13 +1910,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         type="button"
                         onClick={() => {
                           updateSettings({ language: item.id, autoDetectLanguage: false });
-                          showToast(
-                            item.id === 'en'
-                              ? 'App language switched to English'
-                              : 'Bahasa aplikasi diubah ke Bahasa Indonesia'
-                          );
+                          showToast(item.toast);
                         }}
-                        className={`p-3 rounded-xl border text-left transition-all ${
+                        className={`p-3 rounded-xl border text-start transition-all ${
                           active
                             ? 'border-violet-400 bg-violet-500/25 text-white'
                             : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
@@ -1905,7 +1945,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   >
                     {COUNTRY_OPTIONS.map((c) => (
                       <option key={c.code} value={c.code}>
-                        {lang === 'en' ? c.en : c.id}
+                        {lang === 'en' ? c.en : lang === 'ar' ? c.ar : c.id}
                       </option>
                     ))}
                   </select>
@@ -1913,7 +1953,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-slate-300">
-                    {pickText(lang, 'Wilayah & Zona Waktu', 'Region & Timezone')}
+                    {pickText(lang, 'Wilayah & Zona Waktu', 'Region & Timezone', 'المنطقة والتوقيت')}
                   </label>
                   <select
                     value={settings.region}
@@ -1922,7 +1962,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   >
                     {REGION_TIMEZONES.map((tz) => (
                       <option key={tz.id} value={tz.id}>
-                        {lang === 'en' ? tz.labelEn : tz.labelId}
+                        {lang === 'en' ? tz.labelEn : lang === 'ar' ? tz.labelAr : tz.labelId}
                       </option>
                     ))}
                   </select>
@@ -2082,7 +2122,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                             : 'bg-white/[0.05] border border-white/10 text-slate-300'
                         }`}
                       >
-                        {lang === 'en' ? topic.en : topic.id}
+                        {lang === 'en' ? topic.en : lang === 'ar' ? topic.ar : topic.id}
                       </button>
                     );
                   })}
@@ -2475,8 +2515,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl mx-auto">
                 {pickText(
                   lang,
-                  'Jivlo adalah platform super app generasi modern yang menggabungkan Beranda Sosial, Video Pendek 60 detik, Siaran LIVE, Hadiah Star, Jivlo Market, serta Jivlo Customer & Rider Mobility dalam satu pengalaman penuh layar yang cepat, aman, dan transparan.',
-                  'Jivlo is a modern super app ecosystem uniting Social Home, 60-second Short Video, LIVE broadcasts, Star virtual gifts, Jivlo Market, and Customer & Rider Mobility in one fast, fullscreen, safety-first experience.'
+                  'JIVLAY adalah platform aplikasi modern yang menggabungkan Beranda Sosial, Video Pendek 60 detik, Siaran LIVE, serta layanan JIVLAY Customer & Rider Mobility dalam satu pengalaman yang cepat, aman, dan transparan.',
+                  'JIVLAY is a modern ecosystem uniting Social Home, 60-second Short Video, LIVE broadcasts, and Customer & Rider Mobility in one fast, safety-first experience.',
+                  'JIVLAY هي منصة حديثة تجمع بين الخلاصة الاجتماعية والفيديوهات القصيرة والبث المباشر وخدمات التنقل للعميل والسائق في تجربة واحدة سريعة وآمنة.'
                 )}
               </p>
               <p className="text-[11px] font-mono-num text-slate-400">
@@ -2556,15 +2597,16 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
           <p className="text-xs text-slate-300 leading-relaxed">
             {pickText(
               lang,
-              'Verifikasi identitas membantu melindungi kreator, penjual Market, dan tokoh publik dari peniruan akun.',
-              'Identity verification helps protect creators, Market sellers, and public figures from impersonation.'
+              'Verifikasi identitas membantu melindungi kreator dan tokoh publik dari peniruan akun.',
+              'Identity verification helps protect creators and public figures from impersonation.',
+              'يساعد توثيق الهوية في حماية صنّاع المحتوى والشخصيات العامة من الانتحال.'
             )}
           </p>
           <input
             type="text"
             value={verifyFullName}
             onChange={(e) => setVerifyFullName(e.target.value)}
-            placeholder={pickText(lang, 'Nama lengkap sesuai identitas resmi', 'Full legal name')}
+            placeholder={pickText(lang, 'Nama lengkap sesuai identitas resmi', 'Full legal name', 'الاسم الكامل حسب الهوية الرسمية')}
             className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
           />
           <select
@@ -2572,9 +2614,12 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             onChange={(e) => setVerifyCat(e.target.value)}
             className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
           >
-            <option value="Kreator & Figur Publik">Kreator &amp; Figur Publik</option>
-            <option value="Toko & Brand Market">Toko &amp; Brand Market</option>
-            <option value="Organisasi / Media">Organisasi / Media</option>
+            <option value="Kreator & Figur Publik">
+              {pickText(lang, 'Kreator & Figur Publik', 'Creator & Public Figure', 'صانع محتوى وشخصية عامة')}
+            </option>
+            <option value="Organisasi / Media">
+              {pickText(lang, 'Organisasi / Media', 'Organization / Media', 'منظمة / إعلام')}
+            </option>
           </select>
           <input
             type="text"

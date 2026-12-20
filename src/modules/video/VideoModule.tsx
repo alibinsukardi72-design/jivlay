@@ -26,7 +26,6 @@ import {
   SmartImage,
   TopBar,
 } from '../../components/shared/AppUI';
-import { ASSET_IMAGES } from '../../data/demoData';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, ShortVideo } from '../../types/jivlay';
@@ -674,23 +673,17 @@ export const VideoFeedScreen: React.FC = () => {
   );
 };
 
-const THUMBNAIL_PRESETS = [
-  { label: 'Senja Kota', url: ASSET_IMAGES.cityVertical },
-  { label: 'Pegunungan Swiss', url: ASSET_IMAGES.natureVertical },
-  { label: 'Aurora Malam', url: ASSET_IMAGES.auroraHero },
-  { label: 'Kamera Studio', url: ASSET_IMAGES.camera },
-];
-
 export const UploadVideoScreen: React.FC<{
   initialVideoUrl?: string;
   initialDurationSec?: number;
 }> = ({ initialVideoUrl, initialDurationSec }) => {
-  const { publishShortVideo, navigate, setDirtyGuard, showToast } = useApp();
+  const { publishShortVideo, navigate, setDirtyGuard, showToast, settings } = useApp();
+  const lang = settings.language;
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
   const [audioTitle, setAudioTitle] = useState('Suara Asli · Rekaman Lokal');
   const [privacy, setPrivacy] = useState<ShortVideo['privacy']>('Publik');
-  const [thumbnailUrl, setThumbnailUrl] = useState(THUMBNAIL_PRESETS[0].url);
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [localVideoUrl, setLocalVideoUrl] = useState<string | undefined>(initialVideoUrl);
   const [detectedDuration, setDetectedDuration] = useState<number>(
     initialDurationSec ? Math.min(60, Math.max(1, initialDurationSec)) : 30
@@ -914,20 +907,34 @@ export const UploadVideoScreen: React.FC<{
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-300">Pilih Thumbnail</label>
-                <div className="grid grid-cols-4 gap-2">
-                  {THUMBNAIL_PRESETS.map((preset) => (
+                <label className="block text-xs font-medium text-slate-300">
+                  {pickText(lang, 'Thumbnail Sampul (Opsional)', 'Cover Thumbnail (Optional)', 'صورة الغلاف (اختياري)')}
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="w-16 aspect-[3/4] rounded-xl overflow-hidden border border-white/15 shrink-0">
+                    <SmartImage src={thumbnailUrl || undefined} alt={title || 'Thumbnail'} className="w-full h-full object-cover" />
+                  </div>
+                  <label className="min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-white inline-flex items-center cursor-pointer">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) setThumbnailUrl(URL.createObjectURL(f));
+                      }}
+                    />
+                    {pickText(lang, 'Pilih Gambar dari Perangkat', 'Choose Image from Device', 'اختر صورة من الجهاز')}
+                  </label>
+                  {thumbnailUrl && (
                     <button
-                      key={preset.label}
                       type="button"
-                      onClick={() => setThumbnailUrl(preset.url)}
-                      className={`rounded-xl overflow-hidden border-2 transition-all ${
-                        thumbnailUrl === preset.url ? 'border-violet-400' : 'border-transparent opacity-70'
-                      }`}
+                      onClick={() => setThumbnailUrl('')}
+                      className="min-h-[42px] px-3 rounded-xl bg-white/[0.05] text-xs text-slate-300 hover:text-white"
                     >
-                      <SmartImage src={preset.url} alt={preset.label} className="w-full aspect-[3/4] object-cover" />
+                      {pickText(lang, 'Hapus', 'Remove', 'إزالة')}
                     </button>
-                  ))}
+                  )}
                 </div>
               </div>
 

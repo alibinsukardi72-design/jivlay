@@ -9,12 +9,11 @@ import {
   Mail,
   PlaySquare,
   ShieldCheck,
-  ShoppingBag,
   UserCheck,
+  Users,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { DemoNoticeBanner, JivlayLogo, SmartImage } from '../../components/shared/AppUI';
-import { ASSET_IMAGES } from '../../data/demoData';
+import { DemoNoticeBanner, JivlayLogo } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 
@@ -59,7 +58,7 @@ export const SplashScreen: React.FC = () => {
           onClick={() => resetToRoute({ screen: 'onboarding' })}
           className="min-h-[44px] px-4 rounded-xl text-xs font-semibold text-white/90 crystal-glass hover:bg-white/[0.12] transition-colors"
         >
-          {pickText(lang, 'Lewati', 'Skip')}
+          {pickText(lang, 'Lewati', 'Skip', 'تخطي')}
         </button>
       </div>
 
@@ -74,8 +73,9 @@ export const SplashScreen: React.FC = () => {
         <p className="text-center text-xs sm:text-sm text-slate-200/90 px-2 pb-1 [text-shadow:0_2px_10px_rgba(0,0,0,0.85)]">
           {pickText(
             lang,
-            'Ekosistem sosial, marketplace, dan mobilitas perjalanan dalam satu genggaman.',
-            'Social ecosystem, marketplace, and mobility in one place.'
+            'Ekosistem sosial, video pendek, dan mobilitas perjalanan dalam satu genggaman.',
+            'Social ecosystem, short videos, and mobility rides in one place.',
+            'منصة للتواصل الاجتماعي والفيديوهات القصيرة والتنقل في مكان واحد.'
           )}
         </p>
         <button
@@ -83,8 +83,8 @@ export const SplashScreen: React.FC = () => {
           onClick={() => resetToRoute({ screen: 'onboarding' })}
           className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
         >
-          <span>{pickText(lang, 'Mulai Pengenalan', 'Get Started')}</span>
-          <ArrowRight className="w-4 h-4" />
+          <span>{pickText(lang, 'Mulai Pengenalan', 'Get Started', 'ابدأ الآن')}</span>
+          <ArrowRight className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
         </button>
         {showDemoUiToCurrentUser && (
           <button
@@ -92,7 +92,7 @@ export const SplashScreen: React.FC = () => {
             onClick={enterDemoApp}
             className="w-full min-h-[44px] rounded-xl crystal-glass text-slate-100 text-xs font-medium hover:bg-white/[0.12] transition-colors"
           >
-            {pickText(lang, 'Langsung ke Mode Demo Lokal', 'Enter Local Demo Mode')}
+            {pickText(lang, 'Langsung ke Mode Demo Lokal', 'Enter Local Demo Mode', 'الدخول إلى الوضع التجريبي')}
           </button>
         )}
       </div>
@@ -100,43 +100,69 @@ export const SplashScreen: React.FC = () => {
   );
 };
 
-const ONBOARDING_SLIDES = [
-  {
-    id: 'social-video',
-    kicker: 'Pilar Pertama',
-    title: 'Beranda Sosial & Video 60 Detik',
-    description:
-      'Terhubung dengan teman di Beranda sosial yang akrab, lalu nikmati video pendek vertikal hingga 60 detik dengan kontrol penuh.',
-    image: ASSET_IMAGES.cityVertical,
-    icon: PlaySquare,
-    accent: 'from-blue-500/25 to-violet-500/25',
-  },
-  {
-    id: 'market',
-    kicker: 'Pilar Kedua',
-    title: 'JIVLAY Market Dua Kolom',
-    description:
-      'Temukan barang pilihan, filter lokasi dan harga secara cepat, simpan favorit, hingga pasang iklan dengan maksimal lima foto.',
-    image: ASSET_IMAGES.headphones,
-    icon: ShoppingBag,
-    accent: 'from-violet-500/25 to-pink-500/25',
-  },
-  {
-    id: 'mobility',
-    kicker: 'Pilar Ketiga',
-    title: 'Mobility & Tiket Perjalanan',
-    description:
-      'Pesan perjalanan langsung seperti ojek, mobil, makanan, dan kurir serta cari tiket bus, kereta, hingga penerbangan domestik dan internasional.',
-    image: ASSET_IMAGES.auroraHero,
-    icon: Compass,
-    accent: 'from-pink-500/25 to-blue-500/25',
-  },
-];
-
 export const OnboardingScreen: React.FC = () => {
-  const { navigate, enterDemoApp, showDemoUiToCurrentUser } = useApp();
+  const { navigate, enterDemoApp, showDemoUiToCurrentUser, settings } = useApp();
+  const lang = settings.language;
   const [step, setStep] = useState(0);
-  const slide = ONBOARDING_SLIDES[step];
+
+  const slides = [
+    {
+      id: 'social-video',
+      kicker: pickText(lang, 'Pilar Pertama', 'First Pillar', 'الركيزة الأولى'),
+      title: pickText(
+        lang,
+        'Beranda Sosial & Video 60 Detik',
+        'Social Feed & 60s Videos',
+        'الخلاصة الاجتماعية وفيديوهات 60 ثانية'
+      ),
+      description: pickText(
+        lang,
+        'Terhubung dengan teman di Beranda sosial yang akrab, lalu nikmati video pendek vertikal hingga 60 detik dengan kontrol penuh.',
+        'Connect with friends on a clean social feed and enjoy vertical short videos up to 60 seconds.',
+        'تواصل مع الأصدقاء عبر خلاصة اجتماعية نظيفة واستمتع بمشاهدة الفيديوهات القصيرة حتى 60 ثانية.'
+      ),
+      icon: PlaySquare,
+      accent: 'from-blue-600/40 via-violet-600/35 to-fuchsia-600/35',
+    },
+    {
+      id: 'mobility',
+      kicker: pickText(lang, 'Pilar Kedua', 'Second Pillar', 'الركيزة الثانية'),
+      title: pickText(
+        lang,
+        'Ojek, Mobil, Makanan & Kurir',
+        'Rides, Food & Delivery',
+        'الدراجة والسيارة والطعام والتوصيل'
+      ),
+      description: pickText(
+        lang,
+        'Pesan perjalanan langsung seperti ojek, mobil, makanan, dan kurir cepat dengan transparansi tarif serta pelacakan rute.',
+        'Book motorbike rides, cars, food delivery, and couriers with transparent fares and live route tracking.',
+        'احجز رحلات الدراجة والسيارة وتوصيل الطعام والطرود بأسعار شفافة وتتبع مباشر للمسار.'
+      ),
+      icon: Compass,
+      accent: 'from-violet-600/40 via-pink-600/35 to-cyan-500/35',
+    },
+    {
+      id: 'community',
+      kicker: pickText(lang, 'Pilar Ketiga', 'Third Pillar', 'الركيزة الثالثة'),
+      title: pickText(
+        lang,
+        'Profil Bersih & Privasi Terkendali',
+        'Clean Profiles & Full Privacy',
+        'ملف شخصي نظيف وخصوصية كاملة'
+      ),
+      description: pickText(
+        lang,
+        'Kelola profil, pesan langsung, notifikasi, bahasa (Indonesia, Inggris, Arab), serta pengaturan keamanan akun Anda dengan mudah.',
+        'Manage your profile, direct messages, notifications, language (Indonesian, English, Arabic), and account safety effortlessly.',
+        'أدر ملفك الشخصي والرسائل والإشعارات واللغة (الإندونيسية والإنجليزية والعربية) وإعدادات الأمان بسهولة.'
+      ),
+      icon: Users,
+      accent: 'from-pink-600/40 via-violet-600/35 to-blue-600/35',
+    },
+  ];
+
+  const slide = slides[step];
   const Icon = slide.icon;
 
   return (
@@ -148,26 +174,22 @@ export const OnboardingScreen: React.FC = () => {
           onClick={() => navigate({ screen: 'auth' })}
           className="min-h-[44px] px-4 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.08] transition-colors"
         >
-          Lewati
+          {pickText(lang, 'Lewati', 'Skip', 'تخطي')}
         </button>
       </header>
 
       <main className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-10 items-center justify-center px-4 sm:px-8 py-4 w-full overflow-y-auto scroll-area">
-        <div className="w-full lg:col-span-7 aspect-[4/3] lg:aspect-[16/10] rounded-3xl overflow-hidden crystal-glass aurora-border-glow relative shrink-0">
-          <SmartImage
-            src={slide.image}
-            alt={slide.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090c22]/80 via-transparent to-transparent" />
-          <div className={`absolute bottom-4 left-4 w-11 h-11 rounded-2xl crystal-glass bg-gradient-to-br ${slide.accent} flex items-center justify-center`}>
-            <Icon className="w-5 h-5 text-white" />
+        <div
+          className={`w-full lg:col-span-7 aspect-[4/3] lg:aspect-[16/10] rounded-3xl overflow-hidden crystal-glass aurora-border-glow relative shrink-0 bg-gradient-to-br ${slide.accent} flex items-center justify-center`}
+        >
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl crystal-glass border border-white/20 flex items-center justify-center shadow-2xl">
+            <Icon className="w-12 h-12 sm:w-14 sm:h-14 text-white" />
           </div>
         </div>
 
-        <div className="w-full lg:col-span-5 flex flex-col items-start text-left space-y-4">
+        <div className="w-full lg:col-span-5 flex flex-col items-start text-start space-y-4">
           <span className="text-xs font-medium text-violet-300 tracking-wide">
-            {slide.kicker} · {step + 1} dari {ONBOARDING_SLIDES.length}
+            {slide.kicker} · {step + 1} / {slides.length}
           </span>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
             {slide.title}
@@ -177,11 +199,11 @@ export const OnboardingScreen: React.FC = () => {
           </p>
 
           <div className="flex items-center gap-2 pt-2">
-            {ONBOARDING_SLIDES.map((item, idx) => (
+            {slides.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
-                aria-label={`Slide ${idx + 1}`}
+                aria-label={`${idx + 1}`}
                 onClick={() => setStep(idx)}
                 className={`h-2 rounded-full transition-all ${
                   idx === step ? 'w-8 bg-gradient-to-r from-blue-400 via-violet-400 to-pink-400' : 'w-2.5 bg-white/20 hover:bg-white/40'
@@ -197,18 +219,18 @@ export const OnboardingScreen: React.FC = () => {
                 onClick={() => setStep((s) => Math.max(0, s - 1))}
                 className="min-h-[48px] px-4 rounded-xl crystal-glass text-sm font-medium text-slate-200 hover:bg-white/[0.08] flex items-center gap-1.5"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Sebelumnya</span>
+                <ArrowLeft className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+                <span>{pickText(lang, 'Sebelumnya', 'Back', 'السابق')}</span>
               </button>
             )}
-            {step < ONBOARDING_SLIDES.length - 1 ? (
+            {step < slides.length - 1 ? (
               <button
                 type="button"
                 onClick={() => setStep((s) => s + 1)}
                 className="flex-1 min-h-[48px] px-5 rounded-xl aurora-cta text-white text-sm font-semibold flex items-center justify-center gap-2"
               >
-                <span>Lanjut</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>{pickText(lang, 'Lanjut', 'Next', 'التالي')}</span>
+                <ArrowRight className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
               </button>
             ) : (
               <button
@@ -216,8 +238,8 @@ export const OnboardingScreen: React.FC = () => {
                 onClick={() => navigate({ screen: 'auth' })}
                 className="flex-1 min-h-[48px] px-5 rounded-xl aurora-cta text-white text-sm font-semibold flex items-center justify-center gap-2"
               >
-                <span>Masuk atau Daftar</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>{pickText(lang, 'Masuk atau Daftar', 'Sign In or Register', 'تسجيل الدخول أو إنشاء حساب')}</span>
+                <ArrowRight className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
               </button>
             )}
           </div>
@@ -228,7 +250,7 @@ export const OnboardingScreen: React.FC = () => {
               onClick={enterDemoApp}
               className="w-full min-h-[44px] text-xs font-medium text-violet-300 hover:text-white transition-colors text-center"
             >
-              Coba langsung tanpa akun (Mode Demo Lokal)
+              {pickText(lang, 'Coba langsung tanpa akun (Mode Demo Lokal)', 'Try without an account (Local Demo Mode)', 'جرّب بدون حساب (الوضع التجريبي)')}
             </button>
           )}
         </div>
@@ -495,7 +517,7 @@ export const AuthScreen: React.FC = () => {
             JIVLAY Super App
           </span>
           <h2 className="font-display text-4xl font-bold text-white leading-tight">
-            Satu Ekosistem untuk Sosial, Market, dan Perjalanan.
+            Satu Ekosistem untuk Sosial, Video, dan Mobilitas.
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">
             Terhubung dengan Firebase Auth (Email &amp; Google), Firestore real-time untuk Beranda dan Chat, serta verifikasi OTP WhatsApp melalui gateway Fonnte.
@@ -504,17 +526,17 @@ export const AuthScreen: React.FC = () => {
             <div className="rounded-2xl crystal-glass p-4 space-y-1.5">
               <PlaySquare className="w-5 h-5 text-blue-300" />
               <p className="text-xs font-semibold text-white">Social Video</p>
-              <p className="text-[11px] text-slate-400">Beranda &amp; klip 60s</p>
+              <p className="text-[11px] text-slate-400">Beranda &amp; klip 60d</p>
             </div>
             <div className="rounded-2xl crystal-glass p-4 space-y-1.5">
-              <ShoppingBag className="w-5 h-5 text-violet-300" />
-              <p className="text-xs font-semibold text-white">Market</p>
-              <p className="text-[11px] text-slate-400">Jual beli 2 kolom</p>
+              <Users className="w-5 h-5 text-violet-300" />
+              <p className="text-xs font-semibold text-white">Komunitas</p>
+              <p className="text-[11px] text-slate-400">Profil &amp; pesan</p>
             </div>
             <div className="rounded-2xl crystal-glass p-4 space-y-1.5">
               <Compass className="w-5 h-5 text-pink-300" />
               <p className="text-xs font-semibold text-white">Mobility</p>
-              <p className="text-[11px] text-slate-400">Ride &amp; tiket</p>
+              <p className="text-[11px] text-slate-400">Ojek, mobil &amp; kurir</p>
             </div>
           </div>
         </div>
