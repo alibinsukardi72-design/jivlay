@@ -1,4 +1,11 @@
 import {
+  DEFAULT_SURGE_SLOTS,
+  LOCKED_COMMISSION_PERCENT,
+  LOCKED_DAILY_APP_RENTAL_FEE,
+  LOCKED_SERVICE_FEE_FLAT,
+  SurgeSlot,
+} from '../utils/surgePricing';
+import {
   AdminRole,
   AdminSessionRecord,
   AdminUserRecord,
@@ -54,6 +61,7 @@ export interface DemoStoreState {
     ojekMobilPerKm: number;
     coinPriceIdr: number;
     videoPlatformFeePercent: number;
+    surgeSlots?: SurgeSlot[];
   };
   gplayEvents: GenericFirestoreDoc[];
   videoGifts: GenericFirestoreDoc[];
@@ -752,15 +760,16 @@ export function createInitialDemoState(): DemoStoreState {
       },
     ],
     pricingSettings: {
-      commissionPercent: 15,
-      serviceFeeFlat: 2000,
-      dailyAppRentalFee: 15000,
+      commissionPercent: LOCKED_COMMISSION_PERCENT,
+      serviceFeeFlat: LOCKED_SERVICE_FEE_FLAT,
+      dailyAppRentalFee: LOCKED_DAILY_APP_RENTAL_FEE,
       ojekMotorBaseFare: 8000,
       ojekMotorPerKm: 2500,
       ojekMobilBaseFare: 18000,
       ojekMobilPerKm: 4500,
       coinPriceIdr: 250,
       videoPlatformFeePercent: 20,
+      surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
     },
     gplayEvents: [
       {

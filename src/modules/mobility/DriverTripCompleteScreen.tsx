@@ -97,6 +97,12 @@ export const DriverTripCompleteScreen: React.FC = () => {
               <h2 className="font-display text-sm font-bold text-white">
                 Rincian Pendapatan &amp; Perjalanan
               </h2>
+              {Number(summaryOrder.surgePercent) > 0 && Number(summaryOrder.surgeBonus) > 0 && (
+                <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-100">
+                  Order Jam Sibuk +{summaryOrder.surgePercent}% - Bonus{' '}
+                  {formatRupiah(Number(summaryOrder.surgeBonus))}
+                </div>
+              )}
               <div className="flex justify-between text-slate-300">
                 <span>Tarif Perjalanan</span>
                 <span className="font-mono-num font-semibold text-white">
@@ -104,7 +110,9 @@ export const DriverTripCompleteScreen: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between text-slate-300">
-                <span>Potongan Biaya Layanan (15%)</span>
+                <span>
+                  Komisi JIVLAY ({Math.round(summaryOrder.platformFeeRate * 100)}%)
+                </span>
                 <span className="font-mono-num font-semibold text-rose-300">
                   -{formatRupiah(summaryOrder.platformFee)}
                 </span>

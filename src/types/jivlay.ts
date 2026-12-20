@@ -214,6 +214,10 @@ export interface RideBooking {
   destination: string;
   vehicleLabel: string;
   estimatedFare: number;
+  normalFare?: number;
+  surgePercent?: number;
+  surgeLabel?: string;
+  surgeBonus?: number;
   distanceKm: number;
   etaMinutes: number;
   driverName: string;
@@ -602,6 +606,10 @@ export interface DriverOrderRequest {
   etaMinutes: number;
   durationMinutes: number;
   grossFare: number;
+  normalFare?: number;
+  surgePercent?: number;
+  surgeLabel?: string;
+  surgeBonus?: number;
   platformFeeRate: number;
   platformFee: number;
   driverNetIncome: number;

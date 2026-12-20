@@ -27,9 +27,9 @@ export const FinancialManagementPage: React.FC = () => {
   const [filterMode, setFilterMode] = useState<'all' | 'suspicious' | 'cash' | 'digital'>('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [commissionPercent, setCommissionPercent] = useState('15');
-  const [serviceFeeFlat, setServiceFeeFlat] = useState('2000');
-  const [dailyAppRentalFee, setDailyAppRentalFee] = useState('15000');
+  const [commissionPercent, setCommissionPercent] = useState('5');
+  const [serviceFeeFlat, setServiceFeeFlat] = useState('0');
+  const [dailyAppRentalFee, setDailyAppRentalFee] = useState('0');
   const [savingConfig, setSavingConfig] = useState(false);
 
   const [orderRef, setOrderRef] = useState('JVL-DEMO-105');
@@ -61,9 +61,9 @@ export const FinancialManagementPage: React.FC = () => {
     ]);
     setErrorMsg(pricingRes.error || payRes.error || commRes.error || null);
     if (pricingRes.data) {
-      if (pricingRes.data.commissionPercent !== undefined) setCommissionPercent(String(pricingRes.data.commissionPercent));
-      if (pricingRes.data.serviceFeeFlat !== undefined) setServiceFeeFlat(String(pricingRes.data.serviceFeeFlat));
-      if (pricingRes.data.dailyAppRentalFee !== undefined) setDailyAppRentalFee(String(pricingRes.data.dailyAppRentalFee));
+      setCommissionPercent('5');
+      setServiceFeeFlat('0');
+      setDailyAppRentalFee('0');
     }
     setPayments(payRes.items);
     setCommissions(commRes.items);
@@ -92,12 +92,12 @@ export const FinancialManagementPage: React.FC = () => {
         ...prev,
         pricingSettings: {
           ...prev.pricingSettings,
-          commissionPercent: Number(commissionPercent),
-          serviceFeeFlat: Number(serviceFeeFlat),
-          dailyAppRentalFee: Number(dailyAppRentalFee),
+          commissionPercent: 5,
+          serviceFeeFlat: 0,
+          dailyAppRentalFee: 0,
         },
       }));
-      showToast('Konfigurasi tarif & komisi DEMO diperbarui.');
+      showToast('Konfigurasi tarif terkunci: Komisi 5%, Biaya Layanan Rp 0, Sewa App Rp 0.');
       return;
     }
     setSavingConfig(true);
@@ -105,12 +105,12 @@ export const FinancialManagementPage: React.FC = () => {
       await AdminFunctions.updatePlatformConfig({
         collectionName: 'pricing_settings',
         payload: {
-          commissionPercent: Number(commissionPercent),
-          serviceFeeFlat: Number(serviceFeeFlat),
-          dailyAppRentalFee: Number(dailyAppRentalFee),
+          commissionPercent: 5,
+          serviceFeeFlat: 0,
+          dailyAppRentalFee: 0,
         },
       });
-      showToast('Pengaturan komisi, biaya layanan, dan sewa aplikasi driver diperbarui.');
+      showToast('Pengaturan komisi 5%, biaya layanan Rp 0, dan sewa app Rp 0 diperbarui.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan tarif.');
     } finally {
@@ -316,34 +316,30 @@ export const FinancialManagementPage: React.FC = () => {
           <h2 className="font-display text-sm font-semibold text-white">Konfigurasi Tarif &amp; Komisi (/pricing_settings/default)</h2>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Komisi (%)</label>
+              <label className="block text-xs text-slate-400 mb-1">Komisi (%) · Terkunci</label>
               <input
                 type="number"
-                min={0}
-                max={50}
                 value={commissionPercent}
-                onChange={(e) => setCommissionPercent(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num"
+                readOnly
+                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num opacity-75 cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Biaya Layanan (Rp)</label>
+              <label className="block text-xs text-slate-400 mb-1">Biaya Layanan (Rp) · Terkunci</label>
               <input
                 type="number"
-                min={0}
                 value={serviceFeeFlat}
-                onChange={(e) => setServiceFeeFlat(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num"
+                readOnly
+                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num opacity-75 cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Sewa App Driver (Rp)</label>
+              <label className="block text-xs text-slate-400 mb-1">Sewa App Driver (Rp) · Terkunci</label>
               <input
                 type="number"
-                min={0}
                 value={dailyAppRentalFee}
-                onChange={(e) => setDailyAppRentalFee(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num"
+                readOnly
+                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num opacity-75 cursor-not-allowed"
               />
             </div>
           </div>

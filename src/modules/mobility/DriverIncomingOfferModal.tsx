@@ -105,6 +105,13 @@ export const DriverIncomingOfferModal: React.FC = () => {
             </div>
           </div>
 
+          {Number(incomingOrderOffer.surgePercent) > 0 && Number(incomingOrderOffer.surgeBonus) > 0 && (
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-100 text-center">
+              Order Jam Sibuk +{incomingOrderOffer.surgePercent}% - Bonus{' '}
+              {formatRupiah(Number(incomingOrderOffer.surgeBonus))}
+            </div>
+          )}
+
           {/* Pickup & Destination */}
           <div className="p-3.5 rounded-2xl bg-white/[0.04] space-y-2.5 text-xs">
             <div className="flex items-start gap-2.5">

@@ -290,6 +290,10 @@ interface AppContextValue {
     destination: string;
     vehicleLabel: string;
     estimatedFare: number;
+    normalFare?: number;
+    surgePercent?: number;
+    surgeLabel?: string;
+    surgeBonus?: number;
     distanceKm: number;
     etaMinutes: number;
     pickupCoords?: { lat: number; lng: number };
@@ -2296,6 +2300,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       destination: string;
       vehicleLabel: string;
       estimatedFare: number;
+      normalFare?: number;
+      surgePercent?: number;
+      surgeLabel?: string;
+      surgeBonus?: number;
       distanceKm: number;
       etaMinutes: number;
       pickupCoords?: { lat: number; lng: number };
@@ -2324,6 +2332,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         destinationCoords: resolvedDestCoords,
         vehicleLabel: payload.vehicleLabel,
         estimatedFare: payload.estimatedFare,
+        normalFare: payload.normalFare ?? payload.estimatedFare,
+        surgePercent: payload.surgePercent ?? 0,
+        surgeLabel: payload.surgeLabel ?? '',
+        surgeBonus: payload.surgeBonus ?? 0,
         distanceKm: payload.distanceKm,
         etaMinutes: payload.etaMinutes,
         driverName: isLive
@@ -2343,7 +2355,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveRide(booking);
 
       // Link Customer ride order into Driver order queue (isolated by mode)
-      const feeRate = 0.15;
+      // Locked JIVLAY rule: 5% commission from total final fare, Rp 0 service fee, 100% surge bonus to driver
+      const feeRate = 0.05;
       const fee = Math.round(payload.estimatedFare * feeRate);
       const pinCode = String(Math.floor(1000 + Math.random() * 9000));
       booking.tripPin = pinCode;
@@ -2370,6 +2383,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         etaMinutes: payload.etaMinutes,
         durationMinutes: payload.etaMinutes,
         grossFare: payload.estimatedFare,
+        normalFare: payload.normalFare ?? payload.estimatedFare,
+        surgePercent: payload.surgePercent ?? 0,
+        surgeLabel: payload.surgeLabel ?? '',
+        surgeBonus: payload.surgeBonus ?? 0,
         platformFeeRate: feeRate,
         platformFee: fee,
         driverNetIncome: payload.estimatedFare - fee,

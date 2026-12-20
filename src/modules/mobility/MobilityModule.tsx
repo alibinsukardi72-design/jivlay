@@ -37,6 +37,12 @@ import {
   type WilayahSelection,
 } from '../../components/shared/WilayahCascadingSelect';
 import { ASSET_IMAGES, DEMO_TICKET_SCHEDULES, formatRupiah } from '../../data/demoData';
+import { subscribeSurgePricingSlots } from '../../services/firebaseService';
+import {
+  DEFAULT_SURGE_SLOTS,
+  type SurgeSlot,
+  calculateSurgePricing,
+} from '../../utils/surgePricing';
 import { pickText } from '../../i18n/translations';
 import {
   DriverRtdbLocation,
@@ -533,14 +539,40 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     return Math.max(1.2, Number((raw * 1.25).toFixed(1)));
   }, [destinationCoords, pickupCoords]);
 
+  const [surgeSlots, setSurgeSlots] = useState<SurgeSlot[]>(
+    () => DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] }))
+  );
+  const [nowTick, setNowTick] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const unsub = subscribeSurgePricingSlots(setSurgeSlots);
+    const timer = globalThis.setInterval(() => setNowTick(new Date()), 30000);
+    return () => {
+      unsub();
+      globalThis.clearInterval(timer);
+    };
+  }, []);
+
   const baseFare = useMemo(() => {
     const perKm = rideType === 'ojek' ? 3200 : 6800;
     const minFare = rideType === 'ojek' ? 12000 : 28000;
     return Math.max(minFare, Math.round((minFare * 0.5 + distanceKm * perKm) / 500) * 500);
   }, [distanceKm, rideType]);
 
-  const estimatedFare =
-    tier === 'prioritas' ? baseFare + (rideType === 'ojek' ? 6000 : 14000) : baseFare;
+  const regulerSurge = useMemo(
+    () => calculateSurgePricing(baseFare, surgeSlots, nowTick),
+    [baseFare, nowTick, surgeSlots]
+  );
+
+  const prioritasNormalFare = baseFare + (rideType === 'ojek' ? 6000 : 14000);
+  const prioritasSurge = useMemo(
+    () => calculateSurgePricing(prioritasNormalFare, surgeSlots, nowTick),
+    [nowTick, prioritasNormalFare, surgeSlots]
+  );
+
+  const activeSurge = tier === 'prioritas' ? prioritasSurge : regulerSurge;
+  const normalFare = activeSurge.normalFare;
+  const estimatedFare = activeSurge.finalFare;
   const etaMinutes = Math.max(5, Math.round(distanceKm * (rideType === 'ojek' ? 2.4 : 3.2)));
 
   const handleCaptureGps = async () => {
@@ -575,6 +607,10 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
             ? 'Mobil Listrik Eksekutif'
             : 'Mobil Reguler',
       estimatedFare,
+      normalFare,
+      surgePercent: activeSurge.percentage,
+      surgeLabel: activeSurge.customerLabel,
+      surgeBonus: activeSurge.bonusAmount,
       distanceKm,
       etaMinutes,
     });
@@ -747,7 +783,12 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
                 {rideType === 'ojek' ? 'Ojek Motor Reguler' : 'Mobil Reguler'}
               </p>
               <p className="font-mono-num text-xs text-violet-300 mt-1">
-                {formatRupiah(baseFare)}
+                {regulerSurge.isActive && (
+                  <span className="line-through text-slate-400 mr-1.5">
+                    {formatRupiah(regulerSurge.normalFare)}
+                  </span>
+                )}
+                <span className="font-bold text-white">{formatRupiah(regulerSurge.finalFare)}</span>
                 {!isLive ? ' (Demo)' : ''}
               </p>
             </button>
@@ -764,7 +805,12 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
                 {rideType === 'ojek' ? 'Ojek Motor Nyaman' : 'Mobil Listrik Eksekutif'}
               </p>
               <p className="font-mono-num text-xs text-violet-300 mt-1">
-                {formatRupiah(baseFare + (rideType === 'ojek' ? 6000 : 14000))}
+                {prioritasSurge.isActive && (
+                  <span className="line-through text-slate-400 mr-1.5">
+                    {formatRupiah(prioritasSurge.normalFare)}
+                  </span>
+                )}
+                <span className="font-bold text-white">{formatRupiah(prioritasSurge.finalFare)}</span>
                 {!isLive ? ' (Demo)' : ''}
               </p>
             </button>
@@ -772,8 +818,13 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
         </div>
 
         {/* Kartu Ringkasan Pesanan */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-2">
+        <div className="rounded-2xl crystal-glass p-4 space-y-2.5">
           <h2 className="font-display text-sm font-semibold text-white">Kartu Ringkasan Pesanan</h2>
+          {activeSurge.isActive && (
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-100 font-semibold">
+              {activeSurge.customerLabel}
+            </div>
+          )}
           <div className="flex justify-between text-xs text-slate-300">
             <span>Estimasi Jarak &amp; Waktu</span>
             <span className="font-mono-num">{distanceKm} km · {etaMinutes} menit</span>
@@ -782,10 +833,31 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
             <span>Rute</span>
             <span className="text-right truncate max-w-[65%]">{pickup} → {destination}</span>
           </div>
-          <div className="flex justify-between text-sm font-bold text-white pt-1 border-t border-white/[0.08]">
-            <span>{isLive ? 'Estimasi Tarif' : 'Estimasi Biaya Demo'}</span>
-            <span className="font-mono-num text-violet-300">{formatRupiah(estimatedFare)}</span>
+          <div className="flex justify-between text-xs text-emerald-300">
+            <span>Biaya Layanan</span>
+            <span className="font-mono-num font-semibold">Rp 0 (Gratis)</span>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-white pt-1.5 border-t border-white/[0.08]">
+            <span>{isLive ? 'Total Tarif' : 'Estimasi Biaya Demo'}</span>
+            <span className="font-mono-num flex items-center gap-1.5">
+              {activeSurge.isActive && (
+                <>
+                  <span className="line-through text-xs font-normal text-slate-400">
+                    {formatRupiah(normalFare)}
+                  </span>
+                  <span className="text-xs text-amber-300">→</span>
+                </>
+              )}
+              <span className={activeSurge.isActive ? 'text-amber-200 font-extrabold' : 'text-violet-300'}>
+                {formatRupiah(estimatedFare)}
+              </span>
+            </span>
+          </div>
+          {activeSurge.isActive && (
+            <p className="text-[11px] text-emerald-300/90">
+              Selisih +{formatRupiah(activeSurge.bonusAmount)} (100%) langsung untuk semangat Driver.
+            </p>
+          )}
         </div>
 
         <button

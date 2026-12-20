@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Database, RefreshCw, Save } from 'lucide-react';
+import { Database, Lock, MapPin, RefreshCw, Save, Settings2, Zap } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   DemoDataBanner,
@@ -7,11 +7,20 @@ import {
   RoleBlockedState,
   SemanticStatusText,
 } from '../components/AdminUI';
+import { SurgePricingCard } from '../components/SurgePricingCard';
 import { WilayahImportCard } from '../components/WilayahImportCard';
 import { db } from '../config/firebase';
 import { fetchCollectionCountSafe, fetchDocSafe } from '../repositories/firestoreRepo';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc } from '../types/admin';
+import {
+  DEFAULT_SURGE_SLOTS,
+  LOCKED_COMMISSION_PERCENT,
+  LOCKED_DAILY_APP_RENTAL_FEE,
+  LOCKED_SERVICE_FEE_FLAT,
+  SurgeSlot,
+  normalizeSurgeSlots,
+} from '../utils/surgePricing';
 
 interface RegistryItem {
   name: string;
@@ -84,6 +93,7 @@ export const SystemSettingsPage: React.FC = () => {
   const { canAccessModule, adminProfile, isDemoMode, demoData, updateDemoData, showToast } = useAdminAuth();
   const allowed = canAccessModule('system_settings');
 
+  const [activeTab, setActiveTab] = useState<'surge' | 'system' | 'wilayah' | 'registry'>('surge');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -101,9 +111,9 @@ export const SystemSettingsPage: React.FC = () => {
   const [ojekMobilPerKm, setOjekMobilPerKm] = useState('5000');
   const [coinPriceIdr, setCoinPriceIdr] = useState('200');
   const [videoPlatformFeePercent, setVideoPlatformFeePercent] = useState('20');
-  const [commissionPercent, setCommissionPercent] = useState('15');
-  const [serviceFeeFlat, setServiceFeeFlat] = useState('2000');
-  const [dailyAppRentalFee, setDailyAppRentalFee] = useState('15000');
+  const [surgeSlots, setSurgeSlots] = useState<SurgeSlot[]>(
+    () => DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] }))
+  );
 
   const loadSettings = useCallback(async () => {
     if (!allowed) return;
@@ -116,9 +126,8 @@ export const SystemSettingsPage: React.FC = () => {
       setOjekMobilPerKm(String(p.ojekMobilPerKm));
       setCoinPriceIdr(String(p.coinPriceIdr));
       setVideoPlatformFeePercent(String(p.videoPlatformFeePercent));
-      setCommissionPercent(String(p.commissionPercent));
-      setServiceFeeFlat(String(p.serviceFeeFlat));
-      setDailyAppRentalFee(String(p.dailyAppRentalFee));
+      setSurgeSlots(normalizeSurgeSlots(p.surgeSlots));
+      setMaintenanceMode(false);
       setErrorMsg(null);
       setLoading(false);
       return;
@@ -131,9 +140,11 @@ export const SystemSettingsPage: React.FC = () => {
         fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
       ]);
       if (sysRes.data) {
-        if (typeof sysRes.data.maintenanceMode === 'boolean') setMaintenanceMode(sysRes.data.maintenanceMode);
+        setMaintenanceMode(sysRes.data.maintenanceMode === true);
         if (typeof sysRes.data.platformName === 'string') setPlatformName(sysRes.data.platformName);
         if (typeof sysRes.data.supportEmail === 'string') setSupportEmail(sysRes.data.supportEmail);
+      } else {
+        setMaintenanceMode(false);
       }
       if (secRes.data) {
         if (secRes.data.maxPinAttempts !== undefined) setMaxPinAttempts(String(secRes.data.maxPinAttempts));
@@ -146,9 +157,7 @@ export const SystemSettingsPage: React.FC = () => {
         if (priceRes.data.ojekMobilPerKm !== undefined) setOjekMobilPerKm(String(priceRes.data.ojekMobilPerKm));
         if (priceRes.data.coinPriceIdr !== undefined) setCoinPriceIdr(String(priceRes.data.coinPriceIdr));
         if (priceRes.data.videoPlatformFeePercent !== undefined) setVideoPlatformFeePercent(String(priceRes.data.videoPlatformFeePercent));
-        if (priceRes.data.commissionPercent !== undefined) setCommissionPercent(String(priceRes.data.commissionPercent));
-        if (priceRes.data.serviceFeeFlat !== undefined) setServiceFeeFlat(String(priceRes.data.serviceFeeFlat));
-        if (priceRes.data.dailyAppRentalFee !== undefined) setDailyAppRentalFee(String(priceRes.data.dailyAppRentalFee));
+        setSurgeSlots(normalizeSurgeSlots(priceRes.data.surgeSlots));
       }
 
       const entries = await Promise.all(
@@ -176,25 +185,63 @@ export const SystemSettingsPage: React.FC = () => {
     );
   }
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const pricingPayload = {
-      ojekMotorBaseFare: Math.max(0, Number(ojekMotorBaseFare) || 8000),
-      ojekMotorPerKm: Math.max(0, Number(ojekMotorPerKm) || 2500),
-      ojekMobilBaseFare: Math.max(0, Number(ojekMobilBaseFare) || 18000),
-      ojekMobilPerKm: Math.max(0, Number(ojekMobilPerKm) || 5000),
-      coinPriceIdr: Math.max(1, Number(coinPriceIdr) || 200),
-      videoPlatformFeePercent: Math.max(0, Math.min(80, Number(videoPlatformFeePercent) || 20)),
-      commissionPercent: Math.max(0, Math.min(50, Number(commissionPercent) || 15)),
-      serviceFeeFlat: Math.max(0, Number(serviceFeeFlat) || 2000),
-      dailyAppRentalFee: Math.max(0, Number(dailyAppRentalFee) || 15000),
-    };
+  const buildLockedPricingPayload = () => ({
+    ojekMotorBaseFare: Math.max(0, Number(ojekMotorBaseFare) || 8000),
+    ojekMotorPerKm: Math.max(0, Number(ojekMotorPerKm) || 2500),
+    ojekMobilBaseFare: Math.max(0, Number(ojekMobilBaseFare) || 18000),
+    ojekMobilPerKm: Math.max(0, Number(ojekMobilPerKm) || 5000),
+    coinPriceIdr: Math.max(1, Number(coinPriceIdr) || 200),
+    videoPlatformFeePercent: Math.max(0, Math.min(80, Number(videoPlatformFeePercent) || 20)),
+    // Locked fair JIVLAY pricing rules
+    commissionPercent: LOCKED_COMMISSION_PERCENT,
+    serviceFeeFlat: LOCKED_SERVICE_FEE_FLAT,
+    dailyAppRentalFee: LOCKED_DAILY_APP_RENTAL_FEE,
+    surgeSlots: normalizeSurgeSlots(surgeSlots),
+  });
+
+  const handleSaveSurgeOnly = async () => {
+    const pricingPayload = buildLockedPricingPayload();
     if (isDemoMode) {
       updateDemoData((prev) => ({
         ...prev,
         pricingSettings: pricingPayload,
       }));
-      showToast('Pengaturan harga ojek, harga koin, komisi & sistem DEMO disimpan.');
+      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
+      return;
+    }
+    if (!db) {
+      showToast('Firestore belum terhubung.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updatedBy = adminProfile?.email || adminProfile?.uid || 'admin';
+      await setDoc(
+        doc(db, 'pricing_settings', 'default'),
+        {
+          ...pricingPayload,
+          updatedBy,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan jam sibuk.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pricingPayload = buildLockedPricingPayload();
+    if (isDemoMode) {
+      updateDemoData((prev) => ({
+        ...prev,
+        pricingSettings: pricingPayload,
+      }));
+      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
       return;
     }
     if (!db) {
@@ -208,7 +255,7 @@ export const SystemSettingsPage: React.FC = () => {
         setDoc(
           doc(db, 'system_settings', 'default'),
           {
-            maintenanceMode,
+            maintenanceMode: Boolean(maintenanceMode),
             platformName: platformName.trim(),
             supportEmail: supportEmail.trim(),
             updatedBy,
@@ -236,7 +283,7 @@ export const SystemSettingsPage: React.FC = () => {
           { merge: true }
         ),
       ]);
-      showToast('Pengaturan harga ojek, koin, komisi, keamanan & sistem disimpan ke Firestore.');
+      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan sistem.');
     } finally {
@@ -271,8 +318,70 @@ export const SystemSettingsPage: React.FC = () => {
       {isDemoMode && <DemoDataBanner />}
       {!isDemoMode && errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
-      <WilayahImportCard />
+      {/* Sub-menu Tabs inside Pengaturan */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('surge')}
+          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
+            activeTab === 'surge'
+              ? 'aurora-btn border-violet-300/40 text-white'
+              : 'crystal-subtle border-white/10 text-slate-300 hover:bg-white/10'
+          }`}
+        >
+          <Zap className="w-4 h-4 text-amber-300" />
+          <span>Harga Jam Sibuk</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('system')}
+          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
+            activeTab === 'system'
+              ? 'aurora-btn border-violet-300/40 text-white'
+              : 'crystal-subtle border-white/10 text-slate-300 hover:bg-white/10'
+          }`}
+        >
+          <Settings2 className="w-4 h-4" />
+          <span>Harga Dasar &amp; Sistem</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('wilayah')}
+          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
+            activeTab === 'wilayah'
+              ? 'aurora-btn border-violet-300/40 text-white'
+              : 'crystal-subtle border-white/10 text-slate-300 hover:bg-white/10'
+          }`}
+        >
+          <MapPin className="w-4 h-4 text-fuchsia-300" />
+          <span>Import Wilayah</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('registry')}
+          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
+            activeTab === 'registry'
+              ? 'aurora-btn border-violet-300/40 text-white'
+              : 'crystal-subtle border-white/10 text-slate-300 hover:bg-white/10'
+          }`}
+        >
+          <Database className="w-4 h-4 text-emerald-300" />
+          <span>Koleksi Firebase</span>
+        </button>
+      </div>
 
+      {activeTab === 'surge' && (
+        <SurgePricingCard
+          slots={surgeSlots}
+          onChange={setSurgeSlots}
+          onSave={() => void handleSaveSurgeOnly()}
+          saving={saving}
+        />
+      )}
+
+      {activeTab === 'wilayah' && <WilayahImportCard />}
+
+      {activeTab === 'system' && (
       <form onSubmit={handleSave} className="rounded-2xl crystal-panel p-5 space-y-4">
         <h2 className="font-display text-sm font-semibold text-white">
           Konfigurasi Pusat (/system_settings/default &amp; /security_settings/default)
@@ -386,34 +495,42 @@ export const SystemSettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Komisi Ojek JIVLAY (%)</label>
+              <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                <span>Komisi Ojek JIVLAY (%) · Terkunci</span>
+              </label>
               <input
                 type="number"
-                min={0}
-                max={50}
-                value={commissionPercent}
-                onChange={(e) => setCommissionPercent(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+                readOnly
+                disabled
+                value={LOCKED_COMMISSION_PERCENT}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num opacity-75 cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Biaya Layanan / Order (Rp)</label>
+              <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                <span>Biaya Layanan / Order (Rp) · Terkunci</span>
+              </label>
               <input
                 type="number"
-                min={0}
-                value={serviceFeeFlat}
-                onChange={(e) => setServiceFeeFlat(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+                readOnly
+                disabled
+                value={LOCKED_SERVICE_FEE_FLAT}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num opacity-75 cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Sewa App Driver / Hari (Rp)</label>
+              <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                <span>Sewa App Driver / Hari (Rp) · Terkunci</span>
+              </label>
               <input
                 type="number"
-                min={0}
-                value={dailyAppRentalFee}
-                onChange={(e) => setDailyAppRentalFee(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+                readOnly
+                disabled
+                value={LOCKED_DAILY_APP_RENTAL_FEE}
+                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num opacity-75 cursor-not-allowed"
               />
             </div>
           </div>
@@ -425,7 +542,7 @@ export const SystemSettingsPage: React.FC = () => {
               checked={maintenanceMode}
               onChange={(e) => setMaintenanceMode(e.target.checked)}
             />
-            <span>Aktifkan Mode Pemeliharaan Sistem (Maintenance Mode)</span>
+            <span>Aktifkan Mode Pemeliharaan Sistem (Maintenance Mode — Default Nonaktif)</span>
           </label>
           <button
             type="submit"
@@ -437,7 +554,9 @@ export const SystemSettingsPage: React.FC = () => {
           </button>
         </div>
       </form>
+      )}
 
+      {activeTab === 'registry' && (
       <div className="grid grid-cols-2 gap-5 items-start">
         <div className="rounded-2xl crystal-panel p-5 space-y-3">
           <div className="flex items-center gap-2">
@@ -495,6 +614,7 @@ export const SystemSettingsPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

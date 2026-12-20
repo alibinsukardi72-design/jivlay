@@ -1,4 +1,9 @@
 import {
+  DEFAULT_SURGE_SLOTS,
+  type SurgeSlot,
+  normalizeSurgeSlots,
+} from '../utils/surgePricing';
+import {
   EmailAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
@@ -1471,6 +1476,10 @@ export async function createTripOrderDoc(
       paymentStatus: 'pending',
       tripPin: (booking.tripPin || '').slice(0, 6),
       fareAmount: Math.max(0, Math.round(booking.estimatedFare || 0)),
+      normalFare: Math.max(0, Math.round(booking.normalFare ?? booking.estimatedFare ?? 0)),
+      surgePercent: Math.max(0, Math.round(booking.surgePercent || 0)),
+      surgeLabel: (booking.surgeLabel || '').slice(0, 120),
+      surgeBonus: Math.max(0, Math.round(booking.surgeBonus || 0)),
       pickupLabel: booking.pickup.slice(0, 160),
       destinationLabel: booking.destination.slice(0, 160),
       pickupLat: booking.pickupCoords?.lat ?? 0,
@@ -1571,6 +1580,30 @@ export async function loadUserSettingsDoc(
   } catch {
     return null;
   }
+}
+
+export function subscribeSurgePricingSlots(
+  onUpdate: (slots: SurgeSlot[]) => void
+): () => void {
+  if (!db) {
+    onUpdate(DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })));
+    return () => {};
+  }
+  const ref = doc(db, 'pricing_settings', 'default');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        const data = snap.data() as Record<string, unknown>;
+        onUpdate(normalizeSurgeSlots(data.surgeSlots));
+      } else {
+        onUpdate(DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })));
+      }
+    },
+    () => {
+      onUpdate(DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })));
+    }
+  );
 }
 
 // Keep deleteDoc exported cleanly if needed by future post/comment removal

@@ -2243,9 +2243,23 @@ export const MobilityDriverActiveScreen: React.FC = () => {
               <span className="text-slate-400">Layanan</span>
               <span className="text-cyan-300 font-semibold">{activeDriverOrder.serviceType}</span>
             </div>
+            {Number(activeDriverOrder.surgePercent) > 0 && Number(activeDriverOrder.surgeBonus) > 0 && (
+              <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-100">
+                Order Jam Sibuk +{activeDriverOrder.surgePercent}% - Bonus{' '}
+                {formatRupiah(Number(activeDriverOrder.surgeBonus))}
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-slate-400">Tarif Kotor</span>
               <span className="font-mono-num text-white">{formatRupiah(activeDriverOrder.grossFare)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">
+                Komisi JIVLAY ({Math.round(activeDriverOrder.platformFeeRate * 100)}%)
+              </span>
+              <span className="font-mono-num text-rose-300">
+                -{formatRupiah(activeDriverOrder.platformFee)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Pendapatan Bersih Driver</span>
@@ -2553,7 +2567,9 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
               <span className="font-mono-num font-semibold text-white">{formatRupiah(totalGross)}</span>
             </div>
             <div className="flex justify-between text-slate-300">
-              <span>Potongan Biaya Layanan (15%)</span>
+              <span>
+                Komisi JIVLAY ({totalGross > 0 ? Math.round((totalFee / totalGross) * 100) : 5}%)
+              </span>
               <span className="font-mono-num font-semibold text-rose-300">-{formatRupiah(totalFee)}</span>
             </div>
             <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/[0.08]">
@@ -2636,6 +2652,12 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
                 <span className="text-slate-400">Customer</span>
                 <span className="font-semibold text-white">{selectedOrderDetail.customerName}</span>
               </div>
+              {Number(selectedOrderDetail.surgePercent) > 0 && Number(selectedOrderDetail.surgeBonus) > 0 && (
+                <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-100">
+                  Order Jam Sibuk +{selectedOrderDetail.surgePercent}% - Bonus{' '}
+                  {formatRupiah(Number(selectedOrderDetail.surgeBonus))}
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-slate-400">Tarif Perjalanan</span>
                 <span className="font-mono-num text-white">
@@ -2643,7 +2665,9 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Potongan Biaya Layanan (15%)</span>
+                <span className="text-slate-400">
+                  Komisi JIVLAY ({Math.round(selectedOrderDetail.platformFeeRate * 100)}%)
+                </span>
                 <span className="font-mono-num text-rose-300">
                   -{formatRupiah(selectedOrderDetail.platformFee)}
                 </span>
