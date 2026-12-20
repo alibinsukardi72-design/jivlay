@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Database, Lock, MapPin, RefreshCw, Save, Settings2, Zap } from 'lucide-react';
+import { Database, Lock, MapPin, RefreshCw, Save, Settings2, Unlock, Zap } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   ErrorAlertStrip,
@@ -91,6 +91,7 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
   { name: 'admin_logs', area: 'GFLY_ADMIN', purpose: 'Audit log admin permanen' },
   { name: 'audit_logs', area: 'GFLY_ADMIN', purpose: 'Audit log keuangan & sistem' },
   { name: 'pricing_settings', area: 'GFLY_ADMIN', purpose: 'Pengaturan tarif & komisi' },
+  { name: 'pengaturan_harga', area: 'GFLY_ADMIN', purpose: 'Pengaturan harga, komisi, biaya layanan & sewa app (Super Admin)' },
   { name: 'security_settings', area: 'GFLY_ADMIN', purpose: 'Pengaturan keamanan' },
   { name: 'app_settings', area: 'GFLY_ADMIN', purpose: 'Konfigurasi aplikasi pusat' },
   { name: 'system_settings', area: 'GFLY_ADMIN', purpose: 'Konfigurasi sistem GFly' },
@@ -99,6 +100,7 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
 export const SystemSettingsPage: React.FC = () => {
   const { canAccessModule, adminProfile, showToast } = useAdminAuth();
   const allowed = canAccessModule('system_settings');
+  const isSuperAdmin = adminProfile?.role === 'super_admin';
 
   const [activeTab, setActiveTab] = useState<'surge' | 'system' | 'wilayah' | 'registry'>('surge');
   const [loading, setLoading] = useState(true);
@@ -118,6 +120,10 @@ export const SystemSettingsPage: React.FC = () => {
   const [ojekMobilPerKm, setOjekMobilPerKm] = useState('5000');
   const [coinPriceIdr, setCoinPriceIdr] = useState('200');
   const [videoPlatformFeePercent, setVideoPlatformFeePercent] = useState('20');
+  const [commissionPercent, setCommissionPercent] = useState(String(LOCKED_COMMISSION_PERCENT));
+  const [serviceFeeFlat, setServiceFeeFlat] = useState(String(LOCKED_SERVICE_FEE_FLAT));
+  const [dailyAppRentalFee, setDailyAppRentalFee] = useState(String(LOCKED_DAILY_APP_RENTAL_FEE));
+  const [pricingUnlocked, setPricingUnlocked] = useState(false);
   const [surgeSlots, setSurgeSlots] = useState<SurgeSlot[]>(
     () => DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] }))
   );
@@ -127,9 +133,10 @@ export const SystemSettingsPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const [sysRes, secRes, priceRes, appRes] = await Promise.all([
+      const [sysRes, secRes, hargaRes, priceRes, appRes] = await Promise.all([
         fetchDocSafe<GenericFirestoreDoc>('system_settings', 'default'),
         fetchDocSafe<GenericFirestoreDoc>('security_settings', 'default'),
+        fetchDocSafe<GenericFirestoreDoc>('pengaturan_harga', 'default'),
         fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
         fetchDocSafe<GenericFirestoreDoc>('app_settings', 'default'),
       ]);
@@ -148,21 +155,25 @@ export const SystemSettingsPage: React.FC = () => {
         if (secRes.data.maxPinAttempts !== undefined) setMaxPinAttempts(String(secRes.data.maxPinAttempts));
         if (secRes.data.autoFlagRiskScore !== undefined) setAutoFlagRiskScore(String(secRes.data.autoFlagRiskScore));
       }
-      if (priceRes.data) {
-        if (priceRes.data.ojekMotorBaseFare !== undefined) setOjekMotorBaseFare(String(priceRes.data.ojekMotorBaseFare));
-        if (priceRes.data.ojekMotorPerKm !== undefined) setOjekMotorPerKm(String(priceRes.data.ojekMotorPerKm));
-        if (priceRes.data.ojekMobilBaseFare !== undefined) setOjekMobilBaseFare(String(priceRes.data.ojekMobilBaseFare));
-        if (priceRes.data.ojekMobilPerKm !== undefined) setOjekMobilPerKm(String(priceRes.data.ojekMobilPerKm));
-        if (priceRes.data.coinPriceIdr !== undefined) setCoinPriceIdr(String(priceRes.data.coinPriceIdr));
-        if (priceRes.data.videoPlatformFeePercent !== undefined) setVideoPlatformFeePercent(String(priceRes.data.videoPlatformFeePercent));
-        setSurgeSlots(normalizeSurgeSlots(priceRes.data.surgeSlots));
+      const activePriceData = hargaRes.data ?? priceRes.data;
+      if (activePriceData) {
+        if (activePriceData.ojekMotorBaseFare !== undefined) setOjekMotorBaseFare(String(activePriceData.ojekMotorBaseFare));
+        if (activePriceData.ojekMotorPerKm !== undefined) setOjekMotorPerKm(String(activePriceData.ojekMotorPerKm));
+        if (activePriceData.ojekMobilBaseFare !== undefined) setOjekMobilBaseFare(String(activePriceData.ojekMobilBaseFare));
+        if (activePriceData.ojekMobilPerKm !== undefined) setOjekMobilPerKm(String(activePriceData.ojekMobilPerKm));
+        if (activePriceData.coinPriceIdr !== undefined) setCoinPriceIdr(String(activePriceData.coinPriceIdr));
+        if (activePriceData.videoPlatformFeePercent !== undefined) setVideoPlatformFeePercent(String(activePriceData.videoPlatformFeePercent));
+        if (activePriceData.commissionPercent !== undefined) setCommissionPercent(String(activePriceData.commissionPercent));
+        if (activePriceData.serviceFeeFlat !== undefined) setServiceFeeFlat(String(activePriceData.serviceFeeFlat));
+        if (activePriceData.dailyAppRentalFee !== undefined) setDailyAppRentalFee(String(activePriceData.dailyAppRentalFee));
+        setSurgeSlots(normalizeSurgeSlots(activePriceData.surgeSlots));
       }
 
       const entries = await Promise.all(
         COLLECTION_REGISTRY.map(async (item) => [item.name, await fetchCollectionCountSafe(item.name)] as const)
       );
       setCounts(Object.fromEntries(entries));
-      setErrorMsg(sysRes.error || secRes.error || priceRes.error || null);
+      setErrorMsg(sysRes.error || secRes.error || (hargaRes.data ? null : hargaRes.error) || priceRes.error || null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat pengaturan sistem.');
     } finally {
@@ -183,22 +194,29 @@ export const SystemSettingsPage: React.FC = () => {
     );
   }
 
-  const buildLockedPricingPayload = () => ({
-    ojekMotorBaseFare: Math.max(0, Number(ojekMotorBaseFare) || 8000),
-    ojekMotorPerKm: Math.max(0, Number(ojekMotorPerKm) || 2500),
-    ojekMobilBaseFare: Math.max(0, Number(ojekMobilBaseFare) || 18000),
-    ojekMobilPerKm: Math.max(0, Number(ojekMobilPerKm) || 5000),
-    coinPriceIdr: Math.max(1, Number(coinPriceIdr) || 200),
-    videoPlatformFeePercent: Math.max(0, Math.min(80, Number(videoPlatformFeePercent) || 20)),
-    // Locked fair JIVLAY pricing rules
-    commissionPercent: LOCKED_COMMISSION_PERCENT,
-    serviceFeeFlat: LOCKED_SERVICE_FEE_FLAT,
-    dailyAppRentalFee: LOCKED_DAILY_APP_RENTAL_FEE,
+  const parseNonNeg = (raw: string, fallback: number, max?: number) => {
+    if (raw.trim() === '') return fallback;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return fallback;
+    const clamped = Math.max(0, n);
+    return max !== undefined ? Math.min(max, clamped) : clamped;
+  };
+
+  const buildPricingPayload = () => ({
+    ojekMotorBaseFare: parseNonNeg(ojekMotorBaseFare, 8000),
+    ojekMotorPerKm: parseNonNeg(ojekMotorPerKm, 2500),
+    ojekMobilBaseFare: parseNonNeg(ojekMobilBaseFare, 18000),
+    ojekMobilPerKm: parseNonNeg(ojekMobilPerKm, 5000),
+    coinPriceIdr: Math.max(1, parseNonNeg(coinPriceIdr, 200)),
+    videoPlatformFeePercent: parseNonNeg(videoPlatformFeePercent, 20, 80),
+    commissionPercent: parseNonNeg(commissionPercent, LOCKED_COMMISSION_PERCENT, 100),
+    serviceFeeFlat: parseNonNeg(serviceFeeFlat, LOCKED_SERVICE_FEE_FLAT),
+    dailyAppRentalFee: parseNonNeg(dailyAppRentalFee, LOCKED_DAILY_APP_RENTAL_FEE),
     surgeSlots: normalizeSurgeSlots(surgeSlots),
   });
 
   const handleSaveSurgeOnly = async () => {
-    const pricingPayload = buildLockedPricingPayload();
+    const pricingPayload = buildPricingPayload();
     if (!db) {
       showToast('Firestore belum terhubung.');
       return;
@@ -206,16 +224,20 @@ export const SystemSettingsPage: React.FC = () => {
     setSaving(true);
     try {
       const updatedBy = adminProfile?.email || adminProfile?.uid || 'admin';
-      await setDoc(
-        doc(db, 'pricing_settings', 'default'),
-        {
-          ...pricingPayload,
-          updatedBy,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
+      const payloadWithMeta = {
+        ...pricingPayload,
+        updatedBy,
+        updatedAt: serverTimestamp(),
+      };
+      await Promise.all([
+        setDoc(doc(db, 'pengaturan_harga', 'default'), payloadWithMeta, { merge: true }),
+        setDoc(doc(db, 'pricing_settings', 'default'), payloadWithMeta, { merge: true }),
+      ]);
+      setCommissionPercent(String(pricingPayload.commissionPercent));
+      setServiceFeeFlat(String(pricingPayload.serviceFeeFlat));
+      setDailyAppRentalFee(String(pricingPayload.dailyAppRentalFee));
+      setPricingUnlocked(false);
+      showToast('Pengaturan Harga & Jam Sibuk Berhasil Disimpan ke pengaturan_harga');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan jam sibuk.');
     } finally {
@@ -225,7 +247,7 @@ export const SystemSettingsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pricingPayload = buildLockedPricingPayload();
+    const pricingPayload = buildPricingPayload();
     if (!db) {
       showToast('Firestore belum terhubung.');
       return;
@@ -233,6 +255,11 @@ export const SystemSettingsPage: React.FC = () => {
     setSaving(true);
     try {
       const updatedBy = adminProfile?.email || adminProfile?.uid || 'admin';
+      const payloadWithMeta = {
+        ...pricingPayload,
+        updatedBy,
+        updatedAt: serverTimestamp(),
+      };
       await Promise.all([
         setDoc(
           doc(db, 'system_settings', 'default'),
@@ -248,24 +275,21 @@ export const SystemSettingsPage: React.FC = () => {
         setDoc(
           doc(db, 'security_settings', 'default'),
           {
-            maxPinAttempts: Math.max(1, Number(maxPinAttempts) || 5),
-            autoFlagRiskScore: Math.max(1, Math.min(100, Number(autoFlagRiskScore) || 75)),
+            maxPinAttempts: Math.max(1, parseNonNeg(maxPinAttempts, 5)),
+            autoFlagRiskScore: Math.max(1, parseNonNeg(autoFlagRiskScore, 75, 100)),
             updatedBy,
             updatedAt: serverTimestamp(),
           },
           { merge: true }
         ),
-        setDoc(
-          doc(db, 'pricing_settings', 'default'),
-          {
-            ...pricingPayload,
-            updatedBy,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        ),
+        setDoc(doc(db, 'pengaturan_harga', 'default'), payloadWithMeta, { merge: true }),
+        setDoc(doc(db, 'pricing_settings', 'default'), payloadWithMeta, { merge: true }),
       ]);
-      showToast('Pengaturan Jam Sibuk Berhasil Disimpan');
+      setCommissionPercent(String(pricingPayload.commissionPercent));
+      setServiceFeeFlat(String(pricingPayload.serviceFeeFlat));
+      setDailyAppRentalFee(String(pricingPayload.dailyAppRentalFee));
+      setPricingUnlocked(false);
+      showToast('Pengaturan Harga & Jam Sibuk Berhasil Disimpan ke pengaturan_harga');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan sistem.');
     } finally {
@@ -357,6 +381,13 @@ export const SystemSettingsPage: React.FC = () => {
           onChange={setSurgeSlots}
           onSave={() => void handleSaveSurgeOnly()}
           saving={saving}
+          commissionPercent={parseNonNeg(commissionPercent, LOCKED_COMMISSION_PERCENT, 100)}
+          serviceFeeFlat={parseNonNeg(serviceFeeFlat, LOCKED_SERVICE_FEE_FLAT)}
+          dailyAppRentalFee={parseNonNeg(dailyAppRentalFee, LOCKED_DAILY_APP_RENTAL_FEE)}
+          isSuperAdmin={isSuperAdmin}
+          onChangeCommission={setCommissionPercent}
+          onChangeServiceFee={setServiceFeeFlat}
+          onChangeDailyRental={setDailyAppRentalFee}
         />
       )}
 
@@ -410,9 +441,25 @@ export const SystemSettingsPage: React.FC = () => {
           </div>
         </div>
         <div className="pt-4 border-t border-white/10 space-y-3">
-          <h3 className="font-display text-sm font-semibold text-white">
-            Pengaturan Harga Ojek, Harga Koin &amp; Komisi (/pricing_settings/default)
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-sm font-semibold text-white">
+              Pengaturan Harga Ojek, Harga Koin &amp; Komisi (/pengaturan_harga/default)
+            </h3>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => setPricingUnlocked((v) => !v)}
+                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                  pricingUnlocked
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                    : 'crystal-subtle border-white/15 text-emerald-200 hover:bg-white/10'
+                }`}
+              >
+                {pricingUnlocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                <span>{pricingUnlocked ? 'Kunci Kembali' : 'Edit / Buka Kunci'}</span>
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs text-slate-400 mb-1">Ojek Motor Dasar (Rp)</label>
@@ -477,41 +524,55 @@ export const SystemSettingsPage: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
-                <Lock className="w-3 h-3" />
-                <span>Komisi Ojek JIVLAY (%) · Terkunci</span>
+                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3" />}
+                <span>Komisi Ojek JIVLAY (%){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
               </label>
               <input
                 type="number"
-                readOnly
-                disabled
-                value={LOCKED_COMMISSION_PERCENT}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num opacity-75 cursor-not-allowed"
+                min={0}
+                max={100}
+                step={0.5}
+                readOnly={!pricingUnlocked || !isSuperAdmin}
+                disabled={!pricingUnlocked || !isSuperAdmin}
+                value={commissionPercent}
+                onChange={(e) => setCommissionPercent(e.target.value)}
+                className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                }`}
               />
             </div>
             <div>
               <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
-                <Lock className="w-3 h-3" />
-                <span>Biaya Layanan / Order (Rp) · Terkunci</span>
+                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3" />}
+                <span>Biaya Layanan / Order (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
               </label>
               <input
                 type="number"
-                readOnly
-                disabled
-                value={LOCKED_SERVICE_FEE_FLAT}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num opacity-75 cursor-not-allowed"
+                min={0}
+                readOnly={!pricingUnlocked || !isSuperAdmin}
+                disabled={!pricingUnlocked || !isSuperAdmin}
+                value={serviceFeeFlat}
+                onChange={(e) => setServiceFeeFlat(e.target.value)}
+                className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                }`}
               />
             </div>
             <div>
               <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
-                <Lock className="w-3 h-3" />
-                <span>Sewa App Driver / Hari (Rp) · Terkunci</span>
+                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3" />}
+                <span>Sewa App Driver / Hari (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
               </label>
               <input
                 type="number"
-                readOnly
-                disabled
-                value={LOCKED_DAILY_APP_RENTAL_FEE}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num opacity-75 cursor-not-allowed"
+                min={0}
+                readOnly={!pricingUnlocked || !isSuperAdmin}
+                disabled={!pricingUnlocked || !isSuperAdmin}
+                value={dailyAppRentalFee}
+                onChange={(e) => setDailyAppRentalFee(e.target.value)}
+                className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                }`}
               />
             </div>
           </div>

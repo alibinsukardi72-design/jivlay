@@ -32,12 +32,12 @@ import {
   type WilayahSelection,
 } from '../../components/shared/WilayahCascadingSelect';
 import { formatRupiah } from '../../data/demoData';
-import { subscribeSurgePricingSlots } from '../../services/firebaseService';
 import {
-  DEFAULT_SURGE_SLOTS,
-  type SurgeSlot,
-  calculateSurgePricing,
-} from '../../utils/surgePricing';
+  DEFAULT_PRICING_CONFIG,
+  type PricingConfig,
+  subscribePricingConfig,
+} from '../../services/firebaseService';
+import { calculateSurgePricing } from '../../utils/surgePricing';
 import { pickText } from '../../i18n/translations';
 import {
   DriverRtdbLocation,
@@ -376,13 +376,11 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     return Math.max(1.2, Number((raw * 1.25).toFixed(1)));
   }, [destinationCoords, pickupCoords]);
 
-  const [surgeSlots, setSurgeSlots] = useState<SurgeSlot[]>(
-    () => DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] }))
-  );
+  const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
 
   useEffect(() => {
-    const unsub = subscribeSurgePricingSlots(setSurgeSlots);
+    const unsub = subscribePricingConfig(setPricingConfig);
     const timer = globalThis.setInterval(() => setNowTick(new Date()), 30000);
     return () => {
       unsub();
@@ -390,21 +388,24 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     };
   }, []);
 
+  const surgeSlots = pricingConfig.surgeSlots;
+
   const baseFare = useMemo(() => {
-    const perKm = rideType === 'ojek' ? 3200 : 6800;
-    const minFare = rideType === 'ojek' ? 12000 : 28000;
-    return Math.max(minFare, Math.round((minFare * 0.5 + distanceKm * perKm) / 500) * 500);
-  }, [distanceKm, rideType]);
+    const perKm = rideType === 'ojek' ? pricingConfig.ojekMotorPerKm : pricingConfig.ojekMobilPerKm;
+    const minFare = rideType === 'ojek' ? pricingConfig.ojekMotorBaseFare : pricingConfig.ojekMobilBaseFare;
+    const tripFare = Math.max(minFare, Math.round((minFare * 0.5 + distanceKm * perKm) / 500) * 500);
+    return tripFare + Math.max(0, pricingConfig.serviceFeeFlat);
+  }, [distanceKm, pricingConfig, rideType]);
 
   const regulerSurge = useMemo(
-    () => calculateSurgePricing(baseFare, surgeSlots, nowTick),
-    [baseFare, nowTick, surgeSlots]
+    () => calculateSurgePricing(baseFare, surgeSlots, nowTick, pricingConfig.commissionPercent),
+    [baseFare, nowTick, pricingConfig.commissionPercent, surgeSlots]
   );
 
   const prioritasNormalFare = baseFare + (rideType === 'ojek' ? 6000 : 14000);
   const prioritasSurge = useMemo(
-    () => calculateSurgePricing(prioritasNormalFare, surgeSlots, nowTick),
-    [nowTick, prioritasNormalFare, surgeSlots]
+    () => calculateSurgePricing(prioritasNormalFare, surgeSlots, nowTick, pricingConfig.commissionPercent),
+    [nowTick, pricingConfig.commissionPercent, prioritasNormalFare, surgeSlots]
   );
 
   const activeSurge = tier === 'prioritas' ? prioritasSurge : regulerSurge;

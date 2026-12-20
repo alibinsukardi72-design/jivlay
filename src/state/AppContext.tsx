@@ -59,6 +59,8 @@ import {
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured, isRealtimeDatabaseConfigured } from '../config/firebase';
 import {
+  DEFAULT_PRICING_CONFIG,
+  PricingConfig,
   addKomentarDoc,
   createNotifikasiDoc,
   createPostinganDoc,
@@ -88,6 +90,7 @@ import {
   subscribeDriverVerificationStatus,
   subscribePenggunaDirectory,
   subscribePostinganFeed,
+  subscribePricingConfig,
   subscribeRecentKomentar,
   subscribeUserChats,
   subscribeUserLikes,
@@ -453,6 +456,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>(['vid-2', 'vid-1']);
 
   const [activeRide, setActiveRide] = useState<RideBooking | null>(null);
+  const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
+  const pricingConfigRef = useRef<PricingConfig>(DEFAULT_PRICING_CONFIG);
+  pricingConfigRef.current = pricingConfig;
   const [demoRideHistory, setDemoRideHistory] = useState<RideBooking[]>(INITIAL_RIDE_HISTORY);
   const [liveRideHistory, setLiveRideHistory] = useState<RideBooking[]>([]);
   const [demoFoodCourierHistory, setDemoFoodCourierHistory] = useState<FoodCourierOrder[]>(
@@ -1472,7 +1478,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDriverOrders((prev) => {
         const mapped: DriverOrderRequest[] = remoteTrips.map((t) => {
           const isOjek = t.type === 'ojek';
-          const feeRate = 0.05;
+          const feeRate = Math.max(0, Math.min(100, pricingConfigRef.current.commissionPercent)) / 100;
           const fee = Math.round(t.estimatedFare * feeRate);
           return {
             id: t.id,
@@ -1516,6 +1522,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     });
 
+    const unsubPricing = subscribePricingConfig(setPricingConfig);
+
     return () => {
       unsubUsers();
       unsubPosts();
@@ -1527,6 +1535,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubDriverVerif();
       unsubCustomerTrips();
       unsubDriverTrips();
+      unsubPricing();
     };
   }, [firebaseUid]);
 
@@ -2246,8 +2255,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveRide(booking);
 
       // Link Customer ride order into Driver order queue (isolated by mode)
-      // Locked JIVLAY rule: 5% commission from total final fare, Rp 0 service fee, 100% surge bonus to driver
-      const feeRate = 0.05;
+      // Uses live commissionPercent from Firestore pengaturan_harga/default
+      const feeRate = Math.max(0, Math.min(100, pricingConfig.commissionPercent)) / 100;
       const fee = Math.round(payload.estimatedFare * feeRate);
       const pinCode = String(Math.floor(1000 + Math.random() * 9000));
       booking.tripPin = pinCode;
@@ -2321,6 +2330,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       latestDeviceGps,
       logActivity,
       platformMode,
+      pricingConfig.commissionPercent,
       userRole,
     ]
   );

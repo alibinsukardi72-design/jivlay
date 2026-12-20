@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Save } from 'lucide-react';
+import { Lock, RefreshCw, Save, Unlock } from 'lucide-react';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   EmptyCollectionState,
   ErrorAlertStrip,
@@ -9,14 +10,16 @@ import {
   formatRupiah,
   formatTimestamp,
 } from '../components/AdminUI';
+import { db } from '../config/firebase';
 import { fetchCollectionSafe, fetchDocSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions, generateIdempotencyKey } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { GenericFirestoreDoc } from '../types/admin';
 
 export const FinancialManagementPage: React.FC = () => {
-  const { canAccessModule, showToast } = useAdminAuth();
+  const { canAccessModule, adminProfile, showToast } = useAdminAuth();
   const allowed = canAccessModule('financial_management');
+  const isSuperAdmin = adminProfile?.role === 'super_admin';
 
   const [loading, setLoading] = useState(true);
   const [payments, setPayments] = useState<GenericFirestoreDoc[]>([]);
@@ -29,6 +32,7 @@ export const FinancialManagementPage: React.FC = () => {
   const [commissionPercent, setCommissionPercent] = useState('5');
   const [serviceFeeFlat, setServiceFeeFlat] = useState('0');
   const [dailyAppRentalFee, setDailyAppRentalFee] = useState('0');
+  const [pricingUnlocked, setPricingUnlocked] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
 
   const [orderRef, setOrderRef] = useState('');
@@ -41,18 +45,20 @@ export const FinancialManagementPage: React.FC = () => {
     if (!allowed) return;
     setLoading(true);
 
-    const [pricingRes, payRes, commRes, revRes, expRes] = await Promise.all([
+    const [hargaRes, pricingRes, payRes, commRes, revRes, expRes] = await Promise.all([
+      fetchDocSafe<GenericFirestoreDoc>('pengaturan_harga', 'default'),
       fetchDocSafe<GenericFirestoreDoc>('pricing_settings', 'default'),
       fetchCollectionSafe<GenericFirestoreDoc>('payments', { orderByField: 'createdAt', maxLimit: 150 }),
       fetchCollectionSafe<GenericFirestoreDoc>('commissions', { orderByField: 'createdAt', maxLimit: 100 }),
       fetchCollectionSafe<GenericFirestoreDoc>('revenue', { maxLimit: 100 }),
       fetchCollectionSafe<GenericFirestoreDoc>('expenses', { maxLimit: 100 }),
     ]);
-    setErrorMsg(pricingRes.error || payRes.error || commRes.error || null);
-    if (pricingRes.data) {
-      setCommissionPercent('5');
-      setServiceFeeFlat('0');
-      setDailyAppRentalFee('0');
+    setErrorMsg((hargaRes.data ? null : hargaRes.error) || pricingRes.error || payRes.error || commRes.error || null);
+    const activePricing = hargaRes.data ?? pricingRes.data;
+    if (activePricing) {
+      if (activePricing.commissionPercent !== undefined) setCommissionPercent(String(activePricing.commissionPercent));
+      if (activePricing.serviceFeeFlat !== undefined) setServiceFeeFlat(String(activePricing.serviceFeeFlat));
+      if (activePricing.dailyAppRentalFee !== undefined) setDailyAppRentalFee(String(activePricing.dailyAppRentalFee));
     }
     setPayments(payRes.items);
     setCommissions(commRes.items);
@@ -74,21 +80,48 @@ export const FinancialManagementPage: React.FC = () => {
     );
   }
 
+  const parseNonNeg = (raw: string, fallback: number, max?: number) => {
+    if (raw.trim() === '') return fallback;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return fallback;
+    const clamped = Math.max(0, n);
+    return max !== undefined ? Math.min(max, clamped) : clamped;
+  };
+
   const handleSavePricing = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) {
+      showToast('Hanya Super Admin yang boleh mengubah pengaturan harga.');
+      return;
+    }
+    if (!db) {
+      showToast('Firestore belum terhubung.');
+      return;
+    }
+    const nextCommission = parseNonNeg(commissionPercent, 5, 100);
+    const nextServiceFee = parseNonNeg(serviceFeeFlat, 0);
+    const nextDailyRental = parseNonNeg(dailyAppRentalFee, 0);
     setSavingConfig(true);
     try {
-      await AdminFunctions.updatePlatformConfig({
-        collectionName: 'pricing_settings',
-        payload: {
-          commissionPercent: 5,
-          serviceFeeFlat: 0,
-          dailyAppRentalFee: 0,
-        },
-      });
-      showToast('Pengaturan komisi 5%, biaya layanan Rp 0, dan sewa app Rp 0 diperbarui.');
+      const updatedBy = adminProfile?.email || adminProfile?.uid || 'super_admin';
+      const payload = {
+        commissionPercent: nextCommission,
+        serviceFeeFlat: nextServiceFee,
+        dailyAppRentalFee: nextDailyRental,
+        updatedBy,
+        updatedAt: serverTimestamp(),
+      };
+      await Promise.all([
+        setDoc(doc(db, 'pengaturan_harga', 'default'), payload, { merge: true }),
+        setDoc(doc(db, 'pricing_settings', 'default'), payload, { merge: true }),
+      ]);
+      setCommissionPercent(String(nextCommission));
+      setServiceFeeFlat(String(nextServiceFee));
+      setDailyAppRentalFee(String(nextDailyRental));
+      setPricingUnlocked(false);
+      showToast(`Pengaturan harga disimpan: Komisi ${nextCommission}%, Biaya Layanan Rp ${nextServiceFee.toLocaleString('id-ID')}, Sewa App Rp ${nextDailyRental.toLocaleString('id-ID')}.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan tarif.');
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan tarif ke Firestore.');
     } finally {
       setSavingConfig(false);
     }
@@ -225,43 +258,85 @@ export const FinancialManagementPage: React.FC = () => {
 
       <div className="grid grid-cols-2 gap-5">
         <form onSubmit={handleSavePricing} className="rounded-2xl crystal-panel p-5 space-y-4">
-          <h2 className="font-display text-sm font-semibold text-white">Konfigurasi Tarif &amp; Komisi (/pricing_settings/default)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold text-white">Konfigurasi Tarif &amp; Komisi (/pengaturan_harga/default)</h2>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => setPricingUnlocked((v) => !v)}
+                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                  pricingUnlocked
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                    : 'crystal-subtle border-white/15 text-emerald-200 hover:bg-white/10'
+                }`}
+              >
+                {pricingUnlocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                <span>{pricingUnlocked ? 'Kunci Kembali' : 'Edit / Buka Kunci'}</span>
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Komisi (%) · Terkunci</label>
+              <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
+                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3 text-emerald-300" />}
+                <span>Komisi (%){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+              </label>
               <input
                 type="number"
+                min={0}
+                max={100}
+                step={0.5}
                 value={commissionPercent}
-                readOnly
-                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num opacity-75 cursor-not-allowed"
+                readOnly={!pricingUnlocked || !isSuperAdmin}
+                disabled={!pricingUnlocked || !isSuperAdmin}
+                onChange={(e) => setCommissionPercent(e.target.value)}
+                className={`w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num ${
+                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                }`}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Biaya Layanan (Rp) · Terkunci</label>
+              <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
+                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3 text-emerald-300" />}
+                <span>Biaya Layanan (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+              </label>
               <input
                 type="number"
+                min={0}
                 value={serviceFeeFlat}
-                readOnly
-                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num opacity-75 cursor-not-allowed"
+                readOnly={!pricingUnlocked || !isSuperAdmin}
+                disabled={!pricingUnlocked || !isSuperAdmin}
+                onChange={(e) => setServiceFeeFlat(e.target.value)}
+                className={`w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num ${
+                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                }`}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Sewa App Driver (Rp) · Terkunci</label>
+              <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
+                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3 text-emerald-300" />}
+                <span>Sewa App Driver (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+              </label>
               <input
                 type="number"
+                min={0}
                 value={dailyAppRentalFee}
-                readOnly
-                className="w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num opacity-75 cursor-not-allowed"
+                readOnly={!pricingUnlocked || !isSuperAdmin}
+                disabled={!pricingUnlocked || !isSuperAdmin}
+                onChange={(e) => setDailyAppRentalFee(e.target.value)}
+                className={`w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num ${
+                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                }`}
               />
             </div>
           </div>
           <button
             type="submit"
-            disabled={savingConfig}
-            className="min-h-[42px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2"
+            disabled={savingConfig || !isSuperAdmin || !pricingUnlocked}
+            className="min-h-[42px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            <span>Simpan Konfigurasi Tarif</span>
+            <span>{savingConfig ? 'Menyimpan...' : 'Simpan Konfigurasi Tarif'}</span>
           </button>
         </form>
 

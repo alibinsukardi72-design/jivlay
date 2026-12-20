@@ -1786,28 +1786,118 @@ export async function loadUserSettingsDoc(
   }
 }
 
+export interface PricingConfig {
+  commissionPercent: number;
+  serviceFeeFlat: number;
+  dailyAppRentalFee: number;
+  ojekMotorBaseFare: number;
+  ojekMotorPerKm: number;
+  ojekMobilBaseFare: number;
+  ojekMobilPerKm: number;
+  coinPriceIdr: number;
+  videoPlatformFeePercent: number;
+  surgeSlots: SurgeSlot[];
+}
+
+export const DEFAULT_PRICING_CONFIG: PricingConfig = {
+  commissionPercent: 5,
+  serviceFeeFlat: 0,
+  dailyAppRentalFee: 0,
+  ojekMotorBaseFare: 8000,
+  ojekMotorPerKm: 2500,
+  ojekMobilBaseFare: 18000,
+  ojekMobilPerKm: 5000,
+  coinPriceIdr: 200,
+  videoPlatformFeePercent: 20,
+  surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+};
+
+function parsePricingDoc(data: Record<string, unknown>): PricingConfig {
+  const toNonNeg = (val: unknown, fallback: number, max?: number): number => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    const clamped = Math.max(0, n);
+    return max !== undefined ? Math.min(max, clamped) : clamped;
+  };
+  return {
+    commissionPercent: toNonNeg(data.commissionPercent, DEFAULT_PRICING_CONFIG.commissionPercent, 100),
+    serviceFeeFlat: toNonNeg(data.serviceFeeFlat, DEFAULT_PRICING_CONFIG.serviceFeeFlat),
+    dailyAppRentalFee: toNonNeg(data.dailyAppRentalFee, DEFAULT_PRICING_CONFIG.dailyAppRentalFee),
+    ojekMotorBaseFare: toNonNeg(data.ojekMotorBaseFare, DEFAULT_PRICING_CONFIG.ojekMotorBaseFare),
+    ojekMotorPerKm: toNonNeg(data.ojekMotorPerKm, DEFAULT_PRICING_CONFIG.ojekMotorPerKm),
+    ojekMobilBaseFare: toNonNeg(data.ojekMobilBaseFare, DEFAULT_PRICING_CONFIG.ojekMobilBaseFare),
+    ojekMobilPerKm: toNonNeg(data.ojekMobilPerKm, DEFAULT_PRICING_CONFIG.ojekMobilPerKm),
+    coinPriceIdr: Math.max(1, toNonNeg(data.coinPriceIdr, DEFAULT_PRICING_CONFIG.coinPriceIdr)),
+    videoPlatformFeePercent: toNonNeg(data.videoPlatformFeePercent, DEFAULT_PRICING_CONFIG.videoPlatformFeePercent, 80),
+    surgeSlots: normalizeSurgeSlots(data.surgeSlots),
+  };
+}
+
+export function subscribePricingConfig(
+  onUpdate: (config: PricingConfig) => void
+): () => void {
+  if (!db) {
+    onUpdate({
+      ...DEFAULT_PRICING_CONFIG,
+      surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+    });
+    return () => {};
+  }
+  const primaryRef = doc(db, 'pengaturan_harga', 'default');
+  const fallbackRef = doc(db, 'pricing_settings', 'default');
+  return onSnapshot(
+    primaryRef,
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate(parsePricingDoc(snap.data() as Record<string, unknown>));
+        return;
+      }
+      void getDoc(fallbackRef)
+        .then((fbSnap) => {
+          if (fbSnap.exists()) {
+            onUpdate(parsePricingDoc(fbSnap.data() as Record<string, unknown>));
+          } else {
+            onUpdate({
+              ...DEFAULT_PRICING_CONFIG,
+              surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+            });
+          }
+        })
+        .catch(() => {
+          onUpdate({
+            ...DEFAULT_PRICING_CONFIG,
+            surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+          });
+        });
+    },
+    () => {
+      void getDoc(fallbackRef)
+        .then((fbSnap) => {
+          if (fbSnap.exists()) {
+            onUpdate(parsePricingDoc(fbSnap.data() as Record<string, unknown>));
+          } else {
+            onUpdate({
+              ...DEFAULT_PRICING_CONFIG,
+              surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+            });
+          }
+        })
+        .catch(() => {
+          onUpdate({
+            ...DEFAULT_PRICING_CONFIG,
+            surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+          });
+        });
+    }
+  );
+}
+
 export function subscribeSurgePricingSlots(
   onUpdate: (slots: SurgeSlot[]) => void
 ): () => void {
-  if (!db) {
-    onUpdate(DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })));
-    return () => {};
-  }
-  const ref = doc(db, 'pricing_settings', 'default');
-  return onSnapshot(
-    ref,
-    (snap) => {
-      if (snap.exists()) {
-        const data = snap.data() as Record<string, unknown>;
-        onUpdate(normalizeSurgeSlots(data.surgeSlots));
-      } else {
-        onUpdate(DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })));
-      }
-    },
-    () => {
-      onUpdate(DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })));
-    }
-  );
+  return subscribePricingConfig((config) => {
+    onUpdate(config.surgeSlots);
+  });
 }
 
 // Keep deleteDoc exported cleanly if needed by future post/comment removal

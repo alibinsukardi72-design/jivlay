@@ -192,11 +192,16 @@ function isMinuteInSlotRange(nowMin: number, startMin: number, endMin: number): 
 export function calculateSurgePricing(
   normalFareInput: number,
   slotsInput: SurgeSlot[] | undefined,
-  atDate: Date = new Date()
+  atDate: Date = new Date(),
+  commissionPercentOverride?: number
 ): SurgeCalculationResult {
   const normalFare = Math.max(0, Math.round(normalFareInput || 0));
   const slots = normalizeSurgeSlots(slotsInput);
   const wib = getJakartaNowParts(atDate);
+  const effectiveCommissionPercent =
+    typeof commissionPercentOverride === 'number' && Number.isFinite(commissionPercentOverride)
+      ? Math.max(0, Math.min(100, commissionPercentOverride))
+      : LOCKED_COMMISSION_PERCENT;
 
   let bestSlot: SurgeSlot | null = null;
   for (const slot of slots) {
@@ -213,7 +218,7 @@ export function calculateSurgePricing(
   const percentage = bestSlot ? bestSlot.percentage : 0;
   const finalFare = bestSlot ? Math.round(normalFare * (1 + percentage / 100)) : normalFare;
   const bonusAmount = Math.max(0, finalFare - normalFare);
-  const commissionAmount = Math.round(finalFare * (LOCKED_COMMISSION_PERCENT / 100));
+  const commissionAmount = Math.round(finalFare * (effectiveCommissionPercent / 100));
   const driverNetIncome = Math.max(0, finalFare - commissionAmount);
 
   const customerLabel = bestSlot
@@ -231,7 +236,7 @@ export function calculateSurgePricing(
     normalFare,
     finalFare,
     bonusAmount,
-    commissionPercent: LOCKED_COMMISSION_PERCENT,
+    commissionPercent: effectiveCommissionPercent,
     commissionAmount,
     driverNetIncome,
     customerLabel,

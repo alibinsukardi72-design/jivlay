@@ -799,6 +799,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /pengaturan_harga/{settingId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create, update: if isSuperAdmin();
+      allow delete: if false;
+    }
+
     match /security_settings/{settingId} {
       allow get, list: if hasRole(['super_admin', 'security_admin']);
       allow create, update: if hasRole(['super_admin', 'security_admin']);

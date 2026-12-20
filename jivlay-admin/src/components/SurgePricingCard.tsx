@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, Lock, Power, Save, Zap } from 'lucide-react';
+import { Clock, Lock, Power, Save, Unlock, Zap } from 'lucide-react';
 import {
   DAY_OPTIONS,
   DayOfWeekIso,
@@ -16,6 +16,13 @@ interface SurgePricingCardProps {
   onChange: (next: SurgeSlot[]) => void;
   onSave: () => void;
   saving: boolean;
+  commissionPercent?: number;
+  serviceFeeFlat?: number;
+  dailyAppRentalFee?: number;
+  isSuperAdmin?: boolean;
+  onChangeCommission?: (value: string) => void;
+  onChangeServiceFee?: (value: string) => void;
+  onChangeDailyRental?: (value: string) => void;
 }
 
 export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
@@ -23,8 +30,16 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
   onChange,
   onSave,
   saving,
+  commissionPercent = LOCKED_COMMISSION_PERCENT,
+  serviceFeeFlat = LOCKED_SERVICE_FEE_FLAT,
+  dailyAppRentalFee = LOCKED_DAILY_APP_RENTAL_FEE,
+  isSuperAdmin = false,
+  onChangeCommission,
+  onChangeServiceFee,
+  onChangeDailyRental,
 }) => {
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
+  const [isUnlocked, setIsUnlocked] = useState(false);
 
   useEffect(() => {
     const id = globalThis.setInterval(() => setNowTick(new Date()), 30000);
@@ -32,8 +47,8 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
   }, []);
 
   const livePreview = useMemo(
-    () => calculateSurgePricing(10000, slots, nowTick),
-    [nowTick, slots]
+    () => calculateSurgePricing(10000, slots, nowTick, commissionPercent),
+    [commissionPercent, nowTick, slots]
   );
 
   const updateSlot = (id: SurgeSlot['id'], patch: Partial<SurgeSlot>) => {
@@ -80,34 +95,81 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
           </div>
         </div>
 
-        {/* 3 Locked Values */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 px-3.5 py-2.5 flex items-center justify-between">
-            <span className="text-emerald-100 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>Komisi Ojek JIVLAY</span>
-            </span>
-            <span className="font-mono-num font-bold text-emerald-300">
-              {LOCKED_COMMISSION_PERCENT}% (Terkunci)
-            </span>
-          </div>
-          <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 px-3.5 py-2.5 flex items-center justify-between">
-            <span className="text-emerald-100 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>Biaya Layanan / Order</span>
-            </span>
-            <span className="font-mono-num font-bold text-emerald-300">
-              Rp {LOCKED_SERVICE_FEE_FLAT} (Terkunci)
-            </span>
-          </div>
-          <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 px-3.5 py-2.5 flex items-center justify-between">
-            <span className="text-emerald-100 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>Sewa App Driver / Hari</span>
-            </span>
-            <span className="font-mono-num font-bold text-emerald-300">
-              Rp {LOCKED_DAILY_APP_RENTAL_FEE} (Terkunci)
-            </span>
+        {/* 3 Editable Values (Super Admin unlock toggle) */}
+        <div className="space-y-2.5">
+          {isSuperAdmin && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] text-slate-400">
+                Disimpan langsung ke Firestore <code className="text-violet-300">pengaturan_harga/default</code>
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsUnlocked((v) => !v)}
+                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                  isUnlocked
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                    : 'crystal-subtle border-white/15 text-emerald-200 hover:bg-white/10'
+                }`}
+              >
+                {isUnlocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                <span>{isUnlocked ? 'Kunci Kembali' : 'Edit / Buka Kunci'}</span>
+              </button>
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div className={`rounded-xl border px-3.5 py-2.5 space-y-1.5 ${isUnlocked ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/25'}`}>
+              <span className="text-emerald-100 flex items-center gap-1.5">
+                {isUnlocked ? <Unlock className="w-3.5 h-3.5 text-amber-300 shrink-0" /> : <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+                <span>Komisi Ojek JIVLAY (%)</span>
+              </span>
+              {isUnlocked && onChangeCommission ? (
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={commissionPercent}
+                  onChange={(e) => onChangeCommission(e.target.value)}
+                  className="w-full min-h-[36px] rounded-lg crystal-input px-2.5 text-xs font-mono-num text-white"
+                />
+              ) : (
+                <p className="font-mono-num font-bold text-emerald-300">{commissionPercent}%</p>
+              )}
+            </div>
+            <div className={`rounded-xl border px-3.5 py-2.5 space-y-1.5 ${isUnlocked ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/25'}`}>
+              <span className="text-emerald-100 flex items-center gap-1.5">
+                {isUnlocked ? <Unlock className="w-3.5 h-3.5 text-amber-300 shrink-0" /> : <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+                <span>Biaya Layanan / Order (Rp)</span>
+              </span>
+              {isUnlocked && onChangeServiceFee ? (
+                <input
+                  type="number"
+                  min={0}
+                  value={serviceFeeFlat}
+                  onChange={(e) => onChangeServiceFee(e.target.value)}
+                  className="w-full min-h-[36px] rounded-lg crystal-input px-2.5 text-xs font-mono-num text-white"
+                />
+              ) : (
+                <p className="font-mono-num font-bold text-emerald-300">Rp {serviceFeeFlat.toLocaleString('id-ID')}</p>
+              )}
+            </div>
+            <div className={`rounded-xl border px-3.5 py-2.5 space-y-1.5 ${isUnlocked ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/25'}`}>
+              <span className="text-emerald-100 flex items-center gap-1.5">
+                {isUnlocked ? <Unlock className="w-3.5 h-3.5 text-amber-300 shrink-0" /> : <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+                <span>Sewa App Driver / Hari (Rp)</span>
+              </span>
+              {isUnlocked && onChangeDailyRental ? (
+                <input
+                  type="number"
+                  min={0}
+                  value={dailyAppRentalFee}
+                  onChange={(e) => onChangeDailyRental(e.target.value)}
+                  className="w-full min-h-[36px] rounded-lg crystal-input px-2.5 text-xs font-mono-num text-white"
+                />
+              ) : (
+                <p className="font-mono-num font-bold text-emerald-300">Rp {dailyAppRentalFee.toLocaleString('id-ID')}</p>
+              )}
+            </div>
           </div>
         </div>
 
@@ -127,7 +189,7 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
             </p>
             {livePreview.isActive && (
               <p className="text-[11px] text-amber-200/90 mt-0.5">
-                Tampilan Driver: {livePreview.driverLabel} · Bersih Driver (potong 5%): Rp{' '}
+                Tampilan Driver: {livePreview.driverLabel} · Bersih Driver (potong {commissionPercent}%): Rp{' '}
                 {livePreview.driverNetIncome.toLocaleString('id-ID')}
               </p>
             )}
