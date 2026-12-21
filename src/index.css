@@ -266,7 +266,30 @@
   will-change: transform;
 }
 
+@keyframes jivlayGpsPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.jivlay-gps-halo {
+  animation: jivlayGpsPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .jivlay-gps-halo {
+    animation: none;
+    opacity: 0.32;
+  }
   *,
   *::before,
   *::after {

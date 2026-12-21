@@ -20,10 +20,6 @@ import {
   SmartImage,
   TopBar,
 } from '../../components/shared/AppUI';
-import {
-  WilayahCascadingSelect,
-  type WilayahSelection,
-} from '../../components/shared/WilayahCascadingSelect';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 
@@ -102,7 +98,7 @@ export const ProfileScreen: React.FC = () => {
                     )}
                   </div>
                   <p className="text-xs text-slate-400">
-                    @{currentUser.username} · {currentUser.location}
+                    @{currentUser.username}
                     {settings.privateAccount
                       ? ` · ${pickText(lang, 'Akun Privat', 'Private Account', 'حساب خاص')}`
                       : ''}
@@ -291,17 +287,6 @@ export const EditProfileScreen: React.FC = () => {
   const [name, setName] = useState(currentUser.name);
   const [username, setUsername] = useState(currentUser.username);
   const [bio, setBio] = useState(currentUser.bio);
-  const [wilayah, setWilayah] = useState<WilayahSelection>({
-    provinsi_id: currentUser.provinsi_id ?? null,
-    provinsi_nama: currentUser.provinsi_nama ?? '',
-    kota_id: currentUser.kota_id ?? null,
-    kota_nama: currentUser.kota_nama ?? '',
-    kecamatan_id: currentUser.kecamatan_id ?? null,
-    kecamatan_nama: currentUser.kecamatan_nama ?? '',
-    formatted: currentUser.location || '',
-    latitude: null,
-    longitude: null,
-  });
   const [avatarUrl, setAvatarUrl] = useState(currentUser.avatarUrl);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -310,13 +295,10 @@ export const EditProfileScreen: React.FC = () => {
       name !== currentUser.name ||
       username !== currentUser.username ||
       bio !== currentUser.bio ||
-      wilayah.provinsi_id !== (currentUser.provinsi_id ?? null) ||
-      wilayah.kota_id !== (currentUser.kota_id ?? null) ||
-      wilayah.kecamatan_id !== (currentUser.kecamatan_id ?? null) ||
       avatarUrl !== currentUser.avatarUrl;
     setDirtyGuard(dirty);
     return () => setDirtyGuard(false);
-  }, [avatarUrl, bio, currentUser, name, setDirtyGuard, username, wilayah]);
+  }, [avatarUrl, bio, currentUser, name, setDirtyGuard, username]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -331,19 +313,11 @@ export const EditProfileScreen: React.FC = () => {
       );
       return;
     }
-    const nextLocation = wilayah.formatted.trim() || currentUser.location;
     setDirtyGuard(false);
     updateCurrentUser({
       name: name.trim(),
       username: username.trim().replace(/^@/, ''),
       bio: bio.trim(),
-      location: nextLocation,
-      provinsi_id: wilayah.provinsi_id,
-      provinsi_nama: wilayah.provinsi_nama,
-      kota_id: wilayah.kota_id,
-      kota_nama: wilayah.kota_nama,
-      kecamatan_id: wilayah.kecamatan_id,
-      kecamatan_nama: wilayah.kecamatan_nama,
       avatarUrl,
     });
     goBack();
@@ -402,19 +376,6 @@ export const EditProfileScreen: React.FC = () => {
               onChange={(e) => setUsername(e.target.value)}
               className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
             />
-          </div>
-          <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-            <WilayahCascadingSelect
-              idPrefix="edit-profil"
-              value={wilayah}
-              onChange={setWilayah}
-            />
-            {wilayah.formatted && (
-              <p className="text-[11px] text-emerald-300/90">
-                {pickText(lang, 'Lokasi tersimpan', 'Saved location', 'الموقع المحفوظ')}:{' '}
-                <strong className="text-white">{wilayah.formatted}</strong>
-              </p>
-            )}
           </div>
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">
@@ -559,7 +520,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                   {user.isVerifiedAccount && <BadgeCheck className="w-4 h-4 text-cyan-300 shrink-0" />}
                 </div>
                 <p className="text-xs text-slate-400">
-                  @{user.username} · {user.location}
+                  @{user.username}
                 </p>
                 <p className="text-xs text-slate-500 mt-0.5">{user.joinedLabel}</p>
               </div>

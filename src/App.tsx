@@ -194,8 +194,12 @@ const JivlayRouter: React.FC = () => {
   const { currentRoute, isAuthenticated } = useApp();
   const { screen, params } = currentRoute;
 
-  const isAuthStage = screen === 'splash' || screen === 'onboarding' || screen === 'auth' || !isAuthenticated;
-  const showBottomNav = !isAuthStage && PRIMARY_TAB_SCREENS.has(screen);
+  const isPublicLegalScreen =
+    screen === 'settings-terms' || screen === 'settings-privacy-policy';
+  const isAuthStage =
+    !isPublicLegalScreen &&
+    (screen === 'splash' || screen === 'onboarding' || screen === 'auth' || !isAuthenticated);
+  const showBottomNav = !isAuthStage && !isPublicLegalScreen && PRIMARY_TAB_SCREENS.has(screen);
   const isVideoFullscreen = !isAuthStage && screen === 'video';
 
   const renderScreen = () => {
@@ -349,6 +353,12 @@ const JivlayRouter: React.FC = () => {
               <AuthScreen />
             )}
           </div>
+        </main>
+      ) : isPublicLegalScreen && !isAuthenticated ? (
+        <main className="relative z-10 flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden">
+          <Suspense fallback={<ScreenLoadingFallback />}>
+            <div className="jivlay-fullscreen-screen">{renderScreen()}</div>
+          </Suspense>
         </main>
       ) : (
         <>

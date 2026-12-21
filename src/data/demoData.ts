@@ -333,6 +333,8 @@ export const INITIAL_SETTINGS: AppSettingsState = {
   notifSecurityAlerts: true,
   notifSocial: true,
   notifMobility: true,
+  notifVoiceEnabled: true,
+  notifVoiceGender: 'male',
 
   // Language & Region
   language: 'id',

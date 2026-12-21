@@ -2,34 +2,24 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
-  AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   Bike,
   Car,
-  CheckCircle2,
-  Clock,
-  Compass,
   Crosshair,
   History,
+  LocateFixed,
   MapPin,
+  Minus,
   Navigation,
-  Package,
+  Plus,
   Radio,
-  Search,
   Star,
-  Truck,
-  UtensilsCrossed,
+  X,
 } from 'lucide-react';
 import {
   TopBar,
 } from '../../components/shared/AppUI';
 import { haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
-import { UserModeSwitcherCard } from '../../components/shared/UserModeSwitcherCard';
-import {
-  WilayahCascadingSelect,
-  type WilayahSelection,
-} from '../../components/shared/WilayahCascadingSelect';
 import { formatRupiah } from '../../data/demoData';
 import {
   DEFAULT_PRICING_CONFIG,
@@ -37,6 +27,7 @@ import {
   subscribePricingConfig,
 } from '../../services/firebaseService';
 import { calculateSurgePricing } from '../../utils/surgePricing';
+import { reverseGeocodeHumanLabel } from '../../utils/jivlaySound';
 import { pickText } from '../../i18n/translations';
 import {
   DriverRtdbLocation,
@@ -48,198 +39,18 @@ import {
 } from '../../state/operationalMode';
 import { useApp } from '../../state/AppContext';
 
-export const MobilityHubScreen: React.FC = () => {
-  const {
-    activeRide,
-    navigate,
-    canGoBack,
-    goBack,
-    platformMode,
-    userRole,
-    latestDeviceGps,
-    settings,
-  } = useApp();
-  const lang = settings.language;
-
-  const isLiveCustomer = platformMode === 'LIVE' && userRole === 'customer';
-
-  const directServices = [
-    {
-      id: 'ojek',
-      title: pickText(lang, 'Ojek Motor', 'Motorbike Ride', 'دراجة نارية'),
-      subtitle: pickText(lang, 'Cepat & ringkas', 'Fast & nimble', 'سريعة ومناسبة'),
-      icon: Bike,
-      onClick: () => navigate({ screen: 'mobility-ride', params: { rideType: 'ojek' } }),
-    },
-    {
-      id: 'mobil',
-      title: pickText(lang, 'Mobil', 'Car Ride', 'سيارة'),
-      subtitle: pickText(lang, 'Nyaman ber-AC', 'Comfortable AC ride', 'مريحة ومكيفة'),
-      icon: Car,
-      onClick: () => navigate({ screen: 'mobility-ride', params: { rideType: 'mobil' } }),
-    },
-    {
-      id: 'food',
-      title: LOGISTICS_SERVICES.food.brandTitle,
-      subtitle: LOGISTICS_SERVICES.food.subtitle,
-      icon: UtensilsCrossed,
-      onClick: () => navigate({ screen: 'mobility-food' }),
-    },
-    {
-      id: 'courier-motor',
-      title: LOGISTICS_SERVICES['courier-motor'].brandTitle,
-      subtitle: LOGISTICS_SERVICES['courier-motor'].subtitle,
-      icon: Package,
-      onClick: () => navigate({ screen: 'mobility-courier', params: { mode: 'courier-motor' } }),
-    },
-    {
-      id: 'pickup',
-      title: LOGISTICS_SERVICES.pickup.brandTitle,
-      subtitle: LOGISTICS_SERVICES.pickup.subtitle,
-      icon: Truck,
-      onClick: () => navigate({ screen: 'mobility-courier', params: { mode: 'pickup' } }),
-    },
-    {
-      id: 'box',
-      title: LOGISTICS_SERVICES.box.brandTitle,
-      subtitle: LOGISTICS_SERVICES.box.subtitle,
-      icon: Truck,
-      onClick: () => navigate({ screen: 'mobility-courier', params: { mode: 'box' } }),
-    },
-    {
-      id: 'truck',
-      title: LOGISTICS_SERVICES.truck.brandTitle,
-      subtitle: LOGISTICS_SERVICES.truck.subtitle,
-      icon: Truck,
-      onClick: () => navigate({ screen: 'mobility-courier', params: { mode: 'truck' } }),
-    },
-  ];
-
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="w-full h-14 px-3.5 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
-            {canGoBack && (
-              <button
-                type="button"
-                onClick={goBack}
-                aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all shrink-0"
-              >
-                <ArrowLeft className={`w-5 h-5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
-              </button>
-            )}
-            <MapPin className="w-5 h-5 text-cyan-300 shrink-0" />
-            <div className="min-w-0">
-              <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
-                {pickText(lang, 'Customer', 'Customer', 'العميل')}
-              </h1>
-              <p className="text-[11px] text-slate-200/85 truncate">
-                {pickText(lang, 'Perjalanan, Makanan & Kurir', 'Rides, Food & Delivery', 'الرحلات والطعام والتوصيل')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-history' })}
-              className="min-h-[40px] px-2 bg-transparent text-xs font-medium text-white hover:opacity-80 active:scale-95 transition-all flex items-center gap-1.5"
-            >
-              <History className="w-5 h-5 text-blue-300" />
-              <span>{pickText(lang, 'Riwayat', 'History', 'السجل')}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.5rem)] pb-24 lg:pb-10 pl-safe pr-safe">
-        <div className="w-full px-3.5 sm:px-6 py-4 space-y-6">
-          {/* Visible Dual-Mode Switcher (Customer <-> Driver under single JIVLAY account) */}
-          <UserModeSwitcherCard />
-
-          {isLiveCustomer && latestDeviceGps && (
-            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-emerald-100 flex items-center justify-between gap-2">
-              <span>GPS Perangkat Aktif</span>
-              <span className="font-mono-num text-[11px] text-emerald-200">
-                {latestDeviceGps.lat}, {latestDeviceGps.lng}
-              </span>
-            </div>
-          )}
-
-          {activeRide && (
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-ride-active' })}
-              className="w-full rounded-2xl crystal-glass aurora-border-glow p-4 flex items-center justify-between gap-3 text-left"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-pink-300">{activeRide.status}</p>
-                <p className="text-sm font-bold text-white truncate mt-0.5">
-                  {activeRide.pickup} → {activeRide.destination}
-                </p>
-                <p className="text-xs text-slate-300 mt-0.5">{activeRide.driverName}</p>
-              </div>
-              <span className="min-h-[38px] px-3.5 rounded-xl aurora-cta text-xs font-semibold text-white flex items-center shrink-0">
-                Pantau
-              </span>
-            </button>
-          )}
-
-          {/* PERJALANAN, MAKANAN & LOGISTIK */}
-          <section aria-label={pickText(lang, 'Perjalanan & Pengiriman', 'Rides & Delivery', 'الرحلات والتوصيل')} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                {pickText(lang, 'Perjalanan, Makanan & Logistik', 'Rides, Food & Logistics', 'الرحلات والطعام واللوجستيات')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'mobility-history' })}
-                className="text-xs text-violet-300 hover:text-white"
-              >
-                {pickText(lang, 'Riwayat Perjalanan', 'Trip History', 'سجل الرحلات')}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {directServices.map((srv) => {
-                const Icon = srv.icon;
-                return (
-                  <button
-                    key={srv.id}
-                    type="button"
-                    onClick={srv.onClick}
-                    className="min-h-[112px] p-4 rounded-2xl crystal-glass hover:border-violet-400/45 transition-all text-start flex flex-col justify-between"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/25 to-violet-500/25 border border-white/15 flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-blue-200" />
-                    </div>
-                    <div className="mt-3">
-                      <p className="font-display text-sm font-semibold text-white">{srv.title}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{srv.subtitle}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const CUSTOMER_POPULAR_DESTINATIONS: {
+interface PlaceSuggestion {
   id: string;
   label: string;
   area: string;
   coords: { lat: number; lng: number };
-}[] = [
+}
+
+const CUSTOMER_POPULAR_DESTINATIONS: PlaceSuggestion[] = [
   {
     id: 'scbd',
-    label: 'Kawasan Bisnis SCBD Jakarta',
-    area: 'Jakarta Selatan',
+    label: 'Kawasan Bisnis SCBD',
+    area: 'Jl. Jend. Sudirman',
     coords: { lat: -6.2248, lng: 106.8114 },
   },
   {
@@ -251,91 +62,304 @@ const CUSTOMER_POPULAR_DESTINATIONS: {
   {
     id: 'hi',
     label: 'Bundaran HI & Plaza Indonesia',
-    area: 'Jakarta Pusat',
+    area: 'Jl. M.H. Thamrin',
     coords: { lat: -6.1936, lng: 106.8219 },
   },
   {
     id: 'kokas',
     label: 'Mall Kota Kasablanka',
-    area: 'Tebet, Jakarta Selatan',
+    area: 'Jl. Casablanca Raya',
     coords: { lat: -6.2244, lng: 106.8424 },
   },
   {
     id: 'blokm',
     label: 'Taman Literasi Blok M',
-    area: 'Kebayoran Baru',
+    area: 'Jl. Sisingamangaraja',
     coords: { lat: -6.2443, lng: 106.7981 },
   },
   {
     id: 'cgk',
     label: 'Bandara Soekarno-Hatta Terminal 3',
-    area: 'Tangerang, Banten',
+    area: 'Tangerang',
     coords: { lat: -6.1214, lng: 106.6634 },
   },
 ];
 
-export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = ({
-  initialType = 'ojek',
-}) => {
+const CustomerBookingOsmMap: React.FC<{
+  pickupCoords: { lat: number; lng: number };
+  destinationCoords: { lat: number; lng: number } | null;
+  onMapPickDestination: (coords: { lat: number; lng: number }) => void;
+  onLocateMe: () => void;
+}> = ({ pickupCoords, destinationCoords, onMapPickDestination, onLocateMe }) => {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layerRef = useRef<L.LayerGroup | null>(null);
+  const onPickRef = useRef(onMapPickDestination);
+  onPickRef.current = onMapPickDestination;
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || mapRef.current) return;
+
+    const map = L.map(host, {
+      center: [pickupCoords.lat, pickupCoords.lng],
+      zoom: 15,
+      zoomControl: false,
+      attributionControl: false,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+    }).addTo(map);
+
+    map.on('click', (evt: L.LeafletMouseEvent) => {
+      onPickRef.current({ lat: evt.latlng.lat, lng: evt.latlng.lng });
+    });
+
+    const layer = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    layerRef.current = layer;
+
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    ro.observe(host);
+
+    return () => {
+      ro.disconnect();
+      map.remove();
+      mapRef.current = null;
+      layerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!map || !layer) return;
+
+    layer.clearLayers();
+
+    const pPt: [number, number] = [pickupCoords.lat, pickupCoords.lng];
+
+    // Blue GPS pickup dot (Gojek / Google Maps style)
+    const pickupIcon = L.divIcon({
+      className: 'jivlay-pin-icon-root',
+      html: `<div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
+        <div class="jivlay-gps-halo" style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.34);"></div>
+        <div style="position:relative;width:16px;height:16px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 10px rgba(37,99,235,0.7);"></div>
+      </div>`,
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+    });
+    L.marker(pPt, { icon: pickupIcon, zIndexOffset: 700 })
+      .addTo(layer)
+      .bindTooltip('Titik Penjemputan', { direction: 'top', offset: [0, -14] });
+
+    if (destinationCoords) {
+      const dPt: [number, number] = [destinationCoords.lat, destinationCoords.lng];
+
+      L.polyline([pPt, dPt], {
+        color: '#2563eb',
+        weight: 4,
+        opacity: 0.9,
+      }).addTo(layer);
+
+      const destIcon = L.divIcon({
+        className: 'jivlay-pin-icon-root',
+        html: `<div style="position:relative;width:28px;height:34px;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:22px;height:22px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);background:#e11d48;border:2.5px solid #ffffff;box-shadow:0 6px 14px rgba(225,29,72,0.55);display:flex;align-items:center;justify-content:center;">
+            <div style="width:7px;height:7px;border-radius:9999px;background:#ffffff;transform:rotate(45deg);"></div>
+          </div>
+        </div>`,
+        iconSize: [28, 34],
+        iconAnchor: [14, 30],
+      });
+      L.marker(dPt, { icon: destIcon, zIndexOffset: 800 })
+        .addTo(layer)
+        .bindTooltip('Titik Tujuan', { direction: 'top', offset: [0, -24] });
+
+      map.fitBounds(L.latLngBounds([pPt, dPt]), {
+        padding: [48, 48],
+        maxZoom: 16,
+      });
+    } else {
+      map.setView(pPt, 15, { animate: true });
+    }
+  }, [
+    destinationCoords?.lat,
+    destinationCoords?.lng,
+    pickupCoords.lat,
+    pickupCoords.lng,
+  ]);
+
+  const handleRecenter = () => {
+    mapRef.current?.setView([pickupCoords.lat, pickupCoords.lng], 15, { animate: true });
+    onLocateMe();
+  };
+
+  return (
+    <div className="relative w-full h-full">
+      <div ref={hostRef} className="jivlay-osm-map" />
+      <div className="absolute right-3 bottom-3 z-[320] flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => mapRef.current?.zoomIn()}
+          aria-label="Perbesar peta"
+          className="w-10 h-10 rounded-xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => mapRef.current?.zoomOut()}
+          aria-label="Perkecil peta"
+          className="w-10 h-10 rounded-xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
+        >
+          <Minus className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleRecenter}
+          aria-label="Pusatkan lokasi GPS saya"
+          className="w-10 h-10 rounded-xl bg-[#0b0e24]/90 backdrop-blur-md border border-blue-400/50 text-blue-300 flex items-center justify-center shadow-lg active:scale-95"
+        >
+          <LocateFixed className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const CustomerGojekBooking: React.FC<{
+  initialType?: 'ojek' | 'mobil';
+  showBack?: boolean;
+}> = ({ initialType = 'ojek', showBack = false }) => {
   const {
+    activeRide,
     createDemoRide,
     navigate,
+    canGoBack,
+    goBack,
     setDirtyGuard,
     showToast,
     latestDeviceGps,
+    detectedLocationLabel,
     probeDeviceGps,
+    settings,
   } = useApp();
+  const lang = settings.language;
+
   const [rideType, setRideType] = useState<'ojek' | 'mobil'>(initialType);
-  const [pickup, setPickup] = useState('Stasiun MRT Senayan');
+  const [pickup, setPickup] = useState(() => detectedLocationLabel || 'Lokasi Saat Ini');
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number }>(() =>
     latestDeviceGps
       ? { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng }
       : { lat: -6.2266, lng: 106.7988 }
   );
-  const [destination, setDestination] = useState('Kawasan Bisnis SCBD Jakarta');
-  const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number }>({
-    lat: -6.2248,
-    lng: 106.8114,
-  });
-  const [pickupWilayah, setPickupWilayah] = useState<Partial<WilayahSelection>>({});
-  const [destWilayah, setDestWilayah] = useState<Partial<WilayahSelection>>({});
+  const [destination, setDestination] = useState('');
+  const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [destDropdownOpen, setDestDropdownOpen] = useState(false);
-  const [tier, setTier] = useState<'reguler' | 'prioritas'>('reguler');
+  const [remoteSuggestions, setRemoteSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [searchingPlace, setSearchingPlace] = useState(false);
   const [gpsPending, setGpsPending] = useState(false);
 
-  const handlePickupWilayahChange = (next: WilayahSelection) => {
-    setPickupWilayah(next);
-    if (next.formatted) setPickup(next.formatted);
-    if (next.latitude !== null && next.longitude !== null) {
-      setPickupCoords({ lat: next.latitude, lng: next.longitude });
+  // Sync pickup automatically from real GPS on mount / update
+  useEffect(() => {
+    if (!latestDeviceGps) {
+      void probeDeviceGps();
     }
-  };
-
-  const handleDestWilayahChange = (next: WilayahSelection) => {
-    setDestWilayah(next);
-    if (next.formatted) setDestination(next.formatted);
-    if (next.latitude !== null && next.longitude !== null) {
-      setDestinationCoords({ lat: next.latitude, lng: next.longitude });
-    }
-  };
+  }, [latestDeviceGps, probeDeviceGps]);
 
   useEffect(() => {
-    setDirtyGuard(Boolean(pickup.trim() && destination.trim()));
+    if (detectedLocationLabel && (!pickup.trim() || pickup === 'Lokasi Saat Ini')) {
+      setPickup(detectedLocationLabel);
+    }
+  }, [detectedLocationLabel, pickup]);
+
+  useEffect(() => {
+    if (latestDeviceGps) {
+      setPickupCoords({ lat: latestDeviceGps.lat, lng: latestDeviceGps.lng });
+    }
+  }, [latestDeviceGps]);
+
+  useEffect(() => {
+    setDirtyGuard(Boolean(destination.trim()));
     return () => setDirtyGuard(false);
-  }, [destination, pickup, setDirtyGuard]);
+  }, [destination, setDirtyGuard]);
+
+  // Live place search using OpenStreetMap Nominatim when typing >= 3 chars
+  useEffect(() => {
+    const query = destination.trim();
+    if (!destDropdownOpen || query.length < 3) {
+      setRemoteSuggestions([]);
+      setSearchingPlace(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = globalThis.setTimeout(async () => {
+      setSearchingPlace(true);
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=id&q=${encodeURIComponent(query)}`,
+          {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          }
+        );
+        if (!res.ok) {
+          setRemoteSuggestions([]);
+          return;
+        }
+        const data = (await res.json()) as Array<{
+          place_id: number;
+          display_name: string;
+          name?: string;
+          lat: string;
+          lon: string;
+        }>;
+        const mapped: PlaceSuggestion[] = data
+          .map((item) => {
+            const parts = item.display_name.split(',').map((s) => s.trim()).filter(Boolean);
+            const label = item.name?.trim() || parts[0] || query;
+            const area = parts.slice(1, 3).join(', ') || 'Indonesia';
+            return {
+              id: `osm-${item.place_id}`,
+              label,
+              area,
+              coords: { lat: Number(item.lat), lng: Number(item.lon) },
+            };
+          })
+          .filter((p) => Number.isFinite(p.coords.lat) && Number.isFinite(p.coords.lng));
+        setRemoteSuggestions(mapped);
+      } catch {
+        setRemoteSuggestions([]);
+      } finally {
+        setSearchingPlace(false);
+      }
+    }, 350);
+
+    return () => {
+      controller.abort();
+      globalThis.clearTimeout(timer);
+    };
+  }, [destDropdownOpen, destination]);
 
   const matchingDestinations = useMemo(() => {
+    if (remoteSuggestions.length > 0) return remoteSuggestions;
     const q = destination.trim().toLowerCase();
     if (!q) return CUSTOMER_POPULAR_DESTINATIONS;
     const filtered = CUSTOMER_POPULAR_DESTINATIONS.filter(
       (item) => item.label.toLowerCase().includes(q) || item.area.toLowerCase().includes(q)
     );
     return filtered.length > 0 ? filtered : CUSTOMER_POPULAR_DESTINATIONS;
-  }, [destination]);
+  }, [destination, remoteSuggestions]);
+
+  const hasRoute = Boolean(destinationCoords && destination.trim());
 
   const distanceKm = useMemo(() => {
+    if (!destinationCoords) return 0;
     const raw = haversineDistanceKm(pickupCoords, destinationCoords);
-    return Math.max(1.2, Number((raw * 1.25).toFixed(1)));
+    return Math.max(1.0, Number((raw * 1.25).toFixed(1)));
   }, [destinationCoords, pickupCoords]);
 
   const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
@@ -350,45 +374,48 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
     };
   }, []);
 
-  const surgeSlots = pricingConfig.surgeSlots;
-
   const baseFare = useMemo(() => {
+    if (!hasRoute) return 0;
     const perKm = rideType === 'ojek' ? pricingConfig.ojekMotorPerKm : pricingConfig.ojekMobilPerKm;
     const minFare = rideType === 'ojek' ? pricingConfig.ojekMotorBaseFare : pricingConfig.ojekMobilBaseFare;
     const tripFare = Math.max(minFare, Math.round((minFare * 0.5 + distanceKm * perKm) / 500) * 500);
     return tripFare + Math.max(0, pricingConfig.serviceFeeFlat);
-  }, [distanceKm, pricingConfig, rideType]);
+  }, [distanceKm, hasRoute, pricingConfig, rideType]);
 
-  const regulerSurge = useMemo(
-    () => calculateSurgePricing(baseFare, surgeSlots, nowTick, pricingConfig.commissionPercent),
-    [baseFare, nowTick, pricingConfig.commissionPercent, surgeSlots]
+  const activeSurge = useMemo(
+    () => calculateSurgePricing(baseFare, pricingConfig.surgeSlots, nowTick, pricingConfig.commissionPercent),
+    [baseFare, nowTick, pricingConfig.commissionPercent, pricingConfig.surgeSlots]
   );
 
-  const prioritasNormalFare = baseFare + (rideType === 'ojek' ? 6000 : 14000);
-  const prioritasSurge = useMemo(
-    () => calculateSurgePricing(prioritasNormalFare, surgeSlots, nowTick, pricingConfig.commissionPercent),
-    [nowTick, pricingConfig.commissionPercent, prioritasNormalFare, surgeSlots]
-  );
-
-  const activeSurge = tier === 'prioritas' ? prioritasSurge : regulerSurge;
-  const normalFare = activeSurge.normalFare;
-  const estimatedFare = activeSurge.finalFare;
-  const etaMinutes = Math.max(5, Math.round(distanceKm * (rideType === 'ojek' ? 2.4 : 3.2)));
+  const etaMinutes = hasRoute ? Math.max(4, Math.round(distanceKm * (rideType === 'ojek' ? 2.4 : 3.2))) : 0;
 
   const handleCaptureGps = async () => {
     setGpsPending(true);
     const fix = await probeDeviceGps();
     if (fix) {
-      setPickup(`GPS Perangkat (${fix.lat}, ${fix.lng})`);
       setPickupCoords({ lat: fix.lat, lng: fix.lng });
+      const label = await reverseGeocodeHumanLabel(fix.lat, fix.lng);
+      setPickup(label);
     }
     setGpsPending(false);
   };
 
+  const handleMapPickDestination = async (coords: { lat: number; lng: number }) => {
+    setDestinationCoords(coords);
+    setDestDropdownOpen(false);
+    const label = await reverseGeocodeHumanLabel(coords.lat, coords.lng);
+    setDestination(label === 'Lokasi Saat Ini' ? 'Titik Pilihan Peta' : label);
+  };
+
   const handleBook = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pickup.trim() || !destination.trim()) {
-      showToast('Isi lokasi penjemputan dan tujuan');
+    if (!pickup.trim()) {
+      showToast('Tunggu lokasi penjemputan terdeteksi');
+      return;
+    }
+    if (!destination.trim() || !destinationCoords) {
+      showToast('Pilih titik tujuan terlebih dahulu');
+      setDestDropdownOpen(true);
       return;
     }
     setDirtyGuard(false);
@@ -398,16 +425,9 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
       destination: destination.trim(),
       pickupCoords,
       destinationCoords,
-      vehicleLabel:
-        rideType === 'ojek'
-          ? tier === 'prioritas'
-            ? 'Ojek Motor Nyaman'
-            : 'Ojek Motor Reguler'
-          : tier === 'prioritas'
-            ? 'Mobil Listrik Eksekutif'
-            : 'Mobil Reguler',
-      estimatedFare,
-      normalFare,
+      vehicleLabel: rideType === 'ojek' ? 'JIVLAY Motor' : 'JIVLAY Mobil',
+      estimatedFare: activeSurge.finalFare,
+      normalFare: activeSurge.normalFare,
       surgePercent: activeSurge.percentage,
       surgeLabel: activeSurge.customerLabel,
       surgeBonus: activeSurge.bonusAmount,
@@ -418,249 +438,267 @@ export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = 
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title={rideType === 'ojek' ? 'Pesan Ojek Motor' : 'Pesan Mobil'}
-        subtitle="Perjalanan Langsung"
-      />
-
-      <form onSubmit={handleBook} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-
-        {/* Lokasi Penjemputan GPS Perangkat (Gratis via navigator.geolocation) */}
-        <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-cyan-100 space-y-0.5 min-w-0">
-            <p className="font-semibold flex items-center gap-1.5">
-              <Crosshair className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-              <span>Lokasi Penjemputan GPS Perangkat</span>
-            </p>
-            <p className="text-[11px] text-cyan-200/85 font-mono-num truncate">
-              {latestDeviceGps
-                ? `Koordinat Asli: ${latestDeviceGps.lat}, ${latestDeviceGps.lng} (±${latestDeviceGps.accuracyMeters}m)`
-                : 'Ketuk tombol untuk mengambil posisi GPS asli perangkat Anda'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleCaptureGps}
-            disabled={gpsPending}
-            className="min-h-[40px] px-3.5 rounded-xl bg-cyan-500/25 border border-cyan-300/40 text-xs font-bold text-white flex items-center gap-1.5 shrink-0"
-          >
-            <Crosshair className={`w-3.5 h-3.5 ${gpsPending ? 'animate-spin' : ''}`} />
-            <span>{gpsPending ? 'Mengambil GPS...' : 'Gunakan GPS Saya'}</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl crystal-glass">
-          <button
-            type="button"
-            onClick={() => setRideType('ojek')}
-            className={`min-h-[42px] rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 ${
-              rideType === 'ojek' ? 'bg-white/15 text-white' : 'text-slate-400'
-            }`}
-          >
-            <Bike className="w-4 h-4" />
-            <span>Ojek Motor</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setRideType('mobil')}
-            className={`min-h-[42px] rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 ${
-              rideType === 'mobil' ? 'bg-white/15 text-white' : 'text-slate-400'
-            }`}
-          >
-            <Car className="w-4 h-4" />
-            <span>Mobil</span>
-          </button>
-        </div>
-
-        <div className="rounded-2xl crystal-glass p-4 space-y-4">
-          <div className="space-y-2.5 rounded-xl border border-blue-400/20 bg-blue-500/[0.04] p-3">
-            <label className="block text-xs font-semibold text-blue-200">
-              Lokasi Penjemputan
-            </label>
-            <WilayahCascadingSelect
-              idPrefix="ride-pickup"
-              compact
-              value={pickupWilayah}
-              onChange={handlePickupWilayahChange}
-            />
-            <div className="relative">
-              <Navigation className="w-4 h-4 text-blue-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={pickup}
-                onChange={(e) => setPickup(e.target.value)}
-                placeholder="Detail patokan / alamat jemput..."
-                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:outline-none focus:border-violet-400"
-              />
-            </div>
+    <form
+      onSubmit={handleBook}
+      className="relative w-full h-full flex flex-col overflow-hidden bg-[#070a1c]"
+    >
+      {/* Compact Header */}
+      <header className="shrink-0 z-30 pt-safe pl-safe pr-safe bg-[#090d24]/92 backdrop-blur-md border-b border-white/[0.08]">
+        <div className="w-full h-14 px-3.5 sm:px-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            {showBack && canGoBack && (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label="Kembali"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center text-white hover:opacity-80 active:scale-95 shrink-0"
+              >
+                <ArrowLeft className={`w-5 h-5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+              </button>
+            )}
+            <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
+              {pickText(lang, 'Pesan Perjalanan', 'Book a Ride', 'احجز رحلة')}
+            </h1>
           </div>
 
-          <div className="space-y-2.5 relative rounded-xl border border-pink-400/20 bg-pink-500/[0.04] p-3">
-            <label className="block text-xs font-semibold text-pink-200">
-              Tujuan Perjalanan
-            </label>
-            <WilayahCascadingSelect
-              idPrefix="ride-dest"
-              compact
-              value={destWilayah}
-              onChange={handleDestWilayahChange}
-            />
-            <div className="relative">
-              <Search className="w-4 h-4 text-pink-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={destination}
-                onFocus={() => setDestDropdownOpen(true)}
-                onChange={(e) => {
-                  setDestination(e.target.value);
-                  setDestDropdownOpen(true);
-                }}
-                placeholder="Detail patokan, stasiun, mall, atau kawasan tujuan..."
-                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white focus:outline-none focus:border-pink-400"
-              />
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Compact Motor / Mobil segmented switch */}
+            <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-white/[0.06] border border-white/10">
+              <button
+                type="button"
+                onClick={() => setRideType('ojek')}
+                aria-label="Ojek Motor"
+                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors ${
+                  rideType === 'ojek' ? 'bg-blue-500 text-white' : 'text-slate-300'
+                }`}
+              >
+                <Bike className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Motor</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRideType('mobil')}
+                aria-label="Mobil"
+                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors ${
+                  rideType === 'mobil' ? 'bg-blue-500 text-white' : 'text-slate-300'
+                }`}
+              >
+                <Car className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Mobil</span>
+              </button>
             </div>
 
-            {destDropdownOpen && (
-              <div className="rounded-2xl bg-[#0c1028]/98 border border-white/15 p-2 space-y-1 shadow-2xl">
-                <div className="flex items-center justify-between px-2 py-1 text-[10px] text-slate-400">
-                  <span>Tujuan Populer JIVLAY (Klik untuk memilih koordinat)</span>
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'mobility-history' })}
+              className="min-h-[38px] px-2.5 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/[0.08] flex items-center gap-1.5"
+            >
+              <History className="w-4 h-4 text-cyan-300" />
+              <span className="hidden sm:inline">{pickText(lang, 'Riwayat', 'History', 'السجل')}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Active ride slim callout if any */}
+      {activeRide && (
+        <button
+          type="button"
+          onClick={() => navigate({ screen: 'mobility-ride-active' })}
+          className="shrink-0 z-20 mx-3.5 mt-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2 flex items-center justify-between gap-2 text-left"
+        >
+          <span className="text-xs font-semibold text-emerald-100 truncate">
+            {activeRide.status} · {activeRide.destination}
+          </span>
+          <span className="text-xs font-bold text-emerald-300 shrink-0">Pantau</span>
+        </button>
+      )}
+
+      {/* EXACTLY 2 BOXES: Titik Penjemputan (GPS) & Titik Tujuan */}
+      <div className="shrink-0 relative z-30 px-3.5 sm:px-5 pt-3 pb-2.5 bg-[#070a1c]">
+        <div className="rounded-2xl bg-[#0e1330] border border-white/12 p-3 shadow-lg">
+          <div className="relative space-y-2.5">
+            {/* Vertical connector line */}
+            <div
+              aria-hidden="true"
+              className="absolute left-[13px] top-[26px] bottom-[26px] w-[2px] border-l-2 border-dotted border-white/25"
+            />
+
+            {/* Box 1: Titik Penjemputan (otomatis dari GPS) */}
+            <div className="relative flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 shrink-0 rounded-full bg-blue-500/20 flex items-center justify-center z-10"
+              >
+                <span className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_8px_rgba(59,130,246,0.85)]" />
+              </span>
+              <div className="relative flex-1 min-w-0">
+                <input
+                  type="text"
+                  value={pickup}
+                  onChange={(e) => setPickup(e.target.value)}
+                  placeholder="Titik Penjemputan (GPS otomatis)"
+                  aria-label="Titik Penjemputan"
+                  className="w-full min-h-[46px] pl-3.5 pr-11 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleCaptureGps()}
+                  disabled={gpsPending}
+                  aria-label="Perbarui titik penjemputan dari GPS"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg hover:bg-white/10 flex items-center justify-center text-blue-300"
+                >
+                  <Crosshair className={`w-4 h-4 ${gpsPending ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Box 2: Titik Tujuan */}
+            <div className="relative flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 shrink-0 rounded-full bg-rose-500/20 flex items-center justify-center z-10"
+              >
+                <MapPin className="w-4 h-4 text-rose-400" />
+              </span>
+              <div className="relative flex-1 min-w-0">
+                <input
+                  type="text"
+                  value={destination}
+                  onFocus={() => setDestDropdownOpen(true)}
+                  onChange={(e) => {
+                    setDestination(e.target.value);
+                    setDestDropdownOpen(true);
+                  }}
+                  placeholder="Titik Tujuan — mau ke mana?"
+                  aria-label="Titik Tujuan"
+                  className="w-full min-h-[46px] pl-3.5 pr-10 rounded-xl bg-white/[0.07] border border-rose-400/30 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-400"
+                />
+                {destination && (
                   <button
-                    type="button"
-                    onClick={() => setDestDropdownOpen(false)}
-                    className="text-cyan-300 font-semibold"
-                  >
-                    Tutup
-                  </button>
-                </div>
-                {matchingDestinations.map((place) => (
-                  <button
-                    key={place.id}
                     type="button"
                     onClick={() => {
-                      setDestination(place.label);
-                      setDestinationCoords(place.coords);
-                      setDestDropdownOpen(false);
+                      setDestination('');
+                      setDestinationCoords(null);
+                      setDestDropdownOpen(true);
                     }}
-                    className="w-full px-2.5 py-2 rounded-xl hover:bg-white/[0.07] text-left flex items-center justify-between gap-2 text-xs"
+                    aria-label="Hapus titik tujuan"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <MapPin className="w-3.5 h-3.5 text-pink-400 shrink-0" />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-white truncate">{place.label}</p>
-                        <p className="text-[10px] text-slate-400 truncate">{place.area}</p>
-                      </div>
-                    </div>
-                    <span className="font-mono-num text-[10px] text-cyan-300 shrink-0">
-                      Pilih
-                    </span>
+                    <X className="w-4 h-4" />
                   </button>
-                ))}
+                )}
               </div>
-            )}
+            </div>
           </div>
-        </div>
 
-        <div className="rounded-2xl crystal-glass p-4 space-y-3">
-          <h2 className="font-display text-sm font-semibold text-white">Pilihan Kendaraan</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setTier('reguler')}
-              className={`p-3.5 rounded-xl text-left border transition-colors ${
-                tier === 'reguler'
-                  ? 'border-violet-400 bg-violet-500/15'
-                  : 'border-white/10 bg-white/[0.03]'
-              }`}
-            >
-              <p className="text-sm font-semibold text-white">
-                {rideType === 'ojek' ? 'Ojek Motor Reguler' : 'Mobil Reguler'}
-              </p>
-              <p className="font-mono-num text-xs text-violet-300 mt-1">
-                {regulerSurge.isActive && (
-                  <span className="line-through text-slate-400 mr-1.5">
-                    {formatRupiah(regulerSurge.normalFare)}
-                  </span>
-                )}
-                <span className="font-bold text-white">{formatRupiah(regulerSurge.finalFare)}</span>
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTier('prioritas')}
-              className={`p-3.5 rounded-xl text-left border transition-colors ${
-                tier === 'prioritas'
-                  ? 'border-violet-400 bg-violet-500/15'
-                  : 'border-white/10 bg-white/[0.03]'
-              }`}
-            >
-              <p className="text-sm font-semibold text-white">
-                {rideType === 'ojek' ? 'Ojek Motor Nyaman' : 'Mobil Listrik Eksekutif'}
-              </p>
-              <p className="font-mono-num text-xs text-violet-300 mt-1">
-                {prioritasSurge.isActive && (
-                  <span className="line-through text-slate-400 mr-1.5">
-                    {formatRupiah(prioritasSurge.normalFare)}
-                  </span>
-                )}
-                <span className="font-bold text-white">{formatRupiah(prioritasSurge.finalFare)}</span>
-              </p>
-            </button>
-          </div>
-        </div>
-
-        {/* Kartu Ringkasan Pesanan */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-2.5">
-          <h2 className="font-display text-sm font-semibold text-white">Kartu Ringkasan Pesanan</h2>
-          {activeSurge.isActive && (
-            <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-100 font-semibold">
-              {activeSurge.customerLabel}
+          {/* Floating autocomplete list when typing/focusing Titik Tujuan */}
+          {destDropdownOpen && (
+            <div className="mt-2.5 rounded-xl bg-[#090d24] border border-white/15 max-h-52 overflow-y-auto divide-y divide-white/[0.06]">
+              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] text-slate-400 sticky top-0 bg-[#090d24]">
+                <span>{searchingPlace ? 'Mencari lokasi...' : 'Pilih titik tujuan'}</span>
+                <button
+                  type="button"
+                  onClick={() => setDestDropdownOpen(false)}
+                  className="text-cyan-300 font-semibold"
+                >
+                  Tutup
+                </button>
+              </div>
+              {matchingDestinations.map((place) => (
+                <button
+                  key={place.id}
+                  type="button"
+                  onClick={() => {
+                    setDestination(place.label);
+                    setDestinationCoords(place.coords);
+                    setDestDropdownOpen(false);
+                  }}
+                  className="w-full px-3 py-2.5 hover:bg-white/[0.07] text-left flex items-center gap-2.5 text-xs"
+                >
+                  <MapPin className="w-4 h-4 text-rose-400 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-white truncate">{place.label}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{place.area}</p>
+                  </div>
+                </button>
+              ))}
             </div>
           )}
-          <div className="flex justify-between text-xs text-slate-300">
-            <span>Estimasi Jarak &amp; Waktu</span>
-            <span className="font-mono-num">{distanceKm} km · {etaMinutes} menit</span>
+        </div>
+      </div>
+
+      {/* LARGE INTERACTIVE MAP */}
+      <div className="relative flex-1 min-h-[240px] w-full overflow-hidden">
+        <CustomerBookingOsmMap
+          pickupCoords={pickupCoords}
+          destinationCoords={destinationCoords}
+          onMapPickDestination={(coords) => {
+            void handleMapPickDestination(coords);
+          }}
+          onLocateMe={() => {
+            void handleCaptureGps();
+          }}
+        />
+        {!destinationCoords && (
+          <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[310] rounded-full bg-[#090d24]/85 backdrop-blur-md border border-white/15 px-3.5 py-1.5 text-[11px] text-slate-200 whitespace-nowrap shadow-lg">
+            Ketuk peta atau ketik Titik Tujuan
           </div>
-          <div className="flex justify-between text-xs text-slate-400">
-            <span>Rute</span>
-            <span className="text-right truncate max-w-[65%]">{pickup} → {destination}</span>
+        )}
+      </div>
+
+      {/* BOTTOM STRIP: Jarak, Harga & Tombol Pesan Sekarang */}
+      <div className="shrink-0 z-30 bg-[#090d24]/96 backdrop-blur-xl border-t border-white/12 px-4 sm:px-5 pt-3 pb-[calc(4.5rem+var(--safe-bottom,0px))] lg:pb-5 pl-safe pr-safe space-y-2.5 shadow-[0_-10px_32px_rgba(0,0,0,0.45)]">
+        {hasRoute && activeSurge.isActive && (
+          <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[11px] text-amber-100 font-semibold text-center">
+            {activeSurge.customerLabel}
           </div>
-          <div className="flex justify-between text-xs text-emerald-300">
-            <span>Biaya Layanan</span>
-            <span className="font-mono-num font-semibold">Rp 0 (Gratis)</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-white pt-1.5 border-t border-white/[0.08]">
-            <span>Total Tarif</span>
-            <span className="font-mono-num flex items-center gap-1.5">
-              {activeSurge.isActive && (
-                <>
-                  <span className="line-through text-xs font-normal text-slate-400">
-                    {formatRupiah(normalFare)}
-                  </span>
-                  <span className="text-xs text-amber-300">→</span>
-                </>
+        )}
+
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-[11px] text-slate-400">Jarak</p>
+            <p className="font-mono-num text-sm sm:text-base font-bold text-white">
+              {hasRoute ? `${distanceKm} km` : '—'}
+              {hasRoute && (
+                <span className="ml-1.5 text-xs font-normal text-slate-400">
+                  · {etaMinutes} mnt
+                </span>
               )}
-              <span className={activeSurge.isActive ? 'text-amber-200 font-extrabold' : 'text-violet-300'}>
-                {formatRupiah(estimatedFare)}
-              </span>
-            </span>
-          </div>
-          {activeSurge.isActive && (
-            <p className="text-[11px] text-emerald-300/90">
-              Selisih +{formatRupiah(activeSurge.bonusAmount)} (100%) langsung untuk semangat Driver.
             </p>
-          )}
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] text-slate-400">Harga</p>
+            <p className="font-mono-num text-base sm:text-lg font-bold text-emerald-300 flex items-center justify-end gap-1.5">
+              {hasRoute && activeSurge.isActive && (
+                <span className="line-through text-xs font-normal text-slate-400">
+                  {formatRupiah(activeSurge.normalFare)}
+                </span>
+              )}
+              <span>{hasRoute ? formatRupiah(activeSurge.finalFare) : '—'}</span>
+            </p>
+          </div>
         </div>
 
         <button
           type="submit"
-          className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
+          className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm sm:text-base font-bold tracking-wide active:scale-[0.99] transition-transform"
         >
-          Pesan {rideType === 'ojek' ? 'Ojek Motor' : 'Mobil'}
+          Pesan Sekarang
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
+};
+
+export const MobilityHubScreen: React.FC = () => {
+  return <CustomerGojekBooking initialType="ojek" showBack={false} />;
+};
+
+export const MobilityRideScreen: React.FC<{ initialType?: 'ojek' | 'mobil' }> = ({
+  initialType = 'ojek',
+}) => {
+  return <CustomerGojekBooking initialType={initialType} showBack />;
 };
 
 const CustomerDriverMonitorMap: React.FC<{
@@ -960,7 +998,8 @@ export const MobilityFoodScreen: React.FC = () => {
     setGpsPending(true);
     const fix = await probeDeviceGps();
     if (fix) {
-      setAddress(`Koordinat GPS Perangkat (${fix.lat}, ${fix.lng})`);
+      const label = await reverseGeocodeHumanLabel(fix.lat, fix.lng);
+      setAddress(label);
     }
     setGpsPending(false);
   };
@@ -996,11 +1035,11 @@ export const MobilityFoodScreen: React.FC = () => {
 
         <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-emerald-100 space-y-0.5">
-              <p className="font-semibold">GPS Perangkat Operasional</p>
-              <p className="text-[11px] text-emerald-200/80 font-mono-num">
+              <p className="font-semibold">Lokasi Pengantaran Otomatis</p>
+              <p className="text-[11px] text-emerald-200/80">
                 {latestDeviceGps
-                  ? `Terkunci: ${latestDeviceGps.lat}, ${latestDeviceGps.lng} (±${latestDeviceGps.accuracyMeters}m)`
-                  : 'Gunakan lokasi GPS perangkat untuk pengantaran akurat'}
+                  ? 'Titik lokasi perangkat aktif'
+                  : 'Gunakan lokasi otomatis untuk pengantaran akurat'}
               </p>
             </div>
             <button
@@ -1009,7 +1048,7 @@ export const MobilityFoodScreen: React.FC = () => {
               disabled={gpsPending}
               className="min-h-[38px] px-3 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-semibold text-white"
             >
-              {gpsPending ? 'Mengambil GPS...' : 'Ambil GPS Perangkat'}
+              {gpsPending ? 'Mencari...' : 'Perbarui Lokasi'}
             </button>
         </div>
 
@@ -1090,29 +1129,18 @@ export const MobilityCourierScreen: React.FC<{
     setDirtyGuard,
     showToast,
     latestDeviceGps,
+    detectedLocationLabel,
     probeDeviceGps,
   } = useApp();
 
   const [serviceId, setServiceId] = useState<Exclude<LogisticsServiceId, 'food'>>(mode);
   const spec = LOGISTICS_SERVICES[serviceId];
 
-  const [pickup, setPickup] = useState('Jakarta Selatan (Kemang)');
-  const [destination, setDestination] = useState('Jakarta Pusat (Thamrin)');
-  const [pickupWilayah, setPickupWilayah] = useState<Partial<WilayahSelection>>({});
-  const [destWilayah, setDestWilayah] = useState<Partial<WilayahSelection>>({});
+  const [pickup, setPickup] = useState(() => detectedLocationLabel || 'Lokasi Saat Ini');
+  const [destination, setDestination] = useState('');
   const [itemTitle, setItemTitle] = useState(spec.defaultItemTitle);
   const [weightKg, setWeightKg] = useState(spec.defaultWeightKg);
   const [gpsPending, setGpsPending] = useState(false);
-
-  const handlePickupWilayahChange = (next: WilayahSelection) => {
-    setPickupWilayah(next);
-    if (next.formatted) setPickup(next.formatted);
-  };
-
-  const handleDestWilayahChange = (next: WilayahSelection) => {
-    setDestWilayah(next);
-    if (next.formatted) setDestination(next.formatted);
-  };
 
   const handleSelectTier = (nextId: Exclude<LogisticsServiceId, 'food'>) => {
     const nextSpec = LOGISTICS_SERVICES[nextId];
@@ -1131,8 +1159,8 @@ export const MobilityCourierScreen: React.FC<{
   const handleCaptureGps = async () => {
     setGpsPending(true);
     const fix = await probeDeviceGps();
-    if (fix) {
-      setPickup(`GPS Perangkat (${fix.lat}, ${fix.lng})`);
+    if (fix && detectedLocationLabel) {
+      setPickup(detectedLocationLabel);
     }
     setGpsPending(false);
   };
@@ -1169,25 +1197,6 @@ export const MobilityCourierScreen: React.FC<{
       />
       <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
 
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-emerald-100 space-y-0.5">
-            <p className="font-semibold">Lokasi Penjemputan GPS Perangkat</p>
-            <p className="text-[11px] text-emerald-200/80 font-mono-num">
-              {latestDeviceGps
-                ? `Terkunci: ${latestDeviceGps.lat}, ${latestDeviceGps.lng} (±${latestDeviceGps.accuracyMeters}m)`
-                : 'Gunakan lokasi GPS perangkat untuk penjemputan akurat'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleCaptureGps}
-            disabled={gpsPending}
-            className="min-h-[38px] px-3 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-semibold text-white"
-          >
-            {gpsPending ? 'Mengambil GPS...' : 'Gunakan GPS Saya'}
-          </button>
-        </div>
-
         {/* Armada Switcher: Courier Motor, Pickup, Box, Truck */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {COURIER_TIER_ORDER.map((id) => {
@@ -1212,40 +1221,38 @@ export const MobilityCourierScreen: React.FC<{
         </div>
 
         <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
-          <div className="space-y-2.5 rounded-xl border border-blue-400/20 bg-blue-500/[0.04] p-3">
-            <label className="block text-xs font-semibold text-blue-200">
-              Lokasi Penjemputan
-            </label>
-            <WilayahCascadingSelect
-              idPrefix="courier-pickup"
-              compact
-              value={pickupWilayah}
-              onChange={handlePickupWilayahChange}
-            />
-            <input
-              type="text"
-              value={pickup}
-              onChange={(e) => setPickup(e.target.value)}
-              placeholder="Detail patokan / alamat pengirim..."
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-            />
-          </div>
-          <div className="space-y-2.5 rounded-xl border border-pink-400/20 bg-pink-500/[0.04] p-3">
+          <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-pink-200">
               Tujuan Penerima
             </label>
-            <WilayahCascadingSelect
-              idPrefix="courier-dest"
-              compact
-              value={destWilayah}
-              onChange={handleDestWilayahChange}
-            />
             <input
               type="text"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              placeholder="Detail patokan / alamat penerima..."
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
+              placeholder="Mau kirim ke mana?"
+              className="w-full min-h-[48px] px-3.5 rounded-xl bg-white/[0.06] border border-pink-400/25 text-sm text-white placeholder:text-slate-400"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-cyan-200">
+                Titik Jemput Barang
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleCaptureGps()}
+                disabled={gpsPending}
+                className="text-[11px] font-semibold text-cyan-300 hover:text-white"
+              >
+                {gpsPending ? 'Mencari...' : 'Perbarui Lokasi'}
+              </button>
+            </div>
+            <input
+              type="text"
+              value={pickup}
+              onChange={(e) => setPickup(e.target.value)}
+              placeholder="Titik jemput otomatis dari lokasi Anda"
+              className="w-full min-h-[48px] px-3.5 rounded-xl bg-white/[0.06] border border-cyan-400/25 text-sm text-white placeholder:text-slate-400"
             />
           </div>
           <div className="space-y-1">

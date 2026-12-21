@@ -66,11 +66,6 @@ export const INDONESIA_MARKET_REGIONS: MarketRegionInfo[] = [
   },
 ];
 
-export const MARKET_PROVINCES: string[] = [
-  'Semua Provinsi',
-  ...Array.from(new Set(INDONESIA_MARKET_REGIONS.map((r) => r.province))),
-];
-
 export function findRegionByCity(cityName?: string): MarketRegionInfo {
   const normalized = (cityName ?? '').trim().toLowerCase();
   const match = INDONESIA_MARKET_REGIONS.find(

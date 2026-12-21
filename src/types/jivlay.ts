@@ -288,6 +288,8 @@ export interface AppSettingsState {
   notifSecurityAlerts: boolean;
   notifSocial: boolean;
   notifMobility: boolean;
+  notifVoiceEnabled: boolean;
+  notifVoiceGender: 'male' | 'female';
 
   // Language & Region
   language: AppLanguage;
@@ -453,13 +455,31 @@ export interface DriverProfileState {
   simNumber: string;
   ktpPhotoUrl?: string;
   simPhotoUrl?: string;
+  dob?: string;
+  ktpAddress?: string;
+  simType?: 'A' | 'C';
+  simName?: string;
+  simExpiry?: string;
+  stnkNumber?: string;
+  stnkOwnerName?: string;
+  stnkExpiry?: string;
   vehicleType: 'motor' | 'mobil';
+  vehicleBrand?: string;
+  vehicleTypeName?: string;
+  vehicleColor?: string;
+  vehicleYear?: string;
   vehicleModel: string;
   plateNumber: string;
   serviceTypes?: DriverServiceType[];
   vehiclePhotoUrl?: string;
+  vehicleFrontPhotoUrl?: string;
+  vehicleBackPhotoUrl?: string;
+  selfieKtpPhotoUrl?: string;
   stnkPhotoUrl?: string;
   skckPhotoUrl?: string;
+  email?: string;
+  currentAddress?: string;
+  driverTermsAcceptedAt?: string;
   verificationStatus: DriverVerificationStatus;
   operationalStatus?: DriverOperationalStatus;
   rejectionReason?: string;

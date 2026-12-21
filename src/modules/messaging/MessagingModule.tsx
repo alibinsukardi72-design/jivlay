@@ -1,8 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Flag, Image as ImageIcon, Search, Send } from 'lucide-react';
+import {
+  Flag,
+  Image as ImageIcon,
+  Mic,
+  MicOff,
+  Phone,
+  PhoneOff,
+  Search,
+  Send,
+  ShieldCheck,
+  Video,
+  VideoOff,
+} from 'lucide-react';
 import {
   Avatar,
-  DemoNoticeBanner,
   SmartImage,
   TopBar,
 } from '../../components/shared/AppUI';
@@ -123,6 +134,74 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const isRemoteChat = Boolean(firebaseUid && isFirebaseReady() && conversationId.startsWith('chat_'));
 
+  // In-app private call state (phone number stays strictly hidden)
+  const [activeCallMode, setActiveCallMode] = useState<'voice' | 'video' | null>(null);
+  const [callSeconds, setCallSeconds] = useState(0);
+  const [micMuted, setMicMuted] = useState(false);
+  const [camEnabled, setCamEnabled] = useState(true);
+  const [callError, setCallError] = useState('');
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const callStreamRef = useRef<MediaStream | null>(null);
+
+  const stopCallMedia = () => {
+    if (callStreamRef.current) {
+      callStreamRef.current.getTracks().forEach((track) => track.stop());
+      callStreamRef.current = null;
+    }
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = null;
+    }
+  };
+
+  const endCall = () => {
+    stopCallMedia();
+    setActiveCallMode(null);
+    setCallSeconds(0);
+    setMicMuted(false);
+    setCamEnabled(true);
+    setCallError('');
+  };
+
+  const startCall = async (mode: 'voice' | 'video') => {
+    setActiveCallMode(mode);
+    setCallSeconds(0);
+    setMicMuted(false);
+    setCamEnabled(mode === 'video');
+    setCallError('');
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: mode === 'video',
+        });
+        callStreamRef.current = stream;
+        if (mode === 'video' && localVideoRef.current) {
+          localVideoRef.current.srcObject = stream;
+        }
+      } else {
+        setCallError('Izinkan mikrofon dan kamera pada perangkat Anda untuk terhubung.');
+      }
+    } catch {
+      setCallError(
+        mode === 'video'
+          ? 'Izinkan akses kamera dan mikrofon untuk panggilan video.'
+          : 'Izinkan akses mikrofon untuk panggilan suara.'
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (!activeCallMode) return;
+    const t = window.setInterval(() => setCallSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [activeCallMode]);
+
+  useEffect(() => {
+    return () => {
+      stopCallMedia();
+    };
+  }, []);
+
   useEffect(() => {
     markConversationRead(conversationId);
   }, [conversationId, markConversationRead]);
@@ -156,6 +235,25 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
 
   const partner = users[conversation.participantId];
   const canMsg = partner ? canViewerMessageUser(partner.id) : true;
+  const formattedDuration = `${String(Math.floor(callSeconds / 60)).padStart(2, '0')}:${String(
+    callSeconds % 60
+  ).padStart(2, '0')}`;
+
+  const toggleMute = () => {
+    const next = !micMuted;
+    setMicMuted(next);
+    callStreamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = !next;
+    });
+  };
+
+  const toggleCam = () => {
+    const next = !camEnabled;
+    setCamEnabled(next);
+    callStreamRef.current?.getVideoTracks().forEach((t) => {
+      t.enabled = next;
+    });
+  };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,13 +291,22 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
         subtitle={conversation.contextLabel ?? `@${partner?.username ?? 'user'}`}
         rightSlot={
           partner && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
-                onClick={() => navigate({ screen: 'profile-other', params: { userId: partner.id } })}
-                className="min-h-[38px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80"
+                onClick={() => void startCall('voice')}
+                aria-label={pickText(lang, 'Telepon privat', 'Private voice call', 'مكالمة صوتية خاصة')}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-cyan-200 hover:bg-white/[0.1]"
               >
-                {pickText(lang, 'Profil', 'Profile', 'الملف الشخصي')}
+                <Phone className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void startCall('video')}
+                aria-label={pickText(lang, 'Video call privat', 'Private video call', 'مكالمة فيديو خاصة')}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-violet-200 hover:bg-white/[0.1]"
+              >
+                <Video className="w-4 h-4" />
               </button>
               <button
                 type="button"
@@ -210,7 +317,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
                   })
                 }
                 aria-label={pickText(lang, 'Laporkan akun', 'Report account', 'الإبلاغ عن الحساب')}
-                className="min-w-[36px] min-h-[38px] flex items-center justify-center text-rose-200 hover:text-rose-100"
+                className="min-w-[36px] min-h-[40px] flex items-center justify-center text-rose-200 hover:text-rose-100"
               >
                 <Flag className="w-4 h-4" />
               </button>
@@ -219,17 +326,90 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
         }
       />
 
-      <div className="scroll-area flex-1 pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe w-full space-y-3">
-        <DemoNoticeBanner
-          compact
-          text={pickText(
-            lang,
-            'Pesan teks & lampiran foto disimpan pada sesi Anda.',
-            'Text messages and photo attachments are saved for your session.',
-            'تُحفظ الرسائل النصية ومرفقات الصور في جلستك.'
-          )}
-        />
+      {/* Full-screen Masked In-App Voice / Video Call Overlay */}
+      {activeCallMode && partner && (
+        <div className="fixed inset-0 z-50 bg-[#050819]/96 backdrop-blur-xl flex flex-col items-center justify-between pt-[calc(var(--safe-top,0px)+2rem)] pb-[calc(var(--safe-bottom,0px)+2.5rem)] px-6">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Nomor disembunyikan demi privasi</span>
+            </span>
+            <h2 className="font-display text-2xl font-bold text-white mt-2">{partner.name}</h2>
+            <p className="text-sm text-slate-300 font-mono-num">
+              {callSeconds === 0
+                ? activeCallMode === 'video'
+                  ? 'Menghubungkan panggilan video...'
+                  : 'Menghubungkan panggilan suara...'
+                : formattedDuration}
+            </p>
+          </div>
 
+          <div className="w-full max-w-sm flex flex-col items-center justify-center gap-4">
+            {activeCallMode === 'video' ? (
+              <div className="relative w-full aspect-[3/4] max-h-[46vh] rounded-3xl overflow-hidden border border-white/15 bg-black/50 flex items-center justify-center">
+                <video
+                  ref={localVideoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className={`w-full h-full object-cover ${camEnabled ? 'opacity-100' : 'opacity-0'}`}
+                />
+                {!camEnabled && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-300">
+                    <VideoOff className="w-10 h-10" />
+                    <span className="text-xs">Kamera dimatikan</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-6 rounded-full bg-cyan-500/15 border border-cyan-400/35">
+                <Avatar user={partner} size="xl" />
+              </div>
+            )}
+
+            {callError && (
+              <p className="text-xs text-amber-200 text-center leading-relaxed">{callError}</p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-center gap-5">
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={micMuted ? 'Nyalakan mikrofon' : 'Matikan mikrofon'}
+              className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${
+                micMuted ? 'bg-amber-500/30 text-amber-100 border border-amber-400/50' : 'crystal-glass text-white'
+              }`}
+            >
+              {micMuted ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
+            </button>
+
+            {activeCallMode === 'video' && (
+              <button
+                type="button"
+                onClick={toggleCam}
+                aria-label={camEnabled ? 'Matikan kamera' : 'Nyalakan kamera'}
+                className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${
+                  !camEnabled ? 'bg-amber-500/30 text-amber-100 border border-amber-400/50' : 'crystal-glass text-white'
+                }`}
+              >
+                {camEnabled ? <Video className="w-6 h-6" /> : <VideoOff className="w-6 h-6" />}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={endCall}
+              aria-label="Akhiri panggilan"
+              className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-600/30"
+            >
+              <PhoneOff className="w-7 h-7" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="scroll-area flex-1 pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe w-full space-y-3">
         {displayedMessages.length === 0 ? (
           <p className="text-center text-xs text-slate-400 py-8">
             {pickText(

@@ -109,6 +109,7 @@ import {
   clearDriverLocationFromRtdb,
   publishDriverLocationToRtdb,
 } from '../services/gpsNavigationService';
+import { reverseGeocodeHumanLabel, showJivlaySystemNotification } from '../utils/jivlaySound';
 
 interface ConfirmDialogState {
   title: string;
@@ -130,6 +131,8 @@ interface AppContextValue {
   showDemoUiToCurrentUser: boolean;
   readinessChecks: ProductionReadinessChecks;
   latestDeviceGps: DeviceGpsFix | null;
+  detectedLocationLabel: string;
+  setDetectedLocationLabel: (label: string, coords?: { lat: number; lng: number }) => void;
   setUserRole: (role: AccessRole) => void;
   updateReadinessCheck: (key: keyof ProductionReadinessChecks, value: boolean) => void;
   probeDeviceGps: () => Promise<DeviceGpsFix | null>;
@@ -155,7 +158,47 @@ interface AppContextValue {
     phone?: string;
     whatsappVerified?: boolean;
   }) => Promise<void>;
-  loginWithGoogleFirebase: () => Promise<void>;
+  loginWithGoogleFirebase: (options?: { skipRedirect?: boolean }) => Promise<{ email?: string | null; displayName?: string | null }>;
+  completeRoleRegistration: (payload: {
+    role: 'customer' | 'driver';
+    phone: string;
+    name?: string;
+    pinHash: string;
+    locationLabel?: string;
+    coords?: { lat: number; lng: number };
+    driverDocs?: {
+      fullName: string;
+      phone: string;
+      city: string;
+      avatarUrl?: string;
+      dob?: string;
+      ktpNumber: string;
+      ktpAddress?: string;
+      ktpPhotoUrl?: string;
+      simType?: 'A' | 'C';
+      simNumber: string;
+      simName?: string;
+      simExpiry?: string;
+      simPhotoUrl?: string;
+      stnkNumber?: string;
+      stnkOwnerName?: string;
+      stnkExpiry?: string;
+      stnkPhotoUrl?: string;
+      vehicleType: 'motor' | 'mobil';
+      vehicleBrand?: string;
+      vehicleTypeName?: string;
+      vehicleColor?: string;
+      vehicleYear?: string;
+      vehicleModel: string;
+      plateNumber: string;
+      vehicleFrontPhotoUrl?: string;
+      vehicleBackPhotoUrl?: string;
+      selfieKtpPhotoUrl?: string;
+      email?: string;
+      currentAddress?: string;
+      driverTermsAcceptedAt?: string;
+    };
+  }) => void;
   sendPasswordResetFirebase: (email: string) => Promise<void>;
   logoutUser: () => void;
 
@@ -231,17 +274,35 @@ interface AppContextValue {
     phone: string;
     city: string;
     avatarUrl?: string;
+    dob?: string;
     ktpNumber: string;
+    ktpAddress?: string;
     simNumber: string;
+    simType?: 'A' | 'C';
+    simName?: string;
+    simExpiry?: string;
     ktpPhotoUrl?: string;
     simPhotoUrl?: string;
+    stnkNumber?: string;
+    stnkOwnerName?: string;
+    stnkExpiry?: string;
     vehicleType: 'motor' | 'mobil';
+    vehicleBrand?: string;
+    vehicleTypeName?: string;
+    vehicleColor?: string;
+    vehicleYear?: string;
     vehicleModel: string;
     plateNumber: string;
     serviceTypes?: DriverServiceType[];
     vehiclePhotoUrl?: string;
+    vehicleFrontPhotoUrl?: string;
+    vehicleBackPhotoUrl?: string;
+    selfieKtpPhotoUrl?: string;
     stnkPhotoUrl?: string;
     skckPhotoUrl?: string;
+    email?: string;
+    currentAddress?: string;
+    driverTermsAcceptedAt?: string;
   }) => void;
   reviewDriverVerification: (decision: 'approved' | 'rejected', reason?: string) => void;
   resetDriverVerificationForTest: (status: DriverVerificationStatus) => void;
@@ -439,6 +500,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     operationalTestVerified: false,
   });
   const [latestDeviceGps, setLatestDeviceGps] = useState<DeviceGpsFix | null>(null);
+  const [detectedLocationLabel, setDetectedLocationLabelState] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.localStorage.getItem('jivlay_detected_location_label') ?? '';
+  });
   const [historyStack, setHistoryStack] = useState<AppRoute[]>([{ screen: 'splash' }]);
 
   const canAccessSimulation = false;
@@ -1072,16 +1137,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     []
   );
 
+  const setDetectedLocationLabel = useCallback(
+    (label: string, coords?: { lat: number; lng: number }) => {
+      const clean = label.trim() || 'Lokasi Saat Ini';
+      setDetectedLocationLabelState(clean);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('jivlay_detected_location_label', clean);
+        } catch {
+          // ignore
+        }
+      }
+      if (coords) {
+        setLatestDeviceGps({
+          lat: coords.lat,
+          lng: coords.lng,
+          accuracyMeters: 20,
+          capturedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        });
+      }
+    },
+    []
+  );
+
   const probeDeviceGps = useCallback(async () => {
     try {
       const fix = await requestRealDeviceGpsFix();
       setLatestDeviceGps(fix);
       setReadinessChecks((prev) => ({ ...prev, gpsVerified: true }));
-      showToast(`Lokasi GPS terdeteksi (${fix.lat}, ${fix.lng})`);
+      const label = await reverseGeocodeHumanLabel(fix.lat, fix.lng);
+      setDetectedLocationLabelState(label);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('jivlay_detected_location_label', label);
+        } catch {
+          // ignore
+        }
+      }
+      showToast(`Titik jemput terdeteksi: ${label}`);
       return fix;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengakses GPS perangkat.';
-      showToast(msg);
+    } catch {
+      showToast('JIVLAY butuh lokasi Anda supaya driver bisa menemukan Anda');
       return null;
     }
   }, [showToast]);
@@ -1210,7 +1306,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setHistoryStack((prev) => {
         const top = prev[prev.length - 1]?.screen;
-        if (top === 'splash' || top === 'onboarding' || top === 'auth') {
+        const stayInAuthFlow =
+          typeof window !== 'undefined' &&
+          window.sessionStorage.getItem('jivlay_auth_flow_active') === '1';
+        if (!stayInAuthFlow && (top === 'splash' || top === 'onboarding' || top === 'auth')) {
           return [{ screen: 'home' }];
         }
         return prev;
@@ -1407,14 +1506,144 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [resetToRoute, showToast]
   );
 
-  const loginWithGoogleFirebase = useCallback(async () => {
-    const fbUser = await firebaseSignInGoogle();
-    setFirebaseUid(fbUser.uid);
-    setCurrentUserId(fbUser.uid);
-    setIsAuthenticated(true);
-    resetToRoute({ screen: 'home' });
-    showToast(`Selamat datang, ${fbUser.displayName || fbUser.email || 'Pengguna JIVLAY'}`);
-  }, [resetToRoute, showToast]);
+  const loginWithGoogleFirebase = useCallback(
+    async (options?: { skipRedirect?: boolean }) => {
+      const fbUser = await firebaseSignInGoogle();
+      setFirebaseUid(fbUser.uid);
+      setCurrentUserId(fbUser.uid);
+      if (!options?.skipRedirect) {
+        setIsAuthenticated(true);
+        resetToRoute({ screen: 'home' });
+        showToast(`Selamat datang, ${fbUser.displayName || fbUser.email || 'Pengguna JIVLAY'}`);
+      }
+      return { email: fbUser.email, displayName: fbUser.displayName };
+    },
+    [resetToRoute, showToast]
+  );
+
+  const completeRoleRegistration = useCallback(
+    (payload: {
+      role: 'customer' | 'driver';
+      phone: string;
+      name?: string;
+      pinHash: string;
+      locationLabel?: string;
+      coords?: { lat: number; lng: number };
+      driverDocs?: {
+        fullName: string;
+        phone: string;
+        city: string;
+        avatarUrl?: string;
+        dob?: string;
+        ktpNumber: string;
+        ktpAddress?: string;
+        ktpPhotoUrl?: string;
+        simType?: 'A' | 'C';
+        simNumber: string;
+        simName?: string;
+        simExpiry?: string;
+        simPhotoUrl?: string;
+        stnkNumber?: string;
+        stnkOwnerName?: string;
+        stnkExpiry?: string;
+        stnkPhotoUrl?: string;
+        vehicleType: 'motor' | 'mobil';
+        vehicleBrand?: string;
+        vehicleTypeName?: string;
+        vehicleColor?: string;
+        vehicleYear?: string;
+        vehicleModel: string;
+        plateNumber: string;
+        vehicleFrontPhotoUrl?: string;
+        vehicleBackPhotoUrl?: string;
+        selfieKtpPhotoUrl?: string;
+        email?: string;
+        currentAddress?: string;
+        driverTermsAcceptedAt?: string;
+      };
+    }) => {
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.removeItem('jivlay_auth_flow_active');
+          window.localStorage.setItem('jivlay_user_pin_hash', payload.pinHash);
+          window.localStorage.setItem('jivlay_registered_phone', payload.phone);
+          window.localStorage.setItem('jivlay_registered_role', payload.role);
+        } catch {
+          // ignore
+        }
+      }
+
+      if (payload.locationLabel) {
+        setDetectedLocationLabel(payload.locationLabel, payload.coords);
+      }
+
+      const cleanPhone = payload.phone.trim();
+      const targetUserId = firebaseUid || currentUserId || 'user-me';
+      setUsers((prev) => {
+        const existing = prev[targetUserId] ?? prev['user-me'] ?? INITIAL_CURRENT_USER;
+        return {
+          ...prev,
+          [targetUserId]: {
+            ...existing,
+            phone: cleanPhone,
+            ...(payload.name?.trim() ? { name: payload.name.trim() } : {}),
+            ...(payload.locationLabel ? { location: payload.locationLabel } : {}),
+          },
+        };
+      });
+
+      if (firebaseUid && isFirebaseReady()) {
+        void updatePenggunaProfileFields(firebaseUid, {
+          phone: cleanPhone,
+          whatsappVerified: true,
+          ...(payload.name?.trim() ? { name: payload.name.trim() } : {}),
+          ...(payload.locationLabel ? { location: payload.locationLabel } : {}),
+        }).catch(() => undefined);
+        void syncCustomerProfileDoc(firebaseUid, {
+          name: payload.name?.trim() || undefined,
+          phone: cleanPhone,
+          location: payload.locationLabel || undefined,
+        }).catch(() => undefined);
+      }
+
+      if (payload.role === 'driver' && payload.driverDocs) {
+        const nextDriver: DriverProfileState = {
+          ...driverProfile,
+          ...payload.driverDocs,
+          phone: cleanPhone,
+          userId: targetUserId,
+          id: targetUserId,
+          vehiclePhotoUrl: payload.driverDocs.vehicleFrontPhotoUrl || driverProfile.vehiclePhotoUrl,
+          verificationStatus: driverProfile.verificationStatus === 'approved' ? 'approved' : 'pending',
+          operationalStatus: 'OFFLINE',
+          isOnline: false,
+          submittedAt: new Date().toLocaleDateString('id-ID'),
+        };
+        setDriverProfile(nextDriver);
+        setActiveUserModeState(nextDriver.verificationStatus === 'approved' ? 'driver' : 'customer');
+        if (firebaseUid && isFirebaseReady()) {
+          void syncDriverProfileDoc(firebaseUid, nextDriver).catch(() => undefined);
+        }
+        setIsAuthenticated(true);
+        resetToRoute({
+          screen: nextDriver.verificationStatus === 'approved' ? 'mobility-driver' : 'mobility-driver-register',
+        });
+        showToast(
+          nextDriver.verificationStatus === 'approved'
+            ? 'Selamat! Dokumen Anda terverifikasi, Anda bisa mulai narik'
+            : 'Dokumen Anda sedang diverifikasi, mohon tunggu'
+        );
+        return;
+      }
+
+      setActiveUserModeState('customer');
+      setMobilityRoleState('customer');
+      setIsAuthenticated(true);
+      resetToRoute({ screen: 'mobility-ride' });
+      showToast('Selamat datang di JIVLAY!');
+    },
+    [currentUserId, driverProfile, firebaseUid, resetToRoute, setDetectedLocationLabel, showToast]
+  );
 
   const sendPasswordResetFirebase = useCallback(
     async (email: string) => {
@@ -2104,6 +2333,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
 
+      void showJivlaySystemNotification(
+        'Order Baru Masuk',
+        `${payload.vehicleLabel}: ${payload.pickup} ke ${payload.destination}`,
+        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+      );
       logActivity(`Memesan ${payload.vehicleLabel}`, 'Perjalanan');
       return booking;
     },
@@ -2119,6 +2353,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logActivity,
       platformMode,
       pricingConfig.commissionPercent,
+      settings.notifVoiceEnabled,
+      settings.notifVoiceGender,
       userRole,
     ]
   );
@@ -2255,21 +2491,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       phone: string;
       city: string;
       avatarUrl?: string;
+      dob?: string;
       ktpNumber: string;
+      ktpAddress?: string;
       simNumber: string;
+      simType?: 'A' | 'C';
+      simName?: string;
+      simExpiry?: string;
       ktpPhotoUrl?: string;
       simPhotoUrl?: string;
+      stnkNumber?: string;
+      stnkOwnerName?: string;
+      stnkExpiry?: string;
       vehicleType: 'motor' | 'mobil';
+      vehicleBrand?: string;
+      vehicleTypeName?: string;
+      vehicleColor?: string;
+      vehicleYear?: string;
       vehicleModel: string;
       plateNumber: string;
       serviceTypes?: DriverServiceType[];
       vehiclePhotoUrl?: string;
+      vehicleFrontPhotoUrl?: string;
+      vehicleBackPhotoUrl?: string;
+      selfieKtpPhotoUrl?: string;
       stnkPhotoUrl?: string;
       skckPhotoUrl?: string;
+      email?: string;
+      currentAddress?: string;
+      driverTermsAcceptedAt?: string;
     }) => {
       const updatedProfile: DriverProfileState = {
         ...driverProfile,
         ...payload,
+        vehiclePhotoUrl: payload.vehiclePhotoUrl || payload.vehicleFrontPhotoUrl || driverProfile.vehiclePhotoUrl,
         serviceTypes:
           payload.serviceTypes && payload.serviceTypes.length > 0
             ? payload.serviceTypes
@@ -2286,7 +2541,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         void syncDriverProfileDoc(firebaseUid, updatedProfile);
       }
       logActivity('Mengajukan pendaftaran & verifikasi Driver JIVLAY', 'Driver Mobility');
-      showToast('Dokumen verifikasi Driver dikirim (Status: Menunggu Persetujuan)');
+      showToast('Dokumen Anda sedang diverifikasi, mohon tunggu');
     },
     [driverProfile, firebaseUid, logActivity, showToast]
   );
@@ -2649,6 +2904,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [driverProfile.isOnline, incomingOrderOfferId]);
 
+  // Auto-open Order Masuk pop-up when driver is ON Siap Narik and idle
+  useEffect(() => {
+    if (
+      driverProfile.verificationStatus !== 'approved' ||
+      !driverProfile.isOnline ||
+      activeDriverOrder ||
+      incomingOrderOfferId
+    ) {
+      return;
+    }
+    const nextSearching = driverOrders.find(
+      (o) => o.status === 'searching' && !o.lockedByDriverId && !o.isSimulation
+    );
+    if (nextSearching) {
+      setIncomingOrderOfferId(nextSearching.id);
+    }
+  }, [
+    activeDriverOrder,
+    driverOrders,
+    driverProfile.isOnline,
+    driverProfile.verificationStatus,
+    incomingOrderOfferId,
+  ]);
+
   const syncCustomerRideStage = useCallback(
     (order: DriverOrderRequest, stage: DriverTripStage) => {
       if (!order.customerOrderId) return;
@@ -2740,26 +3019,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         {
           id: `notif-acc-${Date.now()}`,
           category: 'mobility',
-          title: `Pesanan ${target.serviceType} Diterima`,
-          body: `Menuju titik penjemputan ${target.customerName} (${target.pickupLabel}).`,
-          detailText: `Tarif bersih Driver: Rp ${target.driverNetIncome.toLocaleString('id-ID')}`,
+          title: 'Driver Anda OTW',
+          body: `${driverProfile.fullName} sedang menuju titik penjemputan (${target.pickupLabel}).`,
+          detailText: `Pesanan ${target.serviceType} diterima.`,
           timestamp: 'Baru saja',
           isRead: false,
           targetRoute: { screen: 'mobility-driver-active' },
         },
         ...prev,
       ]);
+      void showJivlaySystemNotification(
+        'Driver Anda OTW',
+        `${driverProfile.fullName} sedang menuju titik penjemputan Anda.`,
+        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+      );
       logActivity(`Menerima pesanan ${target.serviceType} (${target.customerName})`, 'Driver Mobility');
-      showToast('Pesanan diterima! Peta penjemputan terbuka.');
+      showToast('Driver Anda OTW · Peta penjemputan terbuka.');
       return true;
     },
     [
       activeDriverOrder,
       driverOrders,
+      driverProfile.fullName,
       driverProfile.id,
       driverProfile.isOnline,
       driverProfile.verificationStatus,
       logActivity,
+      settings.notifVoiceEnabled,
+      settings.notifVoiceGender,
       showToast,
       syncCustomerRideStage,
     ]
@@ -2848,9 +3135,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         )
       );
       syncCustomerRideStage(target, 'ARRIVED_AT_PICKUP');
-      showToast('ANDA TELAH TIBA DI LOKASI PENJEMPUTAN · Minta PIN 4 digit Customer');
+      void showJivlaySystemNotification(
+        'Driver Anda sudah sampai',
+        `${driverProfile.fullName} sudah menunggu di titik jemput Anda.`,
+        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+      );
+      showToast('Driver Anda sudah sampai di lokasi penjemputan');
     },
-    [driverOrders, driverProfile.id, showToast, syncCustomerRideStage]
+    [
+      driverOrders,
+      driverProfile.fullName,
+      driverProfile.id,
+      settings.notifVoiceEnabled,
+      settings.notifVoiceGender,
+      showToast,
+      syncCustomerRideStage,
+    ]
   );
 
   const verifyCustomerTripPin = useCallback(
@@ -2982,11 +3282,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         availableBalance: prev.availableBalance + completedOrder.driverNetIncome,
       }));
 
+      void showJivlaySystemNotification(
+        'Perjalanan selesai',
+        `Terima kasih telah menggunakan JIVLAY.`,
+        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+      );
       setNotifications((prev) => [
         {
           id: `notif-done-${Date.now()}`,
           category: 'mobility',
-          title: 'Perjalanan Selesai',
+          title: 'Perjalanan selesai',
           body: `Pendapatan bersih Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')}.`,
           detailText: `${completedOrder.pickupLabel} → ${completedOrder.destinationLabel}`,
           timestamp: 'Baru saja',
@@ -4067,6 +4372,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     logoutUser,
     setDirtyGuard,
     requestLeaveWithDirtyCheck,
+    detectedLocationLabel,
+    setDetectedLocationLabel,
     confirmDialog,
     openConfirmDialog,
     closeConfirmDialog,
@@ -4189,6 +4496,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     moderatorReviewReport,
     submitReportAppeal,
     submitSupportTicket,
+    completeRoleRegistration,
     canViewerAccessProfile,
     canViewerMessageUser,
     canViewerCommentOnOwner,

@@ -220,29 +220,24 @@ const DriverDashboardOsmMap: React.FC<{
       });
     }
 
+    // Crisp Gojek / Google Maps blue GPS dot
     const driverPin = L.divIcon({
       className: 'jivlay-pin-icon-root',
-      html: `<div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
-        <div style="position:absolute;inset:0;border-radius:9999px;background:${
-          isOnline ? 'rgba(34,211,238,0.28)' : 'rgba(148,163,184,0.2)'
-        };border:1.5px solid ${isOnline ? '#67e8f9' : '#94a3b8'};"></div>
-        <div style="width:16px;height:16px;border-radius:9999px;background:${
-          isOnline
-            ? 'radial-gradient(circle at 30% 30%,#ffffff,#3b82f6 65%,#06b6d4 100%)'
-            : '#64748b'
-        };border:2.5px solid #ffffff;box-shadow:0 0 16px ${
-        isOnline ? 'rgba(59,130,246,0.95)' : 'rgba(15,23,42,0.5)'
-      };"></div>
+      html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
+        <div class="${isOnline ? 'jivlay-gps-halo' : ''}" style="position:absolute;inset:0;border-radius:9999px;background:${
+          isOnline ? 'rgba(37,99,235,0.36)' : 'rgba(59,130,246,0.22)'
+        };"></div>
+        <div style="position:relative;width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 14px rgba(37,99,235,0.85);"></div>
       </div>`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
     });
 
     L.marker([driverCoord.lat, driverCoord.lng], { icon: driverPin, zIndexOffset: 900 })
       .addTo(layer)
-      .bindTooltip(isOnline ? 'Posisi Driver (ONLINE)' : 'Posisi Driver (OFFLINE)', {
+      .bindTooltip(isOnline ? 'Siap Narik (GPS Aktif)' : 'Lokasi GPS Anda', {
         direction: 'top',
-        offset: [0, -14],
+        offset: [0, -16],
       });
   }, [driverCoord.lat, driverCoord.lng, isOnline, nearbyOrders]);
 
@@ -289,23 +284,16 @@ const DriverDashboardOsmMap: React.FC<{
 };
 
 /* ============================================================================
- * A. HALAMAN UTAMA DRIVER (FULLSCREEN MAP-FIRST DASHBOARD + SIMULATOR)
+ * A. HALAMAN UTAMA DRIVER (GOJEK STYLE: ON/OFF SIAP NARIK + PETA BIRU GPS)
  * ============================================================================ */
 export const MobilityDriverHomeScreen: React.FC = () => {
   const {
     driverProfile,
     driverOrders,
     activeDriverOrder,
-    isNetworkOffline,
     latestDeviceGps,
     probeDeviceGps,
-    notifications,
-    unreadNotificationsCount,
-    markNotificationRead,
-    markAllNotificationsRead,
     toggleDriverOnline,
-    emergencyBeaconActive,
-    setEmergencyBeaconActive,
     navigate,
     canGoBack,
     goBack,
@@ -313,48 +301,36 @@ export const MobilityDriverHomeScreen: React.FC = () => {
   } = useApp();
 
   const [toggling, setToggling] = useState(false);
-  const [sheetExpanded, setSheetExpanded] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
 
   const isApproved = driverProfile.verificationStatus === 'approved';
   const driverCoord: GeoPoint = latestDeviceGps
     ? { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng }
     : { lat: -6.2215, lng: 106.8085 };
 
-  const todayRealEarnings = useMemo(
-    () =>
-      driverOrders
-        .filter((o) => o.status === 'completed' && !o.isSimulation && o.periodBucket === 'today')
-        .reduce((sum, o) => sum + o.driverNetIncome, 0),
-    [driverOrders]
-  );
-
-  const completedHistory = useMemo(
-    () => driverOrders.filter((o) => o.status === 'completed' && !o.isSimulation).slice(0, 4),
-    [driverOrders]
-  );
+  // Request live GPS fix on open so blue dot snaps directly to Driver position
+  useEffect(() => {
+    if (!latestDeviceGps) {
+      void probeDeviceGps();
+    }
+  }, [latestDeviceGps, probeDeviceGps]);
 
   const nearbySearching = useMemo(
-    () => (isApproved && driverProfile.isOnline ? driverOrders.filter((o) => o.status === 'searching') : []),
+    () =>
+      isApproved && driverProfile.isOnline
+        ? driverOrders.filter((o) => o.status === 'searching' && !o.isSimulation)
+        : [],
     [driverOrders, driverProfile.isOnline, isApproved]
   );
 
-  const handleToggleOnline = async () => {
+  const handleToggleSiapNarik = async () => {
     setToggling(true);
     await toggleDriverOnline(!driverProfile.isOnline);
     setToggling(false);
   };
 
-  const verificationLabel = {
-    unregistered: 'Belum Terdaftar',
-    pending: 'Menunggu Verifikasi',
-    approved: 'Akun Terverifikasi',
-    rejected: 'Verifikasi Ditolak',
-  }[driverProfile.verificationStatus];
-
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      {/* Fullscreen Map Canvas */}
+    <div className="relative w-full h-full overflow-hidden bg-[#070a1c]">
+      {/* Peta Besar Fullscreen dengan Titik Biru GPS */}
       <div className="absolute inset-0 z-0">
         <DriverDashboardOsmMap
           driverCoord={driverCoord}
@@ -366,337 +342,75 @@ export const MobilityDriverHomeScreen: React.FC = () => {
         />
       </div>
 
-      {/* Subtle readability gradient at top & bottom over map */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 z-10 bg-gradient-to-b from-[#070a1c]/90 via-[#070a1c]/45 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 z-10 bg-gradient-to-t from-[#070a1c] via-[#070a1c]/70 to-transparent" />
+      {/* Top Gradient Scrim */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-10 bg-gradient-to-b from-[#070a1c]/80 via-[#070a1c]/35 to-transparent" />
 
-      {/* Top Floating Header */}
+      {/* Minimal Floating Top Bar: ONLY ON / OFF Siap Narik */}
       <header className="absolute top-0 inset-x-0 z-30 pt-safe pl-safe pr-safe">
-        <div className="w-full px-3 sm:px-5 pt-2.5 space-y-2.5">
+        <div className="w-full px-3.5 sm:px-5 pt-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'mobility' }))}
-                aria-label="Kembali ke halaman sebelumnya"
-                className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/85 backdrop-blur-md border border-white/15 flex items-center justify-center text-white active:scale-95 shrink-0"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
+            <button
+              type="button"
+              onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'mobility' }))}
+              aria-label="Kembali"
+              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/88 backdrop-blur-md border border-white/15 flex items-center justify-center text-white active:scale-95 shrink-0 shadow-lg"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
 
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-                className="flex items-center gap-2.5 min-w-0 p-1.5 pr-3 rounded-2xl bg-[#0b0e24]/85 backdrop-blur-md border border-white/15 text-left"
-              >
-                <Avatar
-                  user={{
-                    name: driverProfile.fullName,
-                    initials: driverProfile.fullName.slice(0, 2).toUpperCase(),
-                    avatarUrl: driverProfile.avatarUrl,
-                    accentGradient: 'from-cyan-500 via-violet-500 to-pink-500',
-                  }}
-                  size="sm"
-                />
-                <div className="min-w-0">
-                  <p className="font-display text-xs sm:text-sm font-bold text-white truncate">
-                    {driverProfile.fullName}
-                  </p>
-                  <p className="text-[10px] text-cyan-300 truncate">
-                    {verificationLabel} · {driverProfile.plateNumber || 'Belum ada pelat'}
-                  </p>
-                </div>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleToggleSiapNarik}
+              disabled={toggling || !isApproved}
+              aria-pressed={driverProfile.isOnline}
+              className={`min-h-[48px] flex-1 max-w-xs px-5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2.5 shadow-xl transition-all active:scale-[0.98] ${
+                !isApproved
+                  ? 'bg-[#0b0e24]/90 border border-white/15 text-slate-400'
+                  : driverProfile.isOnline
+                    ? 'bg-emerald-500 text-slate-950 shadow-emerald-500/35'
+                    : 'bg-[#0b0e24]/92 border border-white/20 text-white'
+              }`}
+            >
+              <Power className="w-4 h-4 shrink-0" />
+              <span className="whitespace-nowrap">
+                {toggling
+                  ? 'Memproses...'
+                  : driverProfile.isOnline
+                    ? 'ON · Siap Narik'
+                    : 'OFF · Siap Narik'}
+              </span>
+            </button>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() =>
-                  navigate({
-                    screen: activeDriverOrder ? 'mobility-driver-active' : 'mobility-driver-orders',
-                  })
-                }
-                aria-label="Navigasi & Pesanan"
-                className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/85 backdrop-blur-md border border-white/15 flex items-center justify-center text-cyan-300 active:scale-95"
-              >
-                <Compass className="w-5 h-5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setNotifOpen(true)}
-                aria-label="Pusat Notifikasi Driver"
-                className="relative min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/85 backdrop-blur-md border border-white/15 flex items-center justify-center text-white active:scale-95"
-              >
-                <Bell className="w-5 h-5" />
-                {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
-                    {unreadNotificationsCount}
-                  </span>
-                )}
-              </button>
-            </div>
+            <div className="w-[44px] shrink-0" aria-hidden="true" />
           </div>
 
-          {/* Dual-Mode Switcher + Guard Indicator */}
-          <UserModeSwitcherCard compact />
-
-          {/* ONLINE / OFFLINE Bar */}
-          <div className="rounded-2xl bg-[#0b0e24]/88 backdrop-blur-xl border border-white/15 p-3 space-y-2 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <span
-                    className={
-                      isApproved && driverProfile.isOnline ? 'text-emerald-300' : 'text-slate-300'
-                    }
-                  >
-                    {isApproved && driverProfile.isOnline
-                      ? 'ONLINE · Siap Menerima Pesanan'
-                      : 'OFFLINE · Pesanan Baru Dijeda'}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                  <span>
-                    {latestDeviceGps
-                      ? 'Lokasi GPS aktif'
-                      : 'Ketuk pusatkan peta untuk mengaktifkan GPS'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleToggleOnline}
-                  disabled={toggling || !isApproved}
-                  className={`min-h-[42px] px-4 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all whitespace-nowrap ${
-                    !isApproved
-                      ? 'bg-white/[0.06] text-slate-400 border border-white/10'
-                      : driverProfile.isOnline
-                        ? 'bg-emerald-500/25 border border-emerald-400/55 text-emerald-100'
-                        : 'aurora-cta text-white'
-                  }`}
-                >
-                  <Power className="w-4 h-4" />
-                  <span>{toggling ? '...' : driverProfile.isOnline ? 'ONLINE' : 'GO ONLINE'}</span>
-                </button>
-              </div>
-            </div>
-
-            {!driverProfile.isOnline && (
-              <div className="pt-2 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span className="text-slate-400">
-                  Lokasi Anda dijeda selama status OFFLINE kecuali suar darurat aktif.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setEmergencyBeaconActive(!emergencyBeaconActive)}
-                  className={`min-h-[32px] px-2.5 rounded-lg font-bold border flex items-center gap-1.5 transition-colors ${
-                    emergencyBeaconActive
-                      ? 'bg-rose-500/25 border-rose-400/55 text-rose-100'
-                      : 'bg-white/[0.05] border-white/15 text-slate-300'
-                  }`}
-                >
-                  <Radio className="w-3.5 h-3.5" />
-                  <span>{emergencyBeaconActive ? 'Suar Darurat: AKTIF' : 'Suar Darurat'}</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Offline Internet Warning */}
-          {isNetworkOffline && (
-            <div className="rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-2 flex items-center gap-2 text-xs text-rose-100">
-              <WifiOff className="w-4 h-4 shrink-0" />
-              <span>Koneksi internet terputus · Data perjalanan tetap tersimpan lokal untuk pemulihan</span>
-            </div>
-          )}
-
-          {/* Unapproved Notice */}
           {!isApproved && (
-            <div className="rounded-2xl bg-pink-500/20 border border-pink-400/40 p-3 flex items-center justify-between gap-3">
-              <p className="text-xs text-pink-100">
-                Status akun belum disetujui. Lengkapi verifikasi untuk mulai menerima pesanan.
+            <div className="max-w-md mx-auto rounded-2xl bg-[#0b0e24]/92 backdrop-blur-md border border-amber-400/40 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-lg">
+              <p className="text-xs text-amber-100">
+                Lengkapi verifikasi untuk mulai narik.
               </p>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-register' })}
-                className="min-h-[38px] px-3 rounded-xl aurora-cta text-xs font-bold text-white shrink-0"
+                className="min-h-[36px] px-3 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold shrink-0"
               >
                 Verifikasi
               </button>
             </div>
           )}
-        </div>
-      </header>
 
-      {/* Bottom Expandable Glassmorphism Dashboard */}
-      <section className="fixed bottom-[calc(4rem+var(--safe-bottom,0px))] inset-x-0 z-30 px-3 sm:px-6 pb-2 pointer-events-none">
-        <div className="w-full rounded-3xl bg-[#090d24]/92 backdrop-blur-2xl border border-white/15 shadow-[0_-12px_40px_rgba(0,0,0,0.55)] pointer-events-auto overflow-hidden">
-          {/* Handle & Active Callout / Sim Trigger */}
-          <div className="px-4 pt-2.5 pb-2 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08]">
+          {activeDriverOrder && (
             <button
               type="button"
-              onClick={() => setSheetExpanded((v) => !v)}
-              className="flex items-center gap-2 text-xs font-bold text-white min-h-[36px]"
+              onClick={() => navigate({ screen: 'mobility-driver-active' })}
+              className="w-full max-w-md mx-auto rounded-2xl bg-emerald-500 text-slate-950 px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold shadow-xl"
             >
-              <span>Ringkasan Driver Hari Ini</span>
-              {sheetExpanded ? (
-                <ChevronDown className="w-4 h-4 text-slate-300" />
-              ) : (
-                <ChevronUp className="w-4 h-4 text-slate-300" />
-              )}
+              <span className="truncate">Perjalanan aktif: {activeDriverOrder.customerName}</span>
+              <span className="shrink-0">Buka Peta</span>
             </button>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {driverProfile.isOnline && isApproved && !activeDriverOrder && (
-                <button
-                  type="button"
-                  onClick={() => navigate({ screen: 'mobility-driver-orders' })}
-                  className="min-h-[36px] px-3 rounded-xl bg-white/[0.08] border border-white/15 text-[11px] font-bold text-white flex items-center gap-1.5"
-                >
-                  <ClipboardList className="w-3.5 h-3.5 text-pink-300" />
-                  <span>Pesanan Masuk ({nearbySearching.length})</span>
-                </button>
-              )}
-              {activeDriverOrder && (
-                <button
-                  type="button"
-                  onClick={() => navigate({ screen: 'mobility-driver-active' })}
-                  className="min-h-[36px] px-3 rounded-xl aurora-cta text-[11px] font-bold text-white flex items-center gap-1.5"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>Lanjutkan Perjalanan</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Key 3 KPIs always visible */}
-          <div className="p-3.5 grid grid-cols-3 gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-driver-earnings' })}
-              className="p-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-left space-y-0.5"
-            >
-              <p className="text-[10px] text-slate-400">Pendapatan Hari Ini</p>
-              <p className="font-mono-num text-sm sm:text-base font-extrabold text-white truncate">
-                {formatRupiah(todayRealEarnings)}
-              </p>
-            </button>
-
-            <div className="p-2.5 rounded-2xl bg-white/[0.04] space-y-0.5">
-              <p className="text-[10px] text-slate-400">Perjalanan Selesai</p>
-              <p className="font-mono-num text-sm sm:text-base font-extrabold text-cyan-300">
-                {driverProfile.totalTrips}
-              </p>
-              <p className="text-[10px] text-slate-400 truncate">Trip terverifikasi</p>
-            </div>
-
-            <div className="p-2.5 rounded-2xl bg-white/[0.04] space-y-0.5">
-              <p className="text-[10px] text-slate-400">Rating Driver</p>
-              <p className="font-mono-num text-sm sm:text-base font-extrabold text-amber-300 flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-amber-300" />
-                <span>{driverProfile.rating.toFixed(2)}</span>
-              </p>
-              <p className="text-[10px] text-slate-400">{driverProfile.reviewCount} ulasan</p>
-            </div>
-          </div>
-
-          {/* Expandable Trip History & Quick Links */}
-          {sheetExpanded && (
-            <div className="px-3.5 pb-3.5 space-y-3 border-t border-white/[0.08] pt-3 max-h-[38dvh] overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-xs font-bold text-white">Riwayat Perjalanan Terbaru</h2>
-                <button
-                  type="button"
-                  onClick={() => navigate({ screen: 'mobility-driver-earnings' })}
-                  className="text-[11px] font-semibold text-cyan-300"
-                >
-                  Lihat Semua
-                </button>
-              </div>
-              <div className="space-y-2">
-                {completedHistory.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-white/[0.03] text-center text-xs text-slate-400">
-                    Tidak ada pesanan
-                  </div>
-                ) : (
-                  completedHistory.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold text-white truncate">
-                          {item.customerName} · {item.serviceType}
-                        </p>
-                        <p className="text-[11px] text-slate-400 truncate">
-                          {item.pickupLabel} → {item.destinationLabel}
-                        </p>
-                      </div>
-                      <span className="font-mono-num font-bold text-emerald-300 shrink-0">
-                        +{formatRupiah(item.driverNetIncome)}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
           )}
         </div>
-      </section>
-
-      {/* Driver Notification Center Modal */}
-      <ModalSheet
-        open={notifOpen}
-        title="Pusat Notifikasi Driver"
-        onClose={() => setNotifOpen(false)}
-      >
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">
-              {unreadNotificationsCount} belum dibaca
-            </span>
-            <button
-              type="button"
-              onClick={markAllNotificationsRead}
-              className="text-xs font-semibold text-cyan-300"
-            >
-              Tandai Semua Dibaca
-            </button>
-          </div>
-          <div className="space-y-2 max-h-[52dvh] overflow-y-auto">
-            {notifications
-              .filter((n) => n.category === 'mobility')
-              .slice(0, 8)
-              .map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => {
-                    markNotificationRead(n.id);
-                    setNotifOpen(false);
-                    if (n.targetRoute) navigate(n.targetRoute);
-                  }}
-                  className={`w-full p-3 rounded-2xl text-left space-y-1 border ${
-                    n.isRead
-                      ? 'bg-white/[0.03] border-white/[0.07]'
-                      : 'bg-violet-500/15 border-violet-400/35'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-white">{n.title}</span>
-                    <span className="text-[10px] text-slate-400 shrink-0">{n.timestamp}</span>
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">{n.body}</p>
-                </button>
-              ))}
-          </div>
-        </div>
-      </ModalSheet>
+      </header>
 
       <DriverBottomBar activeScreen="mobility-driver" />
     </div>
@@ -859,15 +573,6 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0812xxxxxxxx"
                     className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">Kota Domisili</label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
                   />
                 </div>
                 <div className="space-y-1">
@@ -2573,15 +2278,6 @@ export const MobilityDriverProfileScreen: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs text-slate-300">Kota Operasi</label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
                 />
               </div>
               <div className="space-y-1">
