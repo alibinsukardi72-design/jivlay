@@ -1579,8 +1579,11 @@ export async function createTripOrderDoc(
       driverId: booking.driverUid || '',
       driverName: (booking.driverName || '').slice(0, 80),
       status: 'searching_driver',
-      paymentMethod: 'qris',
-      paymentStatus: 'pending',
+      vehicleLabel: (booking.vehicleLabel || '').slice(0, 60),
+      paymentMethod: booking.paymentMethod || 'Tunai',
+      paymentStatus: booking.paymentStatus === 'PAID' ? 'paid' : 'pending',
+      paymentSubProvider: (booking.paymentSubProvider || '').slice(0, 40),
+      virtualAccountNumber: (booking.virtualAccountNumber || '').slice(0, 40),
       tripPin: (booking.tripPin || '').slice(0, 6),
       fareAmount: Math.max(0, Math.round(booking.estimatedFare || 0)),
       normalFare: Math.max(0, Math.round(booking.normalFare ?? booking.estimatedFare ?? 0)),
@@ -1619,6 +1622,23 @@ export async function updateTripOrderStatusDoc(
     if (typeof extra?.rating === 'number') payload.customerRating = extra.rating;
     if (typeof extra?.review === 'string') payload.customerReview = extra.review.slice(0, 300);
     await updateDoc(doc(db, 'trips', tripId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateTripPaymentStatusDoc(
+  tripIdRaw: string,
+  paymentStatus: 'pending' | 'paid'
+): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const path = `trips/${tripId}`;
+  try {
+    await updateDoc(doc(db, 'trips', tripId), {
+      paymentStatus,
+      updatedAt: serverTimestamp(),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1668,6 +1688,20 @@ function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBo
     userRating: typeof d.customerRating === 'number' ? d.customerRating : undefined,
     userReview: typeof d.customerReview === 'string' ? d.customerReview : undefined,
     tripPin: typeof d.tripPin === 'string' ? d.tripPin : undefined,
+    paymentMethod:
+      typeof d.paymentMethod === 'string' && d.paymentMethod
+        ? (d.paymentMethod as RideBooking['paymentMethod'])
+        : undefined,
+    paymentStatus:
+      String(d.paymentStatus || '').toLowerCase() === 'paid' ? 'PAID' : 'PENDING',
+    paymentSubProvider:
+      typeof d.paymentSubProvider === 'string' && d.paymentSubProvider
+        ? d.paymentSubProvider
+        : undefined,
+    virtualAccountNumber:
+      typeof d.virtualAccountNumber === 'string' && d.virtualAccountNumber
+        ? d.virtualAccountNumber
+        : undefined,
     createdAt: formatFirestoreTime(d.createdAt),
   };
 }

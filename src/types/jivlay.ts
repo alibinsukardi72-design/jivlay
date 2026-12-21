@@ -184,6 +184,10 @@ export interface RideBooking {
   userReview?: string;
   tripPin?: string;
   driverTripStage?: DriverTripStage;
+  paymentMethod?: DriverPaymentMethod;
+  paymentStatus?: 'PENDING' | 'PAID';
+  paymentSubProvider?: string;
+  virtualAccountNumber?: string;
   createdAt: string;
 }
 
@@ -439,6 +443,10 @@ export type DriverOrderStatus =
 
 export type DriverPaymentMethod =
   | 'Tunai'
+  | 'QRIS'
+  | 'Transfer Bank'
+  | 'E-Wallet'
+  | 'Saldo JIVPay'
   | 'QRIS / JIVLAY Pay'
   | 'Saldo JIVLAY'
   | 'QRIS / JIVLO Pay'
@@ -528,6 +536,8 @@ export interface DriverOrderRequest {
   driverNetIncome: number;
   paymentMethod: DriverPaymentMethod;
   paymentStatus: 'PENDING' | 'PAID';
+  paymentSubProvider?: string;
+  virtualAccountNumber?: string;
   tripPin: string;
   pinVerified: boolean;
   tripStage: DriverTripStage;

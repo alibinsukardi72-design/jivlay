@@ -74,9 +74,25 @@ export const DriverIncomingOfferModal: React.FC = () => {
                 <p className="font-display text-sm font-bold text-white truncate">
                   {incomingOrderOffer.customerName}
                 </p>
-                <p className="text-xs text-slate-300 flex items-center gap-1 mt-0.5">
-                  <Wallet className="w-3 h-3 text-emerald-300" />
-                  <span>{incomingOrderOffer.paymentMethod}</span>
+                <p className="text-xs text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                  <Wallet className="w-3 h-3 text-emerald-300 shrink-0" />
+                  <span className="font-semibold text-white">
+                    {incomingOrderOffer.paymentMethod}
+                    {incomingOrderOffer.paymentSubProvider
+                      ? ` · ${incomingOrderOffer.paymentSubProvider}`
+                      : ''}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold ${
+                      incomingOrderOffer.paymentMethod === 'Tunai'
+                        ? 'text-amber-300'
+                        : 'text-emerald-300'
+                    }`}
+                  >
+                    {incomingOrderOffer.paymentMethod === 'Tunai'
+                      ? '(Tagih tunai)'
+                      : '(Non-tunai)'}
+                  </span>
                 </p>
               </div>
             </div>

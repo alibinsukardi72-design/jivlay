@@ -23,6 +23,7 @@ import {
   Conversation,
   DeviceSession,
   DriverOrderRequest,
+  DriverPaymentMethod,
   DriverPayoutRecord,
   DriverProfileState,
   DriverReviewItem,
@@ -102,6 +103,7 @@ import {
   toggleLikePostinganDoc,
   updatePenggunaProfileFields,
   updateTripOrderStatusDoc,
+  updateTripPaymentStatusDoc,
   updateVideoEngagementDoc,
   upsertPenggunaProfile,
 } from '../services/firebaseService';
@@ -331,6 +333,9 @@ interface AppContextValue {
   foodCourierHistory: FoodCourierOrder[];
   demoFoodCourierHistory: FoodCourierOrder[];
   liveFoodCourierHistory: FoodCourierOrder[];
+  jivpayBalance: number;
+  topUpJivpayBalance: (amount: number) => void;
+  markRidePaymentPaid: (rideId: string) => void;
   createDemoRide: (payload: {
     type: 'ojek' | 'mobil';
     pickup: string;
@@ -345,6 +350,10 @@ interface AppContextValue {
     etaMinutes: number;
     pickupCoords?: { lat: number; lng: number };
     destinationCoords?: { lat: number; lng: number };
+    paymentMethod?: DriverPaymentMethod;
+    paymentStatus?: 'PENDING' | 'PAID';
+    paymentSubProvider?: string;
+    virtualAccountNumber?: string;
   }) => RideBooking;
   advanceRideStatus: (rideId: string) => void;
   completeRideWithRating: (rideId: string, rating: number, review: string) => void;
@@ -521,6 +530,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>(['vid-2', 'vid-1']);
 
   const [activeRide, setActiveRide] = useState<RideBooking | null>(null);
+  const [jivpayBalance, setJivpayBalance] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    try {
+      const raw = window.localStorage.getItem('jivlay_jivpay_balance_v1');
+      const parsed = raw ? Number(raw) : 0;
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 0;
+    } catch {
+      return 0;
+    }
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('jivlay_jivpay_balance_v1', String(Math.max(0, Math.round(jivpayBalance))));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [jivpayBalance]);
   const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
   const pricingConfigRef = useRef<PricingConfig>(DEFAULT_PRICING_CONFIG);
   pricingConfigRef.current = pricingConfig;
@@ -1403,8 +1430,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             platformFeeRate: feeRate,
             platformFee: fee,
             driverNetIncome: t.estimatedFare - fee,
-            paymentMethod: 'QRIS / JIVLAY Pay',
-            paymentStatus: t.status === 'Selesai' ? 'PAID' : 'PENDING',
+            paymentMethod: t.paymentMethod ?? 'Tunai',
+            paymentStatus: t.status === 'Selesai' ? 'PAID' : (t.paymentStatus ?? 'PENDING'),
+            paymentSubProvider: t.paymentSubProvider,
+            virtualAccountNumber: t.virtualAccountNumber,
             tripPin: t.tripPin ?? '0000',
             pinVerified: false,
             tripStage: t.status === 'Selesai' ? 'TRIP_COMPLETED' : 'ORDER_RECEIVED',
@@ -2219,6 +2248,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [firebaseUid, logActivity, showToast]
   );
 
+  const topUpJivpayBalance = useCallback(
+    (amount: number) => {
+      const safeAmount = Math.max(0, Math.round(amount));
+      if (!safeAmount) return;
+      setJivpayBalance((prev) => prev + safeAmount);
+      showToast(`Top Up Saldo JIVPay berhasil +Rp ${safeAmount.toLocaleString('id-ID')}`);
+    },
+    [showToast]
+  );
+
+  const markRidePaymentPaid = useCallback(
+    (rideId: string) => {
+      setActiveRide((prev) =>
+        prev && prev.id === rideId ? { ...prev, paymentStatus: 'PAID' } : prev
+      );
+      setLiveRideHistory((prev) =>
+        prev.map((r) => (r.id === rideId ? { ...r, paymentStatus: 'PAID' } : r))
+      );
+      setDemoRideHistory((prev) =>
+        prev.map((r) => (r.id === rideId ? { ...r, paymentStatus: 'PAID' } : r))
+      );
+      setDriverOrders((prev) =>
+        prev.map((o) =>
+          o.customerOrderId === rideId || o.id === rideId
+            ? { ...o, paymentStatus: 'PAID' }
+            : o
+        )
+      );
+      if (firebaseUid && isFirebaseReady()) {
+        void updateTripPaymentStatusDoc(rideId, 'paid').catch(() => {
+          // Non-blocking sync
+        });
+      }
+      showToast('Pembayaran terkonfirmasi: Sudah Dibayar');
+    },
+    [firebaseUid, showToast]
+  );
+
   const createDemoRide = useCallback(
     (payload: {
       type: 'ojek' | 'mobil';
@@ -2234,11 +2301,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       etaMinutes: number;
       pickupCoords?: { lat: number; lng: number };
       destinationCoords?: { lat: number; lng: number };
+      paymentMethod?: DriverPaymentMethod;
+      paymentStatus?: 'PENDING' | 'PAID';
+      paymentSubProvider?: string;
+      virtualAccountNumber?: string;
     }) => {
-      const session = buildSessionMetadata(platformMode, userRole);
-      const isLive = session.mode === 'LIVE';
       const isOjek = payload.type === 'ojek';
       const bookingId = `ride-${Date.now()}`;
+      const chosenMethod: DriverPaymentMethod = payload.paymentMethod ?? 'Tunai';
+      const isJivpay = chosenMethod === 'Saldo JIVPay';
+      const initialPaymentStatus: 'PENDING' | 'PAID' =
+        payload.paymentStatus ?? (isJivpay ? 'PAID' : 'PENDING');
+
+      if (isJivpay) {
+        setJivpayBalance((prev) => Math.max(0, prev - Math.round(payload.estimatedFare)));
+      }
+
       const resolvedPickupCoords =
         payload.pickupCoords ??
         (latestDeviceGps
@@ -2270,12 +2348,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         plateNumber: '-',
         vehicleModel: payload.vehicleLabel,
         status: 'Mencari Pengemudi',
+        paymentMethod: chosenMethod,
+        paymentStatus: initialPaymentStatus,
+        paymentSubProvider: payload.paymentSubProvider,
+        virtualAccountNumber: payload.virtualAccountNumber,
         createdAt: 'Baru saja',
       };
       setActiveRide(booking);
 
-      // Link Customer ride order into Driver order queue (isolated by mode)
-      // Uses live commissionPercent from Firestore pengaturan_harga/default
+      // Link Customer ride order into Driver order queue
+      // Uses live commissionPercent from pengaturan_harga/default
       const feeRate = Math.max(0, Math.min(100, pricingConfig.commissionPercent)) / 100;
       const fee = Math.round(payload.estimatedFare * feeRate);
       const pinCode = String(Math.floor(1000 + Math.random() * 9000));
@@ -2310,8 +2392,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         platformFeeRate: feeRate,
         platformFee: fee,
         driverNetIncome: payload.estimatedFare - fee,
-        paymentMethod: 'QRIS / JIVLAY Pay',
-        paymentStatus: 'PENDING',
+        paymentMethod: chosenMethod,
+        paymentStatus: initialPaymentStatus,
+        paymentSubProvider: payload.paymentSubProvider,
+        virtualAccountNumber: payload.virtualAccountNumber,
         tripPin: pinCode,
         pinVerified: false,
         tripStage: 'ORDER_RECEIVED',
@@ -2961,6 +3045,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           vehicleModel: driverProfile.vehicleModel,
           tripPin: order.tripPin,
           driverTripStage: stage,
+          paymentStatus:
+            stage === 'PAYMENT_CONFIRMED' || stage === 'TRIP_COMPLETED'
+              ? 'PAID'
+              : prev.paymentStatus,
           status: nextStatus,
         };
       });
@@ -4447,6 +4535,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     foodCourierHistory,
     demoFoodCourierHistory,
     liveFoodCourierHistory,
+    jivpayBalance,
+    topUpJivpayBalance,
+    markRidePaymentPaid,
     createDemoRide,
     advanceRideStatus,
     completeRideWithRating,
