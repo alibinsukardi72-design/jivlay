@@ -1573,7 +1573,7 @@ export async function createTripOrderDoc(
   try {
     await setDoc(doc(db, 'trips', tripId), {
       orderCode: tripId.toUpperCase().slice(0, 24),
-      serviceType: booking.type === 'ojek' ? 'motor' : 'mobil',
+      serviceType: (booking.serviceCode || (booking.type === 'ojek' ? 'motor' : 'mobil')).slice(0, 40),
       customerId: auth.currentUser.uid,
       customerName: customerName.slice(0, 80),
       driverId: booking.driverUid || '',
@@ -1603,6 +1603,72 @@ export async function createTripOrderDoc(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function createPaymentRecordDoc(
+  booking: RideBooking,
+  customerName: string
+): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  const tripId = booking.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const path = `payments/${tripId}`;
+  const normalizedMethod = (() => {
+    const m = booking.paymentMethod || 'Tunai';
+    if (m === 'Tunai' || m === 'QRIS' || m === 'Transfer Bank' || m === 'E-Wallet' || m === 'Saldo JIVPay') {
+      return m;
+    }
+    return 'QRIS';
+  })();
+  try {
+    await setDoc(doc(db, 'payments', tripId), {
+      orderRef: tripId.toUpperCase().slice(0, 24),
+      tripId,
+      serviceType: (booking.serviceCode || (booking.type === 'ojek' ? 'motor' : 'mobil')).slice(0, 40),
+      vehicleLabel: (booking.vehicleLabel || '').slice(0, 80),
+      customerId: auth.currentUser.uid,
+      customerName: customerName.slice(0, 80),
+      driverId: (booking.driverUid || '').slice(0, 128),
+      driverName: (booking.driverName || '').slice(0, 80),
+      amount: Math.max(0, Math.round(booking.estimatedFare || 0)),
+      method: normalizedMethod,
+      subProvider: (booking.paymentSubProvider || '').slice(0, 40),
+      virtualAccountNumber: (booking.virtualAccountNumber || '').slice(0, 40),
+      status: booking.paymentStatus === 'PAID' ? 'paid' : 'pending',
+      txType: 'order_payment',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function assignTripDriverDoc(
+  tripIdRaw: string,
+  driverId: string,
+  driverName: string
+): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  try {
+    await updateDoc(doc(db, 'trips', tripId), {
+      driverId: driverId.slice(0, 128),
+      driverName: driverName.slice(0, 80),
+      status: 'active',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `trips/${tripId}`);
+  }
+  try {
+    await updateDoc(doc(db, 'payments', tripId), {
+      driverId: driverId.slice(0, 128),
+      driverName: driverName.slice(0, 80),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking if payment doc hasn't been created yet
   }
 }
 
@@ -1642,6 +1708,14 @@ export async function updateTripPaymentStatusDoc(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+  try {
+    await updateDoc(doc(db, 'payments', tripId), {
+      status: paymentStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking if legacy trip has no payment record
+  }
 }
 
 function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBooking {
@@ -1654,10 +1728,12 @@ function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBo
         : statusRaw === 'heading_to_pickup'
           ? 'Menuju Jemput'
           : 'Mencari Pengemudi';
-  const isMobil = d.serviceType === 'mobil';
+  const rawService = typeof d.serviceType === 'string' ? d.serviceType : 'motor';
+  const isMobil = rawService !== 'motor' && rawService !== 'ojek' && rawService !== 'jivfood' && rawService !== 'jivkurir';
   return {
     id,
     type: isMobil ? 'mobil' : 'ojek',
+    serviceCode: rawService,
     mode: 'LIVE',
     gpsSource: 'DEVICE_GPS',
     billingStatus: 'LIVE_READY',

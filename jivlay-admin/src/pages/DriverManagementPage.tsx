@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   AdminModal,
@@ -10,10 +10,19 @@ import {
   formatRupiah,
 } from '../components/AdminUI';
 import { SafeAdminImage } from '../components/AdminLogo';
-import { fetchCollectionSafe } from '../repositories/firestoreRepo';
+import { fetchCollectionSafe, subscribeCollectionSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
-import { DriverDoc, DriverVerificationDoc, DriverWalletDoc } from '../types/admin';
+import {
+  DriverDoc,
+  DriverVerificationDoc,
+  DriverWalletDoc,
+  VehicleFleetDoc,
+  formatServiceLabel,
+  normalizeServiceKey,
+} from '../types/admin';
+
+type DriverFilter = 'all' | 'pending' | 'approved' | 'online' | 'vehicles';
 
 export const DriverManagementPage: React.FC<{
   onOpenLiveMap?: () => void;
@@ -25,7 +34,10 @@ export const DriverManagementPage: React.FC<{
   const [drivers, setDrivers] = useState<DriverDoc[]>([]);
   const [verifications, setVerifications] = useState<DriverVerificationDoc[]>([]);
   const [wallets, setWallets] = useState<DriverWalletDoc[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'online'>('all');
+  const [driverVehicles, setDriverVehicles] = useState<VehicleFleetDoc[]>([]);
+  const [vehiclesCol, setVehiclesCol] = useState<VehicleFleetDoc[]>([]);
+  const [statusFilter, setStatusFilter] = useState<DriverFilter>('all');
+  const [vehicleTypeFilter, setVehicleTypeFilter] = useState('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [selectedDriver, setSelectedDriver] = useState<DriverDoc | null>(null);
@@ -35,26 +47,104 @@ export const DriverManagementPage: React.FC<{
   const loadDrivers = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-
     const [dRes, vRes, wRes, dvRes, vehRes] = await Promise.all([
       fetchCollectionSafe<DriverDoc>('drivers', { maxLimit: 200 }),
       fetchCollectionSafe<DriverVerificationDoc>('driver_verifications', { maxLimit: 200 }),
       fetchCollectionSafe<DriverWalletDoc>('driver_wallets', { maxLimit: 200 }),
-      fetchCollectionSafe('driver_vehicles', { maxLimit: 200 }),
-      fetchCollectionSafe('vehicles', { maxLimit: 200 }),
+      fetchCollectionSafe<VehicleFleetDoc>('driver_vehicles', { maxLimit: 200 }),
+      fetchCollectionSafe<VehicleFleetDoc>('vehicles', { maxLimit: 200 }),
     ]);
-    void dvRes;
-    void vehRes;
     setErrorMsg(dRes.error || vRes.error || wRes.error || null);
     setDrivers(dRes.items);
     setVerifications(vRes.items);
     setWallets(wRes.items);
+    setDriverVehicles(dvRes.items);
+    setVehiclesCol(vehRes.items);
     setLoading(false);
   }, [allowed]);
 
   useEffect(() => {
-    void loadDrivers();
-  }, [loadDrivers]);
+    if (!allowed) return;
+    setLoading(true);
+    const unsubs = [
+      subscribeCollectionSafe<DriverDoc>(
+        'drivers',
+        200,
+        (items) => {
+          setDrivers(items);
+          setErrorMsg(null);
+          setLoading(false);
+        },
+        (msg) => {
+          setErrorMsg(msg);
+          setLoading(false);
+        }
+      ),
+      subscribeCollectionSafe<DriverVerificationDoc>('driver_verifications', 200, setVerifications),
+      subscribeCollectionSafe<DriverWalletDoc>('driver_wallets', 200, setWallets),
+      subscribeCollectionSafe<VehicleFleetDoc>('driver_vehicles', 200, setDriverVehicles),
+      subscribeCollectionSafe<VehicleFleetDoc>('vehicles', 200, setVehiclesCol),
+    ];
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [allowed]);
+
+  const fleetList = useMemo(() => {
+    const map = new Map<string, VehicleFleetDoc>();
+    const driverById = new Map(drivers.map((d) => [d.id, d]));
+
+    for (const v of driverVehicles) {
+      const owner = v.driverId ? driverById.get(v.driverId) : undefined;
+      map.set(`dv_${v.id}`, {
+        ...v,
+        driverName: v.driverName || owner?.fullName || v.driverId || '-',
+        operationalStatus: v.operationalStatus || owner?.operationalStatus || (owner?.isOnline ? 'ONLINE' : 'OFFLINE'),
+        sourceCollection: 'driver_vehicles',
+      });
+    }
+
+    for (const v of vehiclesCol) {
+      const owner = v.driverId ? driverById.get(v.driverId) : undefined;
+      map.set(`veh_${v.id}`, {
+        ...v,
+        driverName: v.driverName || owner?.fullName || v.driverId || '-',
+        operationalStatus: v.operationalStatus || owner?.operationalStatus || (owner?.isOnline ? 'ONLINE' : 'OFFLINE'),
+        sourceCollection: 'vehicles',
+      });
+    }
+
+    const existingPlates = new Set(
+      Array.from(map.values())
+        .map((v) => String(v.plateNumber || '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+    const existingDriverIds = new Set(
+      Array.from(map.values())
+        .map((v) => String(v.driverId || '').trim())
+        .filter(Boolean)
+    );
+
+    for (const d of drivers) {
+      const plate = String(d.plateNumber || '').trim().toUpperCase();
+      if (!d.vehicleType && !plate) continue;
+      if (existingDriverIds.has(d.id) || (plate && existingPlates.has(plate))) continue;
+      map.set(`drv_${d.id}`, {
+        id: d.id,
+        driverId: d.id,
+        driverName: d.fullName || d.id,
+        vehicleType: d.vehicleType || 'motor',
+        vehicleModel: d.vehicleModel || '-',
+        vehicleColor: d.vehicleColor || '-',
+        plateNumber: d.plateNumber || '-',
+        status: d.verificationStatus || 'pending',
+        operationalStatus: d.operationalStatus || (d.isOnline ? 'ONLINE' : 'OFFLINE'),
+        sourceCollection: 'drivers',
+      });
+    }
+
+    return Array.from(map.values());
+  }, [drivers, driverVehicles, vehiclesCol]);
 
   if (!allowed) {
     return (
@@ -113,6 +203,15 @@ export const DriverManagementPage: React.FC<{
     return true;
   });
 
+  const filteredFleet = fleetList.filter((v) => {
+    if (vehicleTypeFilter === 'all') return true;
+    return normalizeServiceKey(v.vehicleType) === vehicleTypeFilter;
+  });
+
+  const vehicleTypeOptions = Array.from(
+    new Set(fleetList.map((v) => normalizeServiceKey(v.vehicleType)).filter((k) => k && k !== 'lainnya'))
+  );
+
   const selectedVerification = selectedDriver
     ? verifications.find((v) => v.driverId === selectedDriver.id || v.id === selectedDriver.id)
     : undefined;
@@ -124,17 +223,23 @@ export const DriverManagementPage: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-            Manajemen Mitra Driver &amp; Verifikasi KYC
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+              Manajemen Mitra Driver &amp; Armada Kendaraan
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live
+            </span>
+          </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            Pemeriksaan KTP, SIM, STNK, foto kendaraan, plat nomor, performa trip, dan persetujuan aktivasi driver.
+            Pemeriksaan KTP, SIM, STNK, foto kendaraan, plat nomor, status GPS, dan daftar seluruh armada kendaraan secara langsung.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadDrivers()}
-          className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2"
+          className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Muat Ulang</span>
@@ -143,32 +248,97 @@ export const DriverManagementPage: React.FC<{
 
       {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <MetricCard label="Total Driver Terdaftar" value={drivers.length} />
         <MetricCard label="Menunggu Verifikasi KYC" value={drivers.filter((d) => d.verificationStatus === 'pending').length} tone="warning" />
-        <MetricCard label="Driver Aktif / Disetujui" value={drivers.filter((d) => d.verificationStatus === 'approved').length} tone="success" />
+        <MetricCard label="Driver Disetujui" value={drivers.filter((d) => d.verificationStatus === 'approved').length} tone="success" />
         <MetricCard label="Sedang Online" value={drivers.filter((d) => d.operationalStatus === 'ONLINE' || d.operationalStatus === 'ON_TRIP' || d.isOnline).length} tone="success" />
+        <MetricCard label="Total Armada" value={fleetList.length} sublabel="Semua jenis kendaraan" />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'all' as const, label: 'Semua' },
-          { id: 'pending' as const, label: 'Menunggu KYC' },
-          { id: 'approved' as const, label: 'Terverifikasi' },
-          { id: 'online' as const, label: 'Online' },
-        ].map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setStatusFilter(f.id)}
-            className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold ${statusFilter === f.id ? 'aurora-btn text-white' : 'crystal-subtle text-slate-300'}`}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'all' as const, label: `Semua Driver (${drivers.length})` },
+            { id: 'pending' as const, label: 'Menunggu KYC' },
+            { id: 'approved' as const, label: 'Terverifikasi' },
+            { id: 'online' as const, label: 'Online' },
+            { id: 'vehicles' as const, label: `Kendaraan / Armada (${fleetList.length})` },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setStatusFilter(f.id)}
+              className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer ${statusFilter === f.id ? 'aurora-btn text-white' : 'crystal-subtle text-slate-300'}`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {statusFilter === 'vehicles' && (
+          <select
+            value={vehicleTypeFilter}
+            onChange={(e) => setVehicleTypeFilter(e.target.value)}
+            className="min-h-[36px] rounded-xl crystal-input px-3 text-xs"
           >
-            {f.label}
-          </button>
-        ))}
+            <option value="all" className="bg-slate-900">Semua Jenis Kendaraan</option>
+            {vehicleTypeOptions.map((key) => (
+              <option key={key} value={key} className="bg-slate-900">{formatServiceLabel(key)}</option>
+            ))}
+          </select>
+        )}
       </div>
 
-      {filtered.length === 0 ? (
+      {statusFilter === 'vehicles' ? (
+        filteredFleet.length === 0 ? (
+          <EmptyCollectionState
+            collectionName="driver_vehicles & vehicles"
+            title="Belum Ada Data Armada Kendaraan"
+            description="Setiap kendaraan milik mitra driver (Motor, Mobil L, Mobil XL, Pickup Bak Kecil, Pickup Box Kecil, Mobil Van, Engkel, Van Besar) akan tampil otomatis di sini."
+          />
+        ) : (
+          <div className="rounded-2xl crystal-panel overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 text-slate-400">
+                <tr>
+                  <th className="p-3.5">Jenis Armada</th>
+                  <th className="p-3.5">Model &amp; Warna</th>
+                  <th className="p-3.5">Plat Nomor</th>
+                  <th className="p-3.5">Mitra Driver</th>
+                  <th className="p-3.5">Status</th>
+                  <th className="p-3.5">Sumber</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {filteredFleet.map((v) => (
+                  <tr key={`${v.sourceCollection}_${v.id}`}>
+                    <td className="p-3.5 font-semibold text-violet-300">
+                      {formatServiceLabel(v.vehicleType)}
+                    </td>
+                    <td className="p-3.5 text-slate-200">
+                      {String(v.vehicleModel || '-')} · {String(v.vehicleColor || '-')}
+                    </td>
+                    <td className="p-3.5 font-mono-num font-semibold text-white">
+                      {String(v.plateNumber || '-')}
+                    </td>
+                    <td className="p-3.5 text-slate-300">{String(v.driverName || v.driverId || '-')}</td>
+                    <td className="p-3.5">
+                      <SemanticStatusText
+                        status={String(v.operationalStatus || v.status || 'OFFLINE').toUpperCase()}
+                        tone={v.operationalStatus === 'ONLINE' || v.operationalStatus === 'ON_TRIP' ? 'success' : 'warning'}
+                      />
+                    </td>
+                    <td className="p-3.5 font-mono-num text-[11px] text-slate-500">
+                      /{v.sourceCollection}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : filtered.length === 0 ? (
         <EmptyCollectionState
           collectionName="drivers & driver_verifications"
           title="Belum Ada Data Mitra Driver"
@@ -195,7 +365,7 @@ export const DriverManagementPage: React.FC<{
                     <p className="text-[11px] text-slate-400">{d.city || '-'}</p>
                   </td>
                   <td className="p-3.5 text-slate-300">
-                    <span className="uppercase">{d.vehicleType || '-'}</span> · {d.vehicleColor || '-'} ·{' '}
+                    <span className="text-violet-300 font-medium">{formatServiceLabel(d.vehicleType)}</span> · {d.vehicleColor || '-'} ·{' '}
                     <span className="font-mono-num text-white">{d.plateNumber || '-'}</span>
                   </td>
                   <td className="p-3.5">
@@ -248,7 +418,7 @@ export const DriverManagementPage: React.FC<{
         {selectedDriver && (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3 rounded-xl crystal-subtle p-4 text-slate-300">
-              <p>Kendaraan: <span className="text-white">{selectedDriver.vehicleType} {selectedDriver.vehicleModel}</span></p>
+              <p>Kendaraan: <span className="text-white">{formatServiceLabel(selectedDriver.vehicleType)} {selectedDriver.vehicleModel}</span></p>
               <p>Warna &amp; Plat: <span className="text-white font-mono-num">{selectedDriver.vehicleColor} · {selectedDriver.plateNumber}</span></p>
               <p>KTP (Tersamarkan): <span className="font-mono-num text-white">{selectedVerification?.ktpNumberMasked || '-'}</span></p>
               <p>SIM (Tersamarkan): <span className="font-mono-num text-white">{selectedVerification?.simNumberMasked || '-'}</span></p>
@@ -289,7 +459,7 @@ export const DriverManagementPage: React.FC<{
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleKyc(selectedDriver.id, 'approved')}
-                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white"
+                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
               >
                 Setujui Verifikasi Driver
               </button>
@@ -297,7 +467,7 @@ export const DriverManagementPage: React.FC<{
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleKyc(selectedDriver.id, 'rejected')}
-                className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white"
+                className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer"
               >
                 Tolak Verifikasi
               </button>
@@ -305,7 +475,7 @@ export const DriverManagementPage: React.FC<{
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleToggleAccount(selectedDriver.id, selectedDriver.accountStatus === 'suspended' ? 'active' : 'suspended')}
-                className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-amber-200"
+                className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-amber-200 cursor-pointer"
               >
                 {selectedDriver.accountStatus === 'suspended' ? 'Aktifkan Kembali' : 'Nonaktifkan Sementara'}
               </button>
@@ -316,3 +486,4 @@ export const DriverManagementPage: React.FC<{
     </div>
   );
 };
+

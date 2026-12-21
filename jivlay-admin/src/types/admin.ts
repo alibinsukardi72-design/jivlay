@@ -77,7 +77,20 @@ export interface DriverDoc extends GenericFirestoreDoc {
   uid?: string;
   fullName?: string;
   city?: string;
-  vehicleType?: 'motor' | 'mobil' | 'pickup' | 'box' | 'truck';
+  vehicleType?:
+    | 'motor'
+    | 'mobil'
+    | 'mobil_l'
+    | 'mobil_xl'
+    | 'pickup'
+    | 'pickup_bak'
+    | 'pickup_box'
+    | 'box'
+    | 'mobil_van'
+    | 'engkel'
+    | 'van_besar'
+    | 'truck'
+    | string;
   vehicleModel?: string;
   vehicleColor?: string;
   plateNumber?: string;
@@ -89,6 +102,20 @@ export interface DriverDoc extends GenericFirestoreDoc {
   accountStatus?: 'active' | 'restricted' | 'suspended';
   lat?: number;
   lng?: number;
+}
+
+export interface VehicleFleetDoc extends GenericFirestoreDoc {
+  driverId?: string;
+  driverName?: string;
+  vehicleType?: string;
+  vehicleModel?: string;
+  vehicleColor?: string;
+  plateNumber?: string;
+  status?: string;
+  operationalStatus?: string;
+  capacityLabel?: string;
+  sourceCollection?: string;
+  updatedAt?: unknown;
 }
 
 export interface DriverVerificationDoc extends GenericFirestoreDoc {
@@ -109,16 +136,36 @@ export interface DriverVerificationDoc extends GenericFirestoreDoc {
 
 export interface TripDoc extends GenericFirestoreDoc {
   orderCode?: string;
-  serviceType?: 'motor' | 'mobil' | 'kurir' | 'food' | 'pengiriman_barang' | 'barang_besar';
+  serviceType?:
+    | 'motor'
+    | 'jivfood'
+    | 'jivkurir'
+    | 'mobil'
+    | 'mobil_l'
+    | 'mobil_xl'
+    | 'pickup_bak'
+    | 'pickup_box'
+    | 'mobil_van'
+    | 'engkel'
+    | 'van_besar'
+    | 'kurir'
+    | 'food'
+    | 'pengiriman_barang'
+    | 'barang_besar'
+    | string;
+  vehicleLabel?: string;
   customerId?: string;
   customerName?: string;
   driverId?: string;
   driverName?: string;
-  status?: 'new' | 'searching_driver' | 'active' | 'completed' | 'cancelled' | 'disputed';
-  paymentMethod?: 'cash' | 'digital_wallet' | 'qris';
-  paymentStatus?: 'pending' | 'paid' | 'refunded';
+  status?: 'new' | 'searching_driver' | 'active' | 'completed' | 'cancelled' | 'disputed' | string;
+  paymentMethod?: 'Tunai' | 'QRIS' | 'Transfer Bank' | 'E-Wallet' | 'Saldo JIVPay' | 'cash' | 'digital_wallet' | 'qris' | string;
+  paymentSubProvider?: string;
+  virtualAccountNumber?: string;
+  paymentStatus?: 'pending' | 'paid' | 'refunded' | string;
   tripPin?: string;
   fareAmount?: number;
+  distanceKm?: number;
   pickupLabel?: string;
   destinationLabel?: string;
   pickupLat?: number;
@@ -128,6 +175,7 @@ export interface TripDoc extends GenericFirestoreDoc {
   isDelayed?: boolean;
   routeDeviation?: boolean;
   createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface TripTrackingDoc extends GenericFirestoreDoc {
@@ -272,3 +320,107 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
     'analytics_reports',
   ],
 };
+
+export const ALL_SERVICE_FILTERS: { id: string; label: string }[] = [
+  { id: 'all', label: 'Semua Layanan' },
+  { id: 'motor', label: 'Motor' },
+  { id: 'jivfood', label: 'JIVFood' },
+  { id: 'jivkurir', label: 'JIVKurir' },
+  { id: 'mobil_l', label: 'Mobil L' },
+  { id: 'mobil_xl', label: 'Mobil XL' },
+  { id: 'pickup_bak', label: 'Pickup Bak Kecil' },
+  { id: 'pickup_box', label: 'Pickup Box Kecil' },
+  { id: 'mobil_van', label: 'Mobil Van' },
+  { id: 'engkel', label: 'Engkel' },
+  { id: 'van_besar', label: 'Van Besar' },
+];
+
+export const PAYMENT_METHOD_FILTERS: { id: string; label: string }[] = [
+  { id: 'all', label: 'Semua Metode' },
+  { id: 'Tunai', label: 'Tunai' },
+  { id: 'QRIS', label: 'QRIS' },
+  { id: 'Transfer Bank', label: 'Transfer Bank' },
+  { id: 'E-Wallet', label: 'E-Wallet' },
+  { id: 'Saldo JIVPay', label: 'Saldo JIVPay' },
+];
+
+export const SERVICE_LABELS: Record<string, string> = {
+  motor: 'Motor',
+  ojek: 'Motor',
+  jivfood: 'JIVFood',
+  food: 'JIVFood',
+  jivkurir: 'JIVKurir',
+  kurir: 'JIVKurir',
+  mobil: 'Mobil',
+  mobil_l: 'Mobil L',
+  mobil_xl: 'Mobil XL',
+  pickup: 'Pickup Bak Kecil',
+  pickup_bak: 'Pickup Bak Kecil',
+  pickup_box: 'Pickup Box Kecil',
+  box: 'Pickup Box Kecil',
+  mobil_van: 'Mobil Van',
+  engkel: 'Engkel',
+  van_besar: 'Van Besar',
+  truck: 'Engkel',
+  pengiriman_barang: 'Pickup Box Kecil',
+  barang_besar: 'Engkel',
+};
+
+export function normalizeServiceKey(raw?: unknown): string {
+  const key = String(raw || '').trim().toLowerCase();
+  if (!key) return 'lainnya';
+  if (key === 'food') return 'jivfood';
+  if (key === 'kurir') return 'jivkurir';
+  if (key === 'ojek') return 'motor';
+  if (key === 'pickup') return 'pickup_bak';
+  if (key === 'box') return 'pickup_box';
+  return key;
+}
+
+export function formatServiceLabel(raw?: unknown, fallbackLabel?: unknown): string {
+  if (typeof fallbackLabel === 'string' && fallbackLabel.trim()) {
+    return fallbackLabel.trim();
+  }
+  const key = String(raw || '').trim().toLowerCase();
+  if (!key) return '-';
+  return SERVICE_LABELS[key] || String(raw).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function normalizePaymentMethod(raw?: unknown): string {
+  const val = String(raw || '').trim().toLowerCase();
+  if (!val) return '-';
+  if (val === 'cash' || val === 'tunai' || val.includes('tunai')) return 'Tunai';
+  if (val === 'qris' || val.includes('qris')) return 'QRIS';
+  if (val.includes('transfer') || val.includes('bank') || val.includes('va') || val.includes('virtual')) {
+    return 'Transfer Bank';
+  }
+  if (val.includes('jivpay') || val.includes('saldo')) return 'Saldo JIVPay';
+  if (val === 'digital_wallet' || val.includes('wallet') || val.includes('gopay') || val.includes('ovo') || val.includes('dana') || val.includes('shopee')) {
+    return 'E-Wallet';
+  }
+  return String(raw).trim();
+}
+
+export function toTimestampMs(val: unknown): number {
+  if (!val) return 0;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  if (typeof val === 'string') {
+    const parsed = Date.parse(val);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (typeof val === 'object') {
+    const rec = val as { toMillis?: () => number; seconds?: number };
+    if (typeof rec.toMillis === 'function') {
+      try {
+        return rec.toMillis();
+      } catch {
+        return 0;
+      }
+    }
+    if (typeof rec.seconds === 'number') {
+      return rec.seconds * 1000;
+    }
+  }
+  return 0;
+}
+

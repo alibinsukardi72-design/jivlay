@@ -214,7 +214,7 @@ service cloud.firestore {
         data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
         (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
         (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
-        data.vehicleType in ['motor', 'mobil', 'pickup', 'box', 'truck'] &&
+        data.vehicleType in ['motor', 'mobil', 'mobil_l', 'mobil_xl', 'pickup', 'pickup_bak', 'pickup_box', 'box', 'mobil_van', 'engkel', 'van_besar', 'truck'] &&
         (!('vehicleModel' in data) || (data.vehicleModel is string && data.vehicleModel.size() <= 80)) &&
         (!('vehicleColor' in data) || (data.vehicleColor is string && data.vehicleColor.size() <= 40)) &&
         (!('plateNumber' in data) || (data.plateNumber is string && data.plateNumber.size() <= 24)) &&
@@ -243,6 +243,31 @@ service cloud.firestore {
         (!('skckPhotoUrl' in data) || (data.skckPhotoUrl is string && data.skckPhotoUrl.size() <= 500)) &&
         (!('vehiclePhotoUrl' in data) || (data.vehiclePhotoUrl is string && data.vehiclePhotoUrl.size() <= 500)) &&
         (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 300)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['orderRef', 'customerId', 'amount', 'method', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'orderRef', 'tripId', 'serviceType', 'vehicleLabel',
+          'customerId', 'customerName', 'driverId', 'driverName',
+          'amount', 'method', 'subProvider', 'virtualAccountNumber',
+          'status', 'txType', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderRef is string && data.orderRef.size() >= 1 && data.orderRef.size() <= 128 &&
+        data.customerId == request.auth.uid &&
+        data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+        data.method in ['Tunai', 'QRIS', 'Transfer Bank', 'E-Wallet', 'Saldo JIVPay', 'cash', 'qris', 'digital_wallet'] &&
+        data.status in ['pending', 'paid', 'PENDING', 'PAID', 'refunded'] &&
+        (!('tripId' in data) || (data.tripId is string && data.tripId.size() <= 128)) &&
+        (!('serviceType' in data) || (data.serviceType is string && data.serviceType.size() <= 40)) &&
+        (!('vehicleLabel' in data) || (data.vehicleLabel is string && data.vehicleLabel.size() <= 80)) &&
+        (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 80)) &&
+        (!('driverId' in data) || (data.driverId is string && data.driverId.size() <= 128)) &&
+        (!('driverName' in data) || (data.driverName is string && data.driverName.size() <= 80)) &&
+        (!('subProvider' in data) || (data.subProvider is string && data.subProvider.size() <= 40)) &&
+        (!('virtualAccountNumber' in data) || (data.virtualAccountNumber is string && data.virtualAccountNumber.size() <= 40)) &&
+        (!('txType' in data) || (data.txType is string && data.txType.size() <= 40)) &&
         data.updatedAt == request.time;
     }
 
@@ -676,10 +701,30 @@ service cloud.firestore {
     match /payments/{paymentId} {
       allow get: if isValidId(paymentId) && (
         hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
-        (isSignedIn() && existing().customerId == request.auth.uid)
+        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
       );
       allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']);
-      allow create, update, delete: if false;
+      allow create: if isValidId(paymentId) && isSignedIn() &&
+        isValidPayment(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(paymentId) && (
+        hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
+        (
+          isSignedIn() &&
+          existing().customerId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'driverId', 'driverName', 'updatedAt']) &&
+          incoming().status in ['pending', 'paid', 'PAID'] &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
+          isSignedIn() &&
+          existing().driverId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          incoming().status in ['paid', 'PAID'] &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow delete: if false;
     }
 
     match /commissions/{commissionId} {

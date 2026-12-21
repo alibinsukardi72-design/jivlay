@@ -151,6 +151,7 @@ export type DirectMobilityType = 'ojek' | 'mobil' | LogisticsServiceId | 'makana
 export interface RideBooking {
   id: string;
   type: 'ojek' | 'mobil';
+  serviceCode?: string;
   mode: PlatformMode;
   gpsSource: GpsSource;
   billingStatus: 'NO_CHARGE_SIMULATION' | 'LIVE_READY';
@@ -513,7 +514,8 @@ export interface DriverOrderRequest {
   customerName: string;
   customerPhotoUrl?: string;
   customerPhone: string;
-  serviceType: 'Ojek Motor' | 'Mobil' | 'JIVLAY Food' | 'JIVLAY Courier';
+  serviceType: string;
+  serviceCode?: string;
   vehicleRequired: 'motor' | 'mobil';
   mode: PlatformMode;
   isSimulation: boolean;

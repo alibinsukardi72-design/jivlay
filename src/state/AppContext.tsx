@@ -63,7 +63,9 @@ import {
   DEFAULT_PRICING_CONFIG,
   PricingConfig,
   addKomentarDoc,
+  assignTripDriverDoc,
   createNotifikasiDoc,
+  createPaymentRecordDoc,
   createPostinganDoc,
   createTripOrderDoc,
   createVideoDoc,
@@ -338,6 +340,7 @@ interface AppContextValue {
   markRidePaymentPaid: (rideId: string) => void;
   createDemoRide: (payload: {
     type: 'ojek' | 'mobil';
+    serviceCode?: string;
     pickup: string;
     destination: string;
     vehicleLabel: string;
@@ -2289,6 +2292,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createDemoRide = useCallback(
     (payload: {
       type: 'ojek' | 'mobil';
+      serviceCode?: string;
       pickup: string;
       destination: string;
       vehicleLabel: string;
@@ -2327,6 +2331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const booking: RideBooking = {
         id: bookingId,
         type: payload.type,
+        serviceCode: payload.serviceCode || (isOjek ? 'motor' : 'mobil'),
         mode: 'LIVE',
         gpsSource: 'DEVICE_GPS',
         billingStatus: 'LIVE_READY',
@@ -2371,7 +2376,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerName: currentUser.name,
         customerPhotoUrl: currentUser.avatarUrl,
         customerPhone: driverProfile.phone || '',
-        serviceType: isOjek ? 'Ojek Motor' : 'Mobil',
+        serviceType: payload.vehicleLabel || (isOjek ? 'Ojek Motor' : 'Mobil'),
+        serviceCode: payload.serviceCode || (isOjek ? 'motor' : 'mobil'),
         vehicleRequired: isOjek ? 'motor' : 'mobil',
         mode: 'LIVE',
         isSimulation: false,
@@ -2414,6 +2420,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         void createTripOrderDoc(booking, currentUser.name).catch(() => {
           showToast('Gagal membuat pesanan, silakan coba lagi');
+        });
+        void createPaymentRecordDoc(booking, currentUser.name).catch(() => {
+          // Non-blocking sync to Admin payments ledger
         });
       }
 
@@ -2548,11 +2557,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
 
       setLiveFoodCourierHistory((prev) => [order, ...prev]);
+      if (firebaseUid && isFirebaseReady()) {
+        const isFood = payload.type === 'makanan' || payload.type === 'food';
+        const mappedBooking: RideBooking = {
+          id: order.id,
+          type: 'ojek',
+          serviceCode: isFood ? 'jivfood' : 'jivkurir',
+          mode: 'LIVE',
+          gpsSource: 'DEVICE_GPS',
+          billingStatus: 'LIVE_READY',
+          pickup: payload.pickup,
+          destination: payload.destination,
+          pickupCoords: latestDeviceGps
+            ? { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng }
+            : { lat: -6.2266, lng: 106.7988 },
+          destinationCoords: { lat: -6.2248, lng: 106.8114 },
+          vehicleLabel: payload.serviceName,
+          estimatedFare: payload.estimatedTotal,
+          distanceKm: 2.5,
+          etaMinutes: 20,
+          driverName: 'Menunggu Mitra Driver',
+          driverRating: 0,
+          plateNumber: '-',
+          vehicleModel: payload.serviceName,
+          status: 'Mencari Pengemudi',
+          paymentMethod: 'Tunai',
+          paymentStatus: 'PENDING',
+          createdAt: 'Baru saja',
+        };
+        void createTripOrderDoc(mappedBooking, currentUser.name).catch(() => {});
+        void createPaymentRecordDoc(mappedBooking, currentUser.name).catch(() => {});
+      }
       showToast(`${payload.serviceName} berhasil dipesan`);
       logActivity(`${payload.serviceName}: ${payload.title}`, 'Perjalanan');
       return order;
     },
-    [logActivity, showToast]
+    [currentUser.name, firebaseUid, latestDeviceGps, logActivity, showToast]
   );
 
   const setMobilityRole = useCallback(
@@ -3098,6 +3138,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
 
       syncCustomerRideStage(target, 'ORDER_ACCEPTED');
+      if (firebaseUid && isFirebaseReady() && target.customerOrderId) {
+        void assignTripDriverDoc(target.customerOrderId, driverProfile.userId || driverProfile.id, driverProfile.fullName).catch(() => {});
+      }
       setDriverProfile((prev) => ({
         ...prev,
         operationalStatus: 'ON_TRIP',
@@ -3326,13 +3369,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         )
       );
       syncCustomerRideStage(target, 'PAYMENT_CONFIRMED');
+      if (firebaseUid && isFirebaseReady() && target.customerOrderId) {
+        void updateTripPaymentStatusDoc(target.customerOrderId, 'paid').catch(() => {});
+      }
       showToast(
         target.paymentMethod === 'Tunai'
           ? 'Pembayaran tunai dikonfirmasi diterima'
           : 'Pembayaran digital terkonfirmasi lunas'
       );
     },
-    [driverOrders, driverProfile.id, showToast, syncCustomerRideStage]
+    [driverOrders, driverProfile.id, firebaseUid, showToast, syncCustomerRideStage]
   );
 
   const completeDriverTrip = useCallback(

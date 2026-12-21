@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import {
   AdminModal,
@@ -10,17 +10,24 @@ import {
   formatRupiah,
   formatTimestamp,
 } from '../components/AdminUI';
-import { fetchCollectionSafe } from '../repositories/firestoreRepo';
+import { fetchCollectionSafe, subscribeCollectionSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
-import { GenericFirestoreDoc, TripDoc, UserAccountDoc } from '../types/admin';
+import {
+  GenericFirestoreDoc,
+  TripDoc,
+  UserAccountDoc,
+  formatServiceLabel,
+  normalizePaymentMethod,
+} from '../types/admin';
 
 export const CustomerManagementPage: React.FC = () => {
   const { canAccessModule, showToast } = useAdminAuth();
   const allowed = canAccessModule('customer_management');
 
   const [loading, setLoading] = useState(true);
-  const [customers, setCustomers] = useState<UserAccountDoc[]>([]);
+  const [usersDocs, setUsersDocs] = useState<UserAccountDoc[]>([]);
+  const [penggunaDocs, setPenggunaDocs] = useState<UserAccountDoc[]>([]);
   const [trips, setTrips] = useState<TripDoc[]>([]);
   const [payments, setPayments] = useState<GenericFirestoreDoc[]>([]);
   const [reports, setReports] = useState<GenericFirestoreDoc[]>([]);
@@ -32,7 +39,6 @@ export const CustomerManagementPage: React.FC = () => {
   const loadCustomers = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-
     const [uRes, pRes, tRes, payRes, repRes] = await Promise.all([
       fetchCollectionSafe<UserAccountDoc>('users', { maxLimit: 200 }),
       fetchCollectionSafe<UserAccountDoc>('pengguna', { maxLimit: 200 }),
@@ -41,13 +47,9 @@ export const CustomerManagementPage: React.FC = () => {
       fetchCollectionSafe<GenericFirestoreDoc>('user_reports', { maxLimit: 150 }),
     ]);
 
-    const mergedMap = new Map<string, UserAccountDoc>();
-    for (const u of [...pRes.items, ...uRes.items]) {
-      mergedMap.set(u.uid || u.id, u);
-    }
-
     setErrorMsg(uRes.error || tRes.error || payRes.error || repRes.error || null);
-    setCustomers(Array.from(mergedMap.values()));
+    setUsersDocs(uRes.items);
+    setPenggunaDocs(pRes.items);
     setTrips(tRes.items);
     setPayments(payRes.items);
     setReports(repRes.items);
@@ -55,8 +57,39 @@ export const CustomerManagementPage: React.FC = () => {
   }, [allowed]);
 
   useEffect(() => {
-    void loadCustomers();
-  }, [loadCustomers]);
+    if (!allowed) return;
+    setLoading(true);
+    const unsubs = [
+      subscribeCollectionSafe<UserAccountDoc>(
+        'users',
+        200,
+        (items) => {
+          setUsersDocs(items);
+          setErrorMsg(null);
+          setLoading(false);
+        },
+        (msg) => {
+          setErrorMsg(msg);
+          setLoading(false);
+        }
+      ),
+      subscribeCollectionSafe<UserAccountDoc>('pengguna', 200, setPenggunaDocs),
+      subscribeCollectionSafe<TripDoc>('trips', 200, setTrips),
+      subscribeCollectionSafe<GenericFirestoreDoc>('payments', 200, setPayments),
+      subscribeCollectionSafe<GenericFirestoreDoc>('user_reports', 150, setReports),
+    ];
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [allowed]);
+
+  const customers = useMemo(() => {
+    const mergedMap = new Map<string, UserAccountDoc>();
+    for (const u of [...penggunaDocs, ...usersDocs]) {
+      mergedMap.set(u.uid || u.id, u);
+    }
+    return Array.from(mergedMap.values());
+  }, [penggunaDocs, usersDocs]);
 
   if (!allowed) {
     return (
@@ -106,15 +139,21 @@ export const CustomerManagementPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">Manajemen Akun Customer</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">Manajemen Akun Customer</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live
+            </span>
+          </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            Data profil customer (/users &amp; /pengguna), riwayat order, riwayat pembayaran, serta pengendalian status akun.
+            Data profil customer (/users &amp; /pengguna), riwayat order, riwayat pembayaran, serta pengendalian status akun secara langsung.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadCustomers()}
-          className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2"
+          className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Muat Ulang</span>
@@ -123,7 +162,7 @@ export const CustomerManagementPage: React.FC = () => {
 
       {errorMsg && <ErrorAlertStrip message={errorMsg} />}
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <MetricCard label="Total Akun Customer" value={customers.length} />
         <MetricCard label="Akun Dibatasi / Suspend" value={customers.filter((c) => c.accountStatus === 'restricted' || c.accountStatus === 'suspended').length} tone="warning" />
         <MetricCard label="Akun Risiko Tinggi" value={customers.filter((c) => c.riskLevel === 'high' || c.riskLevel === 'critical').length} tone="danger" />
@@ -153,40 +192,48 @@ export const CustomerManagementPage: React.FC = () => {
               <tr>
                 <th className="p-3.5">Nama &amp; Username</th>
                 <th className="p-3.5">Email / HP</th>
+                <th className="p-3.5">Order / Bayar</th>
                 <th className="p-3.5">Status Akun</th>
                 <th className="p-3.5">Tingkat Risiko</th>
                 <th className="p-3.5 text-right">Detail</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {filtered.map((c) => (
-                <tr key={c.id}>
-                  <td className="p-3.5">
-                    <p className="font-semibold text-white">{c.name || c.id}</p>
-                    <p className="text-[11px] text-slate-400">@{c.username || '-'}</p>
-                  </td>
-                  <td className="p-3.5 text-slate-300">
-                    <p>{c.email || '-'}</p>
-                    <p className="font-mono-num text-[11px] text-slate-400">{c.phone || '-'}</p>
-                  </td>
-                  <td className="p-3.5">
-                    <SemanticStatusText
-                      status={String(c.accountStatus || 'active').toUpperCase()}
-                      tone={c.accountStatus === 'suspended' || c.accountStatus === 'banned' ? 'danger' : c.accountStatus === 'restricted' ? 'warning' : 'success'}
-                    />
-                  </td>
-                  <td className="p-3.5 text-slate-300 uppercase">{c.riskLevel || 'low'}</td>
-                  <td className="p-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedUser(c)}
-                      className="min-h-[34px] px-3 rounded-lg aurora-btn text-xs font-semibold text-white"
-                    >
-                      Riwayat &amp; Aksi
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((c) => {
+                const tripCount = trips.filter((t) => t.customerId === c.id || t.customerId === c.uid).length;
+                const payCount = payments.filter((p) => p.customerId === c.id || p.uid === c.id).length;
+                return (
+                  <tr key={c.id}>
+                    <td className="p-3.5">
+                      <p className="font-semibold text-white">{c.name || c.id}</p>
+                      <p className="text-[11px] text-slate-400">@{c.username || '-'}</p>
+                    </td>
+                    <td className="p-3.5 text-slate-300">
+                      <p>{c.email || '-'}</p>
+                      <p className="font-mono-num text-[11px] text-slate-400">{c.phone || '-'}</p>
+                    </td>
+                    <td className="p-3.5 font-mono-num text-slate-300">
+                      {tripCount} order · {payCount} bayar
+                    </td>
+                    <td className="p-3.5">
+                      <SemanticStatusText
+                        status={String(c.accountStatus || 'active').toUpperCase()}
+                        tone={c.accountStatus === 'suspended' || c.accountStatus === 'banned' ? 'danger' : c.accountStatus === 'restricted' ? 'warning' : 'success'}
+                      />
+                    </td>
+                    <td className="p-3.5 text-slate-300 uppercase">{c.riskLevel || 'low'}</td>
+                    <td className="p-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUser(c)}
+                        className="min-h-[34px] px-3 rounded-lg aurora-btn text-xs font-semibold text-white cursor-pointer"
+                      >
+                        Riwayat &amp; Aksi
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -206,9 +253,25 @@ export const CustomerManagementPage: React.FC = () => {
               <div className="space-y-1.5">
                 <p className="font-semibold text-white">Riwayat Order Terbaru</p>
                 {userTrips.slice(0, 5).map((t) => (
-                  <div key={t.id} className="rounded-lg crystal-subtle px-3 py-2 flex justify-between">
-                    <span className="text-slate-300">{t.orderCode || t.id} ({t.serviceType})</span>
-                    <span className="font-mono-num text-white">{formatRupiah(t.fareAmount)}</span>
+                  <div key={t.id} className="rounded-lg crystal-subtle px-3 py-2 flex justify-between gap-2">
+                    <span className="text-slate-300 truncate">
+                      {t.orderCode || t.id} · {formatServiceLabel(t.serviceType, t.vehicleLabel)} ({normalizePaymentMethod(t.paymentMethod)})
+                    </span>
+                    <span className="font-mono-num text-white shrink-0">{formatRupiah(t.fareAmount)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {userPayments.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="font-semibold text-white">Riwayat Pembayaran Terbaru</p>
+                {userPayments.slice(0, 5).map((p) => (
+                  <div key={p.id} className="rounded-lg crystal-subtle px-3 py-2 flex justify-between gap-2">
+                    <span className="text-slate-300 truncate">
+                      {String(p.orderRef || p.id)} · {normalizePaymentMethod(p.method)} ({String(p.status || 'pending').toUpperCase()})
+                    </span>
+                    <span className="font-mono-num text-emerald-300 shrink-0">{formatRupiah(p.amount)}</span>
                   </div>
                 ))}
               </div>
@@ -219,7 +282,7 @@ export const CustomerManagementPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleStatusChange(selectedUser.id, 'active')}
-                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 text-xs font-semibold text-white"
+                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 text-xs font-semibold text-white cursor-pointer"
               >
                 Aktifkan Akun
               </button>
@@ -227,7 +290,7 @@ export const CustomerManagementPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleStatusChange(selectedUser.id, 'restricted')}
-                className="min-h-[40px] px-4 rounded-xl bg-amber-600 text-xs font-semibold text-white"
+                className="min-h-[40px] px-4 rounded-xl bg-amber-600 text-xs font-semibold text-white cursor-pointer"
               >
                 Batasi Sementara
               </button>
@@ -235,7 +298,7 @@ export const CustomerManagementPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleStatusChange(selectedUser.id, 'suspended')}
-                className="min-h-[40px] px-4 rounded-xl bg-rose-600 text-xs font-semibold text-white"
+                className="min-h-[40px] px-4 rounded-xl bg-rose-600 text-xs font-semibold text-white cursor-pointer"
               >
                 Suspend Akun
               </button>
@@ -246,3 +309,4 @@ export const CustomerManagementPage: React.FC = () => {
     </div>
   );
 };
+

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { MapPin, RefreshCw } from 'lucide-react';
 import {
   BarChartPanel,
@@ -11,8 +11,8 @@ import {
 } from '../components/AdminUI';
 import {
   fetchCollectionCountSafe,
-  fetchCollectionSafe,
   fetchDocSafe,
+  subscribeCollectionSafe,
 } from '../repositories/firestoreRepo';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import {
@@ -21,28 +21,10 @@ import {
   GenericFirestoreDoc,
   PlatformWalletDoc,
   TripDoc,
+  VehicleFleetDoc,
+  formatServiceLabel,
+  normalizeServiceKey,
 } from '../types/admin';
-
-interface OverviewState {
-  totalUsers: number;
-  totalPosts: number;
-  totalDrivers: number;
-  onlineDrivers: number;
-  offlineDrivers: number;
-  activeOrders: number;
-  completedTrips: number;
-  incomingReports: number;
-  totalReports: number;
-  pendingVideos: number;
-  safetyIncidents: number;
-  platformBalance: number | null;
-  totalPlatformRevenue: number | null;
-  suspiciousTxCount: number;
-  criticalAlertsCount: number;
-  serviceCounts: { label: string; value: number }[];
-  recentAlerts: GenericFirestoreDoc[];
-  errors: string[];
-}
 
 export const OverviewPage: React.FC<{
   onNavigateModule: (id: AdminModuleId) => void;
@@ -50,135 +32,200 @@ export const OverviewPage: React.FC<{
   const { canAccessModule } = useAdminAuth();
   const canReadWallet = canAccessModule('platform_wallet');
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<OverviewState>({
-    totalUsers: 0,
-    totalPosts: 0,
-    totalDrivers: 0,
-    onlineDrivers: 0,
-    offlineDrivers: 0,
-    activeOrders: 0,
-    completedTrips: 0,
-    incomingReports: 0,
-    totalReports: 0,
-    pendingVideos: 0,
-    safetyIncidents: 0,
-    platformBalance: null,
-    totalPlatformRevenue: null,
-    suspiciousTxCount: 0,
-    criticalAlertsCount: 0,
-    serviceCounts: [],
-    recentAlerts: [],
-    errors: [],
-  });
 
-  const loadOverview = useCallback(async () => {
+  const [usersDocs, setUsersDocs] = useState<GenericFirestoreDoc[]>([]);
+  const [penggunaDocs, setPenggunaDocs] = useState<GenericFirestoreDoc[]>([]);
+  const [drivers, setDrivers] = useState<DriverDoc[]>([]);
+  const [trips, setTrips] = useState<TripDoc[]>([]);
+  const [payments, setPayments] = useState<GenericFirestoreDoc[]>([]);
+  const [driverVehicles, setDriverVehicles] = useState<VehicleFleetDoc[]>([]);
+  const [vehiclesCol, setVehiclesCol] = useState<VehicleFleetDoc[]>([]);
+  const [reports, setReports] = useState<GenericFirestoreDoc[]>([]);
+  const [videos, setVideos] = useState<GenericFirestoreDoc[]>([]);
+  const [modQueue, setModQueue] = useState<GenericFirestoreDoc[]>([]);
+  const [sosAlerts, setSosAlerts] = useState<GenericFirestoreDoc[]>([]);
+  const [emergCases, setEmergCases] = useState<GenericFirestoreDoc[]>([]);
+  const [aiEvents, setAiEvents] = useState<GenericFirestoreDoc[]>([]);
+
+  const [totalPosts, setTotalPosts] = useState(0);
+  const [laporanCount, setLaporanCount] = useState(0);
+  const [wallet, setWallet] = useState<PlatformWalletDoc | null>(null);
+  const [errorMap, setErrorMap] = useState<Record<string, string>>({});
+
+  const loadStaticMetrics = useCallback(async () => {
     setLoading(true);
-
-    const errors: string[] = [];
-    const [
-      usersCount,
-      penggunaCount,
-      postinganCount,
-      postsCount,
-      laporanCount,
-      driversRes,
-      tripsRes,
-      reportsRes,
-      videosRes,
-      modQueueRes,
-      sosRes,
-      emergRes,
-      paymentsRes,
-      aiRes,
-      walletRes,
-    ] = await Promise.all([
-      fetchCollectionCountSafe('users'),
-      fetchCollectionCountSafe('pengguna'),
+    const [postinganCount, postsCount, lapCount, walletRes] = await Promise.all([
       fetchCollectionCountSafe('postingan'),
       fetchCollectionCountSafe('posts'),
       fetchCollectionCountSafe('laporan'),
-      fetchCollectionSafe<DriverDoc>('drivers', { maxLimit: 300 }),
-      fetchCollectionSafe<TripDoc>('trips', { maxLimit: 300 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('user_reports', { maxLimit: 150 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('videos', { maxLimit: 200 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('moderation_queue', { maxLimit: 150 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('sos_alerts', { maxLimit: 100 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('emergency_cases', { maxLimit: 100 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('payments', { maxLimit: 200 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('ai_security_events', { maxLimit: 100 }),
       canReadWallet ? fetchDocSafe<PlatformWalletDoc>('platform_wallets', 'main') : Promise.resolve({ data: null, exists: false }),
     ]);
+    setTotalPosts(postinganCount + postsCount);
+    setLaporanCount(lapCount);
+    setWallet(walletRes.data);
+    setLoading(false);
+  }, [canReadWallet]);
 
-    for (const r of [driversRes, tripsRes, reportsRes, videosRes, modQueueRes, sosRes, emergRes, paymentsRes, aiRes]) {
-      if (r.error) errors.push(r.error);
-    }
+  useEffect(() => {
+    void loadStaticMetrics();
+  }, [loadStaticMetrics]);
 
-    const onlineDrivers = driversRes.items.filter(
+  useEffect(() => {
+    const clearErr = (k: string) =>
+      setErrorMap((prev) => {
+        if (!(k in prev)) return prev;
+        const next = { ...prev };
+        delete next[k];
+        return next;
+      });
+    const setErr = (k: string, msg: string) =>
+      setErrorMap((prev) => ({ ...prev, [k]: msg }));
+
+    const unsubs = [
+      subscribeCollectionSafe<GenericFirestoreDoc>('users', 300, (items) => {
+        setUsersDocs(items);
+        clearErr('users');
+      }, (msg) => setErr('users', msg)),
+      subscribeCollectionSafe<GenericFirestoreDoc>('pengguna', 300, (items) => {
+        setPenggunaDocs(items);
+        clearErr('pengguna');
+      }),
+      subscribeCollectionSafe<DriverDoc>('drivers', 300, (items) => {
+        setDrivers(items);
+        clearErr('drivers');
+      }, (msg) => setErr('drivers', msg)),
+      subscribeCollectionSafe<TripDoc>('trips', 300, (items) => {
+        setTrips(items);
+        clearErr('trips');
+      }, (msg) => setErr('trips', msg)),
+      subscribeCollectionSafe<GenericFirestoreDoc>('payments', 300, (items) => {
+        setPayments(items);
+        clearErr('payments');
+      }, (msg) => setErr('payments', msg)),
+      subscribeCollectionSafe<VehicleFleetDoc>('driver_vehicles', 200, setDriverVehicles),
+      subscribeCollectionSafe<VehicleFleetDoc>('vehicles', 200, setVehiclesCol),
+      subscribeCollectionSafe<GenericFirestoreDoc>('user_reports', 150, setReports),
+      subscribeCollectionSafe<GenericFirestoreDoc>('videos', 200, setVideos),
+      subscribeCollectionSafe<GenericFirestoreDoc>('moderation_queue', 150, setModQueue),
+      subscribeCollectionSafe<GenericFirestoreDoc>('sos_alerts', 100, setSosAlerts),
+      subscribeCollectionSafe<GenericFirestoreDoc>('emergency_cases', 100, setEmergCases),
+      subscribeCollectionSafe<GenericFirestoreDoc>('ai_security_events', 100, setAiEvents),
+    ];
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, []);
+
+  const data = useMemo(() => {
+    const userIds = new Set<string>([
+      ...usersDocs.map((u) => String(u.uid || u.id)),
+      ...penggunaDocs.map((u) => String(u.uid || u.id)),
+    ]);
+    const onlineDrivers = drivers.filter(
       (d) => d.operationalStatus === 'ONLINE' || d.operationalStatus === 'ON_TRIP' || d.isOnline === true
     ).length;
 
     const serviceMap = new Map<string, number>();
-    for (const t of tripsRes.items) {
-      const k = String(t.serviceType || 'lainnya');
+    for (const t of trips) {
+      const k = normalizeServiceKey(t.serviceType);
       serviceMap.set(k, (serviceMap.get(k) ?? 0) + 1);
     }
 
-    const wallet = walletRes.data;
+    const totalVehicles = (() => {
+      const plates = new Set<string>();
+      const ownerIds = new Set<string>();
+      let count = 0;
+      for (const v of [...driverVehicles, ...vehiclesCol]) {
+        const p = String(v.plateNumber || '').trim().toUpperCase();
+        if (p) plates.add(p);
+        if (v.driverId) ownerIds.add(String(v.driverId));
+        count += 1;
+      }
+      for (const d of drivers) {
+        const p = String(d.plateNumber || '').trim().toUpperCase();
+        if (!d.vehicleType && !p) continue;
+        if (ownerIds.has(d.id) || (p && plates.has(p))) continue;
+        count += 1;
+      }
+      return count;
+    })();
+
     const totalRevenue = wallet
       ? Number(wallet.tripCommissionRevenue ?? 0) +
         Number(wallet.serviceFeeRevenue ?? 0) +
         Number(wallet.driverRentalRevenue ?? 0)
       : null;
 
-    setData({
-      totalUsers: Math.max(usersCount, penggunaCount),
-      totalPosts: postinganCount + postsCount,
-      totalDrivers: driversRes.items.length,
+    const totalPaymentVolume = payments.reduce((acc, p) => acc + Number(p.amount ?? p.fareAmount ?? 0), 0);
+
+    return {
+      totalUsers: userIds.size,
+      totalDrivers: drivers.length,
+      totalVehicles,
       onlineDrivers,
-      offlineDrivers: Math.max(0, driversRes.items.length - onlineDrivers),
-      activeOrders: tripsRes.items.filter(
+      offlineDrivers: Math.max(0, drivers.length - onlineDrivers),
+      activeOrders: trips.filter(
         (t) => t.status === 'new' || t.status === 'searching_driver' || t.status === 'active'
       ).length,
-      completedTrips: tripsRes.items.filter((t) => t.status === 'completed').length,
-      incomingReports: reportsRes.items.filter((r) => r.status !== 'resolved' && r.status !== 'closed').length + laporanCount,
-      totalReports: reportsRes.items.length + laporanCount,
+      completedTrips: trips.filter((t) => t.status === 'completed').length,
+      totalPaymentVolume,
+      totalPaymentCount: payments.length,
+      incomingReports: reports.filter((r) => r.status !== 'resolved' && r.status !== 'closed').length + laporanCount,
+      totalReports: reports.length + laporanCount,
       pendingVideos:
-        videosRes.items.filter((v) => v.moderationStatus === 'pending' || v.status === 'pending').length +
-        modQueueRes.items.filter((q) => q.status === 'pending').length,
+        videos.filter((v) => v.moderationStatus === 'pending' || v.status === 'pending').length +
+        modQueue.filter((q) => q.status === 'pending').length,
       safetyIncidents:
-        sosRes.items.filter((s) => s.status !== 'resolved').length +
-        emergRes.items.filter((e) => e.status !== 'resolved').length,
+        sosAlerts.filter((s) => s.status !== 'resolved').length +
+        emergCases.filter((e) => e.status !== 'resolved').length,
       platformBalance: wallet ? Number(wallet.balance ?? 0) : null,
       totalPlatformRevenue: totalRevenue,
-      suspiciousTxCount: paymentsRes.items.filter(
+      suspiciousTxCount: payments.filter(
         (p) => p.isSuspicious === true || p.duplicateSuspected === true || p.status === 'flagged'
       ).length,
-      criticalAlertsCount: aiRes.items.filter((a) => a.severity === 'critical' || a.severity === 'high').length,
-      serviceCounts: Array.from(serviceMap.entries()).map(([label, value]) => ({
-        label: label.toUpperCase(),
+      criticalAlertsCount: aiEvents.filter((a) => a.severity === 'critical' || a.severity === 'high').length,
+      serviceCounts: Array.from(serviceMap.entries()).map(([key, value]) => ({
+        label: formatServiceLabel(key),
         value,
       })),
-      recentAlerts: [...sosRes.items, ...aiRes.items].slice(0, 8),
-      errors: Array.from(new Set(errors)),
-    });
-    setLoading(false);
-  }, [canReadWallet]);
-
-  useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
-
-  const demoTag = '';
+      recentAlerts: [...sosAlerts, ...aiEvents].slice(0, 8),
+      errors: Array.from(new Set(Object.values(errorMap))),
+    };
+  }, [
+    usersDocs,
+    penggunaDocs,
+    drivers,
+    trips,
+    payments,
+    driverVehicles,
+    vehiclesCol,
+    reports,
+    videos,
+    modQueue,
+    sosAlerts,
+    emergCases,
+    aiEvents,
+    laporanCount,
+    wallet,
+    errorMap,
+  ]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-            Master Control Overview
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+              Master Control Overview
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live
+            </span>
+          </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            Ringkasan operasional, keamanan 3 lapis, dan keuangan proyek JIVLAY.
+            Pemantauan langsung pesanan, pembayaran, mitra driver, customer, armada kendaraan, dan keamanan JIVLAY.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +239,7 @@ export const OverviewPage: React.FC<{
           </button>
           <button
             type="button"
-            onClick={() => void loadOverview()}
+            onClick={() => void loadStaticMetrics()}
             disabled={loading}
             className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-white flex items-center gap-2 hover:bg-white/10 cursor-pointer"
           >
@@ -203,67 +250,69 @@ export const OverviewPage: React.FC<{
       </div>
 
       {data.errors.length > 0 && (
-        <ErrorAlertStrip message={`Sebagian koleksi belum terbaca: ${data.errors[0]}`} />
+        <ErrorAlertStrip message={`Sebagian data belum terbaca: ${data.errors[0]}`} />
       )}
 
-      <div className="grid grid-cols-4 gap-4">
-        <MetricCard label={`Total Pengguna${demoTag}`} value={data.totalUsers.toLocaleString('id-ID')} sublabel="Koleksi /users & /pengguna" />
-        <MetricCard label={`Total Postingan${demoTag}`} value={data.totalPosts.toLocaleString('id-ID')} sublabel="Koleksi /postingan & /posts" />
-        <MetricCard label={`Total Laporan${demoTag}`} value={data.totalReports.toLocaleString('id-ID')} sublabel="Koleksi /laporan & /user_reports" tone={data.totalReports > 0 ? 'warning' : 'neutral'} />
-        <MetricCard label={`Total Mitra Driver${demoTag}`} value={data.totalDrivers.toLocaleString('id-ID')} sublabel="Koleksi /drivers" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard label="Total Pengguna" value={data.totalUsers.toLocaleString('id-ID')} sublabel="Koleksi /users & /pengguna" />
+        <MetricCard label="Total Postingan" value={totalPosts.toLocaleString('id-ID')} sublabel="Koleksi /postingan & /posts" />
+        <MetricCard label="Total Mitra Driver" value={data.totalDrivers.toLocaleString('id-ID')} sublabel="Koleksi /drivers" />
+        <MetricCard label="Total Armada Kendaraan" value={data.totalVehicles.toLocaleString('id-ID')} sublabel="Semua jenis kendaraan" />
         <MetricCard
-          label={`Driver Online vs Offline${demoTag}`}
+          label="Driver Online vs Offline"
           value={`${data.onlineDrivers} / ${data.offlineDrivers}`}
           sublabel="Status operasional aktif"
           tone={data.onlineDrivers > 0 ? 'success' : 'neutral'}
         />
-        <MetricCard label={`Order Aktif Saat Ini${demoTag}`} value={data.activeOrders} sublabel="new · searching · active" tone={data.activeOrders > 0 ? 'warning' : 'neutral'} />
-        <MetricCard label={`Perjalanan Selesai${demoTag}`} value={data.completedTrips} sublabel="Koleksi /trips (completed)" tone="success" />
-        <MetricCard label={`Laporan Belum Selesai${demoTag}`} value={data.incomingReports} sublabel="Menunggu tindak lanjut" tone={data.incomingReports > 0 ? 'warning' : 'neutral'} />
-        <MetricCard label={`Video Menunggu Moderasi${demoTag}`} value={data.pendingVideos} sublabel="/videos & /moderation_queue" tone={data.pendingVideos > 0 ? 'warning' : 'neutral'} />
-        <MetricCard label={`Insiden Keselamatan & SOS${demoTag}`} value={data.safetyIncidents} sublabel="/sos_alerts & /emergency_cases" tone={data.safetyIncidents > 0 ? 'danger' : 'neutral'} />
+        <MetricCard label="Order Aktif Saat Ini" value={data.activeOrders} sublabel="new · searching · active" tone={data.activeOrders > 0 ? 'warning' : 'neutral'} />
+        <MetricCard label="Perjalanan Selesai" value={data.completedTrips} sublabel="Koleksi /trips (completed)" tone="success" />
+        <MetricCard label="Volume Pembayaran Live" value={formatRupiah(data.totalPaymentVolume)} sublabel={`${data.totalPaymentCount} transaksi tercatat`} tone="success" />
+        <MetricCard label="Laporan Belum Selesai" value={data.incomingReports} sublabel="Menunggu tindak lanjut" tone={data.incomingReports > 0 ? 'warning' : 'neutral'} />
+        <MetricCard label="Video Menunggu Moderasi" value={data.pendingVideos} sublabel="/videos & /moderation_queue" tone={data.pendingVideos > 0 ? 'warning' : 'neutral'} />
+        <MetricCard label="Insiden Keselamatan & SOS" value={data.safetyIncidents} sublabel="/sos_alerts & /emergency_cases" tone={data.safetyIncidents > 0 ? 'danger' : 'neutral'} />
         <MetricCard
-          label={`Saldo Dompet Platform${demoTag}`}
+          label="Saldo Dompet Platform"
           value={canReadWallet ? (data.platformBalance !== null ? formatRupiah(data.platformBalance) : 'Rp 0') : 'Dibatasi RBAC'}
           sublabel={canReadWallet ? '/platform_wallets/main' : 'Khusus Super & Finance Admin'}
         />
         <MetricCard
-          label={`Total Pendapatan Platform${demoTag}`}
+          label="Total Pendapatan Platform"
           value={canReadWallet ? (data.totalPlatformRevenue !== null ? formatRupiah(data.totalPlatformRevenue) : 'Rp 0') : 'Dibatasi RBAC'}
           sublabel="Komisi + Biaya Layanan + Sewa App"
           tone="success"
         />
         <MetricCard
-          label={`Transaksi Mencurigakan${demoTag}`}
+          label="Transaksi Mencurigakan"
           value={data.suspiciousTxCount}
           sublabel="Duplikat / anomali nominal"
           tone={data.suspiciousTxCount > 0 ? 'danger' : 'neutral'}
         />
         <MetricCard
-          label={`Peringatan Keamanan Kritis${demoTag}`}
+          label="Peringatan Keamanan Kritis"
           value={data.criticalAlertsCount}
           sublabel="Deteksi Lapis 1 AI"
           tone={data.criticalAlertsCount > 0 ? 'danger' : 'neutral'}
         />
+        <MetricCard label="Total Laporan" value={data.totalReports.toLocaleString('id-ID')} sublabel="Koleksi /laporan & /user_reports" tone={data.totalReports > 0 ? 'warning' : 'neutral'} />
       </div>
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BarChartPanel
-          title={`Distribusi Layanan Order JIVLAY${demoTag}`}
-          subtitle="Motor, Mobil, Kurir, Food, Barang & Barang Besar (/trips)"
+          title="Distribusi Layanan Order JIVLAY"
+          subtitle="Motor, JIVFood, JIVKurir, Mobil L, Mobil XL, Pickup Bak, Pickup Box, Mobil Van, Engkel & Van Besar"
           data={data.serviceCounts}
         />
 
         <div className="rounded-2xl crystal-panel p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="font-display text-sm font-semibold text-white">Peringatan Terbaru (SOS &amp; AI){demoTag}</h3>
+              <h3 className="font-display text-sm font-semibold text-white">Peringatan Terbaru (SOS &amp; AI)</h3>
               <p className="text-xs text-slate-400">Menunggu verifikasi petugas manusia</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigateModule('security_center')}
-              className="text-xs font-semibold text-violet-300 hover:text-violet-200"
+              className="text-xs font-semibold text-violet-300 hover:text-violet-200 cursor-pointer"
             >
               Buka Pusat Keamanan →
             </button>
@@ -300,3 +349,4 @@ export const OverviewPage: React.FC<{
     </div>
   );
 };
+
