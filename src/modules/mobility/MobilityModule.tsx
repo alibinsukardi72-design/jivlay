@@ -3,10 +3,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
+  ChevronRight,
   Copy,
   Crosshair,
+  Layers,
   LocateFixed,
   MapPin,
   Minus,
@@ -18,13 +21,16 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import motorEvImg from '../../assets/images/futuristic_ev_motor_1797843668623.jpg';
+import refMotorWhiteImg from '../../assets/images/ref_motor_white_1797852540879.jpg';
+import refJivFoodWhiteImg from '../../assets/images/ref_jivfood_white_1797852541455.jpg';
+import refJivKurirWhiteImg from '../../assets/images/ref_jivkurir_white_1797852542983.jpg';
 import auroraMobilLImg from '../../assets/images/aurora_mobil_l_1797851702039.jpg';
 import auroraMobilXlImg from '../../assets/images/aurora_mobil_xl_1797851702884.jpg';
 import auroraPickupBakImg from '../../assets/images/aurora_pickup_bak_1797851702879.jpg';
 import auroraPickupBoxImg from '../../assets/images/aurora_pickup_box_1797851703242.jpg';
 import auroraMobilVanImg from '../../assets/images/aurora_mobil_van_1797851704265.jpg';
 import auroraEngkelImg from '../../assets/images/aurora_engkel_1797851702015.jpg';
+import refVanBesarAuroraImg from '../../assets/images/ref_van_besar_aurora_1797852540602.jpg';
 import payCashImg from '../../assets/images/pay_icon_cash_1797844497922.jpg';
 import payQrisImg from '../../assets/images/pay_icon_qris_1797844498651.jpg';
 import payBankImg from '../../assets/images/pay_icon_bank_1797844499764.jpg';
@@ -213,133 +219,18 @@ const QrisMatrixSvg: React.FC<{ value: string }> = ({ value }) => {
   );
 };
 
-const JivFoodIconSvg: React.FC = () => (
-  <svg viewBox="0 0 96 72" role="img" aria-label="JIVFood piring garpu sendok" className="w-full h-full">
-    <defs>
-      <linearGradient id="auroraFoodGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#7c3aed" />
-        <stop offset="52%" stopColor="#ec4899" />
-        <stop offset="100%" stopColor="#2563eb" />
-      </linearGradient>
-    </defs>
-    <rect width="96" height="72" fill="#ffffff" />
-    {/* Fork (left) */}
-    <path
-      d="M21 15v16c0 4 3 6 6 6v20a2 2 0 1 1-4 0V37c-3 0-6-2-6-6V15a1.5 1.5 0 0 1 3 0v11h1.5V15a1.5 1.5 0 0 1 3 0v11H26V15a1.5 1.5 0 0 1 3 0v16"
-      fill="none"
-      stroke="url(#auroraFoodGrad)"
-      strokeWidth="2.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    {/* Plate (center) */}
-    <circle cx="48" cy="36" r="19" fill="url(#auroraFoodGrad)" opacity="0.14" />
-    <circle cx="48" cy="36" r="19" fill="none" stroke="url(#auroraFoodGrad)" strokeWidth="3.6" />
-    <circle cx="48" cy="36" r="12" fill="none" stroke="url(#auroraFoodGrad)" strokeWidth="2.2" />
-    {/* Spoon (right) */}
-    <ellipse cx="75" cy="24" rx="5.5" ry="9" fill="url(#auroraFoodGrad)" opacity="0.18" stroke="url(#auroraFoodGrad)" strokeWidth="2.8" />
-    <path d="M75 33v24" stroke="url(#auroraFoodGrad)" strokeWidth="3.4" strokeLinecap="round" />
-  </svg>
-);
-
-const JivKurirIconSvg: React.FC = () => (
-  <svg viewBox="0 0 96 72" role="img" aria-label="JIVKurir kotak paket" className="w-full h-full">
-    <defs>
-      <linearGradient id="auroraBoxTop" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#a855f7" />
-        <stop offset="100%" stopColor="#f472b6" />
-      </linearGradient>
-      <linearGradient id="auroraBoxLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#7c3aed" />
-        <stop offset="100%" stopColor="#ec4899" />
-      </linearGradient>
-      <linearGradient id="auroraBoxRight" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#ec4899" />
-        <stop offset="100%" stopColor="#2563eb" />
-      </linearGradient>
-    </defs>
-    <rect width="96" height="72" fill="#ffffff" />
-    <ellipse cx="48" cy="60" rx="22" ry="4" fill="#cbd5e1" opacity="0.55" />
-    {/* Top face */}
-    <polygon points="48,13 73,25 48,37 23,25" fill="url(#auroraBoxTop)" />
-    {/* Left face */}
-    <polygon points="23,25 48,37 48,59 23,47" fill="url(#auroraBoxLeft)" />
-    {/* Right face */}
-    <polygon points="48,37 73,25 73,47 48,59" fill="url(#auroraBoxRight)" />
-    {/* Tape strip */}
-    <polygon points="42,16 54,22 39,30 33,27" fill="#ffffff" opacity="0.55" />
-    <polygon points="36,31 41,33.5 41,42 36,39.5" fill="#ffffff" opacity="0.45" />
-    {/* Crisp edge highlight */}
-    <polyline points="23,25 48,37 73,25" fill="none" stroke="#ffffff" strokeWidth="1.6" strokeLinejoin="round" />
-    <line x1="48" y1="37" x2="48" y2="59" stroke="#ffffff" strokeWidth="1.4" opacity="0.8" />
-  </svg>
-);
-
-const VanBesarAuroraSvg: React.FC = () => (
-  <svg viewBox="0 0 160 110" role="img" aria-label="Van Besar 12 Orang warna Aurora" className="w-full h-full">
-    <defs>
-      <linearGradient id="auroraVanBesarBody" x1="0%" y1="35%" x2="100%" y2="65%">
-        <stop offset="0%" stopColor="#6d28d9" />
-        <stop offset="48%" stopColor="#ec4899" />
-        <stop offset="100%" stopColor="#2563eb" />
-      </linearGradient>
-      <linearGradient id="auroraVanBesarShine" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
-        <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-      </linearGradient>
-    </defs>
-    <rect width="160" height="110" fill="#ffffff" />
-    {/* Ground shadow */}
-    <ellipse cx="80" cy="88" rx="64" ry="6" fill="#0f172a" opacity="0.14" />
-    {/* Main large 12-seater van body */}
-    <path
-      d="M14 78V45c0-6 3-11 8-14l8-5c4-2 8-3 13-3h95c6 0 10 4 11 10l2 38c0 5-3 9-8 9H21c-4 0-7-2-7-2z"
-      fill="url(#auroraVanBesarBody)"
-    />
-    {/* Glossy roof sheen */}
-    <path
-      d="M32 25h104c4 0 8 2 9 6H24c2-4 4-6 8-6z"
-      fill="url(#auroraVanBesarShine)"
-    />
-    {/* Panoramic passenger windows (12-seat row) */}
-    <path d="M18 46c0-4 2-8 6-10l6-4h16v18H18z" fill="#1e293b" opacity="0.92" />
-    <rect x="49" y="32" width="24" height="18" rx="2" fill="#0f172a" opacity="0.9" />
-    <rect x="76" y="32" width="24" height="18" rx="2" fill="#0f172a" opacity="0.9" />
-    <rect x="103" y="32" width="24" height="18" rx="2" fill="#0f172a" opacity="0.9" />
-    <rect x="130" y="32" width="17" height="18" rx="2" fill="#0f172a" opacity="0.88" />
-    {/* Subtle window highlights */}
-    <line x1="25" y1="36" x2="40" y2="36" stroke="#93c5fd" strokeWidth="1.2" opacity="0.55" />
-    <line x1="53" y1="36" x2="68" y2="36" stroke="#f9a8d4" strokeWidth="1.2" opacity="0.45" />
-    <line x1="80" y1="36" x2="96" y2="36" stroke="#c4b5fd" strokeWidth="1.2" opacity="0.45" />
-    {/* Door seams & beltline */}
-    <line x1="48" y1="50" x2="48" y2="79" stroke="#ffffff" strokeWidth="1.1" opacity="0.45" />
-    <line x1="100" y1="50" x2="100" y2="79" stroke="#ffffff" strokeWidth="1.1" opacity="0.4" />
-    <path d="M18 58h131" stroke="#ffffff" strokeWidth="1.2" opacity="0.28" />
-    {/* Headlight & taillight */}
-    <path d="M14 58h7c2 0 3 2 2 4l-2 3h-7z" fill="#e0f2fe" />
-    <rect x="148" y="54" width="4" height="12" rx="1.5" fill="#fb7185" />
-    {/* Wheels */}
-    <circle cx="42" cy="80" r="11" fill="#0f172a" />
-    <circle cx="42" cy="80" r="6.5" fill="#cbd5e1" />
-    <circle cx="42" cy="80" r="2.8" fill="#475569" />
-    <circle cx="122" cy="80" r="11" fill="#0f172a" />
-    <circle cx="122" cy="80" r="6.5" fill="#cbd5e1" />
-    <circle cx="122" cy="80" r="2.8" fill="#475569" />
-  </svg>
-);
-
 interface FuturisticVehicleOption {
   id: FuturisticVehicleId;
   group: 'motor' | 'service' | 'vehicle';
   label: string;
+  adminLabel: string;
   capacity: string;
-  image?: string;
-  renderIcon?: () => React.ReactNode;
+  image: string;
   rideType: 'ojek' | 'mobil';
   fareMultiplier: number;
   baseExtra: number;
   etaFactor: number;
-  whiteBg?: boolean;
+  auroraWash: string;
 }
 
 const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
@@ -347,120 +238,141 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     id: 'motor',
     group: 'motor',
     label: 'Motor',
+    adminLabel: 'JIVLAY Motor',
     capacity: 'Muat 1 Orang',
-    image: motorEvImg,
+    image: refMotorWhiteImg,
     rideType: 'ojek',
     fareMultiplier: 1,
     baseExtra: 0,
     etaFactor: 2.3,
-  },
-  {
-    id: 'jivfood',
-    group: 'service',
-    label: 'JIVFood',
-    capacity: 'Pesan Antar Makanan',
-    renderIcon: () => <JivFoodIconSvg />,
-    rideType: 'ojek',
-    fareMultiplier: 1,
-    baseExtra: 4000,
-    etaFactor: 3.5,
-    whiteBg: true,
-  },
-  {
-    id: 'jivkurir',
-    group: 'service',
-    label: 'JIVKurir',
-    capacity: 'Antar Paket & Box',
-    renderIcon: () => <JivKurirIconSvg />,
-    rideType: 'ojek',
-    fareMultiplier: 1.05,
-    baseExtra: 5000,
-    etaFactor: 3.2,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 22% 18%, rgba(196,181,253,0.45), transparent 56%), radial-gradient(circle at 82% 24%, rgba(147,197,253,0.42), transparent 58%), radial-gradient(circle at 55% 78%, rgba(251,207,232,0.28), transparent 60%)',
   },
   {
     id: 'mobil_l',
     group: 'vehicle',
     label: 'Mobil L',
-    capacity: '4 Orang',
+    adminLabel: 'JIVLAY Mobil L',
+    capacity: 'Muat 4 Orang',
     image: auroraMobilLImg,
     rideType: 'mobil',
     fareMultiplier: 1.25,
     baseExtra: 4000,
     etaFactor: 3.1,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 78% 18%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 18% 30%, rgba(147,197,253,0.34), transparent 58%), radial-gradient(circle at 60% 80%, rgba(244,114,182,0.20), transparent 60%)',
+  },
+  {
+    id: 'jivfood',
+    group: 'service',
+    label: 'JIVFood',
+    adminLabel: 'JIVFood',
+    capacity: '',
+    image: refJivFoodWhiteImg,
+    rideType: 'ojek',
+    fareMultiplier: 1,
+    baseExtra: 4000,
+    etaFactor: 3.5,
+    auroraWash:
+      'radial-gradient(circle at 24% 22%, rgba(167,139,250,0.42), transparent 56%), radial-gradient(circle at 78% 20%, rgba(125,211,252,0.44), transparent 58%), radial-gradient(circle at 48% 82%, rgba(249,168,212,0.28), transparent 60%)',
+  },
+  {
+    id: 'jivkurir',
+    group: 'service',
+    label: 'JIVKurir',
+    adminLabel: 'JIVKurir',
+    capacity: '',
+    image: refJivKurirWhiteImg,
+    rideType: 'ojek',
+    fareMultiplier: 1.05,
+    baseExtra: 5000,
+    etaFactor: 3.2,
+    auroraWash:
+      'radial-gradient(circle at 76% 18%, rgba(196,181,253,0.42), transparent 55%), radial-gradient(circle at 22% 28%, rgba(147,197,253,0.36), transparent 58%), radial-gradient(circle at 52% 84%, rgba(251,207,232,0.22), transparent 60%)',
   },
   {
     id: 'mobil_xl',
     group: 'vehicle',
     label: 'Mobil XL',
-    capacity: '6 Orang',
+    adminLabel: 'JIVLAY Mobil XL',
+    capacity: 'Muat 6 Orang',
     image: auroraMobilXlImg,
     rideType: 'mobil',
     fareMultiplier: 1.55,
     baseExtra: 10000,
     etaFactor: 3.3,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 20% 24%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 82% 20%, rgba(249,168,212,0.32), transparent 56%), radial-gradient(circle at 55% 78%, rgba(147,197,253,0.28), transparent 60%)',
   },
   {
     id: 'pickup_bak',
     group: 'vehicle',
-    label: 'Pickup Bak Kecil',
-    capacity: 'Single-Cab bak terbuka',
+    label: 'Pickup Bak',
+    adminLabel: 'JIVLAY Pickup Bak Kecil',
+    capacity: 'Kecil',
     image: auroraPickupBakImg,
     rideType: 'mobil',
     fareMultiplier: 1.8,
     baseExtra: 18000,
     etaFactor: 3.8,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 80% 20%, rgba(196,181,253,0.44), transparent 56%), radial-gradient(circle at 22% 26%, rgba(251,207,232,0.30), transparent 56%), radial-gradient(circle at 60% 80%, rgba(147,197,253,0.30), transparent 60%)',
   },
   {
     id: 'pickup_box',
     group: 'vehicle',
-    label: 'Pickup Box Kecil',
-    capacity: 'Single-Cab box tertutup',
+    label: 'Pickup Box',
+    adminLabel: 'JIVLAY Pickup Box Kecil',
+    capacity: 'Kecil',
     image: auroraPickupBoxImg,
     rideType: 'mobil',
     fareMultiplier: 1.95,
     baseExtra: 24000,
     etaFactor: 3.9,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 20% 20%, rgba(147,197,253,0.42), transparent 56%), radial-gradient(circle at 78% 26%, rgba(196,181,253,0.38), transparent 56%), radial-gradient(circle at 50% 84%, rgba(249,168,212,0.24), transparent 60%)',
   },
   {
     id: 'mobil_van',
     group: 'vehicle',
     label: 'Mobil Van',
-    capacity: 'Van Kargo & Penumpang',
+    adminLabel: 'JIVLAY Mobil Van',
+    capacity: '',
     image: auroraMobilVanImg,
     rideType: 'mobil',
     fareMultiplier: 2.1,
     baseExtra: 30000,
     etaFactor: 3.8,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 76% 18%, rgba(196,181,253,0.44), transparent 56%), radial-gradient(circle at 20% 28%, rgba(125,211,252,0.38), transparent 58%), radial-gradient(circle at 56% 80%, rgba(249,168,212,0.24), transparent 60%)',
   },
   {
     id: 'engkel',
     group: 'vehicle',
     label: 'Engkel',
-    capacity: 'Bak terbuka sedang',
+    adminLabel: 'JIVLAY Engkel',
+    capacity: '',
     image: auroraEngkelImg,
     rideType: 'mobil',
     fareMultiplier: 2.6,
     baseExtra: 48000,
     etaFactor: 4.5,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 24% 20%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 80% 24%, rgba(251,207,232,0.32), transparent 56%), radial-gradient(circle at 50% 80%, rgba(147,197,253,0.30), transparent 60%)',
   },
   {
     id: 'van_besar',
     group: 'vehicle',
     label: 'Van Besar',
+    adminLabel: 'JIVLAY Van Besar 12 Orang',
     capacity: '12 Orang',
-    renderIcon: () => <VanBesarAuroraSvg />,
+    image: refVanBesarAuroraImg,
     rideType: 'mobil',
     fareMultiplier: 2.8,
     baseExtra: 58000,
     etaFactor: 4.2,
-    whiteBg: true,
+    auroraWash:
+      'radial-gradient(circle at 78% 18%, rgba(147,197,253,0.42), transparent 56%), radial-gradient(circle at 22% 24%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 52% 82%, rgba(249,168,212,0.26), transparent 60%)',
   },
 ];
 
@@ -515,7 +427,9 @@ const CustomerBookingOsmMap: React.FC<{
   destinationCoords: { lat: number; lng: number } | null;
   onMapPickDestination: (coords: { lat: number; lng: number }) => void;
   onLocateMe: () => void;
-}> = ({ pickupCoords, destinationCoords, onMapPickDestination, onLocateMe }) => {
+  compact?: boolean;
+  onOpenFullMap?: () => void;
+}> = ({ pickupCoords, destinationCoords, onMapPickDestination, onLocateMe, compact = false, onOpenFullMap }) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -528,7 +442,7 @@ const CustomerBookingOsmMap: React.FC<{
 
     const map = L.map(host, {
       center: [pickupCoords.lat, pickupCoords.lng],
-      zoom: 15,
+      zoom: compact ? 14 : 15,
       zoomControl: false,
       attributionControl: false,
     });
@@ -554,7 +468,7 @@ const CustomerBookingOsmMap: React.FC<{
       mapRef.current = null;
       layerRef.current = null;
     };
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -567,48 +481,49 @@ const CustomerBookingOsmMap: React.FC<{
 
     const pickupIcon = L.divIcon({
       className: 'jivlay-pin-icon-root',
-      html: `<div style="position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;">
-        <div class="jivlay-gps-halo" style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.36);"></div>
-        <div style="position:relative;width:16px;height:16px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 12px rgba(37,99,235,0.8);"></div>
+      html: `<div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
+        <div class="jivlay-gps-halo" style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.28);"></div>
+        <div style="position:relative;width:15px;height:15px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 12px rgba(37,99,235,0.75);"></div>
       </div>`,
-      iconSize: [38, 38],
-      iconAnchor: [19, 19],
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
     });
     L.marker(pPt, { icon: pickupIcon, zIndexOffset: 700 })
       .addTo(layer)
-      .bindTooltip('Titik Penjemputan', { direction: 'top', offset: [0, -14] });
+      .bindTooltip('Lokasi Penjemputan', { direction: 'top', offset: [0, -14] });
 
     if (destinationCoords) {
       const dPt: [number, number] = [destinationCoords.lat, destinationCoords.lng];
 
       L.polyline([pPt, dPt], {
-        color: '#10b981',
-        weight: 4,
+        color: '#4f46e5',
+        weight: 5,
         opacity: 0.92,
       }).addTo(layer);
 
       const destIcon = L.divIcon({
         className: 'jivlay-pin-icon-root',
-        html: `<div style="position:relative;width:28px;height:34px;display:flex;flex-direction:column;align-items:center;">
-          <div style="width:22px;height:22px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);background:#10b981;border:2.5px solid #ffffff;box-shadow:0 6px 16px rgba(16,185,129,0.65);display:flex;align-items:center;justify-content:center;">
-            <div style="width:7px;height:7px;border-radius:9999px;background:#ffffff;transform:rotate(45deg);"></div>
+        html: `<div style="position:relative;width:30px;height:36px;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:24px;height:24px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#ec4899,#7c3aed);border:2.5px solid #ffffff;box-shadow:0 6px 18px rgba(124,58,237,0.5);display:flex;align-items:center;justify-content:center;">
+            <div style="width:8px;height:8px;border-radius:9999px;background:#ffffff;transform:rotate(45deg);"></div>
           </div>
         </div>`,
-        iconSize: [28, 34],
-        iconAnchor: [14, 30],
+        iconSize: [30, 36],
+        iconAnchor: [15, 32],
       });
       L.marker(dPt, { icon: destIcon, zIndexOffset: 800 })
         .addTo(layer)
-        .bindTooltip('Titik Tujuan', { direction: 'top', offset: [0, -24] });
+        .bindTooltip('Tujuan', { direction: 'top', offset: [0, -24] });
 
       map.fitBounds(L.latLngBounds([pPt, dPt]), {
-        padding: [46, 46],
+        padding: compact ? [28, 28] : [52, 52],
         maxZoom: 16,
       });
     } else {
-      map.setView(pPt, 15, { animate: true });
+      map.setView(pPt, compact ? 14 : 15, { animate: true });
     }
   }, [
+    compact,
     destinationCoords?.lat,
     destinationCoords?.lng,
     pickupCoords.lat,
@@ -616,39 +531,52 @@ const CustomerBookingOsmMap: React.FC<{
   ]);
 
   const handleRecenter = () => {
-    mapRef.current?.setView([pickupCoords.lat, pickupCoords.lng], 15, { animate: true });
+    mapRef.current?.setView([pickupCoords.lat, pickupCoords.lng], compact ? 14 : 15, { animate: true });
     onLocateMe();
   };
 
   return (
-    <div className="relative w-full h-full">
-      <div ref={hostRef} className="jivlay-osm-map" />
-      <div className="absolute right-3 bottom-3 z-[320] flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={() => mapRef.current?.zoomIn()}
-          aria-label="Perbesar peta"
-          className="w-10 h-10 rounded-xl bg-[#070d20]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => mapRef.current?.zoomOut()}
-          aria-label="Perkecil peta"
-          className="w-10 h-10 rounded-xl bg-[#070d20]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
-        >
-          <Minus className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={handleRecenter}
-          aria-label="Pusatkan lokasi GPS saya"
-          className="w-10 h-10 rounded-xl bg-[#070d20]/90 backdrop-blur-md border border-blue-400/50 text-blue-300 flex items-center justify-center shadow-lg active:scale-95"
-        >
-          <LocateFixed className="w-4 h-4" />
-        </button>
-      </div>
+    <div className="relative w-full h-full bg-[#eef2f9]">
+      <div ref={hostRef} className="jivlay-osm-map" style={{ background: '#eef2f9' }} />
+      {compact ? (
+        onOpenFullMap && (
+          <button
+            type="button"
+            onClick={onOpenFullMap}
+            className="absolute right-3 bottom-3 z-[320] min-h-[36px] px-3.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 border border-slate-200/90 shadow-[0_6px_18px_rgba(15,23,42,0.14)] text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-all"
+          >
+            <Layers className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Lihat Peta</span>
+          </button>
+        )
+      ) : (
+        <div className="absolute right-3 bottom-4 z-[320] flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomIn()}
+            aria-label="Perbesar peta"
+            className="w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-slate-200 text-slate-800 flex items-center justify-center shadow-lg active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            aria-label="Perkecil peta"
+            className="w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-slate-200 text-slate-800 flex items-center justify-center shadow-lg active:scale-95"
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleRecenter}
+            aria-label="Pusatkan lokasi GPS saya"
+            className="w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-lg active:scale-95"
+          >
+            <LocateFixed className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -687,6 +615,8 @@ const CustomerGojekBooking: React.FC = () => {
   const [remoteSuggestions, setRemoteSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searchingPlace, setSearchingPlace] = useState(false);
   const [gpsPending, setGpsPending] = useState(false);
+  const [mapExpanded, setMapExpanded] = useState(false);
+  const [allServicesOpen, setAllServicesOpen] = useState(false);
 
   useEffect(() => {
     if (!latestDeviceGps) {
@@ -874,12 +804,12 @@ const CustomerGojekBooking: React.FC = () => {
   );
 
   const ctaLabel = useMemo(() => {
-    if (!selectedVehicle || !activeFareInfo) return 'Pilih Kendaraan Dulu';
+    if (!selectedVehicle || !activeFareInfo) return 'Pesan Sekarang';
     if (!selectedPayment) return 'Pilih Metode Pembayaran dulu';
     if (needsBankPick) return 'Pilih Bank Virtual Account dulu';
     if (needsEwalletPick) return 'Pilih E-Wallet dulu';
     if (isJivpayInsufficient) return 'Saldo tidak cukup, Top Up dulu';
-    return `Pesan Sekarang - ${selectedPayment.ctaSuffix}`;
+    return `Pesan Sekarang · ${selectedPayment.ctaSuffix}`;
   }, [activeFareInfo, isJivpayInsufficient, needsBankPick, needsEwalletPick, selectedPayment, selectedVehicle]);
 
   const handleCopyVa = async (vaText: string) => {
@@ -970,10 +900,7 @@ const CustomerGojekBooking: React.FC = () => {
       destination: destination.trim(),
       pickupCoords,
       destinationCoords,
-      vehicleLabel:
-        selectedVehicle.group === 'service'
-          ? selectedVehicle.label
-          : `JIVLAY ${selectedVehicle.label}`,
+      vehicleLabel: selectedVehicle.adminLabel,
       estimatedFare: activeFareInfo.finalFare,
       normalFare: activeFareInfo.normalFare,
       surgePercent: activeFareInfo.percentage,
@@ -992,29 +919,34 @@ const CustomerGojekBooking: React.FC = () => {
   return (
     <form
       onSubmit={handleBook}
-      className="relative w-full h-full flex flex-col overflow-hidden bg-[#060a18]"
+      className="relative w-full h-full flex flex-col overflow-hidden bg-[#f6f8fc] text-slate-900"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 12% 0%, rgba(196,181,253,0.28), transparent 40%), radial-gradient(circle at 88% 2%, rgba(147,197,253,0.28), transparent 38%), radial-gradient(circle at 52% 10%, rgba(251,207,232,0.18), transparent 42%)',
+      }}
     >
-      {/* Top Bar: ONLY Back button (left) & Profile button (right) — NO vehicle switcher here */}
-      <header className="shrink-0 z-30 pt-safe pl-safe pr-safe bg-[#070c1e]/92 backdrop-blur-xl border-b border-white/[0.08]">
-        <div className="w-full h-14 px-3.5 sm:px-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => resetToRoute({ screen: 'home' })}
-            aria-label="Kembali ke Halaman Utama"
-            className="min-w-[40px] min-h-[40px] rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-
-          <span className="font-display text-base font-bold tracking-[0.14em] text-white whitespace-nowrap">
-            JIVLAY
-          </span>
+      {/* Top Bar */}
+      <header className="shrink-0 z-30 pt-safe pl-safe pr-safe bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
+        <div className="w-full max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => resetToRoute({ screen: 'home' })}
+              aria-label="Kembali ke Halaman Utama"
+              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 active:scale-95 transition-all shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <span className="font-display text-lg font-extrabold tracking-tight bg-gradient-to-r from-[#2563eb] via-[#7c3aed] to-[#ec4899] bg-clip-text text-transparent whitespace-nowrap shrink-0">
+              JIVLAY
+            </span>
+          </div>
 
           <button
             type="button"
             onClick={() => navigate({ screen: 'profile' })}
             aria-label="Buka Profil"
-            className="min-w-[40px] min-h-[40px] rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-emerald-300 overflow-hidden active:scale-95 transition-all shrink-0"
+            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-center text-indigo-600 overflow-hidden active:scale-95 transition-all shrink-0"
           >
             {currentUser.avatarUrl ? (
               <img
@@ -1030,544 +962,660 @@ const CustomerGojekBooking: React.FC = () => {
         </div>
       </header>
 
-      {/* Active ride callout if any */}
-      {activeRide && (
-        <button
-          type="button"
-          onClick={() => navigate({ screen: 'mobility-ride-active' })}
-          className="shrink-0 z-20 mx-3.5 mt-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 px-3.5 py-2 flex items-center justify-between gap-2 text-left"
-        >
-          <span className="text-xs font-semibold text-emerald-100 truncate">
-            {activeRide.status} · {activeRide.destination}
-          </span>
-          <span className="text-xs font-bold text-emerald-300 shrink-0">Pantau</span>
-        </button>
-      )}
-
-      {/* TOP: ONLY 2 clean boxes — Titik Penjemputan & Titik Tujuan */}
-      <div className="shrink-0 relative z-30 px-3.5 sm:px-5 pt-2.5 pb-2.5 bg-[#060a18]">
-        <div className="rounded-2xl bg-[#0b1126]/95 border border-white/12 p-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
-          <div className="relative space-y-2">
-            <div
-              aria-hidden="true"
-              className="absolute left-[13px] top-[26px] bottom-[26px] w-[2px] border-l-2 border-dotted border-emerald-400/35"
-            />
-
-            {/* Titik Penjemputan (auto GPS) */}
-            <div className="relative flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="w-7 h-7 shrink-0 rounded-full bg-blue-500/20 flex items-center justify-center z-10"
-              >
-                <span className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_10px_rgba(59,130,246,0.9)]" />
+      {/* Main Scrollable Content */}
+      <div className="flex-1 overflow-y-auto no-scrollbar">
+        <div className="w-full max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 pb-28 lg:pb-8 space-y-3.5 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0 lg:items-start">
+          {/* Active ride banner if any */}
+          {activeRide && (
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'mobility-ride-active' })}
+              className="lg:col-span-12 w-full rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex items-center justify-between gap-2 text-left"
+            >
+              <span className="text-xs font-semibold text-emerald-900 truncate">
+                {activeRide.status} · {activeRide.destination}
               </span>
-              <div className="relative flex-1 min-w-0">
-                <input
-                  type="text"
-                  value={pickup}
-                  onChange={(e) => setPickup(e.target.value)}
-                  placeholder="Titik Penjemputan"
-                  aria-label="Titik Penjemputan"
-                  className="w-full min-h-[44px] pl-3.5 pr-11 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleCaptureGps()}
-                  disabled={gpsPending}
-                  aria-label="Perbarui titik penjemputan dari GPS"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-blue-300"
-                >
-                  <Crosshair className={`w-4 h-4 ${gpsPending ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
-            </div>
+              <span className="text-xs font-bold text-emerald-700 shrink-0 whitespace-nowrap">Pantau</span>
+            </button>
+          )}
 
-            {/* Titik Tujuan */}
-            <div className="relative flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="w-7 h-7 shrink-0 rounded-full bg-emerald-500/20 flex items-center justify-center z-10"
-              >
-                <MapPin className="w-4 h-4 text-emerald-400" />
-              </span>
-              <div className="relative flex-1 min-w-0">
-                <input
-                  type="text"
-                  value={destination}
-                  onFocus={() => setDestDropdownOpen(true)}
-                  onChange={(e) => {
-                    setDestination(e.target.value);
-                    setDestDropdownOpen(true);
-                  }}
-                  placeholder="Titik Tujuan"
-                  aria-label="Titik Tujuan"
-                  className="w-full min-h-[44px] pl-3.5 pr-10 rounded-xl bg-white/[0.07] border border-emerald-400/25 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400"
+          {/* LEFT COLUMN (Desktop) / TOP (Mobile): Pickup+Destination Card + Map Preview */}
+          <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-3.5">
+            {/* Pickup & Destination Elevated White Card */}
+            <div className="relative z-20 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.06)] px-3.5 py-2.5">
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute left-[11px] top-[28px] bottom-[28px] border-l-2 border-dotted border-slate-300"
                 />
-                {destination && (
+
+                {/* Lokasi Penjemputan */}
+                <div className="relative flex items-center gap-3 pb-2.5 border-b border-slate-100">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 shrink-0 rounded-full bg-blue-50 flex items-center justify-center z-10"
+                  >
+                    <span className="w-3 h-3 rounded-full bg-white border-[3.5px] border-blue-600 shadow-sm" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <label
+                      htmlFor="jivlay-pickup-input"
+                      className="block text-[11px] font-medium text-slate-500 leading-none mb-0.5"
+                    >
+                      Lokasi Penjemputan
+                    </label>
+                    <input
+                      id="jivlay-pickup-input"
+                      type="text"
+                      value={pickup}
+                      onChange={(e) => setPickup(e.target.value)}
+                      placeholder="Titik jemput saat ini"
+                      className="w-full min-h-[28px] bg-transparent text-[15px] font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
+                    />
+                  </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setDestination('');
-                      setDestinationCoords(null);
-                      setDestDropdownOpen(true);
-                    }}
-                    aria-label="Hapus titik tujuan"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400"
+                    onClick={() => void handleCaptureGps()}
+                    disabled={gpsPending}
+                    aria-label="Perbarui titik penjemputan dari GPS"
+                    className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 active:scale-95 transition-all"
                   >
-                    <X className="w-4 h-4" />
+                    <Crosshair className={`w-4 h-4 ${gpsPending ? 'animate-spin' : ''}`} />
                   </button>
-                )}
-              </div>
-            </div>
-          </div>
+                </div>
 
-          {destDropdownOpen && (
-            <div className="mt-2.5 rounded-xl bg-[#070c1e] border border-white/15 max-h-48 overflow-y-auto divide-y divide-white/[0.06]">
-              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] text-slate-400 sticky top-0 bg-[#070c1e]">
-                <span>{searchingPlace ? 'Mencari lokasi...' : 'Pilih titik tujuan'}</span>
-                <button
-                  type="button"
-                  onClick={() => setDestDropdownOpen(false)}
-                  className="text-emerald-300 font-semibold"
-                >
-                  Tutup
-                </button>
-              </div>
-              {matchingDestinations.map((place) => (
-                <button
-                  key={place.id}
-                  type="button"
-                  onClick={() => {
-                    setDestination(place.label);
-                    setDestinationCoords(place.coords);
-                    setDestDropdownOpen(false);
-                  }}
-                  className="w-full px-3 py-2.5 hover:bg-white/[0.07] text-left flex items-center gap-2.5 text-xs"
-                >
-                  <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{place.label}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{place.area}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* MIDDLE: Large Interactive Map */}
-      <div className="relative flex-1 min-h-[200px] w-full overflow-hidden">
-        <CustomerBookingOsmMap
-          pickupCoords={pickupCoords}
-          destinationCoords={destinationCoords}
-          onMapPickDestination={(coords) => {
-            void handleMapPickDestination(coords);
-          }}
-          onLocateMe={() => {
-            void handleCaptureGps();
-          }}
-        />
-        {!destinationCoords && (
-          <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[310] rounded-xl bg-[#070c1e]/85 backdrop-blur-md border border-white/15 px-3.5 py-1.5 text-[11px] text-slate-200 whitespace-nowrap shadow-lg">
-            Ketuk peta atau ketik Titik Tujuan
-          </div>
-        )}
-      </div>
-
-      {/* BOTTOM: 4 Futuristic Vehicle Cards + Metode Pembayaran (after vehicle pick) + Pesan Sekarang */}
-      <div className="shrink-0 z-30 bg-[#070c1e]/98 backdrop-blur-2xl border-t border-white/12 px-3 sm:px-5 pt-2.5 pb-[calc(0.9rem+var(--safe-bottom,0px))] pl-safe pr-safe space-y-2.5 shadow-[0_-14px_40px_rgba(0,0,0,0.6)] max-h-[60dvh] overflow-y-auto">
-        {/* Compact Distance / Surge Info Line */}
-        <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
-          <span className="text-slate-300 font-medium">
-            {hasRoute ? (
-              <>
-                Jarak <strong className="font-mono-num text-white">{distanceKm} km</strong>
-                {activeFareInfo && (
-                  <span className="text-slate-400"> · ~{activeFareInfo.etaMinutes} mnt</span>
-                )}
-              </>
-            ) : (
-              'Pilih kendaraan futuristik Anda'
-            )}
-          </span>
-          {activeFareInfo?.isActive && (
-            <span className="text-amber-300 font-semibold truncate max-w-[58%]">
-              {activeFareInfo.customerLabel}
-            </span>
-          )}
-        </div>
-
-        {/* 1. Existing Motor Option (NO price inside box) */}
-        <div role="radiogroup" aria-label="Pilihan Motor" className="space-y-2.5">
-          {FUTURISTIC_VEHICLES.filter((v) => v.group === 'motor').map((vehicle) => {
-            const isSelected = selectedVehicleId === vehicle.id;
-            const hasSelection = selectedVehicleId !== null;
-            return (
-              <button
-                key={vehicle.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => setSelectedVehicleId(vehicle.id)}
-                className={`group w-full rounded-2xl p-2 flex items-center gap-3 text-left border transition-all duration-200 ${
-                  isSelected
-                    ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.4)] opacity-100'
-                    : hasSelection
-                      ? 'bg-[#0b1126]/70 border-white/[0.08] opacity-60 hover:opacity-90'
-                      : 'bg-[#0b1126]/90 border-white/12 opacity-100 hover:border-emerald-400/50'
-                }`}
-              >
-                <div className="w-20 h-14 rounded-xl overflow-hidden bg-[#0a0f24] shrink-0">
-                  {vehicle.image && (
-                    <img
-                      src={vehicle.image}
-                      alt={vehicle.label}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                {/* Tujuan */}
+                <div className="relative flex items-center gap-3 pt-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 shrink-0 rounded-full bg-rose-50 flex items-center justify-center z-10"
+                  >
+                    <MapPin className="w-4 h-4 text-rose-500 fill-rose-500/20" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <label
+                      htmlFor="jivlay-destination-input"
+                      className="block text-[11px] font-medium text-slate-500 leading-none mb-0.5"
+                    >
+                      Tujuan
+                    </label>
+                    <input
+                      id="jivlay-destination-input"
+                      type="text"
+                      value={destination}
+                      onFocus={() => setDestDropdownOpen(true)}
+                      onChange={(e) => {
+                        setDestination(e.target.value);
+                        setDestDropdownOpen(true);
+                      }}
+                      placeholder="Mau ke mana?"
+                      className="w-full min-h-[28px] bg-transparent text-[15px] font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
                     />
+                  </div>
+                  {destination ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDestination('');
+                        setDestinationCoords(null);
+                        setDestDropdownOpen(true);
+                      }}
+                      aria-label="Hapus titik tujuan"
+                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setDestDropdownOpen((prev) => !prev)}
+                      aria-label="Buka daftar tujuan populer"
+                      className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0"
+                    >
+                      <Navigation className="w-4 h-4" />
+                    </button>
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className={`block font-display text-sm font-bold leading-tight ${
-                      isSelected ? 'text-emerald-200' : 'text-white'
-                    }`}
-                  >
-                    {vehicle.label}
-                  </span>
-                  <span className="block text-[11px] text-slate-400 mt-0.5">
-                    {vehicle.capacity}
-                  </span>
-                </div>
-                <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${
-                    isSelected
-                      ? 'bg-emerald-400 border-emerald-300 text-slate-950'
-                      : 'border-white/25'
-                  }`}
-                >
-                  {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                </div>
-              </button>
-            );
-          })}
-
-          {/* 2. Layanan Tambahan: JIVFood & JIVKurir (icon saja tanpa motor, background putih, tanpa harga) */}
-          <div className="space-y-1.5 pt-0.5">
-            <p className="text-[11px] font-semibold text-slate-300 px-0.5">Layanan Lainnya</p>
-            <div className="grid grid-cols-2 gap-2">
-              {FUTURISTIC_VEHICLES.filter((v) => v.group === 'service').map((service) => {
-                const isSelected = selectedVehicleId === service.id;
-                const hasSelection = selectedVehicleId !== null;
-                return (
-                  <button
-                    key={service.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => setSelectedVehicleId(service.id)}
-                    className={`rounded-2xl p-2 flex items-center gap-2.5 text-left border transition-all duration-200 ${
-                      isSelected
-                        ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.38)] opacity-100'
-                        : hasSelection
-                          ? 'bg-[#0b1126]/70 border-white/[0.08] opacity-65 hover:opacity-95'
-                          : 'bg-[#0b1126]/90 border-white/12 opacity-100 hover:border-emerald-400/50'
-                    }`}
-                  >
-                    <div className="w-12 h-11 rounded-xl overflow-hidden bg-white border border-slate-200/80 shrink-0">
-                      {service.renderIcon?.()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span
-                        className={`block font-display text-xs font-bold leading-tight truncate ${
-                          isSelected ? 'text-emerald-200' : 'text-white'
-                        }`}
-                      >
-                        {service.label}
-                      </span>
-                      <span className="block text-[10px] text-slate-400 leading-tight mt-0.5 truncate">
-                        {service.capacity}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 3. Kendaraan Aurora (ungu-pink-biru, background putih, TANPA harga di kotak) */}
-          <div className="space-y-1.5 pt-0.5">
-            <p className="text-[11px] font-semibold text-slate-300 px-0.5">Pilihan Kendaraan</p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {FUTURISTIC_VEHICLES.filter((v) => v.group === 'vehicle').map((vehicle) => {
-                const isSelected = selectedVehicleId === vehicle.id;
-                const hasSelection = selectedVehicleId !== null;
-                return (
-                  <button
-                    key={vehicle.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => setSelectedVehicleId(vehicle.id)}
-                    className={`group relative rounded-2xl p-2 flex flex-col items-center text-center border transition-all duration-200 ${
-                      isSelected
-                        ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_22px_rgba(16,185,129,0.42)] opacity-100'
-                        : hasSelection
-                          ? 'bg-[#0b1126]/70 border-white/[0.08] opacity-65 hover:opacity-95'
-                          : 'bg-[#0b1126]/90 border-white/12 opacity-100 hover:border-emerald-400/50'
-                    }`}
-                  >
-                    <div className="w-full aspect-[4/3] rounded-xl overflow-hidden bg-white border border-slate-200/80 mb-1.5 flex items-center justify-center">
-                      {vehicle.image ? (
-                        <img
-                          src={vehicle.image}
-                          alt={vehicle.label}
-                          referrerPolicy="no-referrer"
-                          className={`w-full h-full object-contain transition-transform duration-300 ${
-                            isSelected ? 'scale-105' : 'group-hover:scale-105'
-                          }`}
-                        />
-                      ) : (
-                        vehicle.renderIcon?.()
-                      )}
-                    </div>
-                    <span
-                      className={`font-display text-xs font-bold leading-tight truncate w-full ${
-                        isSelected ? 'text-emerald-200' : 'text-white'
-                      }`}
-                    >
-                      {vehicle.label}
-                    </span>
-                    <span className="text-[10px] text-slate-400 leading-tight mt-0.5 line-clamp-1 w-full">
-                      {vehicle.capacity}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Metode Pembayaran — ONLY appears AFTER a vehicle is selected */}
-        {selectedVehicle && activeFareInfo && (
-          <div className="pt-1 space-y-2 border-t border-white/10 animate-[fadeIn_180ms_ease-out]">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <div className="flex items-center gap-1.5">
-                <Wallet className="w-3.5 h-3.5 text-emerald-400" />
-                <h3 className="font-display text-xs font-bold text-white tracking-wide">
-                  Metode Pembayaran
-                </h3>
               </div>
-              <span className="font-mono-num text-[11px] font-bold text-emerald-300">
-                Total {formatRupiah(activeFareInfo.finalFare)}
-              </span>
+
+              {destDropdownOpen && (
+                <div className="mt-2.5 rounded-xl bg-white border border-slate-200 shadow-lg max-h-52 overflow-y-auto divide-y divide-slate-100">
+                  <div className="flex items-center justify-between px-3 py-2 text-[11px] text-slate-500 sticky top-0 bg-slate-50/95">
+                    <span>{searchingPlace ? 'Mencari lokasi...' : 'Pilih titik tujuan'}</span>
+                    <button
+                      type="button"
+                      onClick={() => setDestDropdownOpen(false)}
+                      className="text-indigo-600 font-semibold"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  {matchingDestinations.map((place) => (
+                    <button
+                      key={place.id}
+                      type="button"
+                      onClick={() => {
+                        setDestination(place.label);
+                        setDestinationCoords(place.coords);
+                        setDestDropdownOpen(false);
+                      }}
+                      className="w-full px-3 py-2.5 hover:bg-indigo-50/60 text-left flex items-center gap-2.5 text-xs transition-colors"
+                    >
+                      <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 truncate">{place.label}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{place.area}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div
-              className="grid grid-cols-1 gap-1.5"
-              role="radiogroup"
-              aria-label="Metode Pembayaran"
-            >
-              {PAYMENT_OPTIONS.map((opt) => {
-                const isSelected = selectedPaymentId === opt.id;
-                const hasPaymentSelection = selectedPaymentId !== null;
-                const subtitle =
-                  opt.id === 'jivpay'
-                    ? `Saldo Anda: ${formatRupiah(jivpayBalance)}`
-                    : opt.subtitle;
+            {/* Map Preview Card with "Lihat Peta" button */}
+            <div className="relative w-full h-[176px] sm:h-[210px] lg:h-[280px] rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_8px_24px_rgba(15,23,42,0.06)] bg-[#eef2f9]">
+              <CustomerBookingOsmMap
+                pickupCoords={pickupCoords}
+                destinationCoords={destinationCoords}
+                compact
+                onOpenFullMap={() => setMapExpanded(true)}
+                onMapPickDestination={(coords) => {
+                  void handleMapPickDestination(coords);
+                }}
+                onLocateMe={() => {
+                  void handleCaptureGps();
+                }}
+              />
+            </div>
 
-                return (
-                  <div key={opt.id} className="space-y-1.5">
+            {/* Subtle route info text under map (unboxed, clean typography) */}
+            {hasRoute && (
+              <div className="flex items-center justify-between gap-2 px-1 text-xs text-slate-600">
+                <span>
+                  Jarak <strong className="font-mono-num text-slate-900">{distanceKm} km</strong>
+                  {activeFareInfo && (
+                    <>
+                      {' · '}
+                      <span>~{activeFareInfo.etaMinutes} mnt</span>
+                    </>
+                  )}
+                </span>
+                {activeFareInfo?.isActive && (
+                  <span className="text-amber-700 font-semibold truncate max-w-[55%]">
+                    {activeFareInfo.customerLabel}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT COLUMN (Desktop) / BOTTOM (Mobile): Pilih Layanan (2-col grid) + Metode Pembayaran */}
+          <div className="lg:col-span-7 space-y-4">
+            {/* Section Header: Pilih Layanan + Lihat Semua */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <h2 className="font-display text-[17px] sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                  Pilih Layanan
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setAllServicesOpen(true)}
+                  className="min-h-[32px] inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 whitespace-nowrap shrink-0"
+                >
+                  <span>Lihat Semua</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* 2-Column Studio Cards — Exact Reference Grid (NO price inside boxes) */}
+              <div
+                role="radiogroup"
+                aria-label="Pilih Layanan dan Kendaraan"
+                className="grid grid-cols-2 gap-2.5 sm:gap-3"
+              >
+                {FUTURISTIC_VEHICLES.map((item) => {
+                  const isSelected = selectedVehicleId === item.id;
+                  const hasSelection = selectedVehicleId !== null;
+                  return (
                     <button
+                      key={item.id}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      onClick={() => setSelectedPaymentId(opt.id)}
-                      className={`w-full rounded-2xl p-2 sm:p-2.5 flex items-center gap-3 text-left border transition-all duration-200 ${
+                      onClick={() => setSelectedVehicleId(item.id)}
+                      className={`group relative rounded-2xl overflow-hidden text-left bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                         isSelected
-                          ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.34)] opacity-100'
-                          : hasPaymentSelection
-                            ? 'bg-[#0b1126]/65 border-white/[0.08] opacity-60 hover:opacity-90'
-                            : 'bg-[#0b1126]/90 border-white/12 opacity-100 hover:border-emerald-400/45'
+                          ? 'border-2 border-emerald-500 shadow-[0_10px_28px_rgba(16,185,129,0.24)] opacity-100 scale-[1.01]'
+                          : hasSelection
+                            ? 'border border-slate-200/80 shadow-[0_4px_14px_rgba(15,23,42,0.05)] opacity-65 hover:opacity-95'
+                            : 'border border-slate-200/85 shadow-[0_4px_18px_rgba(15,23,42,0.06)] opacity-100 hover:border-indigo-300 hover:shadow-[0_8px_22px_rgba(99,102,241,0.12)]'
                       }`}
                     >
-                      <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0a0f24] border border-white/10 shrink-0">
-                        <img
-                          src={opt.image}
-                          alt={opt.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className={`font-display text-xs sm:text-[13px] font-bold leading-tight truncate ${
-                            isSelected ? 'text-emerald-200' : 'text-white'
-                          }`}
-                        >
-                          {opt.title}
-                        </p>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">{subtitle}</p>
-                      </div>
+                      {/* Soft Aurora pastel wash behind studio photo */}
                       <div
-                        className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
-                          isSelected
-                            ? 'bg-emerald-400 border-emerald-300 text-slate-950'
-                            : 'border-white/25 bg-transparent'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                        aria-hidden="true"
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ backgroundImage: item.auroraWash }}
+                      />
+                      {/* Gentle white bottom fade so title stays ultra crisp */}
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/95 via-white/75 to-transparent pointer-events-none"
+                      />
+
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-2 right-2 z-20 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm"
+                        >
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                      )}
+
+                      <div className="relative z-10 p-2.5 sm:p-3 flex flex-col justify-between h-[112px] sm:h-[128px]">
+                        <div className="flex-1 min-h-0 w-full flex items-center justify-center pb-0.5">
+                          <img
+                            src={item.image}
+                            alt={item.label}
+                            referrerPolicy="no-referrer"
+                            className={`max-h-[68px] sm:max-h-[82px] w-auto object-contain mix-blend-multiply transition-transform duration-200 ${
+                              isSelected ? 'scale-105' : 'group-hover:scale-105'
+                            }`}
+                          />
+                        </div>
+                        <div className="shrink-0">
+                          <span
+                            className={`block font-display text-[14px] sm:text-[15px] font-bold leading-tight truncate ${
+                              isSelected ? 'text-emerald-700' : 'text-slate-900'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                          {item.capacity ? (
+                            <span className="block text-[11px] font-medium text-slate-500 leading-tight mt-0.5 truncate">
+                              {item.capacity}
+                            </span>
+                          ) : (
+                            <span aria-hidden="true" className="block h-[13px]" />
+                          )}
+                        </div>
                       </div>
                     </button>
+                  );
+                })}
+              </div>
+            </div>
 
-                    {/* Transfer Bank / Virtual Account sub-selector */}
-                    {isSelected && opt.id === 'bank_transfer' && (
-                      <div className="ml-2 mr-1 p-2.5 rounded-xl bg-[#0b1126] border border-emerald-400/30 space-y-2">
-                        <p className="text-[11px] font-semibold text-emerald-200">
-                          Pilih Bank Virtual Account
-                        </p>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {BANK_CODES.map((bank) => {
-                            const active = selectedBank === bank;
-                            return (
-                              <button
-                                key={bank}
-                                type="button"
-                                onClick={() => setSelectedBank(bank)}
-                                className={`min-h-[36px] rounded-xl text-[11px] font-bold border transition-all ${
-                                  active
-                                    ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
-                                    : 'bg-white/[0.05] text-slate-200 border-white/10 hover:border-emerald-400/40'
+            {/* Metode Pembayaran — Appears AFTER selecting a service/vehicle */}
+            {selectedVehicle && activeFareInfo && (
+              <div className="pt-3 space-y-2.5 border-t border-slate-200 animate-[fadeIn_180ms_ease-out]">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <Wallet className="w-4 h-4 text-indigo-600" />
+                    <h3 className="font-display text-sm font-bold text-slate-900">
+                      Metode Pembayaran
+                    </h3>
+                  </div>
+                  <span className="font-mono-num text-xs font-bold text-emerald-700">
+                    Total {formatRupiah(activeFareInfo.finalFare)}
+                  </span>
+                </div>
+
+                <div
+                  className="grid grid-cols-1 gap-2"
+                  role="radiogroup"
+                  aria-label="Metode Pembayaran"
+                >
+                  {PAYMENT_OPTIONS.map((opt) => {
+                    const isSelected = selectedPaymentId === opt.id;
+                    const hasPaymentSelection = selectedPaymentId !== null;
+                    const subtitle =
+                      opt.id === 'jivpay'
+                        ? `Saldo Anda: ${formatRupiah(jivpayBalance)}`
+                        : opt.subtitle;
+
+                    return (
+                      <div key={opt.id} className="space-y-1.5">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          onClick={() => setSelectedPaymentId(opt.id)}
+                          className={`w-full rounded-2xl p-2.5 flex items-center gap-3 text-left transition-all duration-200 ${
+                            isSelected
+                              ? 'bg-emerald-50 border-2 border-emerald-500 shadow-[0_6px_18px_rgba(16,185,129,0.16)] opacity-100'
+                              : hasPaymentSelection
+                                ? 'bg-white border border-slate-200/80 opacity-70 hover:opacity-100'
+                                : 'bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                            <img
+                              src={opt.image}
+                              alt={opt.title}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={`font-display text-[13px] font-bold leading-tight truncate ${
+                                isSelected ? 'text-emerald-800' : 'text-slate-900'
+                              }`}
+                            >
+                              {opt.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{subtitle}</p>
+                          </div>
+                          <div
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
+                              isSelected
+                                ? 'bg-emerald-500 border-emerald-500 text-white'
+                                : 'border-slate-300 bg-white'
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </div>
+                        </button>
+
+                        {/* Transfer Bank / Virtual Account sub-selector */}
+                        {isSelected && opt.id === 'bank_transfer' && (
+                          <div className="ml-2 mr-1 p-3 rounded-xl bg-white border border-emerald-200 shadow-sm space-y-2.5">
+                            <p className="text-[11px] font-semibold text-slate-800">
+                              Pilih Bank Virtual Account
+                            </p>
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {BANK_CODES.map((bank) => {
+                                const active = selectedBank === bank;
+                                return (
+                                  <button
+                                    key={bank}
+                                    type="button"
+                                    onClick={() => setSelectedBank(bank)}
+                                    className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-all ${
+                                      active
+                                        ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
+                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'
+                                    }`}
+                                  >
+                                    {bank}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {selectedBank && previewVaNumber && (
+                              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-[10px] text-slate-500">
+                                    No. Virtual Account {selectedBank}
+                                  </p>
+                                  <p className="font-mono-num text-xs font-bold text-slate-900 tracking-wider truncate">
+                                    {formatVaDisplay(previewVaNumber)}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyVa(previewVaNumber)}
+                                  className="shrink-0 min-h-[34px] px-3 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-[11px] font-semibold text-emerald-800 flex items-center gap-1"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  <span>Salin</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* E-Wallet sub-selector */}
+                        {isSelected && opt.id === 'ewallet' && (
+                          <div className="ml-2 mr-1 p-3 rounded-xl bg-white border border-emerald-200 shadow-sm space-y-2">
+                            <p className="text-[11px] font-semibold text-slate-800">
+                              Pilih E-Wallet
+                            </p>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                              {EWALLET_CODES.map((wallet) => {
+                                const active = selectedEwallet === wallet;
+                                return (
+                                  <button
+                                    key={wallet}
+                                    type="button"
+                                    onClick={() => setSelectedEwallet(wallet)}
+                                    className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-all ${
+                                      active
+                                        ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
+                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'
+                                    }`}
+                                  >
+                                    {wallet}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {selectedEwallet && (
+                              <p className="text-[11px] text-emerald-700 font-medium">
+                                Terhubung ke {selectedEwallet} untuk pembayaran instan setelah pesan.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Saldo JIVPay balance warning & Top Up */}
+                        {isSelected && opt.id === 'jivpay' && (
+                          <div
+                            className={`ml-2 mr-1 p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                              isJivpayInsufficient
+                                ? 'bg-rose-50 border-rose-200'
+                                : 'bg-emerald-50 border-emerald-200'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p
+                                className={`text-[11px] font-semibold ${
+                                  isJivpayInsufficient ? 'text-rose-700' : 'text-emerald-800'
                                 }`}
                               >
-                                {bank}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {selectedBank && previewVaNumber && (
-                          <div className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-[10px] text-slate-400">
-                                No. Virtual Account {selectedBank}
+                                {isJivpayInsufficient
+                                  ? 'Saldo tidak cukup, Top Up dulu'
+                                  : 'Saldo cukup · Terpotong otomatis'}
                               </p>
-                              <p className="font-mono-num text-xs font-bold text-emerald-300 tracking-wider truncate">
-                                {formatVaDisplay(previewVaNumber)}
+                              <p className="font-mono-num text-[11px] text-slate-600">
+                                Saldo Anda: {formatRupiah(jivpayBalance)}
                               </p>
                             </div>
                             <button
                               type="button"
-                              onClick={() => void handleCopyVa(previewVaNumber)}
-                              className="shrink-0 min-h-[32px] px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 flex items-center gap-1"
+                              onClick={() => setTopUpModalOpen(true)}
+                              className="shrink-0 min-h-[36px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
                             >
-                              <Copy className="w-3 h-3" />
-                              <span>Salin</span>
+                              Top Up
                             </button>
                           </div>
                         )}
                       </div>
-                    )}
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-                    {/* E-Wallet sub-selector */}
-                    {isSelected && opt.id === 'ewallet' && (
-                      <div className="ml-2 mr-1 p-2.5 rounded-xl bg-[#0b1126] border border-emerald-400/30 space-y-2">
-                        <p className="text-[11px] font-semibold text-emerald-200">
-                          Pilih E-Wallet
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                          {EWALLET_CODES.map((wallet) => {
-                            const active = selectedEwallet === wallet;
-                            return (
-                              <button
-                                key={wallet}
-                                type="button"
-                                onClick={() => setSelectedEwallet(wallet)}
-                                className={`min-h-[36px] rounded-xl text-[11px] font-bold border transition-all ${
-                                  active
-                                    ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
-                                    : 'bg-white/[0.05] text-slate-200 border-white/10 hover:border-emerald-400/40'
-                                }`}
-                              >
-                                {wallet}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {selectedEwallet && (
-                          <p className="text-[11px] text-emerald-300/90">
-                            Terhubung ke {selectedEwallet} untuk pembayaran instan setelah pesan.
-                          </p>
-                        )}
-                      </div>
-                    )}
+            {/* Desktop inline CTA */}
+            <div className="hidden lg:block pt-2">
+              <button
+                type="submit"
+                disabled={!canSubmitOrder}
+                className={`relative w-full min-h-[54px] px-6 rounded-full text-[15px] font-bold tracking-wide flex items-center justify-center transition-all ${
+                  canSubmitOrder
+                    ? 'bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white shadow-[0_12px_30px_rgba(99,102,241,0.36)] hover:brightness-105 active:scale-[0.99]'
+                    : 'bg-gradient-to-r from-[#2563eb]/55 via-[#6d28d9]/55 to-[#c026d3]/55 text-white/90 cursor-not-allowed'
+                }`}
+              >
+                <span className="truncate px-8">{ctaLabel}</span>
+                <span className="absolute right-2.5 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+                  <ArrowRight className="w-4 h-4 text-white" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
-                    {/* Saldo JIVPay balance warning & Top Up */}
-                    {isSelected && opt.id === 'jivpay' && (
-                      <div
-                        className={`ml-2 mr-1 p-2.5 rounded-xl border flex items-center justify-between gap-2 ${
-                          isJivpayInsufficient
-                            ? 'bg-rose-500/12 border-rose-400/40'
-                            : 'bg-emerald-500/10 border-emerald-400/30'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <p
-                            className={`text-[11px] font-semibold ${
-                              isJivpayInsufficient ? 'text-rose-200' : 'text-emerald-200'
-                            }`}
-                          >
-                            {isJivpayInsufficient
-                              ? 'Saldo tidak cukup, Top Up dulu'
-                              : 'Saldo cukup · Terpotong otomatis'}
-                          </p>
-                          <p className="font-mono-num text-[11px] text-slate-300">
-                            Saldo Anda: {formatRupiah(jivpayBalance)}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setTopUpModalOpen(true)}
-                          className="shrink-0 min-h-[34px] px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold"
-                        >
-                          Top Up
-                        </button>
-                      </div>
-                    )}
-                  </div>
+      {/* Mobile Sticky Bottom CTA — Aurora Blue-Purple-Pink Gradient matching Reference */}
+      <div className="lg:hidden shrink-0 z-30 px-3.5 pt-2 pb-[calc(0.65rem+var(--safe-bottom,0px))] pl-safe pr-safe bg-gradient-to-t from-white via-white/96 to-white/80 backdrop-blur-md border-t border-slate-200/70">
+        <button
+          type="submit"
+          disabled={!canSubmitOrder}
+          className={`relative w-full min-h-[50px] px-5 rounded-full text-[15px] font-bold tracking-wide flex items-center justify-center transition-all ${
+            canSubmitOrder
+              ? 'bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white shadow-[0_10px_28px_rgba(99,102,241,0.36)] active:scale-[0.98]'
+              : 'bg-gradient-to-r from-[#2563eb]/55 via-[#6d28d9]/55 to-[#c026d3]/55 text-white/90 cursor-not-allowed'
+          }`}
+        >
+          <span className="truncate px-8">{ctaLabel}</span>
+          <span className="absolute right-2 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+            <ArrowRight className="w-4 h-4 text-white" />
+          </span>
+        </button>
+      </div>
+
+      {/* Fullscreen Map Modal when user taps "Lihat Peta" */}
+      {mapExpanded && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Peta Interaktif JIVLAY"
+          className="fixed inset-0 z-50 flex flex-col bg-white"
+        >
+          <div className="shrink-0 h-14 px-4 pt-safe flex items-center justify-between border-b border-slate-200 bg-white">
+            <button
+              type="button"
+              onClick={() => setMapExpanded(false)}
+              aria-label="Tutup Peta"
+              className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <span className="font-display text-sm font-bold text-slate-900">
+              Pilih Titik Tujuan di Peta
+            </span>
+            <button
+              type="button"
+              onClick={() => setMapExpanded(false)}
+              className="min-h-[36px] px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+            >
+              Selesai
+            </button>
+          </div>
+          <div className="relative flex-1 w-full">
+            <CustomerBookingOsmMap
+              pickupCoords={pickupCoords}
+              destinationCoords={destinationCoords}
+              onMapPickDestination={(coords) => {
+                void handleMapPickDestination(coords);
+              }}
+              onLocateMe={() => {
+                void handleCaptureGps();
+              }}
+            />
+          </div>
+          <div className="shrink-0 px-4 py-3 pb-safe bg-white border-t border-slate-200 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] text-slate-500">Tujuan Terpilih</p>
+              <p className="text-xs font-bold text-slate-900 truncate">
+                {destination || 'Ketuk area pada peta untuk menentukan tujuan'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMapExpanded(false)}
+              className="shrink-0 min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#7c3aed] to-[#c026d3] text-white text-xs font-bold"
+            >
+              Gunakan Titik
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Sheet: Semua Layanan (triggered by "Lihat Semua >") */}
+      {allServicesOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Semua Layanan JIVLAY"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-sm p-0 sm:p-5"
+          onClick={() => setAllServicesOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg max-h-[82dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden pb-safe sm:pb-0"
+          >
+            <div className="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-slate-900">
+                Semua Layanan ({FUTURISTIC_VEHICLES.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAllServicesOpen(false)}
+                aria-label="Tutup daftar layanan"
+                className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 overflow-y-auto divide-y divide-slate-100">
+              {FUTURISTIC_VEHICLES.map((item) => {
+                const active = selectedVehicleId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedVehicleId(item.id);
+                      setAllServicesOpen(false);
+                    }}
+                    className={`w-full px-3 py-2.5 flex items-center gap-3 text-left rounded-xl transition-colors ${
+                      active ? 'bg-emerald-50' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="w-16 h-12 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center overflow-hidden shrink-0">
+                      <img
+                        src={item.image}
+                        alt={item.label}
+                        referrerPolicy="no-referrer"
+                        className="max-h-10 w-auto object-contain mix-blend-multiply"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm font-bold truncate ${active ? 'text-emerald-700' : 'text-slate-900'}`}>
+                        {item.label}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {item.capacity || item.adminLabel}
+                      </p>
+                    </div>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 ${active ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>
+                      {active && <Check className="w-3 h-3 stroke-[3]" />}
+                    </span>
+                  </button>
                 );
               })}
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Pesan Sekarang CTA — locked until vehicle AND payment method are valid */}
-        <button
-          type="submit"
-          disabled={!canSubmitOrder}
-          className={`w-full min-h-[50px] rounded-2xl text-sm sm:text-base font-bold tracking-wide transition-all ${
-            canSubmitOrder
-              ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.45)] active:scale-[0.99]'
-              : 'bg-white/[0.08] border border-white/10 text-slate-400 cursor-not-allowed'
-          }`}
-        >
-          {ctaLabel}
-        </button>
-      </div>
-
-      {/* Inline Top Up JIVPay Modal */}
+      {/* Inline Top Up JIVPay Modal (Light Theme) */}
       {topUpModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Top Up Saldo JIVPay"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/50 backdrop-blur-sm"
         >
-          <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#0b1126] border border-emerald-400/35 p-5 space-y-4 shadow-[0_24px_60px_rgba(16,185,129,0.2)] pb-safe sm:pb-5">
+          <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 p-5 space-y-4 shadow-2xl pb-safe sm:pb-5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-base font-bold text-white">Top Up Saldo JIVPay</h3>
-                <p className="font-mono-num text-xs text-slate-400">
+                <h3 className="font-display text-base font-bold text-slate-900">Top Up Saldo JIVPay</h3>
+                <p className="font-mono-num text-xs text-slate-500">
                   Saldo saat ini: {formatRupiah(jivpayBalance)}
                 </p>
               </div>
@@ -1575,7 +1623,7 @@ const CustomerGojekBooking: React.FC = () => {
                 type="button"
                 onClick={() => setTopUpModalOpen(false)}
                 aria-label="Tutup Top Up"
-                className="w-9 h-9 rounded-xl bg-white/[0.06] flex items-center justify-center text-slate-300"
+                className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1587,7 +1635,7 @@ const CustomerGojekBooking: React.FC = () => {
                   key={amount}
                   type="button"
                   onClick={() => handleConfirmTopUp(amount)}
-                  className="min-h-[46px] rounded-xl bg-white/[0.06] hover:bg-emerald-500/20 border border-white/12 hover:border-emerald-400/50 font-mono-num text-sm font-bold text-white transition-all"
+                  className="min-h-[46px] rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 font-mono-num text-sm font-bold text-slate-900 transition-all"
                 >
                   +{formatRupiah(amount)}
                 </button>
@@ -1595,7 +1643,7 @@ const CustomerGojekBooking: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[11px] text-slate-400">Nominal lainnya</label>
+              <label className="block text-[11px] text-slate-500">Nominal lainnya</label>
               <div className="flex gap-2">
                 <input
                   type="number"
@@ -1605,12 +1653,12 @@ const CustomerGojekBooking: React.FC = () => {
                   value={customTopUp}
                   onChange={(e) => setCustomTopUp(e.target.value)}
                   placeholder="Contoh: 75000"
-                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-white/[0.06] border border-white/12 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-400"
+                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 font-mono-num focus:outline-none focus:border-indigo-500"
                 />
                 <button
                   type="button"
                   onClick={() => handleConfirmTopUp(Number(customTopUp))}
-                  className="min-h-[44px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
+                  className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                 >
                   Isi
                 </button>
