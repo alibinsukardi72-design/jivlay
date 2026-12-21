@@ -14,6 +14,12 @@ import {
   INITIAL_VIDEOS,
 } from '../data/demoData';
 import {
+  KESP_WINDOW_DAYS,
+  STAGE2_WINDOW_DAYS,
+  getDriverComplianceStatus,
+  isPassengerCarServiceClass,
+} from '../utils/driverCompliance';
+import {
   AccountVerificationRequest,
   ActiveUserMode,
   ActivityItem,
@@ -309,6 +315,80 @@ interface AppContextValue {
     driverTermsAcceptedAt?: string;
   }) => void;
   reviewDriverVerification: (decision: 'approved' | 'rejected', reason?: string) => void;
+  applyDriverAiVerificationResult: (payload: {
+    phone: string;
+    pinHash?: string;
+    locationLabel?: string;
+    coords?: { lat: number; lng: number };
+    docs: {
+      fullName: string;
+      city: string;
+      ktpNumber: string;
+      ktpPhotoUrl: string;
+      selfieKtpPhotoUrl: string;
+      simType: 'A' | 'C';
+      simNumber?: string;
+      simPhotoUrl: string;
+      stnkPlateNumber?: string;
+      stnkPhotoUrl: string;
+      vehicleSidePhotoUrl: string;
+      vehicleType: 'motor' | 'mobil';
+      serviceClass:
+        | 'motor'
+        | 'mobil_l'
+        | 'mobil_xl'
+        | 'pickup_bak'
+        | 'pickup_box'
+        | 'mobil_van'
+        | 'engkel'
+        | 'van_besar';
+      vehicleModel: string;
+      plateNumber: string;
+      email?: string;
+    };
+    aiResult: {
+      approved: boolean;
+      checks: {
+        ktpNumberValid: boolean;
+        ktpPhotoValid: boolean;
+        selfieFaceMatch: boolean;
+        simValid: boolean;
+        stnkPlateMatch: boolean;
+        vehicleSidePhotoValid?: boolean;
+        skckPresent?: boolean;
+        faceMatchConfidence?: number;
+      };
+      reasons: string[];
+      summary: string;
+      stage2DeadlineAt?: string;
+      kespRequired?: boolean;
+      kespDeadlineAt?: string;
+      aiReceipt?: string;
+      checkedAt: string;
+    };
+  }) => void;
+  applyDriverStage2Result: (payload: {
+    docs: {
+      skckPhotoUrl: string;
+      kkPhotoUrl: string;
+      emergencyContactName: string;
+      emergencyContactRelation: string;
+      emergencyContactPhone: string;
+      emergencyContactKtpPhotoUrl: string;
+      bankName: string;
+      bankAccountNumber: string;
+      bankAccountHolder: string;
+      trainingScore: number;
+      kespPhotoUrl?: string;
+    };
+    aiResult: {
+      approved: boolean;
+      kespValid?: boolean;
+      reasons: string[];
+      summary: string;
+      checkedAt: string;
+    };
+  }) => void;
   resetDriverVerificationForTest: (status: DriverVerificationStatus) => void;
   toggleDriverOnline: (nextOnline: boolean) => Promise<boolean>;
   triggerSimulatedIncomingOrder: () => void;
@@ -561,7 +641,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [liveFoodCourierHistory, setLiveFoodCourierHistory] = useState<FoodCourierOrder[]>([]);
 
-  const DRIVER_STORAGE_KEY = 'jivlay_driver_session_v3';
+  const DRIVER_STORAGE_KEY = 'jivlay_driver_session_v4';
 
   const loadPersistedDriverState = () => {
     if (typeof window === 'undefined') return null;
@@ -631,7 +711,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [mobilityRole, setMobilityRoleState] = useState<MobilityRole>(
-    persistedDriver?.mobilityRole ?? 'customer_driver'
+    persistedDriver?.driverProfile?.verificationStatus === 'approved'
+      ? (persistedDriver?.mobilityRole ?? 'customer_driver')
+      : 'customer'
   );
   const [driverSimMode, setDriverSimMode] = useState<boolean>(false);
   const [driverProfile, setDriverProfile] = useState<DriverProfileState>(
@@ -651,10 +733,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           vehicleType: 'motor',
           vehicleModel: '',
           plateNumber: '',
-          serviceTypes: ['ojek', 'courier', 'food'],
-          verificationStatus: 'approved',
+          serviceTypes: ['ojek'],
+          verificationStatus: 'unregistered',
           operationalStatus: 'OFFLINE',
-          approvedAt: 'Terverifikasi Mitra JIVLAY',
           isOnline: false,
           rating: 0,
           reviewCount: 0,
@@ -1001,12 +1082,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const approvedDriverOnlyScreens = new Set<AppRoute['screen']>([
         'mobility-driver-orders',
         'mobility-driver-active',
+        'mobility-driver-earnings',
+        'mobility-driver-profile',
       ]);
       if (
         approvedDriverOnlyScreens.has(route.screen) &&
         driverProfile.verificationStatus !== 'approved'
       ) {
-        showToast('Verifikasi Driver harus disetujui sebelum membuka pesanan operasional');
+        showToast('Selesaikan pendaftaran & verifikasi Driver terlebih dahulu');
         return;
       }
 
@@ -2670,6 +2753,282 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [driverProfile, firebaseUid, logActivity, showToast]
   );
 
+  const applyDriverAiVerificationResult = useCallback(
+    (payload: {
+      phone: string;
+      pinHash?: string;
+      locationLabel?: string;
+      coords?: { lat: number; lng: number };
+      docs: {
+        fullName: string;
+        city: string;
+        ktpNumber: string;
+        ktpPhotoUrl: string;
+        selfieKtpPhotoUrl: string;
+        simType: 'A' | 'C';
+        simNumber?: string;
+        simPhotoUrl: string;
+        stnkPlateNumber?: string;
+        stnkPhotoUrl: string;
+        vehicleSidePhotoUrl: string;
+        vehicleType: 'motor' | 'mobil';
+        serviceClass:
+          | 'motor'
+          | 'mobil_l'
+          | 'mobil_xl'
+          | 'pickup_bak'
+          | 'pickup_box'
+          | 'mobil_van'
+          | 'engkel'
+          | 'van_besar';
+        vehicleModel: string;
+        plateNumber: string;
+        email?: string;
+      };
+      aiResult: {
+        approved: boolean;
+        checks: {
+          ktpNumberValid: boolean;
+          ktpPhotoValid: boolean;
+          selfieFaceMatch: boolean;
+          simValid: boolean;
+          stnkPlateMatch: boolean;
+          vehicleSidePhotoValid?: boolean;
+          skckPresent?: boolean;
+          faceMatchConfidence?: number;
+        };
+        reasons: string[];
+        summary: string;
+        stage2DeadlineAt?: string;
+        kespRequired?: boolean;
+        kespDeadlineAt?: string;
+        aiReceipt?: string;
+        checkedAt: string;
+      };
+    }) => {
+      const approved = Boolean(payload.aiResult.approved);
+      const cleanPhone = payload.phone.trim();
+      const targetUserId = firebaseUid || currentUserId || 'user-me';
+
+      if (typeof window !== 'undefined') {
+        try {
+          if (payload.pinHash) {
+            window.localStorage.setItem('jivlay_user_pin_hash', payload.pinHash);
+          }
+          window.localStorage.setItem('jivlay_registered_phone', cleanPhone);
+          window.localStorage.setItem('jivlay_registered_role', 'driver');
+          if (approved) {
+            window.sessionStorage.removeItem('jivlay_auth_flow_active');
+            window.localStorage.removeItem('jivlay_driver_onboarding_stage');
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (payload.locationLabel) {
+        setDetectedLocationLabel(payload.locationLabel, payload.coords);
+      }
+
+      setUsers((prev) => {
+        const existing = prev[targetUserId] ?? prev['user-me'] ?? INITIAL_CURRENT_USER;
+        return {
+          ...prev,
+          [targetUserId]: {
+            ...existing,
+            phone: cleanPhone,
+            name: payload.docs.fullName || existing.name,
+            ...(payload.locationLabel ? { location: payload.locationLabel } : {}),
+          },
+        };
+      });
+
+      const mappedServiceTypes: DriverServiceType[] =
+        payload.docs.serviceClass === 'motor'
+          ? ['ojek', 'food', 'courier']
+          : ['mobil', 'courier'];
+
+      const kespRequired =
+        typeof payload.aiResult.kespRequired === 'boolean'
+          ? payload.aiResult.kespRequired
+          : isPassengerCarServiceClass(payload.docs.serviceClass);
+      const fallbackStage2Deadline = new Date(
+        Date.now() + STAGE2_WINDOW_DAYS * 86_400_000
+      ).toISOString();
+      const fallbackKespDeadline = new Date(
+        Date.now() + KESP_WINDOW_DAYS * 86_400_000
+      ).toISOString();
+
+      const nextDriver: DriverProfileState = {
+        ...driverProfile,
+        id: targetUserId,
+        userId: targetUserId,
+        fullName: payload.docs.fullName.trim() || driverProfile.fullName,
+        phone: cleanPhone,
+        city: payload.docs.city || payload.locationLabel || 'Indonesia',
+        ktpNumber: payload.docs.ktpNumber,
+        ktpPhotoUrl: payload.docs.ktpPhotoUrl,
+        selfieKtpPhotoUrl: payload.docs.selfieKtpPhotoUrl,
+        simType: payload.docs.simType,
+        simNumber: payload.docs.simNumber || driverProfile.simNumber || '',
+        simPhotoUrl: payload.docs.simPhotoUrl,
+        stnkPlateNumber: (payload.docs.stnkPlateNumber || payload.docs.plateNumber).toUpperCase(),
+        stnkPhotoUrl: payload.docs.stnkPhotoUrl,
+        vehicleSidePhotoUrl: payload.docs.vehicleSidePhotoUrl,
+        vehiclePhotoUrl: payload.docs.vehicleSidePhotoUrl,
+        vehicleType: payload.docs.vehicleType,
+        serviceClass: payload.docs.serviceClass,
+        serviceTypes: mappedServiceTypes,
+        vehicleModel: payload.docs.vehicleModel.trim(),
+        plateNumber: payload.docs.plateNumber.trim().toUpperCase(),
+        email: payload.docs.email || driverProfile.email,
+        verificationStatus: approved ? 'approved' : 'rejected',
+        operationalStatus: 'OFFLINE',
+        isOnline: false,
+        aiVerified: approved,
+        aiVerifiedAt: payload.aiResult.checkedAt,
+        aiVerificationSummary: payload.aiResult.summary,
+        aiVerificationChecks: payload.aiResult.checks,
+        aiRejectionReasons: approved ? [] : payload.aiResult.reasons,
+        aiReceipt: payload.aiResult.aiReceipt,
+        rejectionReason: approved ? undefined : payload.aiResult.reasons.join(' • '),
+        stage2Status:
+          approved
+            ? driverProfile.stage2Status === 'complete'
+              ? 'complete'
+              : 'pending'
+            : undefined,
+        stage2DeadlineAt:
+          approved
+            ? driverProfile.stage2DeadlineAt || payload.aiResult.stage2DeadlineAt || fallbackStage2Deadline
+            : undefined,
+        kespRequired: approved ? kespRequired : driverProfile.kespRequired,
+        kespStatus:
+          approved
+            ? kespRequired
+              ? driverProfile.kespStatus === 'complete'
+                ? 'complete'
+                : 'pending'
+              : 'not_required'
+            : undefined,
+        kespDeadlineAt:
+          approved && kespRequired
+            ? driverProfile.kespDeadlineAt || payload.aiResult.kespDeadlineAt || fallbackKespDeadline
+            : undefined,
+        submittedAt: new Date().toLocaleDateString('id-ID'),
+        approvedAt: approved ? new Date().toLocaleDateString('id-ID') : undefined,
+      };
+
+      setDriverProfile(nextDriver);
+      setIsAuthenticated(true);
+
+      if (approved) {
+        setActiveUserModeState('driver');
+        setMobilityRoleState('customer_driver');
+        showToast('Tahap 1 disetujui! Anda langsung bisa Online. Lengkapi Tahap 2 dalam 14 hari.');
+        logActivity('Verifikasi cepat Tahap 1 Driver JIVLAY berhasil', 'Driver Mobility');
+      } else {
+        setActiveUserModeState('customer');
+        setMobilityRoleState('customer');
+        showToast('Verifikasi Tahap 1 ditolak otomatis. Periksa alasan perbaikan.');
+        logActivity('Verifikasi Tahap 1 Driver ditolak — perlu perbaikan', 'Driver Mobility');
+      }
+
+      if (firebaseUid && isFirebaseReady()) {
+        void updatePenggunaProfileFields(firebaseUid, {
+          phone: cleanPhone,
+          whatsappVerified: true,
+          ...(payload.docs.fullName ? { name: payload.docs.fullName } : {}),
+          ...(payload.locationLabel ? { location: payload.locationLabel } : {}),
+        }).catch(() => undefined);
+        void syncDriverProfileDoc(firebaseUid, nextDriver).catch(() => undefined);
+      }
+    },
+    [
+      currentUserId,
+      driverProfile,
+      firebaseUid,
+      logActivity,
+      setDetectedLocationLabel,
+      showToast,
+    ]
+  );
+
+  const applyDriverStage2Result = useCallback(
+    (payload: {
+      docs: {
+        skckPhotoUrl: string;
+        kkPhotoUrl: string;
+        emergencyContactName: string;
+        emergencyContactRelation: string;
+        emergencyContactPhone: string;
+        emergencyContactKtpPhotoUrl: string;
+        bankName: string;
+        bankAccountNumber: string;
+        bankAccountHolder: string;
+        trainingScore: number;
+        kespPhotoUrl?: string;
+      };
+      aiResult: {
+        approved: boolean;
+        kespValid?: boolean;
+        reasons: string[];
+        summary: string;
+        checkedAt: string;
+      };
+    }) => {
+      const approved = Boolean(payload.aiResult.approved);
+      const hasValidKesp = Boolean(payload.docs.kespPhotoUrl && payload.aiResult.kespValid !== false);
+      const currentCompliance = getDriverComplianceStatus(driverProfile);
+
+      const nextDriver: DriverProfileState = {
+        ...driverProfile,
+        skckPhotoUrl: payload.docs.skckPhotoUrl,
+        kkPhotoUrl: payload.docs.kkPhotoUrl,
+        emergencyContactName: payload.docs.emergencyContactName.trim(),
+        emergencyContactRelation: payload.docs.emergencyContactRelation.trim(),
+        emergencyContactPhone: payload.docs.emergencyContactPhone.trim(),
+        emergencyContactKtpPhotoUrl: payload.docs.emergencyContactKtpPhotoUrl,
+        bankName: payload.docs.bankName.trim(),
+        bankAccountNumber: payload.docs.bankAccountNumber.replace(/\D/g, ''),
+        bankAccountHolder: payload.docs.bankAccountHolder.trim(),
+        trainingScore: Math.max(0, Math.min(100, Math.round(payload.docs.trainingScore))),
+        trainingCompletedAt:
+          payload.docs.trainingScore >= 80 ? payload.aiResult.checkedAt : driverProfile.trainingCompletedAt,
+        kespPhotoUrl: payload.docs.kespPhotoUrl || driverProfile.kespPhotoUrl,
+        kespStatus: hasValidKesp
+          ? 'complete'
+          : currentCompliance.kespRequired
+            ? driverProfile.kespStatus === 'complete'
+              ? 'complete'
+              : 'pending'
+            : 'not_required',
+        stage2Status: approved
+          ? 'complete'
+          : currentCompliance.stage2Locked
+            ? 'locked'
+            : 'pending',
+        stage2CompletedAt: approved ? payload.aiResult.checkedAt : driverProfile.stage2CompletedAt,
+        stage2AiSummary: payload.aiResult.summary,
+        stage2RejectionReasons: approved ? [] : payload.aiResult.reasons,
+        ...(approved ? {} : currentCompliance.stage2Locked ? { isOnline: false, operationalStatus: 'OFFLINE' as const } : {}),
+      };
+
+      setDriverProfile(nextDriver);
+      if (approved) {
+        showToast('Selamat! Dokumen Tahap 2 lengkap & terverifikasi otomatis.');
+        logActivity('Dokumen Tahap 2 & Training Online Driver lengkap', 'Driver Mobility');
+      } else {
+        showToast('Beberapa dokumen Tahap 2 belum sesuai. Periksa alasan perbaikan.');
+      }
+
+      if (firebaseUid && isFirebaseReady()) {
+        void syncDriverProfileDoc(firebaseUid, nextDriver).catch(() => undefined);
+      }
+    },
+    [driverProfile, firebaseUid, logActivity, showToast]
+  );
+
   const reviewDriverVerification = useCallback(
     (decision: 'approved' | 'rejected', reason?: string) => {
       if (decision === 'approved') {
@@ -2767,6 +3126,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (nextOnline) {
         if (driverProfile.verificationStatus !== 'approved') {
           showToast('Driver yang belum disetujui tidak boleh mengaktifkan status ONLINE');
+          return false;
+        }
+        const compliance = getDriverComplianceStatus(driverProfile);
+        if (compliance.stage2Locked) {
+          const lockedProfile: DriverProfileState = {
+            ...driverProfile,
+            stage2Status: 'locked',
+            isOnline: false,
+            operationalStatus: 'OFFLINE',
+          };
+          setDriverProfile(lockedProfile);
+          if (firebaseUid) {
+            void syncDriverProfileDoc(firebaseUid, lockedProfile);
+          }
+          showToast('Batas 14 hari Tahap 2 berakhir. Lengkapi dokumen untuk membuka kembali akun.');
           return false;
         }
         if (mobilityRole !== 'driver' && mobilityRole !== 'customer_driver') {
@@ -4556,6 +4930,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     driverReviews,
     submitDriverVerification,
     reviewDriverVerification,
+    applyDriverAiVerificationResult,
+    applyDriverStage2Result,
     resetDriverVerificationForTest,
     toggleDriverOnline,
     triggerSimulatedIncomingOrder,

@@ -5,13 +5,13 @@ import {
   Bike,
   Camera,
   Car,
-  Check,
   CheckCircle2,
-  Clock,
-  FileCheck2,
+  Loader2,
   Phone,
   ShieldCheck,
+  Sparkles,
   Upload,
+  XCircle,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { JivlayLogo } from '../../components/shared/AppUI';
@@ -25,32 +25,57 @@ import { hashPinCode } from '../../utils/jivlaySound';
 
 type AuthRole = 'customer' | 'driver';
 
-const DRIVER_TERMS_SECTIONS = [
-  {
-    title: '1. Kemitraan Resmi & Kejujuran',
-    body: 'Mitra Driver JIVLAY adalah mitra independen yang wajib memberikan data identitas asli (KTP, SIM, STNK, kendaraan, dan swafoto memegang KTP) serta menjaga kejujuran selama menerima dan menyelesaikan pesanan.',
-  },
-  {
-    title: '2. Keselamatan & Etika Berkendara',
-    body: 'Mitra wajib mematuhi peraturan lalu lintas, mengenakan perlengkapan keselamatan (helm standar untuk motor atau sabuk pengaman untuk mobil), bersikap sopan kepada pelanggan, serta tidak berada di bawah pengaruh alkohol atau zat terlarang.',
-  },
-  {
-    title: '3. Privasi Pelanggan & Perlindungan Data',
-    body: 'Nomor telepon, alamat penjemputan, dan tujuan pelanggan bersifat rahasia. Mitra dilarang menghubungi pelanggan di luar keperluan pesanan atau menyebarkan data pribadi pelanggan kepada pihak lain.',
-  },
-  {
-    title: '4. Transparansi Tarif & Pendapatan',
-    body: 'Seluruh tarif ditampilkan secara transparan sebelum perjalanan dimulai. Komisi platform mengikuti ketentuan resmi JIVLAY dan selisih tarif jam sibuk sepenuhnya menjadi hak Mitra Driver.',
-  },
-  {
-    title: '5. Verifikasi & Status Akun',
-    body: 'Akun Driver hanya dapat menerima pesanan setelah seluruh dokumen diverifikasi dan disetujui. JIVLAY berhak membekukan sementara atau memutus kemitraan apabila ditemukan pelanggaran berat, pemalsuan dokumen, atau keluhan keselamatan.',
-  },
-  {
-    title: '6. Persetujuan Kerja Sama',
-    body: 'Dengan mencentang persetujuan ini, Anda menyatakan seluruh data yang dikirimkan benar, kendaraan dalam kondisi laik jalan, dan Anda siap mematuhi seluruh standar layanan JIVLAY.',
-  },
+type DriverServiceClass =
+  | 'motor'
+  | 'mobil_l'
+  | 'mobil_xl'
+  | 'pickup_bak'
+  | 'pickup_box'
+  | 'mobil_van'
+  | 'engkel'
+  | 'van_besar';
+
+const DRIVER_SERVICE_OPTIONS: Array<{
+  id: DriverServiceClass;
+  label: string;
+  sublabel: string;
+  baseType: 'motor' | 'mobil';
+  defaultSim: 'C' | 'A';
+}> = [
+  { id: 'motor', label: 'Motor', sublabel: '1 Orang', baseType: 'motor', defaultSim: 'C' },
+  { id: 'mobil_l', label: 'Mobil L', sublabel: '4 Orang', baseType: 'mobil', defaultSim: 'A' },
+  { id: 'mobil_xl', label: 'Mobil XL', sublabel: '6 Orang', baseType: 'mobil', defaultSim: 'A' },
+  { id: 'pickup_bak', label: 'Pickup Bak', sublabel: 'Bak Terbuka', baseType: 'mobil', defaultSim: 'A' },
+  { id: 'pickup_box', label: 'Pickup Box', sublabel: 'Box Tertutup', baseType: 'mobil', defaultSim: 'A' },
+  { id: 'mobil_van', label: 'Mobil Van', sublabel: 'Kargo / Penumpang', baseType: 'mobil', defaultSim: 'A' },
+  { id: 'engkel', label: 'Engkel', sublabel: 'Bak Besar', baseType: 'mobil', defaultSim: 'A' },
+  { id: 'van_besar', label: 'Van Besar', sublabel: '12 Orang', baseType: 'mobil', defaultSim: 'A' },
 ];
+
+interface AiCheckFlags {
+  ktpNumberValid: boolean;
+  ktpPhotoValid: boolean;
+  selfieFaceMatch: boolean;
+  simValid: boolean;
+  stnkPlateMatch: boolean;
+  vehicleSidePhotoValid: boolean;
+}
+
+interface AiVerifyResponse {
+  ok: boolean;
+  stage?: number;
+  approved?: boolean;
+  checks?: AiCheckFlags;
+  faceMatchConfidence?: number;
+  reasons?: string[];
+  summary?: string;
+  stage2DeadlineAt?: string;
+  kespRequired?: boolean;
+  kespDeadlineAt?: string;
+  aiReceipt?: string;
+  checkedAt?: string;
+  message?: string;
+}
 
 /* ============================================================================
  * 1. SPLASH SCREEN
@@ -283,10 +308,12 @@ const SixDigitBoxes: React.FC<{
  * ============================================================================ */
 const DocPhotoBox: React.FC<{
   label: string;
+  hint?: string;
   previewUrl?: string;
   onSelect: (dataUrl: string) => void;
   capture?: 'user' | 'environment';
-}> = ({ label, previewUrl, onSelect, capture }) => {
+  requiredBadge?: boolean;
+}> = ({ label, hint, previewUrl, onSelect, capture, requiredBadge = true }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -295,7 +322,7 @@ const DocPhotoBox: React.FC<{
     if (!file) return;
     setLoading(true);
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
+      const dataUrl = await compressImageFileToDataUrl(file, 960, 0.72);
       onSelect(dataUrl);
     } catch {
       onSelect(URL.createObjectURL(file));
@@ -305,7 +332,7 @@ const DocPhotoBox: React.FC<{
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <input
         ref={fileRef}
         type="file"
@@ -317,7 +344,7 @@ const DocPhotoBox: React.FC<{
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className={`w-full rounded-2xl border border-dashed p-3 flex items-center gap-3 text-left transition-colors min-h-[68px] ${
+        className={`w-full rounded-2xl border border-dashed p-3 flex items-center gap-3 text-left transition-colors min-h-[72px] ${
           previewUrl
             ? 'border-emerald-400/55 bg-emerald-500/[0.08]'
             : 'border-white/25 bg-white/[0.03] hover:bg-white/[0.07]'
@@ -331,7 +358,7 @@ const DocPhotoBox: React.FC<{
           />
         ) : (
           <div className="w-12 h-12 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
-            {capture ? (
+            {capture === 'user' ? (
               <Camera className="w-5 h-5 text-cyan-300" />
             ) : (
               <Upload className="w-5 h-5 text-violet-300" />
@@ -340,10 +367,15 @@ const DocPhotoBox: React.FC<{
         )}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-white truncate">
-            {loading ? 'Memproses foto...' : label}
+            {loading ? 'Memproses foto...' : label}{' '}
+            {requiredBadge && !previewUrl && (
+              <span className="text-rose-300 font-bold">*</span>
+            )}
           </p>
-          <p className="text-xs text-slate-400">
-            {previewUrl ? 'Foto tersimpan · ketuk untuk ganti' : 'Ketuk untuk buka kamera / galeri'}
+          <p className="text-xs text-slate-400 leading-snug">
+            {previewUrl
+              ? 'Foto siap diperiksa · ketuk untuk ganti'
+              : hint || 'Ketuk untuk buka kamera / galeri'}
           </p>
         </div>
         {previewUrl && <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />}
@@ -354,19 +386,20 @@ const DocPhotoBox: React.FC<{
 
 /* ============================================================================
  * 3. AUTH & SEPARATED REGISTRATION FLOW (CUSTOMER vs DRIVER)
- *    - Customer: Phone -> 6-box OTP -> PIN (Create & Confirm) -> 4 Permissions -> Done
- *    - Driver:   Phone -> 6-box OTP -> PIN -> Driver Terms -> Docs (ALL required) -> Verification -> 4 Permissions -> Done
- *    - Login ONLY via WhatsApp or Google (NO Facebook)
+ *    - Customer: 1. Nomor HP -> 2. OTP -> 3. Buat PIN -> 4. 4 Izin -> Selesai
+ *    - Driver:   1. Nomor HP -> 2. OTP -> 3. Buat PIN -> 4. 4 Izin (Lokasi, Notifikasi, Mikrofon, Kamera)
+ *                -> 5. Formulir Pendaftaran Driver Lengkap (semua kolom terpisah & wajib)
+ *                -> 6. Verifikasi Otomatis AI (jika cocok -> Dashboard Driver otomatis terbuka;
+ *                      jika salah -> ditolak otomatis dengan alasan jelas & Dashboard tetap terkunci)
  * ============================================================================ */
 type FlowStep =
   | 'phone'
   | 'otp'
   | 'pin-create'
   | 'pin-confirm'
-  | 'driver-terms'
+  | 'permissions'
   | 'driver-docs'
-  | 'driver-verifying'
-  | 'permissions';
+  | 'driver-ai-result';
 
 export const AuthScreen: React.FC = () => {
   const {
@@ -376,7 +409,7 @@ export const AuthScreen: React.FC = () => {
     firebaseConfigured,
     loginWithGoogleFirebase,
     completeRoleRegistration,
-    submitDriverVerification,
+    applyDriverAiVerificationResult,
     driverProfile,
     showToast,
   } = useApp();
@@ -392,14 +425,26 @@ export const AuthScreen: React.FC = () => {
   })();
 
   const [role] = useState<AuthRole>(initialRole);
-  const [step, setStep] = useState<FlowStep>('phone');
+  const [step, setStep] = useState<FlowStep>(() => {
+    if (
+      initialRole === 'driver' &&
+      currentRoute.params?.startStep === 'docs' &&
+      driverProfile.verificationStatus === 'rejected'
+    ) {
+      return 'driver-docs';
+    }
+    return 'phone';
+  });
   const [busy, setBusy] = useState(false);
+
+  // Saved permission info after Step 4 for Driver
+  const [permSnapshot, setPermSnapshot] = useState<PermissionResults | null>(null);
 
   // Step 1: Phone / Google
   const [googleName, setGoogleName] = useState('');
   const [googleEmail, setGoogleEmail] = useState('');
   const [googleSignedIn, setGoogleSignedIn] = useState(false);
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(() => driverProfile.phone || '');
 
   // Step 2: OTP
   const [otpCode, setOtpCode] = useState('');
@@ -414,42 +459,38 @@ export const AuthScreen: React.FC = () => {
   const [pinError, setPinError] = useState('');
   const [pinHash, setPinHash] = useState('');
 
-  // Driver Step 4: Terms
-  const [driverTermsAccepted, setDriverTermsAccepted] = useState(false);
-  const [termsWarning, setTermsWarning] = useState('');
+  // Step 5: Stage 1 Fast 5-Min Driver Docs (PM 118)
+  // SKCK, KK, Emergency Contact, Bank Account, Training & KESP are deferred to Stage 2!
+  const [ktpFullName, setKtpFullName] = useState(() => driverProfile.fullName || '');
+  const [ktpPhotoUrl, setKtpPhotoUrl] = useState(() => driverProfile.ktpPhotoUrl || '');
+  const [ktpNumber, setKtpNumber] = useState(() => driverProfile.ktpNumber || '');
 
-  // Driver Step 5: Documents
-  const [ktpPhotoUrl, setKtpPhotoUrl] = useState('');
-  const [ktpNumber, setKtpNumber] = useState('');
-  const [ktpFullName, setKtpFullName] = useState('');
-  const [dob, setDob] = useState('');
-  const [ktpAddress, setKtpAddress] = useState('');
+  const [selfiePhotoUrl, setSelfiePhotoUrl] = useState(() => driverProfile.selfieKtpPhotoUrl || '');
 
-  const [simPhotoUrl, setSimPhotoUrl] = useState('');
-  const [simType, setSimType] = useState<'C' | 'A'>('C');
-  const [simNumber, setSimNumber] = useState('');
-  const [simName, setSimName] = useState('');
-  const [simExpiry, setSimExpiry] = useState('');
+  const [simPhotoUrl, setSimPhotoUrl] = useState(() => driverProfile.simPhotoUrl || '');
+  const [simType, setSimType] = useState<'C' | 'A'>(() => driverProfile.simType || 'C');
+  const [simNumber, setSimNumber] = useState(() => driverProfile.simNumber || '');
 
-  const [stnkPhotoUrl, setStnkPhotoUrl] = useState('');
-  const [stnkNumber, setStnkNumber] = useState('');
-  const [stnkOwnerName, setStnkOwnerName] = useState('');
-  const [plateNumber, setPlateNumber] = useState('');
-  const [stnkExpiry, setStnkExpiry] = useState('');
+  const [stnkPhotoUrl, setStnkPhotoUrl] = useState(() => driverProfile.stnkPhotoUrl || '');
 
-  const [vehicleFrontPhotoUrl, setVehicleFrontPhotoUrl] = useState('');
-  const [vehicleBackPhotoUrl, setVehicleBackPhotoUrl] = useState('');
-  const [vehicleType, setVehicleType] = useState<'motor' | 'mobil'>('motor');
-  const [vehicleBrand, setVehicleBrand] = useState('');
-  const [vehicleTypeName, setVehicleTypeName] = useState('');
-  const [vehicleColor, setVehicleColor] = useState('');
-  const [vehicleYear, setVehicleYear] = useState('');
+  // Separated Vehicle Type vs Plate Number + Side Vehicle Photo!
+  const [vehicleModel, setVehicleModel] = useState(() => driverProfile.vehicleModel || '');
+  const [plateNumber, setPlateNumber] = useState(() => driverProfile.plateNumber || '');
+  const [vehicleSidePhotoUrl, setVehicleSidePhotoUrl] = useState(
+    () => driverProfile.vehicleSidePhotoUrl || driverProfile.vehiclePhotoUrl || ''
+  );
 
-  const [selfieKtpPhotoUrl, setSelfieKtpPhotoUrl] = useState('');
+  // Service Class (8 choices)
+  const [serviceClass, setServiceClass] = useState<DriverServiceClass>(
+    () => driverProfile.serviceClass || 'motor'
+  );
 
-  const [driverEmail, setDriverEmail] = useState('');
-  const [currentAddress, setCurrentAddress] = useState('');
   const [docsWarning, setDocsWarning] = useState('');
+
+  // Step 6: AI Verification State
+  const [aiChecking, setAiChecking] = useState(false);
+  const [aiResult, setAiResult] = useState<AiVerifyResponse | null>(null);
+  const [aiNetworkError, setAiNetworkError] = useState('');
 
   useEffect(() => {
     try {
@@ -467,8 +508,16 @@ export const AuthScreen: React.FC = () => {
 
   useEffect(() => {
     if (googleName && !ktpFullName) setKtpFullName(googleName);
-    if (googleEmail && !driverEmail) setDriverEmail(googleEmail);
-  }, [driverEmail, googleEmail, googleName, ktpFullName]);
+  }, [googleName, ktpFullName]);
+
+  // Auto-open Driver Dashboard once AI approves
+  useEffect(() => {
+    if (step !== 'driver-ai-result' || aiChecking || !aiResult?.approved) return;
+    const timer = window.setTimeout(() => {
+      resetToRoute({ screen: 'mobility-driver' });
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [aiChecking, aiResult?.approved, resetToRoute, step]);
 
   const sendOtp = async () => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '').trim();
@@ -589,110 +638,8 @@ export const AuthScreen: React.FC = () => {
     setPinError('');
     const hashed = await hashPinCode(pinConfirm);
     setPinHash(hashed);
-
-    if (role === 'customer') {
-      setStep('permissions');
-    } else {
-      setTermsWarning('');
-      setStep('driver-terms');
-    }
-  };
-
-  const missingDriverItems = useMemo(() => {
-    const missing: string[] = [];
-    if (!ktpPhotoUrl) missing.push('Foto KTP');
-    if (!ktpNumber.trim() || !ktpFullName.trim() || !dob.trim() || !ktpAddress.trim()) {
-      missing.push('Data KTP lengkap');
-    }
-    if (!simPhotoUrl) missing.push('Foto SIM');
-    if (!simNumber.trim() || !simName.trim() || !simExpiry.trim()) {
-      missing.push('Data SIM lengkap');
-    }
-    if (!stnkPhotoUrl) missing.push('Foto STNK');
-    if (!stnkNumber.trim() || !stnkOwnerName.trim() || !plateNumber.trim() || !stnkExpiry.trim()) {
-      missing.push('Data STNK lengkap');
-    }
-    if (!vehicleFrontPhotoUrl) missing.push('Foto Kendaraan Depan');
-    if (!vehicleBackPhotoUrl) missing.push('Foto Kendaraan Belakang');
-    if (
-      !vehicleBrand.trim() ||
-      !vehicleTypeName.trim() ||
-      !vehicleColor.trim() ||
-      !vehicleYear.trim()
-    ) {
-      missing.push('Data Kendaraan lengkap');
-    }
-    if (!selfieKtpPhotoUrl) missing.push('Foto Selfie Pegang KTP');
-    if (!currentAddress.trim()) missing.push('Alamat Tinggal Sekarang');
-    return missing;
-  }, [
-    currentAddress,
-    dob,
-    ktpAddress,
-    ktpFullName,
-    ktpNumber,
-    ktpPhotoUrl,
-    plateNumber,
-    selfieKtpPhotoUrl,
-    simExpiry,
-    simName,
-    simNumber,
-    simPhotoUrl,
-    stnkExpiry,
-    stnkNumber,
-    stnkOwnerName,
-    stnkPhotoUrl,
-    vehicleBackPhotoUrl,
-    vehicleBrand,
-    vehicleColor,
-    vehicleFrontPhotoUrl,
-    vehicleTypeName,
-    vehicleYear,
-  ]);
-
-  const handleSubmitDriverDocs = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (missingDriverItems.length > 0) {
-      setDocsWarning(
-        `Lengkapi dulu dokumen yang belum di-upload: ${missingDriverItems.join(', ')}`
-      );
-      return;
-    }
-    setDocsWarning('');
-    const modelLabel = `${vehicleBrand.trim()} ${vehicleTypeName.trim()}`.trim();
-    submitDriverVerification({
-      fullName: ktpFullName.trim(),
-      phone: phone.trim(),
-      city: currentAddress.trim().split(',').pop()?.trim() || 'Indonesia',
-      dob: dob.trim(),
-      ktpNumber: ktpNumber.trim(),
-      ktpAddress: ktpAddress.trim(),
-      ktpPhotoUrl,
-      simType,
-      simNumber: simNumber.trim(),
-      simName: simName.trim(),
-      simExpiry: simExpiry.trim(),
-      simPhotoUrl,
-      stnkNumber: stnkNumber.trim(),
-      stnkOwnerName: stnkOwnerName.trim(),
-      stnkExpiry: stnkExpiry.trim(),
-      stnkPhotoUrl,
-      vehicleType,
-      vehicleBrand: vehicleBrand.trim(),
-      vehicleTypeName: vehicleTypeName.trim(),
-      vehicleColor: vehicleColor.trim(),
-      vehicleYear: vehicleYear.trim(),
-      vehicleModel: modelLabel,
-      plateNumber: plateNumber.trim().toUpperCase(),
-      vehiclePhotoUrl: vehicleFrontPhotoUrl,
-      vehicleFrontPhotoUrl,
-      vehicleBackPhotoUrl,
-      selfieKtpPhotoUrl,
-      email: driverEmail.trim() || undefined,
-      currentAddress: currentAddress.trim(),
-      driverTermsAcceptedAt: new Date().toISOString(),
-    });
-    setStep('driver-verifying');
+    // BOTH Customer and Driver go directly to Step 4: 4 Permissions!
+    setStep('permissions');
   };
 
   const handlePermissionsComplete = (permResults: PermissionResults) => {
@@ -706,46 +653,144 @@ export const AuthScreen: React.FC = () => {
         coords: permResults.coords,
       });
     } else {
-      completeRoleRegistration({
-        role: 'driver',
-        phone: phone.trim(),
-        name: ktpFullName.trim() || googleName || undefined,
-        pinHash,
-        locationLabel: permResults.locationLabel,
-        coords: permResults.coords,
-        driverDocs: {
-          fullName: ktpFullName.trim(),
-          phone: phone.trim(),
-          city: currentAddress.trim().split(',').pop()?.trim() || 'Indonesia',
-          dob: dob.trim(),
-          ktpNumber: ktpNumber.trim(),
-          ktpAddress: ktpAddress.trim(),
-          ktpPhotoUrl,
+      setPermSnapshot(permResults);
+      setDocsWarning('');
+      setStep('driver-docs');
+    }
+  };
+
+  const missingDriverItems = useMemo(() => {
+    const missing: string[] = [];
+    if (!ktpFullName.trim()) missing.push('Nama Lengkap sesuai KTP');
+    if (!ktpPhotoUrl) missing.push('Foto KTP');
+    if (ktpNumber.replace(/\D/g, '').length !== 16) missing.push('Nomor KTP (16 digit angka)');
+    if (!selfiePhotoUrl) missing.push('Foto Selfie Wajah');
+    if (!simPhotoUrl) missing.push('Foto SIM');
+    if (simNumber.replace(/\D/g, '').length > 0 && simNumber.replace(/\D/g, '').length < 10) {
+      missing.push('Nomor SIM (10–18 digit atau kosongkan)');
+    }
+    if (!stnkPhotoUrl) missing.push('Foto STNK');
+    if (!vehicleModel.trim()) missing.push('Jenis Kendaraan (contoh: Honda PCX)');
+    if (!plateNumber.trim()) missing.push('Nomor Plat (contoh: B 1234 JVL)');
+    if (!vehicleSidePhotoUrl) missing.push('Foto Kendaraan tampak samping');
+    if (!serviceClass) missing.push('Jenis Layanan');
+    return missing;
+  }, [
+    ktpFullName,
+    ktpNumber,
+    ktpPhotoUrl,
+    plateNumber,
+    selfiePhotoUrl,
+    serviceClass,
+    simNumber,
+    simPhotoUrl,
+    stnkPhotoUrl,
+    vehicleModel,
+    vehicleSidePhotoUrl,
+  ]);
+
+  const runAiVerification = async () => {
+    setStep('driver-ai-result');
+    setAiChecking(true);
+    setAiResult(null);
+    setAiNetworkError('');
+
+    const selectedSvc =
+      DRIVER_SERVICE_OPTIONS.find((opt) => opt.id === serviceClass) ?? DRIVER_SERVICE_OPTIONS[0];
+    const cleanPhone = phone.trim() || driverProfile.phone || '';
+    const cleanKtp = ktpNumber.replace(/\D/g, '');
+    const cleanSim = simNumber.replace(/\D/g, '');
+    const cleanPolicePlate = plateNumber.trim().toUpperCase();
+
+    try {
+      const res = await fetch('/api/driver/verify-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          ktpNumber: cleanKtp,
+          simNumber: cleanSim,
           simType,
-          simNumber: simNumber.trim(),
-          simName: simName.trim(),
-          simExpiry: simExpiry.trim(),
+          plateNumber: cleanPolicePlate,
+          vehicleModel: vehicleModel.trim(),
+          serviceClass,
+          ktpPhoto: ktpPhotoUrl,
+          selfiePhoto: selfiePhotoUrl,
+          simPhoto: simPhotoUrl,
+          stnkPhoto: stnkPhotoUrl,
+          vehicleSidePhoto: vehicleSidePhotoUrl,
+        }),
+      });
+
+      const data = (await res.json()) as AiVerifyResponse;
+      if (!res.ok || !data.ok || !data.checks) {
+        setAiNetworkError(
+          data.message || 'Gagal menjalankan pemeriksaan otomatis. Silakan coba kirim ulang.'
+        );
+        return;
+      }
+
+      setAiResult(data);
+
+      applyDriverAiVerificationResult({
+        phone: cleanPhone,
+        pinHash: pinHash || undefined,
+        locationLabel: permSnapshot?.locationLabel,
+        coords: permSnapshot?.coords,
+        docs: {
+          fullName: ktpFullName.trim(),
+          city: permSnapshot?.locationLabel || 'Indonesia',
+          ktpNumber: cleanKtp,
+          ktpPhotoUrl,
+          selfieKtpPhotoUrl: selfiePhotoUrl,
+          simType,
+          simNumber: cleanSim || undefined,
           simPhotoUrl,
-          stnkNumber: stnkNumber.trim(),
-          stnkOwnerName: stnkOwnerName.trim(),
-          stnkExpiry: stnkExpiry.trim(),
+          stnkPlateNumber: cleanPolicePlate,
           stnkPhotoUrl,
-          vehicleType,
-          vehicleBrand: vehicleBrand.trim(),
-          vehicleTypeName: vehicleTypeName.trim(),
-          vehicleColor: vehicleColor.trim(),
-          vehicleYear: vehicleYear.trim(),
-          vehicleModel: `${vehicleBrand.trim()} ${vehicleTypeName.trim()}`.trim(),
-          plateNumber: plateNumber.trim().toUpperCase(),
-          vehicleFrontPhotoUrl,
-          vehicleBackPhotoUrl,
-          selfieKtpPhotoUrl,
-          email: driverEmail.trim() || undefined,
-          currentAddress: currentAddress.trim(),
-          driverTermsAcceptedAt: new Date().toISOString(),
+          vehicleSidePhotoUrl,
+          vehicleType: selectedSvc.baseType,
+          serviceClass,
+          vehicleModel: vehicleModel.trim(),
+          plateNumber: cleanPolicePlate,
+          email: googleEmail || undefined,
+        },
+        aiResult: {
+          approved: Boolean(data.approved),
+          checks: {
+            ...data.checks,
+            faceMatchConfidence: data.faceMatchConfidence,
+          },
+          reasons: data.reasons ?? [],
+          summary:
+            data.summary ||
+            (data.approved
+              ? 'Verifikasi Tahap 1 berhasil! Anda langsung bisa Online. Lengkapi Tahap 2 dalam 14 hari.'
+              : 'Ada dokumen Tahap 1 yang belum cocok. Periksa alasan di bawah.'),
+          stage2DeadlineAt: data.stage2DeadlineAt,
+          kespRequired: data.kespRequired,
+          kespDeadlineAt: data.kespDeadlineAt,
+          aiReceipt: data.aiReceipt,
+          checkedAt: data.checkedAt || new Date().toISOString(),
         },
       });
+    } catch {
+      setAiNetworkError('Tidak dapat terhubung ke layanan pemeriksaan otomatis. Coba lagi.');
+    } finally {
+      setAiChecking(false);
     }
+  };
+
+  const handleSubmitDriverDocs = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (missingDriverItems.length > 0) {
+      setDocsWarning(
+        `Semua kolom wajib diisi & tidak boleh kosong. Yang belum lengkap: ${missingDriverItems.join(', ')}.`
+      );
+      return;
+    }
+    setDocsWarning('');
+    void runAiVerification();
   };
 
   if (step === 'permissions') {
@@ -761,16 +806,40 @@ export const AuthScreen: React.FC = () => {
       setStep('otp');
     } else if (step === 'pin-confirm') {
       setStep('pin-create');
-    } else if (step === 'driver-terms') {
-      setStep('pin-confirm');
     } else if (step === 'driver-docs') {
-      setStep('driver-terms');
-    } else if (step === 'driver-verifying') {
-      resetToRoute({ screen: 'onboarding' });
+      if (driverProfile.verificationStatus === 'rejected') {
+        resetToRoute({ screen: 'mobility-driver' });
+      } else {
+        setStep('permissions');
+      }
+    } else if (step === 'driver-ai-result') {
+      if (aiResult?.approved) {
+        resetToRoute({ screen: 'mobility-driver' });
+      } else {
+        setStep('driver-docs');
+      }
     }
   };
 
   const roleBadgeLabel = role === 'driver' ? 'Pendaftaran Driver' : 'Pendaftaran Customer';
+
+  const aiChecklistRows: Array<{ label: string; ok: boolean }> = aiResult?.checks
+    ? [
+        { label: 'Jumlah digit Nomor KTP (16 digit)', ok: aiResult.checks.ktpNumberValid },
+        { label: 'Keaslian & kejelasan Foto KTP', ok: aiResult.checks.ktpPhotoValid },
+        {
+          label: `Kecocokan wajah Selfie & KTP${
+            typeof aiResult.faceMatchConfidence === 'number' && aiResult.faceMatchConfidence > 0
+              ? ` (${aiResult.faceMatchConfidence}%)`
+              : ''
+          }`,
+          ok: aiResult.checks.selfieFaceMatch,
+        },
+        { label: 'Keaslian & kejelasan Foto SIM', ok: aiResult.checks.simValid },
+        { label: 'Kecocokan STNK & Nomor Plat', ok: aiResult.checks.stnkPlateMatch },
+        { label: 'Foto Kendaraan tampak samping', ok: aiResult.checks.vehicleSidePhotoValid },
+      ]
+    : [];
 
   return (
     <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area">
@@ -793,12 +862,15 @@ export const AuthScreen: React.FC = () => {
             step === 'driver-docs' ? 'max-w-2xl' : 'max-w-md'
           }`}
         >
-          {/* STEP 1: NOMOR TELEPON (+ Google Sign-In option, NO Facebook) */}
+          {/* STEP 1: NOMOR HP (+ Google option, NO Facebook) */}
           {step === 'phone' && (
             <form onSubmit={handleSendPhoneOtp} className="space-y-5">
               <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                  {role === 'driver' ? 'Langkah 1 dari 5' : 'Langkah 1 dari 4'}
+                </p>
                 <h1 className="font-display text-2xl font-bold text-white">
-                  Masukkan Nomor Telepon
+                  Masukkan Nomor HP
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   {googleSignedIn
@@ -818,7 +890,7 @@ export const AuthScreen: React.FC = () => {
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-slate-300">
-                  Masukkan Nomor Telepon
+                  Nomor HP / WhatsApp
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-cyan-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -892,8 +964,11 @@ export const AuthScreen: React.FC = () => {
           {step === 'otp' && (
             <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-5">
               <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                  {role === 'driver' ? 'Langkah 2 dari 5' : 'Langkah 2 dari 4'}
+                </p>
                 <h1 className="font-display text-2xl font-bold text-white">
-                  Masukkan Kode Verifikasi
+                  Masukkan Kode OTP
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300">
                   Kode 6 angka telah dikirim ke WhatsApp <strong className="text-white">{phone}</strong>
@@ -946,7 +1021,10 @@ export const AuthScreen: React.FC = () => {
           {step === 'pin-create' && (
             <form onSubmit={handlePinCreateNext} className="space-y-5">
               <div className="space-y-1.5 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-400/30 mx-auto flex items-center justify-center mb-3">
+                <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                  {role === 'driver' ? 'Langkah 3 dari 5' : 'Langkah 3 dari 4'}
+                </p>
+                <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-400/30 mx-auto flex items-center justify-center my-2">
                   <ShieldCheck className="w-7 h-7 text-violet-300" />
                 </div>
                 <h1 className="font-display text-2xl font-bold text-white">
@@ -985,7 +1063,10 @@ export const AuthScreen: React.FC = () => {
           {step === 'pin-confirm' && (
             <form onSubmit={(e) => void handlePinConfirmNext(e)} className="space-y-5">
               <div className="space-y-1.5 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 mx-auto flex items-center justify-center mb-3">
+                <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                  {role === 'driver' ? 'Langkah 3 dari 5' : 'Langkah 3 dari 4'}
+                </p>
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 mx-auto flex items-center justify-center my-2">
                   <ShieldCheck className="w-7 h-7 text-emerald-300" />
                 </div>
                 <h1 className="font-display text-2xl font-bold text-white">
@@ -1015,373 +1096,219 @@ export const AuthScreen: React.FC = () => {
                 disabled={pinConfirm.length !== 6}
                 className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold disabled:opacity-50"
               >
-                Simpan PIN &amp; Lanjut
+                Simpan PIN &amp; Lanjut Izin
               </button>
             </form>
           )}
 
-          {/* DRIVER STEP 4: SYARAT & KETENTUAN DRIVER JIVLAY */}
-          {step === 'driver-terms' && (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-                  Syarat &amp; Ketentuan Driver JIVLAY
-                </h1>
-                <p className="text-xs text-slate-300">
-                  Bacalah ketentuan kemitraan berikut hingga selesai sebelum mengunggah dokumen.
-                </p>
-              </div>
-
-              <div className="max-h-[42vh] overflow-y-auto scroll-area rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-4">
-                {DRIVER_TERMS_SECTIONS.map((sec) => (
-                  <div key={sec.title} className="space-y-1">
-                    <h2 className="text-sm font-bold text-white">{sec.title}</h2>
-                    <p className="text-xs text-slate-300 leading-relaxed">{sec.body}</p>
-                  </div>
-                ))}
-              </div>
-
-              <label className="flex items-start gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/10 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={driverTermsAccepted}
-                  onChange={(e) => {
-                    setDriverTermsAccepted(e.target.checked);
-                    if (e.target.checked) setTermsWarning('');
-                  }}
-                  className="sr-only"
-                />
-                <span
-                  className={`mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
-                    driverTermsAccepted
-                      ? 'bg-emerald-500 border-emerald-400 text-white'
-                      : 'border-white/30 bg-white/[0.04]'
-                  }`}
-                >
-                  {driverTermsAccepted && <Check className="w-4 h-4" />}
-                </span>
-                <span className="text-xs sm:text-sm text-white font-medium leading-snug">
-                  Saya menyetujui Syarat &amp; Ketentuan Driver JIVLAY
-                </span>
-              </label>
-
-              {termsWarning && (
-                <p className="text-xs font-semibold text-amber-200 text-center">
-                  {termsWarning}
-                </p>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!driverTermsAccepted) {
-                    setTermsWarning('Centang dulu untuk lanjut');
-                    return;
-                  }
-                  setStep('driver-docs');
-                }}
-                className={`w-full min-h-[50px] rounded-2xl text-sm font-bold transition-all ${
-                  driverTermsAccepted
-                    ? 'aurora-cta text-white'
-                    : 'bg-white/10 text-slate-400 border border-white/10'
-                }`}
-              >
-                Lanjut
-              </button>
-            </div>
-          )}
-
-          {/* DRIVER STEP 5: LENGKAPI DOKUMEN DRIVER (WAJIB SEBELUM IZIN) */}
+          {/* DRIVER STEP 5: TAHAP 1 DAFTAR CEPAT 5 MENIT (PM 118) */}
           {step === 'driver-docs' && (
-            <form onSubmit={handleSubmitDriverDocs} className="space-y-5">
+            <form onSubmit={handleSubmitDriverDocs} className="space-y-4">
               <div className="space-y-1">
+                <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                  Tahap 1 · Daftar Cepat 5 Menit
+                </p>
                 <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-                  Lengkapi Dokumen Driver
+                  Data Dasar &amp; Kendaraan
                 </h1>
-                <p className="text-xs text-slate-300">
-                  Seluruh dokumen wajib di-upload dengan jelas agar proses verifikasi berjalan cepat.
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Langsung bisa <strong className="text-emerald-300">Online</strong> setelah lolos verifikasi otomatis AI. SKCK, KK, Kontak Darurat, Rekening Bank &amp; Training Online menyusul maksimal <strong className="text-white">14 hari</strong> sambil narik.
                 </p>
               </div>
 
-              {/* a. FOTO KTP */}
+              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-[11px] text-emerald-100 leading-relaxed">
+                <strong>Tidak perlu SKCK / KK hari ini.</strong> Cukup dokumen dasar di bawah untuk langsung aktif (khusus Mobil Penumpang, KESP menyusul maks. 3 bulan).
+              </div>
+
+              {/* 1. KTP */}
               <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                <h2 className="text-sm font-bold text-cyan-200">a. Foto KTP</h2>
+                <h2 className="text-sm font-bold text-cyan-200">1. Foto KTP &amp; Nomor KTP</h2>
                 <DocPhotoBox
-                  label="Upload Foto KTP"
+                  label="Foto KTP Asli"
+                  hint="Pastikan seluruh kartu & teks NIK terbaca jelas"
                   previewUrl={ktpPhotoUrl}
                   onSelect={setKtpPhotoUrl}
+                  capture="environment"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={ktpNumber}
-                    onChange={(e) => setKtpNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
-                    placeholder="Nomor NIK KTP"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={ktpFullName}
-                    onChange={(e) => setKtpFullName(e.target.value)}
-                    placeholder="Nama Lengkap sesuai KTP"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="date"
-                    value={dob}
-                    onChange={(e) => setDob(e.target.value)}
-                    aria-label="Tanggal Lahir"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-                  />
-                  <input
-                    type="text"
-                    value={ktpAddress}
-                    onChange={(e) => setKtpAddress(e.target.value)}
-                    placeholder="Alamat sesuai KTP"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-slate-300">
+                      Nomor KTP (16 digit) <span className="text-rose-300">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={ktpNumber}
+                      onChange={(e) => setKtpNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
+                      placeholder="Contoh: 3174012345678901"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    />
+                    <p className="text-[10px] text-slate-400">
+                      {ktpNumber.replace(/\D/g, '').length}/16 digit
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-slate-300">
+                      Nama Lengkap sesuai KTP <span className="text-rose-300">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={ktpFullName}
+                      onChange={(e) => setKtpFullName(e.target.value)}
+                      placeholder="Nama sesuai KTP"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    />
+                  </div>
                 </div>
               </section>
 
-              {/* b. FOTO SIM */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                <h2 className="text-sm font-bold text-cyan-200">b. Foto SIM</h2>
-                <DocPhotoBox
-                  label="Upload Foto SIM"
-                  previewUrl={simPhotoUrl}
-                  onSelect={setSimPhotoUrl}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSimType('C');
-                      setVehicleType('motor');
-                    }}
-                    className={`min-h-[42px] rounded-xl text-xs font-semibold border ${
-                      simType === 'C'
-                        ? 'border-cyan-300 bg-cyan-500/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-slate-300'
-                    }`}
-                  >
-                    SIM C (Motor)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSimType('A');
-                      setVehicleType('mobil');
-                    }}
-                    className={`min-h-[42px] rounded-xl text-xs font-semibold border ${
-                      simType === 'A'
-                        ? 'border-cyan-300 bg-cyan-500/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-slate-300'
-                    }`}
-                  >
-                    SIM A (Mobil)
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={simNumber}
-                    onChange={(e) => setSimNumber(e.target.value)}
-                    placeholder="Nomor SIM"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={simName}
-                    onChange={(e) => setSimName(e.target.value)}
-                    placeholder="Nama di SIM"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="date"
-                    value={simExpiry}
-                    onChange={(e) => setSimExpiry(e.target.value)}
-                    aria-label="Masa Berlaku SIM"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-                  />
-                  <input
-                    type="text"
-                    readOnly
-                    value={`Jenis SIM: SIM ${simType}`}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.03] border border-white/10 text-sm text-slate-300"
-                  />
-                </div>
-              </section>
-
-              {/* c. FOTO STNK */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                <h2 className="text-sm font-bold text-cyan-200">c. Foto STNK</h2>
-                <DocPhotoBox
-                  label="Upload Foto STNK"
-                  previewUrl={stnkPhotoUrl}
-                  onSelect={setStnkPhotoUrl}
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={stnkNumber}
-                    onChange={(e) => setStnkNumber(e.target.value)}
-                    placeholder="Nomor STNK"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={stnkOwnerName}
-                    onChange={(e) => setStnkOwnerName(e.target.value)}
-                    placeholder="Nama Pemilik STNK"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={plateNumber}
-                    onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                    placeholder="Plat Nomor (Contoh: B 1234 XYZ)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="date"
-                    value={stnkExpiry}
-                    onChange={(e) => setStnkExpiry(e.target.value)}
-                    aria-label="Masa Berlaku STNK"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-                  />
-                </div>
-              </section>
-
-              {/* d. FOTO KENDARAAN (2 WAJIB: DEPAN + BELAKANG) */}
+              {/* 2. SELFIE WAJAH (AI FACE MATCH DENGAN KTP) */}
               <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">
-                  d. Foto Kendaraan (Depan &amp; Belakang)
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <DocPhotoBox
-                    label="Upload Foto Kendaraan (DEPAN)"
-                    previewUrl={vehicleFrontPhotoUrl}
-                    onSelect={setVehicleFrontPhotoUrl}
-                    capture="environment"
-                  />
-                  <DocPhotoBox
-                    label="Upload Foto Kendaraan (BELAKANG)"
-                    previewUrl={vehicleBackPhotoUrl}
-                    onSelect={setVehicleBackPhotoUrl}
-                    capture="environment"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setVehicleType('motor')}
-                    className={`min-h-[42px] rounded-xl text-xs font-semibold border ${
-                      vehicleType === 'motor'
-                        ? 'border-violet-400 bg-violet-500/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-slate-300'
-                    }`}
-                  >
-                    Motor
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVehicleType('mobil')}
-                    className={`min-h-[42px] rounded-xl text-xs font-semibold border ${
-                      vehicleType === 'mobil'
-                        ? 'border-violet-400 bg-violet-500/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-slate-300'
-                    }`}
-                  >
-                    Mobil
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={vehicleBrand}
-                    onChange={(e) => setVehicleBrand(e.target.value)}
-                    placeholder="Merek Kendaraan (Contoh: Honda)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={vehicleTypeName}
-                    onChange={(e) => setVehicleTypeName(e.target.value)}
-                    placeholder="Tipe Kendaraan (Contoh: Vario 160)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={vehicleColor}
-                    onChange={(e) => setVehicleColor(e.target.value)}
-                    placeholder="Warna Kendaraan"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={vehicleYear}
-                    onChange={(e) => setVehicleYear(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="Tahun Kendaraan (Contoh: 2023)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                </div>
-              </section>
-
-              {/* e. FOTO SELFIE PEGANG KTP */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                <h2 className="text-sm font-bold text-cyan-200">
-                  e. Foto Selfie Pegang KTP
+                  2. Foto Selfie Wajah (Deteksi Wajah AI)
                 </h2>
                 <DocPhotoBox
-                  label="Upload Foto Selfie Pegang KTP"
-                  previewUrl={selfieKtpPhotoUrl}
-                  onSelect={setSelfieKtpPhotoUrl}
+                  label="Ambil Foto Selfie Wajah"
+                  hint="Tanpa masker/kacamata gelap, harus cocok dengan foto di KTP"
+                  previewUrl={selfiePhotoUrl}
+                  onSelect={setSelfiePhotoUrl}
                   capture="user"
                 />
               </section>
 
-              {/* f. DATA TAMBAHAN DRIVER */}
+              {/* 3. SIM */}
               <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                <h2 className="text-sm font-bold text-cyan-200">f. Data Tambahan Driver</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={ktpFullName}
-                    onChange={(e) => setKtpFullName(e.target.value)}
-                    placeholder="Nama Lengkap"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    readOnly
-                    value={phone}
-                    aria-label="Nomor HP otomatis"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.03] border border-white/10 text-sm text-emerald-200"
-                  />
-                  <input
-                    type="email"
-                    value={driverEmail}
-                    onChange={(e) => setDriverEmail(e.target.value)}
-                    placeholder="Email (opsional)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={plateNumber}
-                    onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                    placeholder="Plat Nomor"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={currentAddress}
-                    onChange={(e) => setCurrentAddress(e.target.value)}
-                    placeholder="Alamat Tinggal Sekarang"
-                    className="sm:col-span-2 w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
-                  />
+                <h2 className="text-sm font-bold text-cyan-200">3. Foto SIM</h2>
+                <DocPhotoBox
+                  label="Foto SIM Asli"
+                  hint="Pastikan foto, nama, dan masa berlaku SIM terlihat jelas"
+                  previewUrl={simPhotoUrl}
+                  onSelect={setSimPhotoUrl}
+                  capture="environment"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-slate-300">Jenis SIM</label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(['C', 'A'] as const).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setSimType(t)}
+                          className={`min-h-[44px] rounded-xl text-xs font-bold border transition-colors ${
+                            simType === t
+                              ? 'border-cyan-300 bg-cyan-500/20 text-white'
+                              : 'border-white/15 bg-white/[0.04] text-slate-300'
+                          }`}
+                        >
+                          SIM {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="block text-[11px] text-slate-300">
+                      Nomor SIM <span className="text-slate-400">(opsional — otomatis terbaca dari foto)</span>
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={simNumber}
+                      onChange={(e) => setSimNumber(e.target.value.replace(/\D/g, '').slice(0, 18))}
+                      placeholder="Boleh dikosongkan untuk daftar cepat"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    />
+                  </div>
                 </div>
+              </section>
+
+              {/* 4. STNK */}
+              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+                <h2 className="text-sm font-bold text-cyan-200">4. Foto STNK</h2>
+                <DocPhotoBox
+                  label="Foto STNK Asli"
+                  hint="Pastikan nomor plat & detail kendaraan pada STNK terbaca jelas"
+                  previewUrl={stnkPhotoUrl}
+                  onSelect={setStnkPhotoUrl}
+                  capture="environment"
+                />
+              </section>
+
+              {/* 5. JENIS KENDARAAN & NOMOR PLAT (KOLOM DIPISAH) + FOTO SAMPING */}
+              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+                <h2 className="text-sm font-bold text-cyan-200">
+                  5. Kendaraan &amp; Foto Samping
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-slate-300">
+                      Jenis Kendaraan <span className="text-rose-300">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleModel}
+                      onChange={(e) => setVehicleModel(e.target.value)}
+                      placeholder="Contoh: Honda PCX"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-slate-300">
+                      Nomor Plat <span className="text-rose-300">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={plateNumber}
+                      onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
+                      placeholder="Contoh: B 1234 JVL"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    />
+                  </div>
+                </div>
+                <DocPhotoBox
+                  label="Foto Kendaraan Tampak Samping"
+                  hint="Foto seluruh bodi kendaraan dari sisi samping dengan jelas"
+                  previewUrl={vehicleSidePhotoUrl}
+                  onSelect={setVehicleSidePhotoUrl}
+                  capture="environment"
+                />
+              </section>
+
+              {/* 6. JENIS LAYANAN (8 PILIHAN) */}
+              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+                <h2 className="text-sm font-bold text-cyan-200">
+                  6. Pilih Jenis Layanan <span className="text-rose-300">*</span>
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {DRIVER_SERVICE_OPTIONS.map((opt) => {
+                    const active = serviceClass === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setServiceClass(opt.id);
+                          setSimType(opt.defaultSim);
+                        }}
+                        className={`min-h-[56px] p-2.5 rounded-xl border text-left transition-all ${
+                          active
+                            ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-[0_0_16px_rgba(16,185,129,0.22)]'
+                            : 'border-white/15 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                        }`}
+                      >
+                        <p className="text-xs font-bold leading-tight">{opt.label}</p>
+                        <p className="text-[10px] text-slate-300/80 mt-0.5 leading-tight">
+                          {opt.sublabel}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+                {(serviceClass === 'mobil_l' || serviceClass === 'mobil_xl' || serviceClass === 'van_besar') && (
+                  <p className="text-[11px] text-amber-200 leading-relaxed">
+                    Untuk mobil penumpang, izin <strong>KESP</strong> dapat menyusul maksimal <strong>3 bulan</strong> setelah akun aktif.
+                  </p>
+                )}
               </section>
 
               {docsWarning && (
@@ -1398,58 +1325,149 @@ export const AuthScreen: React.FC = () => {
                     : 'bg-white/10 border border-white/15 text-slate-300'
                 }`}
               >
-                <FileCheck2 className="w-4 h-4" />
-                <span>Kirim Dokumen untuk Verifikasi</span>
+                <Sparkles className="w-4 h-4" />
+                <span>Daftar Cepat &amp; Verifikasi AI</span>
               </button>
             </form>
           )}
 
-          {/* DRIVER STEP 6: STATUS VERIFIKASI DOKUMEN (Izin hanya setelah disetujui) */}
-          {step === 'driver-verifying' && (
-            <div className="text-center space-y-5 py-3">
-              {driverProfile.verificationStatus === 'approved' ? (
+          {/* DRIVER STEP 6: HASIL VERIFIKASI OTOMATIS AI TAHAP 1 */}
+          {step === 'driver-ai-result' && (
+            <div className="space-y-5 py-2 text-center">
+              {aiChecking ? (
                 <>
-                  <div className="w-18 h-18 rounded-3xl bg-emerald-500/20 border border-emerald-400/40 mx-auto flex items-center justify-center p-4">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-300" />
+                  <div className="w-20 h-20 rounded-3xl bg-violet-500/20 border border-violet-400/40 mx-auto flex items-center justify-center">
+                    <Loader2 className="w-10 h-10 text-cyan-300 animate-spin" />
                   </div>
                   <div className="space-y-2">
-                    <h1 className="font-display text-2xl font-bold text-white">
-                      Dokumen Terverifikasi
+                    <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+                      Memeriksa Dokumen Tahap 1
                     </h1>
-                    <p className="text-sm text-emerald-200 leading-relaxed">
-                      Selamat! Dokumen Anda terverifikasi, Anda bisa mulai narik.
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      AI sedang memverifikasi Nomor KTP, kecocokan wajah Selfie &amp; KTP, Foto SIM, STNK &amp; Plat, serta foto kendaraan samping.
                     </p>
                   </div>
+                </>
+              ) : aiNetworkError ? (
+                <>
+                  <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/40 mx-auto flex items-center justify-center">
+                    <XCircle className="w-9 h-9 text-amber-300" />
+                  </div>
+                  <div className="space-y-2">
+                    <h1 className="font-display text-xl font-bold text-white">
+                      Pemeriksaan Belum Berhasil
+                    </h1>
+                    <p className="text-xs sm:text-sm text-amber-100 leading-relaxed">
+                      {aiNetworkError}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => void runAiVerification()}
+                      className="w-full min-h-[48px] rounded-2xl aurora-cta text-white text-sm font-bold"
+                    >
+                      Coba Verifikasi Ulang
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStep('driver-docs')}
+                      className="w-full min-h-[44px] rounded-2xl crystal-glass text-xs font-semibold text-slate-200"
+                    >
+                      Kembali ke Formulir
+                    </button>
+                  </div>
+                </>
+              ) : aiResult?.approved ? (
+                <>
+                  <div className="w-20 h-20 rounded-3xl bg-emerald-500/20 border border-emerald-400/45 mx-auto flex items-center justify-center">
+                    <CheckCircle2 className="w-11 h-11 text-emerald-300" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h1 className="font-display text-2xl font-bold text-white">
+                      Tahap 1 Aktif! Langsung Narik
+                    </h1>
+                    <p className="text-xs sm:text-sm text-emerald-200 leading-relaxed">
+                      {aiResult.summary ||
+                        'Seluruh dokumen dasar cocok. Anda bisa langsung Online sekarang.'}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-3.5 text-left text-xs text-amber-100 leading-relaxed">
+                    <strong>Tahap 2 (Maks. 14 Hari):</strong> Lengkapi Foto SKCK, KK, Kontak Darurat + KTP, Rekening Bank, dan Training Online 10 menit (nilai ≥ 80) sambil sudah narik.
+                    {aiResult.kespRequired && (
+                      <span className="block mt-1">
+                        <strong>KESP Mobil Penumpang:</strong> Menyusul maksimal 3 bulan.
+                      </span>
+                    )}
+                  </div>
+                  <ul className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-4 text-left space-y-2">
+                    {aiChecklistRows.map((row) => (
+                      <li key={row.label} className="flex items-center gap-2 text-xs text-emerald-100">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                        <span>{row.label}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <button
                     type="button"
-                    onClick={() => setStep('permissions')}
+                    onClick={() => resetToRoute({ screen: 'mobility-driver' })}
                     className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold"
                   >
-                    Aktifkan Izin &amp; Mulai Narik
+                    Buka Dashboard Driver Sekarang
                   </button>
                 </>
               ) : (
                 <>
-                  <div className="w-18 h-18 rounded-3xl bg-amber-500/15 border border-amber-400/35 mx-auto flex items-center justify-center p-4">
-                    <Clock className="w-10 h-10 text-amber-300" />
+                  <div className="w-18 h-18 rounded-3xl bg-rose-500/20 border border-rose-400/45 mx-auto flex items-center justify-center p-4">
+                    <XCircle className="w-10 h-10 text-rose-300" />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-                      Menunggu Verifikasi
+                      Ditolak Otomatis
                     </h1>
-                    <p className="text-sm text-slate-300 leading-relaxed">
-                      Dokumen Anda sedang diverifikasi, mohon tunggu.
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Tombol Terima Order tetap terkunci sampai seluruh dokumen Anda disetujui.
+                    <p className="text-xs sm:text-sm text-rose-100 leading-relaxed">
+                      {aiResult?.summary ||
+                        'Dashboard Driver tetap terkunci sampai seluruh dokumen benar dan cocok.'}
                     </p>
                   </div>
+
+                  {aiChecklistRows.length > 0 && (
+                    <ul className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left space-y-2">
+                      {aiChecklistRows.map((row) => (
+                        <li
+                          key={row.label}
+                          className={`flex items-center gap-2 text-xs ${
+                            row.ok ? 'text-emerald-200' : 'text-rose-200 font-semibold'
+                          }`}
+                        >
+                          {row.ok ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                          ) : (
+                            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                          )}
+                          <span>{row.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {aiResult?.reasons && aiResult.reasons.length > 0 && (
+                    <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 text-left space-y-1.5">
+                      <p className="text-xs font-bold text-rose-200">Alasan Penolakan:</p>
+                      <ul className="list-disc pl-4 space-y-1 text-xs text-rose-100">
+                        {aiResult.reasons.map((r, i) => (
+                          <li key={`${r}-${i}`}>{r}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => resetToRoute({ screen: 'onboarding' })}
-                    className="w-full min-h-[48px] rounded-2xl crystal-glass text-sm font-semibold text-white"
+                    onClick={() => setStep('driver-docs')}
+                    className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold"
                   >
-                    Kembali ke Halaman Awal
+                    Perbaiki Data &amp; Verifikasi Ulang
                   </button>
                 </>
               )}

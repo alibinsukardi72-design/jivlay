@@ -1160,16 +1160,19 @@ export async function syncDriverProfileDoc(
         : [profile.vehicleType === 'mobil' ? 'mobil' : 'ojek'];
 
     const isSafeVerificationForCreate =
-      profile.verificationStatus === 'unregistered' || profile.verificationStatus === 'pending'
+      profile.verificationStatus === 'unregistered' ||
+      profile.verificationStatus === 'pending' ||
+      profile.verificationStatus === 'approved' ||
+      profile.verificationStatus === 'rejected'
         ? profile.verificationStatus
-        : 'pending';
+        : 'unregistered';
 
     const publicPayload: Record<string, unknown> = {
       uid,
       fullName: (profile.fullName || 'Mitra Driver JIVLAY').slice(0, 80),
       city: (profile.city || 'Indonesia').slice(0, 80),
       avatarUrl: sanitizeExternalHttpUrl(profile.avatarUrl),
-      vehicleType: profile.vehicleType === 'mobil' ? 'mobil' : 'motor',
+      vehicleType: profile.serviceClass || (profile.vehicleType === 'mobil' ? 'mobil' : 'motor'),
       vehicleModel: (profile.vehicleModel || '').slice(0, 80),
       plateNumber: (profile.plateNumber || '').slice(0, 24),
       serviceTypes: safeServiceTypes,
@@ -1181,6 +1184,20 @@ export async function syncDriverProfileDoc(
       isOnline: profile.verificationStatus === 'approved' ? Boolean(profile.isOnline) : false,
       rating: Number(profile.rating || 5),
       totalTrips: Math.max(0, Math.round(profile.totalTrips || 0)),
+      aiVerified: Boolean(profile.aiVerified),
+      ...(profile.aiVerifiedAt ? { aiVerifiedAt: profile.aiVerifiedAt.slice(0, 64) } : {}),
+      ...(profile.aiVerificationSummary
+        ? { aiVerificationSummary: profile.aiVerificationSummary.slice(0, 300) }
+        : {}),
+      ...(profile.stage2Status ? { stage2Status: profile.stage2Status } : {}),
+      ...(profile.stage2DeadlineAt ? { stage2DeadlineAt: profile.stage2DeadlineAt.slice(0, 64) } : {}),
+      ...(profile.stage2CompletedAt ? { stage2CompletedAt: profile.stage2CompletedAt.slice(0, 64) } : {}),
+      ...(typeof profile.trainingScore === 'number'
+        ? { trainingScore: Math.max(0, Math.min(100, Math.round(profile.trainingScore))) }
+        : {}),
+      ...(typeof profile.kespRequired === 'boolean' ? { kespRequired: profile.kespRequired } : {}),
+      ...(profile.kespStatus ? { kespStatus: profile.kespStatus } : {}),
+      ...(profile.kespDeadlineAt ? { kespDeadlineAt: profile.kespDeadlineAt.slice(0, 64) } : {}),
       updatedAt: serverTimestamp(),
     };
 
@@ -1191,7 +1208,7 @@ export async function syncDriverProfileDoc(
       await setDoc(ref, publicPayload, { merge: true });
     }
 
-    // Isolate sensitive compliance numbers & photo URLs into owner-only private subcollection
+    // Isolate sensitive compliance numbers, bank info, emergency contact, & photo URLs into owner-only private subcollection
     const privateRef = doc(db, 'drivers', uid, 'private', 'dokumen');
     await setDoc(
       privateRef,
@@ -1199,11 +1216,26 @@ export async function syncDriverProfileDoc(
         phone: (profile.phone || '').slice(0, 24),
         ktpNumber: (profile.ktpNumber || '').slice(0, 32),
         simNumber: (profile.simNumber || '').slice(0, 32),
+        simType: (profile.simType || 'C').slice(0, 8),
+        stnkPlateNumber: (profile.stnkPlateNumber || profile.plateNumber || '').slice(0, 24),
+        vehicleYear: (profile.vehicleYear || '').slice(0, 8),
+        serviceClass: (profile.serviceClass || profile.vehicleType || 'motor').slice(0, 24),
+        bankName: (profile.bankName || '').slice(0, 60),
+        bankAccountNumber: (profile.bankAccountNumber || '').slice(0, 32),
+        bankAccountHolder: (profile.bankAccountHolder || '').slice(0, 80),
+        emergencyContactName: (profile.emergencyContactName || '').slice(0, 80),
+        emergencyContactRelation: (profile.emergencyContactRelation || '').slice(0, 40),
+        emergencyContactPhone: (profile.emergencyContactPhone || '').slice(0, 24),
         ktpPhotoUrl: sanitizeExternalHttpUrl(profile.ktpPhotoUrl),
         simPhotoUrl: sanitizeExternalHttpUrl(profile.simPhotoUrl),
         stnkPhotoUrl: sanitizeExternalHttpUrl(profile.stnkPhotoUrl),
         skckPhotoUrl: sanitizeExternalHttpUrl(profile.skckPhotoUrl),
+        kkPhotoUrl: sanitizeExternalHttpUrl(profile.kkPhotoUrl),
+        emergencyContactKtpPhotoUrl: sanitizeExternalHttpUrl(profile.emergencyContactKtpPhotoUrl),
+        kespPhotoUrl: sanitizeExternalHttpUrl(profile.kespPhotoUrl),
+        vehicleSidePhotoUrl: sanitizeExternalHttpUrl(profile.vehicleSidePhotoUrl),
         vehiclePhotoUrl: sanitizeExternalHttpUrl(profile.vehiclePhotoUrl),
+        stage2AiSummary: (profile.stage2AiSummary || '').slice(0, 300),
         rejectionReason: (profile.rejectionReason || '').slice(0, 300),
         updatedAt: serverTimestamp(),
       },
@@ -1354,12 +1386,30 @@ export async function loadDriverProfileDoc(
     const operationalStatus: DriverOperationalStatus =
       opRaw === 'ONLINE' || opRaw === 'ON_TRIP' ? opRaw : 'OFFLINE';
 
+    const validServiceClasses = new Set([
+      'motor',
+      'mobil_l',
+      'mobil_xl',
+      'pickup_bak',
+      'pickup_box',
+      'mobil_van',
+      'engkel',
+      'van_besar',
+    ]);
+    const rawVehicleType = typeof d.vehicleType === 'string' ? d.vehicleType : 'motor';
+    const serviceClass = validServiceClasses.has(rawVehicleType)
+      ? (rawVehicleType as DriverProfileState['serviceClass'])
+      : typeof priv?.serviceClass === 'string' && validServiceClasses.has(priv.serviceClass)
+        ? (priv.serviceClass as DriverProfileState['serviceClass'])
+        : undefined;
+
     return {
       userId: uid,
       fullName: typeof d.fullName === 'string' ? d.fullName : undefined,
       city: typeof d.city === 'string' ? d.city : undefined,
       avatarUrl: typeof d.avatarUrl === 'string' && d.avatarUrl ? d.avatarUrl : undefined,
-      vehicleType: d.vehicleType === 'mobil' ? 'mobil' : 'motor',
+      vehicleType: rawVehicleType === 'motor' ? 'motor' : rawVehicleType === 'mobil' || Boolean(serviceClass && serviceClass !== 'motor') ? 'mobil' : 'motor',
+      serviceClass,
       vehicleModel: typeof d.vehicleModel === 'string' ? d.vehicleModel : undefined,
       plateNumber: typeof d.plateNumber === 'string' ? d.plateNumber : undefined,
       serviceTypes: Array.isArray(d.serviceTypes)
@@ -1373,9 +1423,41 @@ export async function loadDriverProfileDoc(
       isOnline: Boolean(d.isOnline) && verificationStatus === 'approved',
       rating: typeof d.rating === 'number' ? d.rating : undefined,
       totalTrips: typeof d.totalTrips === 'number' ? d.totalTrips : undefined,
+      aiVerified: typeof d.aiVerified === 'boolean' ? d.aiVerified : undefined,
+      aiVerifiedAt: typeof d.aiVerifiedAt === 'string' ? d.aiVerifiedAt : undefined,
+      aiVerificationSummary:
+        typeof d.aiVerificationSummary === 'string' ? d.aiVerificationSummary : undefined,
+      stage2Status:
+        d.stage2Status === 'complete' || d.stage2Status === 'locked' || d.stage2Status === 'pending'
+          ? d.stage2Status
+          : undefined,
+      stage2DeadlineAt: typeof d.stage2DeadlineAt === 'string' ? d.stage2DeadlineAt : undefined,
+      stage2CompletedAt: typeof d.stage2CompletedAt === 'string' ? d.stage2CompletedAt : undefined,
+      trainingScore: typeof d.trainingScore === 'number' ? d.trainingScore : undefined,
+      kespRequired: typeof d.kespRequired === 'boolean' ? d.kespRequired : undefined,
+      kespStatus:
+        d.kespStatus === 'complete' || d.kespStatus === 'pending' || d.kespStatus === 'not_required'
+          ? d.kespStatus
+          : undefined,
+      kespDeadlineAt: typeof d.kespDeadlineAt === 'string' ? d.kespDeadlineAt : undefined,
       phone: typeof priv?.phone === 'string' ? priv.phone : undefined,
       ktpNumber: typeof priv?.ktpNumber === 'string' ? priv.ktpNumber : undefined,
       simNumber: typeof priv?.simNumber === 'string' ? priv.simNumber : undefined,
+      stnkPlateNumber: typeof priv?.stnkPlateNumber === 'string' ? priv.stnkPlateNumber : undefined,
+      vehicleYear: typeof priv?.vehicleYear === 'string' ? priv.vehicleYear : undefined,
+      bankName: typeof priv?.bankName === 'string' ? priv.bankName : undefined,
+      bankAccountNumber:
+        typeof priv?.bankAccountNumber === 'string' ? priv.bankAccountNumber : undefined,
+      bankAccountHolder:
+        typeof priv?.bankAccountHolder === 'string' ? priv.bankAccountHolder : undefined,
+      emergencyContactName:
+        typeof priv?.emergencyContactName === 'string' ? priv.emergencyContactName : undefined,
+      emergencyContactRelation:
+        typeof priv?.emergencyContactRelation === 'string'
+          ? priv.emergencyContactRelation
+          : undefined,
+      emergencyContactPhone:
+        typeof priv?.emergencyContactPhone === 'string' ? priv.emergencyContactPhone : undefined,
       ktpPhotoUrl:
         typeof priv?.ktpPhotoUrl === 'string' && priv.ktpPhotoUrl ? priv.ktpPhotoUrl : undefined,
       simPhotoUrl:
@@ -1384,9 +1466,25 @@ export async function loadDriverProfileDoc(
         typeof priv?.stnkPhotoUrl === 'string' && priv.stnkPhotoUrl ? priv.stnkPhotoUrl : undefined,
       skckPhotoUrl:
         typeof priv?.skckPhotoUrl === 'string' && priv.skckPhotoUrl ? priv.skckPhotoUrl : undefined,
+      kkPhotoUrl:
+        typeof priv?.kkPhotoUrl === 'string' && priv.kkPhotoUrl ? priv.kkPhotoUrl : undefined,
+      emergencyContactKtpPhotoUrl:
+        typeof priv?.emergencyContactKtpPhotoUrl === 'string' && priv.emergencyContactKtpPhotoUrl
+          ? priv.emergencyContactKtpPhotoUrl
+          : undefined,
+      kespPhotoUrl:
+        typeof priv?.kespPhotoUrl === 'string' && priv.kespPhotoUrl ? priv.kespPhotoUrl : undefined,
+      vehicleSidePhotoUrl:
+        typeof priv?.vehicleSidePhotoUrl === 'string' && priv.vehicleSidePhotoUrl
+          ? priv.vehicleSidePhotoUrl
+          : undefined,
       vehiclePhotoUrl:
         typeof priv?.vehiclePhotoUrl === 'string' && priv.vehiclePhotoUrl
           ? priv.vehiclePhotoUrl
+          : undefined,
+      stage2AiSummary:
+        typeof priv?.stage2AiSummary === 'string' && priv.stage2AiSummary
+          ? priv.stage2AiSummary
           : undefined,
       rejectionReason:
         typeof priv?.rejectionReason === 'string' && priv.rejectionReason
@@ -1545,8 +1643,9 @@ export async function syncDriverVehicleDoc(
       doc(db, 'driver_vehicles', vehicleId),
       {
         driverId: uid,
-        vehicleType: profile.vehicleType === 'mobil' ? 'mobil' : 'motor',
+        vehicleType: profile.serviceClass || (profile.vehicleType === 'mobil' ? 'mobil' : 'motor'),
         vehicleModel: (profile.vehicleModel || '').slice(0, 80),
+        vehicleYear: (profile.vehicleYear || '').slice(0, 8),
         plateNumber: (profile.plateNumber || '').slice(0, 24),
         stnkPhotoUrl: sanitizeExternalHttpUrl(profile.stnkPhotoUrl),
         vehiclePhotoUrl: sanitizeExternalHttpUrl(profile.vehiclePhotoUrl),

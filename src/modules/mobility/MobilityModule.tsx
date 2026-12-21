@@ -24,12 +24,12 @@ import {
 import refMotorWhiteImg from '../../assets/images/ref_motor_white_1797852540879.jpg';
 import refJivFoodWhiteImg from '../../assets/images/ref_jivfood_white_1797852541455.jpg';
 import refJivKurirWhiteImg from '../../assets/images/ref_jivkurir_white_1797852542983.jpg';
-import auroraMobilLImg from '../../assets/images/aurora_mobil_l_1797851702039.jpg';
-import auroraMobilXlImg from '../../assets/images/aurora_mobil_xl_1797851702884.jpg';
-import auroraPickupBakImg from '../../assets/images/aurora_pickup_bak_1797851702879.jpg';
-import auroraPickupBoxImg from '../../assets/images/aurora_pickup_box_1797851703242.jpg';
-import auroraMobilVanImg from '../../assets/images/aurora_mobil_van_1797851704265.jpg';
-import auroraEngkelImg from '../../assets/images/aurora_engkel_1797851702015.jpg';
+import whiteMobilLImg from '../../assets/images/white_mobil_l_1797858015017.jpg';
+import whiteMobilXlImg from '../../assets/images/white_mobil_xl_1797858015065.jpg';
+import whitePickupBakImg from '../../assets/images/white_pickup_bak_1797858016595.jpg';
+import whitePickupBoxImg from '../../assets/images/white_pickup_box_1797858015785.jpg';
+import whiteMobilVanImg from '../../assets/images/white_mobil_van_1797858018205.jpg';
+import whiteEngkelImg from '../../assets/images/white_engkel_1797858018212.jpg';
 import refVanBesarAuroraImg from '../../assets/images/ref_van_besar_aurora_1797852540602.jpg';
 import payCashImg from '../../assets/images/pay_icon_cash_1797844497922.jpg';
 import payQrisImg from '../../assets/images/pay_icon_qris_1797844498651.jpg';
@@ -37,6 +37,7 @@ import payBankImg from '../../assets/images/pay_icon_bank_1797844499764.jpg';
 import payEwalletImg from '../../assets/images/pay_icon_ewallet_1797844499887.jpg';
 import payJivpayImg from '../../assets/images/pay_icon_jivpay_1797844498432.jpg';
 import {
+  JivlayLogo,
   TopBar,
 } from '../../components/shared/AppUI';
 import { haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
@@ -226,12 +227,25 @@ interface FuturisticVehicleOption {
   adminLabel: string;
   capacity: string;
   image: string;
+  imgFilterClass?: string;
   rideType: 'ojek' | 'mobil';
   fareMultiplier: number;
   baseExtra: number;
   etaFactor: number;
-  auroraWash: string;
 }
+
+const VEHICLE_PRICE_TIER_ORDER: FuturisticVehicleId[] = [
+  'motor',
+  'jivfood',
+  'jivkurir',
+  'mobil_l',
+  'mobil_xl',
+  'pickup_bak',
+  'pickup_box',
+  'mobil_van',
+  'engkel',
+  'van_besar',
+];
 
 const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
   {
@@ -245,8 +259,6 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     fareMultiplier: 1,
     baseExtra: 0,
     etaFactor: 2.3,
-    auroraWash:
-      'radial-gradient(circle at 22% 18%, rgba(196,181,253,0.45), transparent 56%), radial-gradient(circle at 82% 24%, rgba(147,197,253,0.42), transparent 58%), radial-gradient(circle at 55% 78%, rgba(251,207,232,0.28), transparent 60%)',
   },
   {
     id: 'mobil_l',
@@ -254,13 +266,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Mobil L',
     adminLabel: 'JIVLAY Mobil L',
     capacity: 'Muat 4 Orang',
-    image: auroraMobilLImg,
+    image: whiteMobilLImg,
     rideType: 'mobil',
     fareMultiplier: 1.25,
     baseExtra: 4000,
     etaFactor: 3.1,
-    auroraWash:
-      'radial-gradient(circle at 78% 18%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 18% 30%, rgba(147,197,253,0.34), transparent 58%), radial-gradient(circle at 60% 80%, rgba(244,114,182,0.20), transparent 60%)',
   },
   {
     id: 'jivfood',
@@ -273,8 +283,6 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     fareMultiplier: 1,
     baseExtra: 4000,
     etaFactor: 3.5,
-    auroraWash:
-      'radial-gradient(circle at 24% 22%, rgba(167,139,250,0.42), transparent 56%), radial-gradient(circle at 78% 20%, rgba(125,211,252,0.44), transparent 58%), radial-gradient(circle at 48% 82%, rgba(249,168,212,0.28), transparent 60%)',
   },
   {
     id: 'jivkurir',
@@ -287,8 +295,6 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     fareMultiplier: 1.05,
     baseExtra: 5000,
     etaFactor: 3.2,
-    auroraWash:
-      'radial-gradient(circle at 76% 18%, rgba(196,181,253,0.42), transparent 55%), radial-gradient(circle at 22% 28%, rgba(147,197,253,0.36), transparent 58%), radial-gradient(circle at 52% 84%, rgba(251,207,232,0.22), transparent 60%)',
   },
   {
     id: 'mobil_xl',
@@ -296,13 +302,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Mobil XL',
     adminLabel: 'JIVLAY Mobil XL',
     capacity: 'Muat 6 Orang',
-    image: auroraMobilXlImg,
+    image: whiteMobilXlImg,
     rideType: 'mobil',
     fareMultiplier: 1.55,
     baseExtra: 10000,
     etaFactor: 3.3,
-    auroraWash:
-      'radial-gradient(circle at 20% 24%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 82% 20%, rgba(249,168,212,0.32), transparent 56%), radial-gradient(circle at 55% 78%, rgba(147,197,253,0.28), transparent 60%)',
   },
   {
     id: 'pickup_bak',
@@ -310,13 +314,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Pickup Bak',
     adminLabel: 'JIVLAY Pickup Bak Kecil',
     capacity: 'Kecil',
-    image: auroraPickupBakImg,
+    image: whitePickupBakImg,
     rideType: 'mobil',
     fareMultiplier: 1.8,
     baseExtra: 18000,
     etaFactor: 3.8,
-    auroraWash:
-      'radial-gradient(circle at 80% 20%, rgba(196,181,253,0.44), transparent 56%), radial-gradient(circle at 22% 26%, rgba(251,207,232,0.30), transparent 56%), radial-gradient(circle at 60% 80%, rgba(147,197,253,0.30), transparent 60%)',
   },
   {
     id: 'pickup_box',
@@ -324,13 +326,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Pickup Box',
     adminLabel: 'JIVLAY Pickup Box Kecil',
     capacity: 'Kecil',
-    image: auroraPickupBoxImg,
+    image: whitePickupBoxImg,
     rideType: 'mobil',
     fareMultiplier: 1.95,
     baseExtra: 24000,
     etaFactor: 3.9,
-    auroraWash:
-      'radial-gradient(circle at 20% 20%, rgba(147,197,253,0.42), transparent 56%), radial-gradient(circle at 78% 26%, rgba(196,181,253,0.38), transparent 56%), radial-gradient(circle at 50% 84%, rgba(249,168,212,0.24), transparent 60%)',
   },
   {
     id: 'mobil_van',
@@ -338,13 +338,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Mobil Van',
     adminLabel: 'JIVLAY Mobil Van',
     capacity: '',
-    image: auroraMobilVanImg,
+    image: whiteMobilVanImg,
     rideType: 'mobil',
     fareMultiplier: 2.1,
     baseExtra: 30000,
     etaFactor: 3.8,
-    auroraWash:
-      'radial-gradient(circle at 76% 18%, rgba(196,181,253,0.44), transparent 56%), radial-gradient(circle at 20% 28%, rgba(125,211,252,0.38), transparent 58%), radial-gradient(circle at 56% 80%, rgba(249,168,212,0.24), transparent 60%)',
   },
   {
     id: 'engkel',
@@ -352,13 +350,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Engkel',
     adminLabel: 'JIVLAY Engkel',
     capacity: '',
-    image: auroraEngkelImg,
+    image: whiteEngkelImg,
     rideType: 'mobil',
     fareMultiplier: 2.6,
     baseExtra: 48000,
     etaFactor: 4.5,
-    auroraWash:
-      'radial-gradient(circle at 24% 20%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 80% 24%, rgba(251,207,232,0.32), transparent 56%), radial-gradient(circle at 50% 80%, rgba(147,197,253,0.30), transparent 60%)',
   },
   {
     id: 'van_besar',
@@ -367,12 +363,11 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Van Besar 12 Orang',
     capacity: '12 Orang',
     image: refVanBesarAuroraImg,
+    imgFilterClass: 'grayscale brightness-[1.32] contrast-[1.12]',
     rideType: 'mobil',
     fareMultiplier: 2.8,
     baseExtra: 58000,
     etaFactor: 4.2,
-    auroraWash:
-      'radial-gradient(circle at 78% 18%, rgba(147,197,253,0.42), transparent 56%), radial-gradient(circle at 22% 24%, rgba(196,181,253,0.42), transparent 56%), radial-gradient(circle at 52% 82%, rgba(249,168,212,0.26), transparent 60%)',
   },
 ];
 
@@ -603,7 +598,7 @@ const CustomerGojekBooking: React.FC = () => {
   const [selectedEwallet, setSelectedEwallet] = useState<EwalletCode | null>(null);
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [customTopUp, setCustomTopUp] = useState('');
-  const [pickup, setPickup] = useState(() => detectedLocationLabel || 'Lokasi Saat Ini');
+  const [pickup, setPickup] = useState(() => detectedLocationLabel || 'Kantor Pusat Jivplay');
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number }>(() =>
     latestDeviceGps
       ? { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng }
@@ -625,7 +620,10 @@ const CustomerGojekBooking: React.FC = () => {
   }, [latestDeviceGps, probeDeviceGps]);
 
   useEffect(() => {
-    if (detectedLocationLabel && (!pickup.trim() || pickup === 'Lokasi Saat Ini')) {
+    if (
+      detectedLocationLabel &&
+      (!pickup.trim() || pickup === 'Lokasi Saat Ini' || pickup === 'Kantor Pusat Jivplay')
+    ) {
       setPickup(detectedLocationLabel);
     }
   }, [detectedLocationLabel, pickup]);
@@ -728,8 +726,8 @@ const CustomerGojekBooking: React.FC = () => {
     };
   }, []);
 
-  // Compute distinct progressive fares for all 4 futuristic vehicles
-  // Motor < Mobil < Mobil L < Mobil XL (guaranteed strictly ascending)
+  // Compute distinct progressive fares in true price-tier order independent of grid order:
+  // Motor < JIVFood < JIVKurir < Mobil L < Mobil XL < Pickup Bak < Pickup Box < Mobil Van < Engkel < Van Besar
   const vehicleFares = useMemo(() => {
     const effectiveKm = hasRoute ? distanceKm : 3.0;
     const motorMin = pricingConfig.ojekMotorBaseFare;
@@ -752,13 +750,19 @@ const CustomerGojekBooking: React.FC = () => {
       ReturnType<typeof calculateSurgePricing> & { etaMinutes: number }
     >;
 
+    const byId = new Map<FuturisticVehicleId, FuturisticVehicleOption>(
+      FUTURISTIC_VEHICLES.map((item) => [item.id, item])
+    );
+
     let lastFinal = 0;
-    FUTURISTIC_VEHICLES.forEach((v) => {
-      const base = v.id === 'motor' ? motorRaw : mobilRaw;
+    VEHICLE_PRICE_TIER_ORDER.forEach((tierId) => {
+      const v = byId.get(tierId);
+      if (!v) return;
+      const base = v.rideType === 'ojek' ? motorRaw : mobilRaw;
       let computedBase =
         Math.round((base * v.fareMultiplier + v.baseExtra) / 500) * 500 + serviceFlat;
       if (computedBase <= lastFinal) {
-        computedBase = lastFinal + 4000;
+        computedBase = lastFinal + 2000;
       }
       const surge = calculateSurgePricing(
         computedBase,
@@ -925,28 +929,31 @@ const CustomerGojekBooking: React.FC = () => {
           'radial-gradient(circle at 12% 0%, rgba(196,181,253,0.28), transparent 40%), radial-gradient(circle at 88% 2%, rgba(147,197,253,0.28), transparent 38%), radial-gradient(circle at 52% 10%, rgba(251,207,232,0.18), transparent 42%)',
       }}
     >
-      {/* Top Bar */}
-      <header className="shrink-0 z-30 pt-safe pl-safe pr-safe bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="w-full max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Top Bar — Exact existing JIVLAY Logo + Subtitle */}
+      <header className="shrink-0 z-30 pt-safe pl-safe pr-safe bg-white/95 backdrop-blur-xl border-b border-slate-200/70">
+        <div className="w-full max-w-6xl mx-auto min-h-[60px] py-2 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => resetToRoute({ screen: 'home' })}
               aria-label="Kembali ke Halaman Utama"
-              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 active:scale-95 transition-all shrink-0"
+              className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 active:scale-95 transition-all shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </button>
-            <span className="font-display text-lg font-extrabold tracking-tight bg-gradient-to-r from-[#2563eb] via-[#7c3aed] to-[#ec4899] bg-clip-text text-transparent whitespace-nowrap shrink-0">
-              JIVLAY
-            </span>
+            <div className="flex flex-col items-start min-w-0 leading-none">
+              <JivlayLogo size="sm" />
+              <span className="text-[11px] font-medium text-slate-500 mt-0.5 pl-[42px] truncate">
+                Mau ke mana hari ini?
+              </span>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => navigate({ screen: 'profile' })}
             aria-label="Buka Profil"
-            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-center text-indigo-600 overflow-hidden active:scale-95 transition-all shrink-0"
+            className="w-10 h-10 rounded-full bg-white hover:bg-slate-50 border border-slate-200/90 shadow-[0_3px_12px_rgba(15,23,42,0.06)] flex items-center justify-center text-slate-700 overflow-hidden active:scale-95 transition-all shrink-0"
           >
             {currentUser.avatarUrl ? (
               <img
@@ -981,9 +988,17 @@ const CustomerGojekBooking: React.FC = () => {
 
           {/* LEFT COLUMN (Desktop) / TOP (Mobile): Pickup+Destination Card + Map Preview */}
           <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-3.5">
-            {/* Pickup & Destination Elevated White Card */}
-            <div className="relative z-20 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.06)] px-3.5 py-2.5">
-              <div className="relative">
+            {/* Pickup & Destination Elevated White Card with soft Aurora top-right corner wash */}
+            <div className="relative z-20 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.06)] px-3.5 py-2.5 overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-10 -right-10 w-56 h-32 opacity-70"
+                style={{
+                  background:
+                    'radial-gradient(circle at 70% 35%, rgba(196,181,253,0.45), rgba(244,114,182,0.22) 42%, rgba(147,197,253,0.2) 66%, transparent 80%)',
+                }}
+              />
+              <div className="relative z-10">
                 <div
                   aria-hidden="true"
                   className="absolute left-[11px] top-[28px] bottom-[28px] border-l-2 border-dotted border-slate-300"
@@ -1009,7 +1024,7 @@ const CustomerGojekBooking: React.FC = () => {
                       type="text"
                       value={pickup}
                       onChange={(e) => setPickup(e.target.value)}
-                      placeholder="Titik jemput saat ini"
+                      placeholder="Kantor Pusat Jivplay"
                       className="w-full min-h-[28px] bg-transparent text-[15px] font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
                     />
                   </div>
@@ -1185,24 +1200,12 @@ const CustomerGojekBooking: React.FC = () => {
                       onClick={() => setSelectedVehicleId(item.id)}
                       className={`group relative rounded-2xl overflow-hidden text-left bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                         isSelected
-                          ? 'border-2 border-emerald-500 shadow-[0_10px_28px_rgba(16,185,129,0.24)] opacity-100 scale-[1.01]'
+                          ? 'border-2 border-emerald-500 shadow-[0_10px_28px_rgba(16,185,129,0.22)] opacity-100 scale-[1.01]'
                           : hasSelection
-                            ? 'border border-slate-200/80 shadow-[0_4px_14px_rgba(15,23,42,0.05)] opacity-65 hover:opacity-95'
-                            : 'border border-slate-200/85 shadow-[0_4px_18px_rgba(15,23,42,0.06)] opacity-100 hover:border-indigo-300 hover:shadow-[0_8px_22px_rgba(99,102,241,0.12)]'
+                            ? 'border border-slate-200/80 shadow-[0_4px_14px_rgba(15,23,42,0.04)] opacity-65 hover:opacity-95'
+                            : 'border border-slate-200/80 shadow-[0_4px_16px_rgba(15,23,42,0.05)] opacity-100 hover:border-indigo-300 hover:shadow-[0_8px_22px_rgba(99,102,241,0.10)]'
                       }`}
                     >
-                      {/* Soft Aurora pastel wash behind studio photo */}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 pointer-events-none"
-                        style={{ backgroundImage: item.auroraWash }}
-                      />
-                      {/* Gentle white bottom fade so title stays ultra crisp */}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/95 via-white/75 to-transparent pointer-events-none"
-                      />
-
                       {isSelected && (
                         <span
                           aria-hidden="true"
@@ -1212,15 +1215,15 @@ const CustomerGojekBooking: React.FC = () => {
                         </span>
                       )}
 
-                      <div className="relative z-10 p-2.5 sm:p-3 flex flex-col justify-between h-[112px] sm:h-[128px]">
-                        <div className="flex-1 min-h-0 w-full flex items-center justify-center pb-0.5">
+                      <div className="relative z-10 p-2.5 sm:p-3 flex flex-col justify-between h-[116px] sm:h-[132px] bg-white">
+                        <div className="flex-1 min-h-0 w-full flex items-center justify-center pb-0.5 bg-white">
                           <img
                             src={item.image}
                             alt={item.label}
                             referrerPolicy="no-referrer"
-                            className={`max-h-[68px] sm:max-h-[82px] w-auto object-contain mix-blend-multiply transition-transform duration-200 ${
-                              isSelected ? 'scale-105' : 'group-hover:scale-105'
-                            }`}
+                            className={`max-h-[72px] sm:max-h-[86px] w-auto object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] transition-transform duration-200 ${
+                              item.imgFilterClass ?? ''
+                            } ${isSelected ? 'scale-105' : 'group-hover:scale-105'}`}
                           />
                         </div>
                         <div className="shrink-0">
@@ -1576,12 +1579,14 @@ const CustomerGojekBooking: React.FC = () => {
                       active ? 'bg-emerald-50' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <div className="w-16 h-12 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="w-16 h-12 rounded-xl bg-white flex items-center justify-center overflow-hidden shrink-0">
                       <img
                         src={item.image}
                         alt={item.label}
                         referrerPolicy="no-referrer"
-                        className="max-h-10 w-auto object-contain mix-blend-multiply"
+                        className={`max-h-10 w-auto object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] ${
+                          item.imgFilterClass ?? ''
+                        }`}
                       />
                     </div>
                     <div className="min-w-0 flex-1">

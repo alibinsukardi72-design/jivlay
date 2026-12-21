@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import type { Request, Response } from 'express';
+import { GoogleGenAI } from '@google/genai';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -331,6 +332,56 @@ function safeEqualHex(a: string, b: string): boolean {
   const bufB = Buffer.from(b, 'hex');
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
+}
+
+const VALID_DRIVER_SERVICE_CLASSES = new Set([
+  'motor',
+  'mobil_l',
+  'mobil_xl',
+  'pickup_bak',
+  'pickup_box',
+  'mobil_van',
+  'engkel',
+  'van_besar',
+]);
+
+const SERVICE_CLASS_LABELS: Record<string, string> = {
+  motor: 'Motor',
+  mobil_l: 'Mobil L',
+  mobil_xl: 'Mobil XL',
+  pickup_bak: 'Pickup Bak',
+  pickup_box: 'Pickup Box',
+  mobil_van: 'Mobil Van',
+  engkel: 'Engkel',
+  van_besar: 'Van Besar',
+};
+
+interface ParsedImageDataUrl {
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  data: string;
+}
+
+function parseSafeImageDataUrl(raw: unknown): ParsedImageDataUrl | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i.exec(trimmed);
+  if (!match) return null;
+  const rawMime = match[1].toLowerCase();
+  const mimeType: ParsedImageDataUrl['mimeType'] =
+    rawMime === 'image/jpg' ? 'image/jpeg' : (rawMime as ParsedImageDataUrl['mimeType']);
+  const base64Data = match[2].replace(/\s+/g, '');
+  // Cap each uploaded photo at ~4MB decoded
+  if (base64Data.length < 100 || base64Data.length > 5_600_000) return null;
+  return { mimeType, data: base64Data };
+}
+
+function normalizePlate(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function isValidIndonesianPlate(raw: string): boolean {
+  const cleaned = raw.trim().toUpperCase().replace(/\s+/g, ' ');
+  return /^[A-Z]{1,2}\s?\d{1,4}\s?[A-Z]{0,3}$/.test(cleaned) && normalizePlate(cleaned).length >= 3;
 }
 
 async function startServer() {
@@ -662,6 +713,559 @@ async function startServer() {
       checkedAt: new Date().toISOString(),
     });
   });
+
+  // Stage 1 Automated AI Driver Verification (Fast 5-Minute PM 118 Onboarding)
+  // Required immediately: KTP + NIK, Selfie (face match vs KTP), SIM photo, STNK photo,
+  // separated vehicleModel & plateNumber, side vehicle photo.
+  // SKCK, KK, Emergency Contact, Bank Account, Training & KESP are deferred to Stage 2 (14 days / 3 months KESP).
+  // Scoped 15mb JSON parser ONLY on this route so global API limit stays 64kb.
+  app.post(
+    '/api/driver/verify-ai',
+    express.json({ limit: '15mb' }),
+    async (req: Request, res: Response) => {
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 24) : '';
+        const ktpNumber = typeof body.ktpNumber === 'string' ? body.ktpNumber.replace(/\D/g, '') : '';
+        const simNumber = typeof body.simNumber === 'string' ? body.simNumber.replace(/\D/g, '') : '';
+        const simType = typeof body.simType === 'string' ? body.simType.trim().toUpperCase() : 'C';
+        const plateNumber =
+          typeof body.plateNumber === 'string' ? body.plateNumber.trim().toUpperCase() : '';
+        const stnkPlateRaw =
+          typeof body.stnkPlateNumber === 'string' ? body.stnkPlateNumber.trim().toUpperCase() : '';
+        const stnkPlateNumber = stnkPlateRaw || plateNumber;
+        const vehicleModel =
+          typeof body.vehicleModel === 'string' ? body.vehicleModel.trim().slice(0, 100) : '';
+        const serviceClass =
+          typeof body.serviceClass === 'string' ? body.serviceClass.trim().toLowerCase() : 'motor';
+
+        const ktpPhoto = parseSafeImageDataUrl(body.ktpPhoto);
+        const selfiePhoto = parseSafeImageDataUrl(body.selfiePhoto);
+        const simPhoto = parseSafeImageDataUrl(body.simPhoto);
+        const stnkPhoto = parseSafeImageDataUrl(body.stnkPhoto);
+        const vehicleSidePhoto = parseSafeImageDataUrl(body.vehicleSidePhoto);
+
+        const deterministicReasons: string[] = [];
+
+        const ktpNumberValid = /^\d{16}$/.test(ktpNumber);
+        if (!ktpNumberValid) {
+          deterministicReasons.push('Nomor KTP (NIK) harus tepat 16 digit angka.');
+        }
+
+        // simNumber is optional at Stage 1 for fast onboarding; validate only if provided
+        const simNumberFormatValid = simNumber.length === 0 || /^\d{10,18}$/.test(simNumber);
+        if (!simNumberFormatValid) {
+          deterministicReasons.push('Nomor SIM yang diketik tidak valid (harus 10–18 digit angka).');
+        }
+
+        const plateFormatValid = isValidIndonesianPlate(plateNumber);
+        if (!plateFormatValid) {
+          deterministicReasons.push('Nomor Plat belum valid (contoh: B 1234 JVL).');
+        }
+
+        const typedPlatesMatch =
+          plateFormatValid && normalizePlate(stnkPlateNumber) === normalizePlate(plateNumber);
+        if (stnkPlateRaw && !typedPlatesMatch) {
+          deterministicReasons.push(
+            `Nomor Plat STNK (${stnkPlateRaw}) tidak sama dengan kolom Nomor Plat (${plateNumber}).`
+          );
+        }
+
+        if (vehicleModel.length < 2) {
+          deterministicReasons.push('Kolom Jenis Kendaraan wajib diisi (contoh: Honda PCX).');
+        }
+        if (!VALID_DRIVER_SERVICE_CLASSES.has(serviceClass)) {
+          deterministicReasons.push('Jenis Layanan wajib dipilih salah satu dari daftar.');
+        }
+        if (!ktpPhoto) deterministicReasons.push('Foto KTP asli wajib diunggah dalam format gambar.');
+        if (!selfiePhoto) deterministicReasons.push('Foto Selfie Wajah wajib diambil/diunggah.');
+        if (!simPhoto) deterministicReasons.push('Foto SIM asli wajib diunggah.');
+        if (!stnkPhoto) deterministicReasons.push('Foto STNK asli wajib diunggah.');
+        if (!vehicleSidePhoto) {
+          deterministicReasons.push('Foto Kendaraan tampak samping wajib diunggah.');
+        }
+
+        // Fail fast if any Stage 1 mandatory field/photo is missing or malformed
+        if (
+          deterministicReasons.length > 0 ||
+          !ktpPhoto ||
+          !selfiePhoto ||
+          !simPhoto ||
+          !stnkPhoto ||
+          !vehicleSidePhoto
+        ) {
+          return res.json({
+            ok: true,
+            stage: 1,
+            approved: false,
+            checks: {
+              ktpNumberValid,
+              ktpPhotoValid: Boolean(ktpPhoto),
+              selfieFaceMatch: false,
+              simValid: Boolean(simPhoto) && simNumberFormatValid,
+              stnkPlateMatch: Boolean(stnkPhoto) && typedPlatesMatch,
+              vehicleSidePhotoValid: Boolean(vehicleSidePhoto),
+            },
+            faceMatchConfidence: 0,
+            reasons: deterministicReasons,
+            summary:
+              'Data Tahap 1 belum lengkap atau format belum sesuai. Perbaiki poin berikut untuk langsung aktif.',
+            checkedAt: new Date().toISOString(),
+          });
+        }
+
+        const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+        if (!geminiKey) {
+          return res.status(503).json({
+            ok: false,
+            message:
+              'Layanan verifikasi otomatis sedang belum aktif di server. Hubungi pengelola untuk mengaktifkan kunci layanan AI.',
+          });
+        }
+
+        const ai = new GoogleGenAI({
+          apiKey: geminiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
+
+        const serviceLabel = SERVICE_CLASS_LABELS[serviceClass] || serviceClass;
+        const expectedVehicleKind = serviceClass === 'motor' ? 'sepeda motor' : 'mobil / kendaraan roda empat atau lebih';
+
+        const interaction = await ai.interactions.create({
+          model: 'gemini-helium',
+          system_instruction:
+            'Anda adalah sistem verifikasi cepat Tahap 1 pendaftaran Mitra Driver JIVLAY di Indonesia (sesuai PM 118). Evaluasi 5 foto secara jujur, objektif, namun adil (jangan mempersulit karena resolusi kompresi sedang). JANGAN menolak karena SKCK, KK, atau Rekening Bank tidak ada karena dokumen tersebut menyusul di Tahap 2 (14 hari). Tolak keras HANYA jika foto bukan dokumen asli/jelas, wajah selfie jelas berbeda orang dari KTP, foto SIM bukan SIM, nomor plat di STNK jelas berbeda dari yang diketik, atau foto kendaraan samping bukan foto kendaraan / tidak sesuai jenis kendaraan.',
+          input: [
+            {
+              type: 'text',
+              text: `Data Tahap 1 pendaftar:\n- Nomor KTP (NIK): ${ktpNumber} (${ktpNumber.length} digit)\n- Jenis SIM: SIM ${simType}${simNumber ? ` (${simNumber})` : ' (nomor dibaca dari foto)'}\n- Jenis Kendaraan: ${vehicleModel}\n- Nomor Plat: ${plateNumber}\n- Jenis Layanan: ${serviceLabel} (${expectedVehicleKind})`,
+            },
+            { type: 'text', text: 'GAMBAR 1 — FOTO KTP:' },
+            { type: 'image', mime_type: ktpPhoto.mimeType, data: ktpPhoto.data },
+            { type: 'text', text: 'GAMBAR 2 — FOTO SELFIE WAJAH (harus cocok dengan wajah pada KTP):' },
+            { type: 'image', mime_type: selfiePhoto.mimeType, data: selfiePhoto.data },
+            { type: 'text', text: 'GAMBAR 3 — FOTO SIM:' },
+            { type: 'image', mime_type: simPhoto.mimeType, data: simPhoto.data },
+            { type: 'text', text: 'GAMBAR 4 — FOTO STNK:' },
+            { type: 'image', mime_type: stnkPhoto.mimeType, data: stnkPhoto.data },
+            { type: 'text', text: `GAMBAR 5 — FOTO KENDARAAN TAMPAK SAMPING (harus berupa ${expectedVehicleKind}):` },
+            { type: 'image', mime_type: vehicleSidePhoto.mimeType, data: vehicleSidePhoto.data },
+            {
+              type: 'text',
+              text: 'Periksa: (1) ktpPhotoValid: Gambar 1 adalah foto KTP Indonesia yang sah & terbaca; (2) selfieFaceMatch: Gambar 2 menampilkan wajah manusia nyata yang cocok dengan wajah pada Gambar 1 (KTP); (3) simValid: Gambar 3 adalah foto SIM Indonesia yang valid/sesuai; (4) stnkPlateMatch: Gambar 4 adalah foto STNK dan nomor platnya cocok dengan Nomor Plat yang diketik; (5) vehicleSidePhotoValid: Gambar 5 menampilkan kendaraan tampak samping yang jelas dan sesuai jenis layanan; (6) faceMatchConfidence: skor kecocokan wajah 0–100; (7) reasons: daftar alasan spesifik dalam Bahasa Indonesia jika ada poin bernilai false (kosongkan jika semua true); (8) summary: 1 kalimat ringkasan ramah dalam Bahasa Indonesia.',
+            },
+          ],
+          generation_config: { thinking_level: 'low' },
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                ktpPhotoValid: { type: 'boolean' },
+                selfieFaceMatch: { type: 'boolean' },
+                simValid: { type: 'boolean' },
+                stnkPlateMatch: { type: 'boolean' },
+                vehicleSidePhotoValid: { type: 'boolean' },
+                faceMatchConfidence: { type: 'number' },
+                reasons: { type: 'array', items: { type: 'string' } },
+                summary: { type: 'string' },
+              },
+              required: [
+                'ktpPhotoValid',
+                'selfieFaceMatch',
+                'simValid',
+                'stnkPlateMatch',
+                'vehicleSidePhotoValid',
+                'faceMatchConfidence',
+                'reasons',
+                'summary',
+              ],
+            },
+          },
+        });
+
+        const rawText = interaction.output_text?.trim() || '';
+        if (!rawText) {
+          return res.status(502).json({
+            ok: false,
+            message: 'Pemeriksaan otomatis belum menghasilkan jawaban. Silakan coba kirim ulang.',
+          });
+        }
+
+        const aiResult = JSON.parse(rawText) as {
+          ktpPhotoValid: boolean;
+          selfieFaceMatch: boolean;
+          simValid: boolean;
+          stnkPlateMatch: boolean;
+          vehicleSidePhotoValid: boolean;
+          faceMatchConfidence: number;
+          reasons: string[];
+          summary: string;
+        };
+
+        const checks = {
+          ktpNumberValid,
+          ktpPhotoValid: Boolean(aiResult.ktpPhotoValid),
+          selfieFaceMatch: Boolean(aiResult.selfieFaceMatch),
+          simValid: simNumberFormatValid && Boolean(aiResult.simValid),
+          stnkPlateMatch: typedPlatesMatch && Boolean(aiResult.stnkPlateMatch),
+          vehicleSidePhotoValid: Boolean(aiResult.vehicleSidePhotoValid),
+        };
+
+        const finalReasons: string[] = [];
+        if (Array.isArray(aiResult.reasons)) {
+          for (const r of aiResult.reasons) {
+            if (typeof r === 'string' && r.trim()) {
+              finalReasons.push(r.trim().slice(0, 220));
+            }
+          }
+        }
+        if (!checks.ktpPhotoValid && !finalReasons.some((r) => /ktp/i.test(r))) {
+          finalReasons.push('Foto KTP tidak terbaca jelas atau bukan dokumen KTP asli.');
+        }
+        if (!checks.selfieFaceMatch && !finalReasons.some((r) => /selfie|wajah/i.test(r))) {
+          finalReasons.push('Wajah pada foto Selfie tidak cocok dengan wajah pada foto KTP.');
+        }
+        if (!checks.simValid && !finalReasons.some((r) => /sim/i.test(r))) {
+          finalReasons.push('Foto SIM tidak cocok atau tidak terbaca jelas.');
+        }
+        if (!checks.stnkPlateMatch && !finalReasons.some((r) => /stnk|plat/i.test(r))) {
+          finalReasons.push('Foto STNK tidak sesuai dengan Nomor Plat yang diketik.');
+        }
+        if (!checks.vehicleSidePhotoValid && !finalReasons.some((r) => /kendaraan|samping|motor|mobil/i.test(r))) {
+          finalReasons.push('Foto kendaraan tampak samping belum jelas atau tidak sesuai jenis layanan.');
+        }
+
+        const approved =
+          checks.ktpNumberValid &&
+          checks.ktpPhotoValid &&
+          checks.selfieFaceMatch &&
+          checks.simValid &&
+          checks.stnkPlateMatch &&
+          checks.vehicleSidePhotoValid;
+
+        const checkedAt = new Date().toISOString();
+        const faceMatchConfidence = Math.max(
+          0,
+          Math.min(100, Math.round(Number(aiResult.faceMatchConfidence || 0)))
+        );
+
+        const receiptPayload = `S1:${phone}:${ktpNumber.slice(-4)}:${normalizePlate(plateNumber)}:${approved ? 'APPROVED' : 'REJECTED'}:${checkedAt}`;
+        const aiReceipt = crypto
+          .createHmac('sha256', OTP_SECRET)
+          .update(receiptPayload)
+          .digest('hex');
+
+        const stage2DeadlineAt = approved
+          ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+          : undefined;
+        const kespRequired =
+          serviceClass === 'mobil_l' || serviceClass === 'mobil_xl' || serviceClass === 'van_besar';
+        const kespDeadlineAt =
+          approved && kespRequired
+            ? new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
+            : undefined;
+
+        return res.json({
+          ok: true,
+          stage: 1,
+          approved,
+          checks,
+          faceMatchConfidence,
+          reasons: approved ? [] : finalReasons,
+          summary:
+            (typeof aiResult.summary === 'string' && aiResult.summary.trim().slice(0, 260)) ||
+            (approved
+              ? 'Verifikasi Tahap 1 berhasil! Anda langsung bisa Online. Lengkapi Tahap 2 dalam 14 hari.'
+              : 'Beberapa dokumen Tahap 1 belum sesuai. Silakan periksa alasan di bawah.'),
+          stage2DeadlineAt,
+          kespRequired,
+          kespDeadlineAt,
+          aiReceipt,
+          checkedAt,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        console.error('[driver/verify-ai] error:', msg);
+        if (/403|401|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) {
+          return res.status(503).json({
+            ok: false,
+            message: 'Kunci layanan AI belum aktif atau tidak valid. Periksa pengaturan di Settings > Secrets.',
+          });
+        }
+        if (/429|RESOURCE_EXHAUSTED/i.test(msg)) {
+          return res.status(429).json({
+            ok: false,
+            message: 'Layanan pemeriksaan otomatis sedang padat. Silakan coba beberapa saat lagi.',
+          });
+        }
+        return res.status(500).json({
+          ok: false,
+          message: 'Terjadi gangguan saat memeriksa dokumen Tahap 1. Silakan coba kirim ulang.',
+        });
+      }
+    }
+  );
+
+  // Stage 2 Automated AI Compliance Verification (Due within 14 days while driving)
+  // Required: SKCK photo, KK photo, Emergency Contact (name/relation/phone) + KTP photo,
+  // Bank Account (bank/number/holder), Online Training 10 min score >= 80.
+  // Optional: KESP photo (passenger cars have 3 months like Lalamove).
+  app.post(
+    '/api/driver/verify-stage2-ai',
+    express.json({ limit: '15mb' }),
+    async (req: Request, res: Response) => {
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 24) : '';
+        const emergencyContactName =
+          typeof body.emergencyContactName === 'string'
+            ? body.emergencyContactName.trim().slice(0, 80)
+            : '';
+        const emergencyContactRelation =
+          typeof body.emergencyContactRelation === 'string'
+            ? body.emergencyContactRelation.trim().slice(0, 40)
+            : '';
+        const emergencyContactPhone =
+          typeof body.emergencyContactPhone === 'string'
+            ? body.emergencyContactPhone.replace(/[^0-9+]/g, '').slice(0, 24)
+            : '';
+        const bankName = typeof body.bankName === 'string' ? body.bankName.trim().slice(0, 60) : '';
+        const bankAccountNumber =
+          typeof body.bankAccountNumber === 'string'
+            ? body.bankAccountNumber.replace(/\D/g, '').slice(0, 32)
+            : '';
+        const bankAccountHolder =
+          typeof body.bankAccountHolder === 'string'
+            ? body.bankAccountHolder.trim().slice(0, 80)
+            : '';
+        const trainingScoreRaw = Number(body.trainingScore ?? 0);
+        const trainingScore = Number.isFinite(trainingScoreRaw)
+          ? Math.max(0, Math.min(100, Math.round(trainingScoreRaw)))
+          : 0;
+
+        const skckPhoto = parseSafeImageDataUrl(body.skckPhoto);
+        const kkPhoto = parseSafeImageDataUrl(body.kkPhoto);
+        const emergencyKtpPhoto = parseSafeImageDataUrl(body.emergencyKtpPhoto);
+        const kespPhoto = parseSafeImageDataUrl(body.kespPhoto);
+
+        const reasons: string[] = [];
+        const emergencyContactValid =
+          emergencyContactName.length >= 2 &&
+          emergencyContactRelation.length >= 2 &&
+          emergencyContactPhone.replace(/\D/g, '').length >= 9;
+        const bankValid =
+          bankName.length >= 2 && bankAccountNumber.length >= 6 && bankAccountHolder.length >= 2;
+        const trainingPassed = trainingScore >= 80;
+
+        if (!skckPhoto) reasons.push('Foto SKCK asli wajib diunggah.');
+        if (!kkPhoto) reasons.push('Foto KK (Kartu Keluarga) asli wajib diunggah.');
+        if (!emergencyContactValid) {
+          reasons.push('Data Kontak Darurat (nama, hubungan, nomor HP aktif) wajib lengkap.');
+        }
+        if (!emergencyKtpPhoto) reasons.push('Foto KTP Kontak Darurat wajib diunggah.');
+        if (!bankValid) {
+          reasons.push('Data Rekening Bank (Nama Bank, Nomor Rekening, Nama Pemilik) wajib lengkap.');
+        }
+        if (!trainingPassed) {
+          reasons.push(`Nilai Training Online harus minimal 80 (nilai Anda saat ini: ${trainingScore}).`);
+        }
+
+        if (reasons.length > 0 || !skckPhoto || !kkPhoto || !emergencyKtpPhoto) {
+          return res.json({
+            ok: true,
+            stage: 2,
+            approved: false,
+            checks: {
+              skckValid: Boolean(skckPhoto),
+              kkValid: Boolean(kkPhoto),
+              emergencyContactValid,
+              emergencyKtpValid: Boolean(emergencyKtpPhoto),
+              bankValid,
+              trainingPassed,
+              kespValid: Boolean(kespPhoto),
+            },
+            reasons,
+            summary:
+              'Kelengkapan dokumen Tahap 2 belum terpenuhi. Lengkapi poin yang ditandai agar akun tidak terkunci.',
+            checkedAt: new Date().toISOString(),
+          });
+        }
+
+        const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+        if (!geminiKey) {
+          return res.status(503).json({
+            ok: false,
+            message:
+              'Layanan verifikasi otomatis sedang belum aktif di server. Hubungi pengelola untuk mengaktifkan kunci layanan AI.',
+          });
+        }
+
+        const ai = new GoogleGenAI({
+          apiKey: geminiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
+
+        const imageParts: Array<
+          { type: 'text'; text: string } | { type: 'image'; mime_type: string; data: string }
+        > = [
+          {
+            type: 'text',
+            text: `Verifikasi Tahap 2 (Kepatuhan PM 118):\n- Kontak Darurat: ${emergencyContactName} (${emergencyContactRelation}) - ${emergencyContactPhone}\n- Rekening Bank: ${bankName} ${bankAccountNumber} a.n. ${bankAccountHolder}\n- Nilai Training Online: ${trainingScore}/100`,
+          },
+          { type: 'text', text: 'GAMBAR 1 — FOTO SKCK ASLI:' },
+          { type: 'image', mime_type: skckPhoto.mimeType, data: skckPhoto.data },
+          { type: 'text', text: 'GAMBAR 2 — FOTO KK (KARTU KELUARGA):' },
+          { type: 'image', mime_type: kkPhoto.mimeType, data: kkPhoto.data },
+          { type: 'text', text: 'GAMBAR 3 — FOTO KTP KONTAK DARURAT:' },
+          { type: 'image', mime_type: emergencyKtpPhoto.mimeType, data: emergencyKtpPhoto.data },
+        ];
+        if (kespPhoto) {
+          imageParts.push({
+            type: 'text',
+            text: 'GAMBAR 4 — FOTO DOKUMEN KESP (opsional untuk mobil penumpang, tenggat 3 bulan):',
+          });
+          imageParts.push({
+            type: 'image',
+            mime_type: kespPhoto.mimeType,
+            data: kespPhoto.data,
+          });
+        }
+        imageParts.push({
+          type: 'text',
+          text: 'Periksa: (1) skckValid: Gambar 1 adalah dokumen SKCK resmi yang jelas; (2) kkValid: Gambar 2 adalah Kartu Keluarga (KK) resmi yang jelas; (3) emergencyKtpValid: Gambar 3 adalah foto KTP Indonesia yang sah & terbaca; (4) kespValid: jika Gambar 4 ada, apakah dokumen izin/KESP jelas (jika tidak ada isi false tanpa menolak Tahap 2); (5) reasons: daftar alasan spesifik Bahasa Indonesia untuk skckValid/kkValid/emergencyKtpValid yang false; (6) summary: 1 kalimat ringkasan ramah dalam Bahasa Indonesia.',
+        });
+
+        const interaction = await ai.interactions.create({
+          model: 'gemini-helium',
+          system_instruction:
+            'Anda adalah sistem verifikasi dokumen kepatuhan Tahap 2 Mitra Driver JIVLAY di Indonesia (PM 118). Periksa keaslian dan kejelasan SKCK, Kartu Keluarga (KK), dan KTP Kontak Darurat secara objektif. KESP bersifat opsional di Tahap 2 (tenggat 3 bulan untuk mobil penumpang) sehingga ketiadaan KESP TIDAK boleh menggagalkan Tahap 2.',
+          input: imageParts,
+          generation_config: { thinking_level: 'low' },
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                skckValid: { type: 'boolean' },
+                kkValid: { type: 'boolean' },
+                emergencyKtpValid: { type: 'boolean' },
+                kespValid: { type: 'boolean' },
+                reasons: { type: 'array', items: { type: 'string' } },
+                summary: { type: 'string' },
+              },
+              required: [
+                'skckValid',
+                'kkValid',
+                'emergencyKtpValid',
+                'kespValid',
+                'reasons',
+                'summary',
+              ],
+            },
+          },
+        });
+
+        const rawText = interaction.output_text?.trim() || '';
+        if (!rawText) {
+          return res.status(502).json({
+            ok: false,
+            message: 'Pemeriksaan otomatis Tahap 2 belum menghasilkan jawaban. Silakan coba lagi.',
+          });
+        }
+
+        const aiResult = JSON.parse(rawText) as {
+          skckValid: boolean;
+          kkValid: boolean;
+          emergencyKtpValid: boolean;
+          kespValid: boolean;
+          reasons: string[];
+          summary: string;
+        };
+
+        const checks = {
+          skckValid: Boolean(aiResult.skckValid),
+          kkValid: Boolean(aiResult.kkValid),
+          emergencyContactValid,
+          emergencyKtpValid: Boolean(aiResult.emergencyKtpValid),
+          bankValid,
+          trainingPassed,
+          kespValid: Boolean(kespPhoto) && Boolean(aiResult.kespValid),
+        };
+
+        const finalReasons: string[] = [];
+        if (Array.isArray(aiResult.reasons)) {
+          for (const r of aiResult.reasons) {
+            if (typeof r === 'string' && r.trim()) {
+              finalReasons.push(r.trim().slice(0, 220));
+            }
+          }
+        }
+        if (!checks.skckValid && !finalReasons.some((r) => /skck/i.test(r))) {
+          finalReasons.push('Foto SKCK belum jelas atau bukan dokumen SKCK resmi.');
+        }
+        if (!checks.kkValid && !finalReasons.some((r) => /kk|keluarga/i.test(r))) {
+          finalReasons.push('Foto Kartu Keluarga (KK) belum jelas atau tidak valid.');
+        }
+        if (!checks.emergencyKtpValid && !finalReasons.some((r) => /ktp|darurat/i.test(r))) {
+          finalReasons.push('Foto KTP Kontak Darurat belum jelas atau bukan dokumen KTP asli.');
+        }
+
+        const approved =
+          checks.skckValid &&
+          checks.kkValid &&
+          checks.emergencyContactValid &&
+          checks.emergencyKtpValid &&
+          checks.bankValid &&
+          checks.trainingPassed;
+
+        const checkedAt = new Date().toISOString();
+        const receiptPayload = `S2:${phone}:${trainingScore}:${approved ? 'COMPLETE' : 'INCOMPLETE'}:${checkedAt}`;
+        const aiReceipt = crypto
+          .createHmac('sha256', OTP_SECRET)
+          .update(receiptPayload)
+          .digest('hex');
+
+        return res.json({
+          ok: true,
+          stage: 2,
+          approved,
+          checks,
+          reasons: approved ? [] : finalReasons,
+          summary:
+            (typeof aiResult.summary === 'string' && aiResult.summary.trim().slice(0, 260)) ||
+            (approved
+              ? 'Dokumen Tahap 2 & Training Online lengkap! Akun Mitra Driver aktif penuh.'
+              : 'Beberapa dokumen Tahap 2 perlu diperbaiki sebelum batas waktu 14 hari.'),
+          aiReceipt,
+          checkedAt,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        console.error('[driver/verify-stage2-ai] error:', msg);
+        if (/403|401|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) {
+          return res.status(503).json({
+            ok: false,
+            message: 'Kunci layanan AI belum aktif atau tidak valid. Periksa pengaturan di Settings > Secrets.',
+          });
+        }
+        if (/429|RESOURCE_EXHAUSTED/i.test(msg)) {
+          return res.status(429).json({
+            ok: false,
+            message: 'Layanan pemeriksaan otomatis sedang padat. Silakan coba beberapa saat lagi.',
+          });
+        }
+        return res.status(500).json({
+          ok: false,
+          message: 'Terjadi gangguan saat memeriksa dokumen Tahap 2. Silakan coba kirim ulang.',
+        });
+      }
+    }
+  );
 
   const adminRootDir = path.resolve(process.cwd(), 'jivlay-admin');
   const adminDistDir = path.join(adminRootDir, 'dist');

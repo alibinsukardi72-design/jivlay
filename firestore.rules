@@ -208,7 +208,11 @@ service cloud.firestore {
           'uid', 'fullName', 'city', 'avatarUrl',
           'vehicleType', 'vehicleModel', 'vehicleColor', 'plateNumber', 'serviceTypes',
           'verificationStatus', 'operationalStatus', 'isOnline', 'accountStatus',
-          'rating', 'totalTrips', 'lat', 'lng', 'createdAt', 'updatedAt'
+          'rating', 'totalTrips', 'lat', 'lng',
+          'aiVerified', 'aiVerifiedAt', 'aiVerificationSummary',
+          'stage2Status', 'stage2DeadlineAt', 'stage2CompletedAt', 'trainingScore',
+          'kespRequired', 'kespStatus', 'kespDeadlineAt',
+          'createdAt', 'updatedAt'
         ]) &&
         data.uid == driverId &&
         data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
@@ -224,24 +228,53 @@ service cloud.firestore {
         data.isOnline is bool &&
         (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
         (!('totalTrips' in data) || (data.totalTrips is int && data.totalTrips >= 0)) &&
+        (!('aiVerified' in data) || data.aiVerified is bool) &&
+        (!('aiVerifiedAt' in data) || (data.aiVerifiedAt is string && data.aiVerifiedAt.size() <= 64)) &&
+        (!('aiVerificationSummary' in data) || (data.aiVerificationSummary is string && data.aiVerificationSummary.size() <= 300)) &&
+        (!('stage2Status' in data) || data.stage2Status in ['pending', 'complete', 'locked']) &&
+        (!('stage2DeadlineAt' in data) || (data.stage2DeadlineAt is string && data.stage2DeadlineAt.size() <= 64)) &&
+        (!('stage2CompletedAt' in data) || (data.stage2CompletedAt is string && data.stage2CompletedAt.size() <= 64)) &&
+        (!('trainingScore' in data) || (data.trainingScore is number && data.trainingScore >= 0 && data.trainingScore <= 100)) &&
+        (!('kespRequired' in data) || data.kespRequired is bool) &&
+        (!('kespStatus' in data) || data.kespStatus in ['not_required', 'pending', 'complete']) &&
+        (!('kespDeadlineAt' in data) || (data.kespDeadlineAt is string && data.kespDeadlineAt.size() <= 64)) &&
         data.updatedAt == request.time;
     }
 
     function isValidDriverPrivateDocs(data) {
       return data.keys().hasAll(['updatedAt']) &&
         data.keys().hasOnly([
-          'phone', 'ktpNumber', 'simNumber',
+          'phone', 'ktpNumber', 'simNumber', 'simType', 'stnkPlateNumber',
+          'vehicleYear', 'serviceClass', 'bankName', 'bankAccountNumber', 'bankAccountHolder',
+          'emergencyContactName', 'emergencyContactRelation', 'emergencyContactPhone',
           'ktpPhotoUrl', 'simPhotoUrl', 'stnkPhotoUrl',
-          'skckPhotoUrl', 'vehiclePhotoUrl', 'rejectionReason', 'updatedAt'
+          'skckPhotoUrl', 'kkPhotoUrl', 'emergencyContactKtpPhotoUrl',
+          'kespPhotoUrl', 'vehicleSidePhotoUrl', 'vehiclePhotoUrl',
+          'stage2AiSummary', 'rejectionReason', 'updatedAt'
         ]) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
         (!('ktpNumber' in data) || (data.ktpNumber is string && data.ktpNumber.size() <= 32)) &&
         (!('simNumber' in data) || (data.simNumber is string && data.simNumber.size() <= 32)) &&
+        (!('simType' in data) || (data.simType is string && data.simType.size() <= 8)) &&
+        (!('stnkPlateNumber' in data) || (data.stnkPlateNumber is string && data.stnkPlateNumber.size() <= 24)) &&
+        (!('vehicleYear' in data) || (data.vehicleYear is string && data.vehicleYear.size() <= 8)) &&
+        (!('serviceClass' in data) || (data.serviceClass is string && data.serviceClass.size() <= 24)) &&
+        (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 60)) &&
+        (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 32)) &&
+        (!('bankAccountHolder' in data) || (data.bankAccountHolder is string && data.bankAccountHolder.size() <= 80)) &&
+        (!('emergencyContactName' in data) || (data.emergencyContactName is string && data.emergencyContactName.size() <= 80)) &&
+        (!('emergencyContactRelation' in data) || (data.emergencyContactRelation is string && data.emergencyContactRelation.size() <= 40)) &&
+        (!('emergencyContactPhone' in data) || (data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 24)) &&
         (!('ktpPhotoUrl' in data) || (data.ktpPhotoUrl is string && data.ktpPhotoUrl.size() <= 500)) &&
         (!('simPhotoUrl' in data) || (data.simPhotoUrl is string && data.simPhotoUrl.size() <= 500)) &&
         (!('stnkPhotoUrl' in data) || (data.stnkPhotoUrl is string && data.stnkPhotoUrl.size() <= 500)) &&
         (!('skckPhotoUrl' in data) || (data.skckPhotoUrl is string && data.skckPhotoUrl.size() <= 500)) &&
+        (!('kkPhotoUrl' in data) || (data.kkPhotoUrl is string && data.kkPhotoUrl.size() <= 500)) &&
+        (!('emergencyContactKtpPhotoUrl' in data) || (data.emergencyContactKtpPhotoUrl is string && data.emergencyContactKtpPhotoUrl.size() <= 500)) &&
+        (!('kespPhotoUrl' in data) || (data.kespPhotoUrl is string && data.kespPhotoUrl.size() <= 500)) &&
+        (!('vehicleSidePhotoUrl' in data) || (data.vehicleSidePhotoUrl is string && data.vehicleSidePhotoUrl.size() <= 500)) &&
         (!('vehiclePhotoUrl' in data) || (data.vehiclePhotoUrl is string && data.vehiclePhotoUrl.size() <= 500)) &&
+        (!('stage2AiSummary' in data) || (data.stage2AiSummary is string && data.stage2AiSummary.size() <= 300)) &&
         (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 300)) &&
         data.updatedAt == request.time;
     }
@@ -501,7 +534,10 @@ service cloud.firestore {
       );
       allow create: if isValidId(driverId) && isOwner(driverId) &&
         isValidDriverProfile(incoming(), driverId) &&
-        incoming().verificationStatus in ['unregistered', 'pending'] &&
+        (
+          incoming().verificationStatus in ['unregistered', 'pending', 'rejected'] ||
+          (incoming().verificationStatus == 'approved' && incoming().aiVerified == true)
+        ) &&
         incoming().operationalStatus == 'OFFLINE' &&
         incoming().isOnline == false &&
         incoming().createdAt == request.time;
@@ -512,9 +548,13 @@ service cloud.firestore {
           isValidDriverProfile(incoming(), driverId) &&
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
-          (incoming().verificationStatus == existing().verificationStatus || incoming().verificationStatus == 'pending') &&
-          (incoming().isOnline == false || incoming().verificationStatus == 'approved') &&
-          (incoming().operationalStatus == 'OFFLINE' || incoming().verificationStatus == 'approved')
+          (
+            incoming().verificationStatus == existing().verificationStatus ||
+            incoming().verificationStatus in ['pending', 'rejected'] ||
+            (incoming().verificationStatus == 'approved' && incoming().aiVerified == true)
+          ) &&
+          (incoming().isOnline == false || (incoming().verificationStatus == 'approved' && (!('stage2Status' in incoming()) || incoming().stage2Status != 'locked'))) &&
+          (incoming().operationalStatus == 'OFFLINE' || (incoming().verificationStatus == 'approved' && (!('stage2Status' in incoming()) || incoming().stage2Status != 'locked')))
         )
       );
       allow delete: if isValidId(driverId) && (isSuperAdmin() || isOwner(driverId));

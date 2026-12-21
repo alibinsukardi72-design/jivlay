@@ -20,6 +20,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LocateFixed,
+  Lock,
   LogOut,
   MapPin,
   MessageCircle,
@@ -56,14 +57,15 @@ import {
   fetchRoadRoute,
   sampleCoordinateOnRoute,
 } from '../../services/osrmRouting';
+import { getDriverComplianceStatus } from '../../utils/driverCompliance';
 import { maskIdentityNumber } from '../../utils/maskIdentity';
 import { useApp } from '../../state/AppContext';
 import {
   AppScreenId,
   DriverOrderRequest,
-  DriverServiceType,
 } from '../../types/jivlay';
 import { DriverIncomingOfferModal } from './DriverIncomingOfferModal';
+import { DriverStage2Screen } from './DriverStage2Screen';
 
 /* ============================================================================
  * Shared Driver Navigation Chrome (Strictly Isolated from Customer Mobility)
@@ -283,8 +285,201 @@ const DriverDashboardOsmMap: React.FC<{
   );
 };
 
+const DRIVER_REQUIRED_STEPS = [
+  '1. Nomor HP (WhatsApp)',
+  '2. Kode OTP 6 Angka',
+  '3. Buat & Konfirmasi PIN',
+  '4. Izin Lokasi, Notifikasi, Mikrofon & Kamera',
+  '5. Tahap 1 Daftar Cepat (KTP, Selfie AI, SIM, STNK, Kendaraan & Foto Samping)',
+  '6. Tahap 2 Menyusul Maks. 14 Hari (SKCK, KK, Kontak Darurat, Bank & Training)',
+];
+
+const DriverStage2LockedGate: React.FC<{ screenTitle?: string }> = ({
+  screenTitle = 'Akun Driver Terkunci Otomatis',
+}) => {
+  const { driverProfile, navigate, resetToRoute } = useApp();
+  const compliance = getDriverComplianceStatus(driverProfile);
+
+  return (
+    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#050819]">
+      <header className="shrink-0 h-14 px-4 sm:px-6 flex items-center justify-between border-b border-white/10">
+        <button
+          type="button"
+          onClick={() => resetToRoute({ screen: 'home' })}
+          aria-label="Kembali ke Beranda"
+          className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/[0.1] flex items-center justify-center text-white"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <span className="font-display text-sm font-bold text-white">Kepatuhan Tahap 2</span>
+        <span className="w-11" aria-hidden="true" />
+      </header>
+
+      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6">
+        <div className="w-full max-w-md rounded-3xl crystal-surface aurora-border-glow p-6 sm:p-7 space-y-5 text-center">
+          <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border bg-rose-500/15 border-rose-400/40 text-rose-300">
+            <Lock className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">{screenTitle}</h1>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Batas waktu <strong>14 hari</strong> untuk melengkapi dokumen Tahap 2 sudah berakhir. Lengkapi dokumen di bawah agar akun langsung terbuka kembali.
+            </p>
+          </div>
+          {compliance.missingStage2Items.length > 0 && (
+            <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 text-left space-y-1.5">
+              <p className="text-xs font-bold text-rose-200">Belum Lengkap:</p>
+              <ul className="list-disc pl-4 space-y-1 text-xs text-rose-100">
+                {compliance.missingStage2Items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'mobility-driver-register' })}
+              className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2"
+            >
+              <FileCheck2 className="w-4 h-4" />
+              <span>Lengkapi Dokumen Tahap 2</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => resetToRoute({ screen: 'home' })}
+              className="w-full min-h-[44px] rounded-2xl crystal-glass text-xs font-semibold text-slate-200"
+            >
+              Kembali ke Halaman Utama
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
+  screenTitle = 'Dashboard Driver Terkunci',
+}) => {
+  const { driverProfile, navigate, resetToRoute } = useApp();
+  const isRejected = driverProfile.verificationStatus === 'rejected';
+  const reasons =
+    driverProfile.aiRejectionReasons && driverProfile.aiRejectionReasons.length > 0
+      ? driverProfile.aiRejectionReasons
+      : driverProfile.rejectionReason
+        ? driverProfile.rejectionReason.split(' • ').filter(Boolean)
+        : [];
+
+  const handleOpenRegistration = () => {
+    try {
+      window.sessionStorage.setItem('jivlay_selected_role', 'driver');
+      window.sessionStorage.setItem('jivlay_auth_flow_active', '1');
+    } catch {
+      // ignore
+    }
+    if (isRejected) {
+      navigate({ screen: 'auth', params: { role: 'driver', startStep: 'docs' } });
+    } else {
+      navigate({ screen: 'auth', params: { role: 'driver' } });
+    }
+  };
+
+  return (
+    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#050819]">
+      <header className="shrink-0 h-14 px-4 sm:px-6 flex items-center justify-between border-b border-white/10">
+        <button
+          type="button"
+          onClick={() => resetToRoute({ screen: 'home' })}
+          aria-label="Kembali ke Beranda"
+          className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/[0.1] flex items-center justify-center text-white"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <span className="font-display text-sm font-bold text-white">Mitra Driver JIVLAY</span>
+        <span className="w-11" aria-hidden="true" />
+      </header>
+
+      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6">
+        <div className="w-full max-w-md rounded-3xl crystal-surface aurora-border-glow p-6 sm:p-7 space-y-5 text-center">
+          <div
+            className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border ${
+              isRejected
+                ? 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                : 'bg-violet-500/15 border-violet-400/40 text-violet-200'
+            }`}
+          >
+            {isRejected ? <XCircle className="w-8 h-8" /> : <Lock className="w-8 h-8" />}
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+              {isRejected ? 'Verifikasi Driver Ditolak' : screenTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {isRejected
+                ? 'Pendaftaran belum lolos pemeriksaan otomatis AI. Perbaiki data yang ditandai di bawah lalu kirim ulang.'
+                : 'Dashboard Driver terkunci sampai seluruh langkah pendaftaran dan verifikasi otomatis AI selesai serta cocok.'}
+            </p>
+          </div>
+
+          {isRejected && reasons.length > 0 && (
+            <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 text-left space-y-2">
+              <p className="text-xs font-bold text-rose-200">Alasan Penolakan:</p>
+              <ul className="space-y-1.5 text-xs text-rose-100 list-disc pl-4">
+                {reasons.map((r, i) => (
+                  <li key={`${r}-${i}`}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {!isRejected && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left space-y-2.5">
+              <p className="text-[11px] font-semibold text-cyan-200 uppercase tracking-wider">
+                Alur Wajib Pendaftaran Driver
+              </p>
+              <ul className="space-y-2">
+                {DRIVER_REQUIRED_STEPS.map((label) => (
+                  <li key={label} className="flex items-center gap-2.5 text-xs text-slate-200">
+                    <span className="w-5 h-5 rounded-full bg-white/[0.08] border border-white/15 flex items-center justify-center shrink-0">
+                      <Lock className="w-2.5 h-2.5 text-slate-400" />
+                    </span>
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={handleOpenRegistration}
+              className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98]"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>
+                {isRejected ? 'Perbaiki Data & Verifikasi Ulang' : 'Mulai Pendaftaran Driver'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => resetToRoute({ screen: 'home' })}
+              className="w-full min-h-[44px] rounded-2xl crystal-glass text-xs font-semibold text-slate-200"
+            >
+              Kembali ke Halaman Utama
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
 /* ============================================================================
  * A. HALAMAN UTAMA DRIVER (GOJEK STYLE: ON/OFF SIAP NARIK + PETA BIRU GPS)
+ *    TERKUNCI TOTAL SAMPAI VERIFIKASI OTOMATIS AI DISETUJUI
  * ============================================================================ */
 export const MobilityDriverHomeScreen: React.FC = () => {
   const {
@@ -303,23 +498,24 @@ export const MobilityDriverHomeScreen: React.FC = () => {
   const [toggling, setToggling] = useState(false);
 
   const isApproved = driverProfile.verificationStatus === 'approved';
+  const compliance = useMemo(() => getDriverComplianceStatus(driverProfile), [driverProfile]);
   const driverCoord: GeoPoint = latestDeviceGps
     ? { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng }
     : { lat: -6.2215, lng: 106.8085 };
 
-  // Request live GPS fix on open so blue dot snaps directly to Driver position
+  // Request live GPS fix only after Driver is verified and not locked by expired Stage 2
   useEffect(() => {
-    if (!latestDeviceGps) {
+    if (isApproved && !compliance.stage2Locked && !latestDeviceGps) {
       void probeDeviceGps();
     }
-  }, [latestDeviceGps, probeDeviceGps]);
+  }, [compliance.stage2Locked, isApproved, latestDeviceGps, probeDeviceGps]);
 
   const nearbySearching = useMemo(
     () =>
-      isApproved && driverProfile.isOnline
+      isApproved && !compliance.stage2Locked && driverProfile.isOnline
         ? driverOrders.filter((o) => o.status === 'searching' && !o.isSimulation)
         : [],
-    [driverOrders, driverProfile.isOnline, isApproved]
+    [compliance.stage2Locked, driverOrders, driverProfile.isOnline, isApproved]
   );
 
   const handleToggleSiapNarik = async () => {
@@ -327,6 +523,14 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     await toggleDriverOnline(!driverProfile.isOnline);
     setToggling(false);
   };
+
+  if (!isApproved) {
+    return <DriverLockedGate />;
+  }
+
+  if (compliance.stage2Locked) {
+    return <DriverStage2LockedGate />;
+  }
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#070a1c]">
@@ -400,19 +604,40 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             </button>
           </div>
 
-          {!isApproved && (
-            <div className="max-w-md mx-auto rounded-2xl bg-[#070c1e]/94 backdrop-blur-xl border border-amber-400/40 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-lg">
-              <p className="text-xs text-amber-100">
-                Lengkapi verifikasi untuk mulai narik.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'mobility-driver-register' })}
-                className="min-h-[36px] px-3 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold shrink-0"
-              >
-                Verifikasi
-              </button>
-            </div>
+          {!compliance.stage2Complete && (
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'mobility-driver-register' })}
+              className="w-full max-w-md mx-auto rounded-2xl bg-[#1a1306]/95 backdrop-blur-xl border border-amber-400/60 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl text-left active:scale-[0.99]"
+            >
+              <div className="min-w-0 flex items-center gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-amber-100 truncate">
+                    Lengkapi Dokumen, Sisa {compliance.stage2DaysRemaining} Hari
+                  </p>
+                  <p className="text-[10px] text-amber-200/85 truncate">
+                    SKCK, KK, Kontak Darurat, Bank &amp; Training Online
+                  </p>
+                </div>
+              </div>
+              <span className="min-h-[32px] px-3 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
+                Lengkapi
+              </span>
+            </button>
+          )}
+
+          {compliance.stage2Complete && compliance.kespRequired && !compliance.kespComplete && (
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'mobility-driver-register' })}
+              className="w-full max-w-md mx-auto rounded-2xl bg-[#071124]/92 backdrop-blur-xl border border-cyan-400/45 px-3.5 py-2 flex items-center justify-between gap-3 shadow-lg text-left"
+            >
+              <span className="text-[11px] text-cyan-100 truncate">
+                Izin KESP Mobil Penumpang · Sisa {compliance.kespDaysRemaining} Hari
+              </span>
+              <span className="text-[11px] font-bold text-cyan-300 shrink-0">Unggah</span>
+            </button>
           )}
 
           {activeDriverOrder && (
@@ -437,313 +662,24 @@ export const MobilityDriverHomeScreen: React.FC = () => {
  * B. PENDAFTARAN & VERIFIKASI DRIVER
  * ============================================================================ */
 export const MobilityDriverRegisterScreen: React.FC = () => {
-  const {
-    driverProfile,
-    submitDriverVerification,
-    showToast,
-  } = useApp();
+  const { driverProfile } = useApp();
 
-  const [fullName, setFullName] = useState(driverProfile.fullName);
-  const [phone, setPhone] = useState(driverProfile.phone);
-  const [city, setCity] = useState(driverProfile.city);
-  const [avatarUrl, setAvatarUrl] = useState(driverProfile.avatarUrl);
-  const [ktpNumber, setKtpNumber] = useState(driverProfile.ktpNumber);
-  const [simNumber, setSimNumber] = useState(driverProfile.simNumber);
-  const [ktpPhotoUrl, setKtpPhotoUrl] = useState(driverProfile.ktpPhotoUrl);
-  const [simPhotoUrl, setSimPhotoUrl] = useState(driverProfile.simPhotoUrl);
-  const [vehicleType, setVehicleType] = useState<'motor' | 'mobil'>(driverProfile.vehicleType);
-  const [serviceTypes, setServiceTypes] = useState<DriverServiceType[]>(
-    driverProfile.serviceTypes && driverProfile.serviceTypes.length > 0
-      ? driverProfile.serviceTypes
-      : [driverProfile.vehicleType === 'mobil' ? 'mobil' : 'ojek']
-  );
-  const [vehicleModel, setVehicleModel] = useState(driverProfile.vehicleModel);
-  const [plateNumber, setPlateNumber] = useState(driverProfile.plateNumber);
-  const [vehiclePhotoUrl, setVehiclePhotoUrl] = useState(driverProfile.vehiclePhotoUrl);
-  const [stnkPhotoUrl, setStnkPhotoUrl] = useState(driverProfile.stnkPhotoUrl);
-  const [skckPhotoUrl, setSkckPhotoUrl] = useState(driverProfile.skckPhotoUrl);
-
-  const toggleServiceType = (svc: DriverServiceType) => {
-    setServiceTypes((prev) => {
-      if (prev.includes(svc)) {
-        return prev.length > 1 ? prev.filter((item) => item !== svc) : prev;
-      }
-      return [...prev, svc];
-    });
-  };
-
-  const handleFilePick = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    setter: React.Dispatch<React.SetStateAction<string | undefined>>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setter(URL.createObjectURL(file));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fullName.trim() || !phone.trim() || !ktpNumber.trim() || !simNumber.trim() || !plateNumber.trim()) {
-      showToast('Lengkapi nama, telepon, nomor KTP, SIM, dan nomor polisi kendaraan');
-      return;
-    }
-    submitDriverVerification({
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      city: city.trim() || 'Jakarta Selatan',
-      avatarUrl,
-      ktpNumber: ktpNumber.trim(),
-      simNumber: simNumber.trim(),
-      ktpPhotoUrl,
-      simPhotoUrl,
-      vehicleType,
-      serviceTypes,
-      vehicleModel: vehicleModel.trim() || (vehicleType === 'motor' ? 'Honda PCX 160' : 'Toyota Avanza'),
-      plateNumber: plateNumber.trim().toUpperCase(),
-      vehiclePhotoUrl,
-      stnkPhotoUrl,
-      skckPhotoUrl,
-    });
-  };
+  if (driverProfile.verificationStatus !== 'approved') {
+    return (
+      <DriverLockedGate
+        screenTitle={
+          driverProfile.verificationStatus === 'rejected'
+            ? 'Verifikasi Tahap 1 Ditolak'
+            : 'Pendaftaran Driver Terkunci'
+        }
+      />
+    );
+  }
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar title="Pendaftaran & Verifikasi Driver" subtitle="Dokumen Resmi & Kendaraan" />
-
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
-        <div className="w-full px-3.5 sm:px-6 py-4 space-y-5">
-          <div className="rounded-2xl crystal-glass p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-300">Status Verifikasi Saat Ini</span>
-              <span
-                className={`text-xs font-bold ${
-                  driverProfile.verificationStatus === 'approved'
-                    ? 'text-emerald-300'
-                    : driverProfile.verificationStatus === 'rejected'
-                      ? 'text-rose-300'
-                      : driverProfile.verificationStatus === 'pending'
-                        ? 'text-amber-300'
-                        : 'text-slate-300'
-                }`}
-              >
-                {driverProfile.verificationStatus === 'approved'
-                  ? 'Disetujui'
-                  : driverProfile.verificationStatus === 'pending'
-                    ? 'Menunggu Persetujuan'
-                    : driverProfile.verificationStatus === 'rejected'
-                      ? 'Ditolak'
-                      : 'Belum Terdaftar'}
-              </span>
-            </div>
-            {driverProfile.verificationStatus === 'rejected' && driverProfile.rejectionReason && (
-              <p className="text-xs text-rose-200">{driverProfile.rejectionReason}</p>
-            )}
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Lengkapi dokumen resmi kendaraan dan identitas Anda untuk verifikasi Mitra Driver.
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-semibold text-white">1. Data Pribadi &amp; Identitas</h2>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Avatar
-                  user={{
-                    name: fullName || 'Driver',
-                    initials: (fullName || 'DR').slice(0, 2).toUpperCase(),
-                    avatarUrl,
-                    accentGradient: 'from-pink-500 to-violet-500',
-                  }}
-                  size="lg"
-                />
-                <label className="min-h-[40px] px-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-medium text-white inline-flex items-center gap-2 cursor-pointer">
-                  <Upload className="w-4 h-4 text-cyan-300" />
-                  <span>Unggah Foto Profil</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleFilePick(e, setAvatarUrl)}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">Nama Lengkap Sesuai KTP</label>
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">Nomor Telepon Aktif</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="0812xxxxxxxx"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">NIK KTP</label>
-                  <input
-                    type="text"
-                    value={ktpNumber}
-                    onChange={(e) => setKtpNumber(e.target.value)}
-                    placeholder="16 digit NIK"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-                  />
-                </div>
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="block text-xs text-slate-300">Nomor SIM Aktif (SIM C / SIM A)</label>
-                  <input
-                    type="text"
-                    value={simNumber}
-                    onChange={(e) => setSimNumber(e.target.value)}
-                    placeholder="Nomor SIM resmi"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
-              <h2 className="font-display text-sm font-semibold text-white">2. Data Kendaraan</h2>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setVehicleType('motor')}
-                  className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border ${
-                    vehicleType === 'motor'
-                      ? 'border-violet-400 bg-violet-500/20 text-white'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300'
-                  }`}
-                >
-                  <Bike className="w-4 h-4" />
-                  <span>Motor</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVehicleType('mobil')}
-                  className={`min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border ${
-                    vehicleType === 'mobil'
-                      ? 'border-violet-400 bg-violet-500/20 text-white'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300'
-                  }`}
-                >
-                  <Car className="w-4 h-4" />
-                  <span>Mobil</span>
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs text-slate-300">Jenis Layanan Driver</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(
-                    [
-                      { id: 'ojek', label: 'Ojek Motor' },
-                      { id: 'mobil', label: 'Mobil' },
-                      { id: 'courier', label: 'JIVLAY Courier' },
-                      { id: 'food', label: 'JIVLAY Food' },
-                    ] as const
-                  ).map((svc) => {
-                    const selected = serviceTypes.includes(svc.id);
-                    return (
-                      <button
-                        key={svc.id}
-                        type="button"
-                        onClick={() => toggleServiceType(svc.id)}
-                        className={`min-h-[40px] px-2.5 rounded-xl text-[11px] font-semibold border transition-colors ${
-                          selected
-                            ? 'border-cyan-400 bg-cyan-500/20 text-white'
-                            : 'border-white/10 bg-white/[0.04] text-slate-300'
-                        }`}
-                      >
-                        {svc.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">Merek &amp; Model Kendaraan</label>
-                  <input
-                    type="text"
-                    value={vehicleModel}
-                    onChange={(e) => setVehicleModel(e.target.value)}
-                    placeholder="Contoh: Honda PCX 160"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs text-slate-300">Nomor Polisi (Pelat)</label>
-                  <input
-                    type="text"
-                    value={plateNumber}
-                    onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                    placeholder="Contoh: B 3910 JVL"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white uppercase"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl crystal-glass p-4 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-white">3. Dokumen Pendukung &amp; Foto Kendaraan</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {[
-                  { label: 'Foto KTP', val: ktpPhotoUrl, set: setKtpPhotoUrl },
-                  { label: 'Foto SIM', val: simPhotoUrl, set: setSimPhotoUrl },
-                  { label: 'Foto Kendaraan', val: vehiclePhotoUrl, set: setVehiclePhotoUrl },
-                  { label: 'STNK & SKCK', val: stnkPhotoUrl ?? skckPhotoUrl, set: setStnkPhotoUrl },
-                ].map((doc) => (
-                  <label
-                    key={doc.label}
-                    className="min-h-[82px] p-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-violet-400/50 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer"
-                  >
-                    {doc.val ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                    ) : (
-                      <Upload className="w-5 h-5 text-slate-400" />
-                    )}
-                    <span className="text-[11px] font-medium text-white">{doc.label}</span>
-                    <span className="text-[10px] text-slate-400">
-                      {doc.val ? 'Terunggah' : 'Pilih file'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleFilePick(e, doc.set)}
-                      className="hidden"
-                    />
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white"
-            >
-              {driverProfile.verificationStatus === 'unregistered'
-                ? 'Kirim Pendaftaran Verifikasi Driver'
-                : 'Perbarui & Ajukan Ulang Verifikasi'}
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <DriverBottomBar activeScreen="mobility-driver-register" />
-    </div>
+    <DriverStage2Screen
+      footerSlot={<DriverBottomBar activeScreen="mobility-driver-register" />}
+    />
   );
 };
 
@@ -770,6 +706,13 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
       navigate({ screen: 'mobility-driver-active' });
     }
   };
+
+  if (!isApproved) {
+    return <DriverLockedGate screenTitle="Pesanan Driver Terkunci" />;
+  }
+  if (getDriverComplianceStatus(driverProfile).stage2Locked) {
+    return <DriverStage2LockedGate screenTitle="Pesanan Terkunci (Tahap 2)" />;
+  }
 
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -1096,6 +1039,17 @@ const DriverActiveOsmMap: React.FC<{
  * D & E. HALAMAN PERJALANAN AKTIF + NAVIGASI JALAN + PIN + PEMBAYARAN
  * ============================================================================ */
 export const MobilityDriverActiveScreen: React.FC = () => {
+  const { driverProfile } = useApp();
+  if (driverProfile.verificationStatus !== 'approved') {
+    return <DriverLockedGate screenTitle="Perjalanan Driver Terkunci" />;
+  }
+  if (getDriverComplianceStatus(driverProfile).stage2Locked) {
+    return <DriverStage2LockedGate screenTitle="Perjalanan Terkunci (Tahap 2)" />;
+  }
+  return <MobilityDriverActiveScreenInner />;
+};
+
+const MobilityDriverActiveScreenInner: React.FC = () => {
   const {
     activeDriverOrder,
     isNetworkOffline,
@@ -1951,6 +1905,14 @@ export const MobilityDriverActiveScreen: React.FC = () => {
  * F. PENDAPATAN & RIWAYAT PERJALANAN DRIVER
  * ============================================================================ */
 export const MobilityDriverEarningsScreen: React.FC = () => {
+  const { driverProfile } = useApp();
+  if (driverProfile.verificationStatus !== 'approved') {
+    return <DriverLockedGate screenTitle="Pendapatan Driver Terkunci" />;
+  }
+  return <MobilityDriverEarningsScreenInner />;
+};
+
+const MobilityDriverEarningsScreenInner: React.FC = () => {
   const {
     driverProfile,
     driverOrders,
@@ -2224,6 +2186,14 @@ export const MobilityDriverEarningsScreen: React.FC = () => {
  * G. PROFIL & PENGATURAN DRIVER
  * ============================================================================ */
 export const MobilityDriverProfileScreen: React.FC = () => {
+  const { driverProfile } = useApp();
+  if (driverProfile.verificationStatus !== 'approved') {
+    return <DriverLockedGate screenTitle="Profil Driver Terkunci" />;
+  }
+  return <MobilityDriverProfileScreenInner />;
+};
+
+const MobilityDriverProfileScreenInner: React.FC = () => {
   const {
     driverProfile,
     mobilityRole,
@@ -2339,7 +2309,7 @@ export const MobilityDriverProfileScreen: React.FC = () => {
             </div>
             <div className="flex justify-between text-slate-300">
               <span>Status Verifikasi</span>
-              <span className="font-semibold text-white capitalize">{driverProfile.verificationStatus}</span>
+              <span className="font-semibold text-emerald-300">Terverifikasi Otomatis</span>
             </div>
             <div className="flex justify-between text-slate-300">
               <span>NIK KTP (Terproteksi)</span>

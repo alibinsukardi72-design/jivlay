@@ -479,19 +479,64 @@ export interface DriverProfileState {
   vehicleYear?: string;
   vehicleModel: string;
   plateNumber: string;
+  stnkPlateNumber?: string;
+  serviceClass?:
+    | 'motor'
+    | 'mobil_l'
+    | 'mobil_xl'
+    | 'pickup_bak'
+    | 'pickup_box'
+    | 'mobil_van'
+    | 'engkel'
+    | 'van_besar';
   serviceTypes?: DriverServiceType[];
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
   vehiclePhotoUrl?: string;
+  vehicleSidePhotoUrl?: string;
   vehicleFrontPhotoUrl?: string;
   vehicleBackPhotoUrl?: string;
   selfieKtpPhotoUrl?: string;
   stnkPhotoUrl?: string;
   skckPhotoUrl?: string;
+  kkPhotoUrl?: string;
+  emergencyContactName?: string;
+  emergencyContactRelation?: string;
+  emergencyContactPhone?: string;
+  emergencyContactKtpPhotoUrl?: string;
+  trainingScore?: number;
+  trainingCompletedAt?: string;
+  stage2Status?: 'pending' | 'complete' | 'locked';
+  stage2DeadlineAt?: string;
+  stage2CompletedAt?: string;
+  stage2AiSummary?: string;
+  stage2RejectionReasons?: string[];
+  kespRequired?: boolean;
+  kespStatus?: 'not_required' | 'pending' | 'complete';
+  kespDeadlineAt?: string;
+  kespPhotoUrl?: string;
   email?: string;
   currentAddress?: string;
   driverTermsAcceptedAt?: string;
   verificationStatus: DriverVerificationStatus;
   operationalStatus?: DriverOperationalStatus;
   rejectionReason?: string;
+  aiVerified?: boolean;
+  aiVerifiedAt?: string;
+  aiVerificationSummary?: string;
+  aiRejectionReasons?: string[];
+  aiVerificationChecks?: {
+    ktpNumberValid: boolean;
+    ktpPhotoValid: boolean;
+    selfieFaceMatch: boolean;
+    simValid: boolean;
+    stnkPlateMatch: boolean;
+    vehicleSidePhotoValid?: boolean;
+    skckPresent?: boolean;
+    faceMatchConfidence?: number;
+  };
+  aiReceipt?: string;
   submittedAt?: string;
   approvedAt?: string;
   isOnline: boolean;
