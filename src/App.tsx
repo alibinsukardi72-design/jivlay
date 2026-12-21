@@ -184,10 +184,15 @@ const ScreenLoadingFallback: React.FC = () => (
 
 const PRIMARY_TAB_SCREENS = new Set<AppScreenId>([
   'home',
-  'mobility-customer',
   'video',
   'mobility',
   'profile',
+]);
+
+const FULLSCREEN_DASHBOARD_SCREENS = new Set<AppScreenId>([
+  'mobility-customer',
+  'mobility-ride',
+  'mobility-driver',
 ]);
 
 const JivlayRouter: React.FC = () => {
@@ -199,7 +204,10 @@ const JivlayRouter: React.FC = () => {
   const isAuthStage =
     !isPublicLegalScreen &&
     (screen === 'splash' || screen === 'onboarding' || screen === 'auth' || !isAuthenticated);
-  const showBottomNav = !isAuthStage && !isPublicLegalScreen && PRIMARY_TAB_SCREENS.has(screen);
+  const isFullscreenDashboard = FULLSCREEN_DASHBOARD_SCREENS.has(screen);
+  const showBottomNav =
+    !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard && PRIMARY_TAB_SCREENS.has(screen);
+  const showDesktopSidebar = !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard;
   const isVideoFullscreen = !isAuthStage && screen === 'video';
 
   const renderScreen = () => {
@@ -362,9 +370,11 @@ const JivlayRouter: React.FC = () => {
         </main>
       ) : (
         <>
-          <div className="hidden lg:flex relative z-10 h-full shrink-0">
-            <DesktopSidebar />
-          </div>
+          {showDesktopSidebar && (
+            <div className="hidden lg:flex relative z-10 h-full shrink-0">
+              <DesktopSidebar />
+            </div>
+          )}
           <main className="relative z-10 flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden">
             <Suspense fallback={<ScreenLoadingFallback />}>
               <div className="jivlay-fullscreen-screen">{renderScreen()}</div>

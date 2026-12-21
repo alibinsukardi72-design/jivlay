@@ -345,15 +345,15 @@ export const MobilityDriverHomeScreen: React.FC = () => {
       {/* Top Gradient Scrim */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-10 bg-gradient-to-b from-[#070a1c]/80 via-[#070a1c]/35 to-transparent" />
 
-      {/* Minimal Floating Top Bar: ONLY ON / OFF Siap Narik */}
+      {/* Minimal Floating Top Bar: Kembali · ON / OFF Siap Narik · Profil (NO bottom nav bar!) */}
       <header className="absolute top-0 inset-x-0 z-30 pt-safe pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-5 pt-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2.5">
             <button
               type="button"
-              onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'mobility' }))}
-              aria-label="Kembali"
-              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/88 backdrop-blur-md border border-white/15 flex items-center justify-center text-white active:scale-95 shrink-0 shadow-lg"
+              onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
+              aria-label="Kembali ke Halaman Utama"
+              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#070c1e]/90 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white active:scale-95 shrink-0 shadow-lg"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -365,10 +365,10 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               aria-pressed={driverProfile.isOnline}
               className={`min-h-[48px] flex-1 max-w-xs px-5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2.5 shadow-xl transition-all active:scale-[0.98] ${
                 !isApproved
-                  ? 'bg-[#0b0e24]/90 border border-white/15 text-slate-400'
+                  ? 'bg-[#070c1e]/92 border border-white/15 text-slate-400'
                   : driverProfile.isOnline
-                    ? 'bg-emerald-500 text-slate-950 shadow-emerald-500/35'
-                    : 'bg-[#0b0e24]/92 border border-white/20 text-white'
+                    ? 'bg-emerald-500 text-slate-950 shadow-[0_0_26px_rgba(16,185,129,0.5)]'
+                    : 'bg-[#070c1e]/92 border border-white/20 text-white'
               }`}
             >
               <Power className="w-4 h-4 shrink-0" />
@@ -381,11 +381,27 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               </span>
             </button>
 
-            <div className="w-[44px] shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'profile' })}
+              aria-label="Buka Profil"
+              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#070c1e]/90 backdrop-blur-xl border border-white/15 flex items-center justify-center text-emerald-300 active:scale-95 shrink-0 shadow-lg overflow-hidden"
+            >
+              {driverProfile.avatarUrl ? (
+                <img
+                  src={driverProfile.avatarUrl}
+                  alt={driverProfile.fullName}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <UserCog className="w-5 h-5" />
+              )}
+            </button>
           </div>
 
           {!isApproved && (
-            <div className="max-w-md mx-auto rounded-2xl bg-[#0b0e24]/92 backdrop-blur-md border border-amber-400/40 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-lg">
+            <div className="max-w-md mx-auto rounded-2xl bg-[#070c1e]/94 backdrop-blur-xl border border-amber-400/40 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-lg">
               <p className="text-xs text-amber-100">
                 Lengkapi verifikasi untuk mulai narik.
               </p>
@@ -412,7 +428,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
         </div>
       </header>
 
-      <DriverBottomBar activeScreen="mobility-driver" />
+      <DriverIncomingOfferModal />
     </div>
   );
 };
