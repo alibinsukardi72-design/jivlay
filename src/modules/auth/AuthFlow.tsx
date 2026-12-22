@@ -22,6 +22,7 @@ import {
 import { useApp } from '../../state/AppContext';
 import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 import { hashPinCode } from '../../utils/jivlaySound';
+import { formatIndonesianPhoneInput } from '../../utils/whatsapp';
 
 type AuthRole = 'customer' | 'driver';
 
@@ -444,7 +445,7 @@ export const AuthScreen: React.FC = () => {
   const [googleName, setGoogleName] = useState('');
   const [googleEmail, setGoogleEmail] = useState('');
   const [googleSignedIn, setGoogleSignedIn] = useState(false);
-  const [phone, setPhone] = useState(() => driverProfile.phone || '');
+  const [phone, setPhone] = useState(() => formatIndonesianPhoneInput(driverProfile.phone || ''));
 
   // Step 2: OTP
   const [otpCode, setOtpCode] = useState('');
@@ -524,7 +525,7 @@ export const AuthScreen: React.FC = () => {
   const sendOtp = async () => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '').trim();
     if (cleanPhone.replace(/\D/g, '').length < 9) {
-      const msg = 'Masukkan nomor telepon WhatsApp yang valid (contoh: 081234567890).';
+      const msg = 'Masukkan nomor telepon WhatsApp yang valid (contoh: +62 81234567890).';
       setOtpSendError(msg);
       showToast(msg);
       return false;
@@ -932,10 +933,10 @@ export const AuthScreen: React.FC = () => {
                     inputMode="tel"
                     value={phone}
                     onChange={(e) => {
-                      setPhone(e.target.value);
+                      setPhone(formatIndonesianPhoneInput(e.target.value));
                       if (otpSendError) setOtpSendError('');
                     }}
-                    placeholder="Contoh: 081234567890"
+                    placeholder="Contoh: +62 81234567890"
                     className="w-full min-h-[50px] pl-10 pr-4 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
                   />
                 </div>
@@ -1017,7 +1018,7 @@ export const AuthScreen: React.FC = () => {
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300">
                   Kode 6 angka telah dikirim ke WhatsApp{' '}
-                  <strong className="text-white">{otpTargetPhone || phone}</strong>
+                  <strong className="text-white">{formatIndonesianPhoneInput(otpTargetPhone || phone)}</strong>
                 </p>
               </div>
 

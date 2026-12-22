@@ -38,3 +38,34 @@ export function buildWhatsappUrl(rawPhone?: string | null, message?: string): st
   }
   return base;
 }
+
+/**
+ * Formats an Indonesian phone number as the user types/pastes so it always
+ * displays with the "+62 " international prefix (e.g. "083897559616" -> "+62 83897559616",
+ * "6283897559616" -> "+62 83897559616", "+6283897559616" -> "+62 83897559616").
+ */
+export function formatIndonesianPhoneInput(raw: string): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+
+  // Allow typing "6" -> "62" -> "628..." and backspacing cleanly inside "+62"
+  if (digits === '6') return trimmed.startsWith('+') ? '+6' : '6';
+  if (digits === '62') return '+62';
+
+  let national = digits;
+  if (digits.startsWith('6262')) {
+    national = digits.replace(/^(62)+/, '');
+  } else if (digits.startsWith('62')) {
+    national = digits.slice(2);
+  } else if (digits.startsWith('0')) {
+    national = digits.slice(1);
+  }
+
+  national = national.replace(/^0+/, '').slice(0, 13);
+  if (!national) return '+62';
+  return `+62 ${national}`;
+}
+

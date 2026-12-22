@@ -17,6 +17,7 @@ import { useApp } from '../../state/AppContext';
 import { getDriverComplianceStatus } from '../../utils/driverCompliance';
 import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 import { maskIdentityNumber } from '../../utils/maskIdentity';
+import { formatIndonesianPhoneInput } from '../../utils/whatsapp';
 
 const BANK_OPTIONS = [
   'BCA',
@@ -587,8 +588,8 @@ export const DriverStage2Screen: React.FC<{
                 type="tel"
                 inputMode="tel"
                 value={emergencyContactPhone}
-                onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                placeholder="No. HP aktif (08...)"
+                onChange={(e) => setEmergencyContactPhone(formatIndonesianPhoneInput(e.target.value))}
+                placeholder="No. HP aktif (+62 8...)"
                 className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500"
               />
             </div>

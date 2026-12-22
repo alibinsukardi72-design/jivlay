@@ -59,7 +59,11 @@ import {
 } from '../../services/osrmRouting';
 import { getDriverComplianceStatus } from '../../utils/driverCompliance';
 import { maskIdentityNumber } from '../../utils/maskIdentity';
-import { buildWhatsappUrl, formatWhatsappNumber } from '../../utils/whatsapp';
+import {
+  buildWhatsappUrl,
+  formatIndonesianPhoneInput,
+  formatWhatsappNumber,
+} from '../../utils/whatsapp';
 import { useApp } from '../../state/AppContext';
 import {
   AppScreenId,
@@ -2254,7 +2258,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
   } = useApp();
 
   const [fullName, setFullName] = useState(driverProfile.fullName);
-  const [phone, setPhone] = useState(driverProfile.phone);
+  const [phone, setPhone] = useState(() => formatIndonesianPhoneInput(driverProfile.phone || ''));
   const [city, setCity] = useState(driverProfile.city);
   const [vehicleModel, setVehicleModel] = useState(driverProfile.vehicleModel);
   const [plateNumber, setPlateNumber] = useState(driverProfile.plateNumber);
@@ -2310,9 +2314,11 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 <label className="block text-xs text-slate-300">Nomor Telepon</label>
                 <input
                   type="tel"
+                  inputMode="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
+                  onChange={(e) => setPhone(formatIndonesianPhoneInput(e.target.value))}
+                  placeholder="+62 81234567890"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white placeholder:text-slate-500"
                 />
               </div>
               <div className="space-y-1">
