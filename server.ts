@@ -317,10 +317,21 @@ function verifyTotp(secretBase32: string, code: string): boolean {
 
 function normalizeIndonesianPhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, '');
-  if (digits.length < 9 || digits.length > 15) return null;
-  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
-  if (digits.startsWith('8')) return `62${digits}`;
-  return digits;
+  if (digits.length < 9 || digits.length > 16) return null;
+  let normalized = digits;
+  if (digits.startsWith('620')) normalized = `62${digits.slice(3)}`;
+  else if (digits.startsWith('0')) normalized = `62${digits.slice(1)}`;
+  else if (digits.startsWith('8')) normalized = `62${digits}`;
+  if (normalized.length < 10 || normalized.length > 15) return null;
+  return normalized;
+}
+
+function sanitizeFonnteError(raw: string, secret: string): string {
+  let clean = raw.replace(/\s+/g, ' ').trim();
+  if (secret) {
+    clean = clean.split(secret).join('[redacted]');
+  }
+  return clean.slice(0, 300);
 }
 
 function hashOtp(phone: string, code: string): string {
@@ -507,50 +518,51 @@ async function startServer() {
 
   // WhatsApp OTP via Fonnte (never Firebase SMS)
   app.post('/api/otp/send', async (req: Request, res: Response) => {
-    try {
-      const rawPhone = typeof req.body?.phone === 'string' ? req.body.phone : '';
-      const normalized = normalizeIndonesianPhone(rawPhone);
-      if (!normalized) {
-        return res.status(400).json({ ok: false, message: 'Nomor WhatsApp tidak valid (contoh: 081234567890).' });
-      }
-
-      const now = Date.now();
-      const existing = otpStore.get(normalized);
-      if (existing && now - existing.lastSentAt < 45_000) {
-        const waitSec = Math.ceil((45_000 - (now - existing.lastSentAt)) / 1000);
-        return res.status(429).json({
-          ok: false,
-          message: `Tunggu ${waitSec} detik sebelum meminta kode OTP WhatsApp baru.`,
-        });
-      }
-
-      const code = String(crypto.randomInt(100000, 1000000));
-      otpStore.set(normalized, {
-        hash: hashOtp(normalized, code),
-        expiresAt: now + 5 * 60 * 1000,
-        lastSentAt: now,
-        attempts: 0,
+    const rawPhone = typeof req.body?.phone === 'string' ? req.body.phone : '';
+    const normalized = normalizeIndonesianPhone(rawPhone);
+    if (!normalized) {
+      return res.status(400).json({
+        ok: false,
+        provider: 'fonnte',
+        message: 'Nomor WhatsApp tidak valid (contoh: 081234567890 atau 6281234567890).',
       });
+    }
 
-      const fonnteToken = process.env.FONNTE_TOKEN?.trim() || '';
-      if (!fonnteToken) {
-        return res.json({
-          ok: true,
-          provider: 'fonnte',
-          sandbox: true,
-          phone: normalized,
-          message:
-            'FONNTE_TOKEN belum diisi di Secrets server. Gunakan kode uji sandbox di layar untuk melanjutkan.',
-          ...(IS_PROD ? {} : { sandboxCode: code }),
-        });
-      }
+    const fonnteToken = process.env.FONNTE_TOKEN?.trim() || '';
+    if (!fonnteToken) {
+      return res.status(503).json({
+        ok: false,
+        provider: 'fonnte',
+        message: 'FONNTE_TOKEN belum terbaca di Environment Variables server. Pastikan variabel FONNTE_TOKEN tersedia di server lalu coba lagi.',
+      });
+    }
 
+    const now = Date.now();
+    const cooldownMs = 60_000;
+    const existing = otpStore.get(normalized);
+    if (existing && now - existing.lastSentAt < cooldownMs) {
+      const waitSec = Math.ceil((cooldownMs - (now - existing.lastSentAt)) / 1000);
+      return res.status(429).json({
+        ok: false,
+        provider: 'fonnte',
+        retryAfterSec: waitSec,
+        message: `Tunggu ${waitSec} detik sebelum mengirim ulang kode OTP WhatsApp.`,
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    otpStore.set(normalized, {
+      hash: hashOtp(normalized, code),
+      expiresAt: now + 5 * 60 * 1000,
+      lastSentAt: now,
+      attempts: 0,
+    });
+
+    try {
       const form = new URLSearchParams();
       form.set('target', normalized);
-      form.set(
-        'message',
-        `Kode OTP JIVLAY Anda: *${code}*\nBerlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.`
-      );
+      form.set('countryCode', '62');
+      form.set('message', `Kode OTP JIVFly Anda: ${code}, jangan bagikan.`);
 
       const fonnteRes = await fetch('https://api.fonnte.com/send', {
         method: 'POST',
@@ -559,18 +571,57 @@ async function startServer() {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: form.toString(),
+        signal: AbortSignal.timeout(15_000),
       });
 
-      const fonnteBody = (await fonnteRes.json().catch(() => ({}))) as {
-        status?: boolean;
-        reason?: string;
-      };
+      const rawText = await fonnteRes.text();
+      let fonnteBody: {
+        status?: boolean | string;
+        reason?: unknown;
+        detail?: unknown;
+        error?: unknown;
+        message?: unknown;
+      } = {};
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed === 'object') {
+          fonnteBody = parsed as typeof fonnteBody;
+        }
+      } catch {
+        // Non-JSON response body from Fonnte; rawText will be surfaced safely below.
+      }
 
-      if (!fonnteRes.ok || fonnteBody.status === false) {
-        return res.status(502).json({
+      const failedStatus = fonnteBody.status === false || fonnteBody.status === 'false';
+      if (!fonnteRes.ok || failedStatus) {
+        otpStore.delete(normalized);
+        const candidates = [
+          fonnteBody.reason,
+          fonnteBody.detail,
+          fonnteBody.error,
+          fonnteBody.message,
+        ]
+          .map((value) => {
+            if (typeof value === 'string') return value;
+            if (Array.isArray(value)) return value.join(', ');
+            return '';
+          })
+          .filter(Boolean);
+        const extracted =
+          candidates.join(' — ') ||
+          sanitizeFonnteError(rawText, fonnteToken) ||
+          `HTTP ${fonnteRes.status} ${fonnteRes.statusText}`.trim();
+        const safeError = sanitizeFonnteError(extracted, fonnteToken);
+        const statusCode =
+          !fonnteRes.ok && fonnteRes.status >= 400 && fonnteRes.status < 600
+            ? fonnteRes.status
+            : 502;
+        return res.status(statusCode).json({
           ok: false,
           provider: 'fonnte',
-          message: fonnteBody.reason || 'Gagal mengirim OTP WhatsApp melalui gateway Fonnte.',
+          fonnteStatus: fonnteRes.status,
+          phone: normalized,
+          reason: safeError,
+          message: safeError,
         });
       }
 
@@ -579,10 +630,20 @@ async function startServer() {
         provider: 'fonnte',
         sandbox: false,
         phone: normalized,
+        cooldownSec: 60,
         message: 'Kode OTP WhatsApp berhasil dikirim via Fonnte.',
       });
-    } catch {
-      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat memproses OTP WhatsApp.' });
+    } catch (err) {
+      otpStore.delete(normalized);
+      const rawErr = err instanceof Error ? err.message : String(err);
+      const safeErr = sanitizeFonnteError(rawErr, fonnteToken) || 'Koneksi ke gateway Fonnte gagal.';
+      return res.status(502).json({
+        ok: false,
+        provider: 'fonnte',
+        phone: normalized,
+        reason: safeErr,
+        message: `Gagal menghubungi Fonnte: ${safeErr}`,
+      });
     }
   });
 

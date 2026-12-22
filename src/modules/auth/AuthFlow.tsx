@@ -449,6 +449,8 @@ export const AuthScreen: React.FC = () => {
   // Step 2: OTP
   const [otpCode, setOtpCode] = useState('');
   const [otpError, setOtpError] = useState('');
+  const [otpSendError, setOtpSendError] = useState('');
+  const [otpTargetPhone, setOtpTargetPhone] = useState('');
   const [otpSending, setOtpSending] = useState(false);
   const [otpResendTimer, setOtpResendTimer] = useState(0);
   const [devOtpPreview, setDevOtpPreview] = useState<string | null>(null);
@@ -521,12 +523,15 @@ export const AuthScreen: React.FC = () => {
 
   const sendOtp = async () => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '').trim();
-    if (cleanPhone.length < 9) {
-      showToast('Masukkan nomor telepon WhatsApp yang valid');
+    if (cleanPhone.replace(/\D/g, '').length < 9) {
+      const msg = 'Masukkan nomor telepon WhatsApp yang valid (contoh: 081234567890).';
+      setOtpSendError(msg);
+      showToast(msg);
       return false;
     }
     setOtpSending(true);
     setOtpError('');
+    setOtpSendError('');
     setDevOtpPreview(null);
     try {
       const res = await fetch('/api/otp/send', {
@@ -534,24 +539,52 @@ export const AuthScreen: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: cleanPhone }),
       });
-      const data = (await res.json()) as {
+      const rawText = await res.text();
+      let data: {
         ok?: boolean;
         message?: string;
+        reason?: string;
+        phone?: string;
+        cooldownSec?: number;
+        retryAfterSec?: number;
         sandbox?: boolean;
         sandboxCode?: string;
-      };
+      } = {};
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed === 'object') {
+          data = parsed as typeof data;
+        }
+      } catch {
+        // Leave data empty and surface rawText below.
+      }
       if (!res.ok || !data.ok) {
-        showToast(data.message || 'Gagal mengirim kode verifikasi WhatsApp');
+        const errMsg =
+          data.message ||
+          data.reason ||
+          rawText.replace(/\s+/g, ' ').trim().slice(0, 300) ||
+          `Gagal mengirim OTP WhatsApp (HTTP ${res.status})`;
+        if (typeof data.retryAfterSec === 'number' && data.retryAfterSec > 0) {
+          setOtpResendTimer(data.retryAfterSec);
+        }
+        setOtpSendError(errMsg);
+        showToast(errMsg);
         return false;
+      }
+      if (data.phone) {
+        setOtpTargetPhone(data.phone);
       }
       if (data.sandbox && data.sandboxCode) {
         setDevOtpPreview(data.sandboxCode);
       }
-      setOtpResendTimer(45);
-      showToast('Kode verifikasi 6 angka telah dikirim ke WhatsApp Anda');
+      setOtpResendTimer(typeof data.cooldownSec === 'number' ? data.cooldownSec : 60);
+      showToast(data.message || 'Kode verifikasi 6 angka telah dikirim ke WhatsApp Anda');
       return true;
-    } catch {
-      showToast('Tidak dapat mengirim kode saat ini. Coba lagi.');
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? err.message : 'Koneksi ke server OTP terputus.';
+      const errMsg = `Gagal mengirim OTP: ${detail}`;
+      setOtpSendError(errMsg);
+      showToast(errMsg);
       return false;
     } finally {
       setOtpSending(false);
@@ -599,7 +632,7 @@ export const AuthScreen: React.FC = () => {
       const res = await fetch('/api/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: phone.trim(), code: otpCode }),
+        body: JSON.stringify({ phone: otpTargetPhone || phone.trim(), code: otpCode }),
       });
       const data = (await res.json()) as { ok?: boolean; message?: string };
       if (!res.ok || !data.ok) {
@@ -898,12 +931,24 @@ export const AuthScreen: React.FC = () => {
                     type="tel"
                     inputMode="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (otpSendError) setOtpSendError('');
+                    }}
                     placeholder="Contoh: 081234567890"
                     className="w-full min-h-[50px] pl-10 pr-4 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
                   />
                 </div>
               </div>
+
+              {otpSendError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed break-words"
+                >
+                  {otpSendError}
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -971,7 +1016,8 @@ export const AuthScreen: React.FC = () => {
                   Masukkan Kode OTP
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300">
-                  Kode 6 angka telah dikirim ke WhatsApp <strong className="text-white">{phone}</strong>
+                  Kode 6 angka telah dikirim ke WhatsApp{' '}
+                  <strong className="text-white">{otpTargetPhone || phone}</strong>
                 </p>
               </div>
 
@@ -1004,15 +1050,26 @@ export const AuthScreen: React.FC = () => {
                 {busy ? 'Memeriksa...' : 'Verifikasi Kode'}
               </button>
 
+              {otpSendError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed break-words text-center"
+                >
+                  {otpSendError}
+                </div>
+              )}
+
               <button
                 type="button"
                 disabled={otpSending || otpResendTimer > 0}
                 onClick={() => void sendOtp()}
                 className="w-full min-h-[44px] rounded-xl crystal-glass text-xs font-semibold text-cyan-200 disabled:text-slate-400"
               >
-                {otpResendTimer > 0
-                  ? `Kirim Ulang Kode (${otpResendTimer}d)`
-                  : 'Kirim Ulang Kode'}
+                {otpSending
+                  ? 'Mengirim Ulang...'
+                  : otpResendTimer > 0
+                    ? `Kirim Ulang (${otpResendTimer}d)`
+                    : 'Kirim Ulang'}
               </button>
             </form>
           )}

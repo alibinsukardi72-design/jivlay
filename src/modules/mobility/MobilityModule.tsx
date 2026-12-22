@@ -378,35 +378,55 @@ interface PlaceSuggestion {
   coords: { lat: number; lng: number };
 }
 
+const DEFAULT_MAP_CENTER = { lat: -6.2088, lng: 106.8456 };
+
 const CUSTOMER_POPULAR_DESTINATIONS: PlaceSuggestion[] = [
+  {
+    id: 'monas',
+    label: 'Monumen Nasional (Monas)',
+    area: 'Gambir, Jakarta Pusat',
+    coords: { lat: -6.1754, lng: 106.8272 },
+  },
   {
     id: 'scbd',
     label: 'Kawasan Bisnis SCBD',
-    area: 'Jl. Jend. Sudirman',
+    area: 'Jl. Jend. Sudirman, Jakarta Selatan',
     coords: { lat: -6.2248, lng: 106.8114 },
   },
   {
     id: 'senayan',
     label: 'Stasiun MRT Senayan',
-    area: 'Jl. Jend. Sudirman',
+    area: 'Jl. Jend. Sudirman, Jakarta Selatan',
     coords: { lat: -6.2266, lng: 106.7988 },
   },
   {
     id: 'hi',
     label: 'Bundaran HI & Plaza Indonesia',
-    area: 'Jl. M.H. Thamrin',
+    area: 'Jl. M.H. Thamrin, Jakarta Pusat',
     coords: { lat: -6.1936, lng: 106.8219 },
+  },
+  {
+    id: 'gambir',
+    label: 'Stasiun Gambir',
+    area: 'Jakarta Pusat',
+    coords: { lat: -6.1767, lng: 106.8306 },
   },
   {
     id: 'kokas',
     label: 'Mall Kota Kasablanka',
-    area: 'Jl. Casablanca Raya',
+    area: 'Jl. Casablanca Raya, Jakarta Selatan',
     coords: { lat: -6.2244, lng: 106.8424 },
+  },
+  {
+    id: 'bekasi-smb',
+    label: 'Summarecon Mall Bekasi',
+    area: 'Bekasi Utara, Kota Bekasi',
+    coords: { lat: -6.2261, lng: 107.0012 },
   },
   {
     id: 'blokm',
     label: 'Taman Literasi Blok M',
-    area: 'Jl. Sisingamangaraja',
+    area: 'Jl. Sisingamangaraja, Jakarta Selatan',
     coords: { lat: -6.2443, lng: 106.7981 },
   },
   {
@@ -418,26 +438,51 @@ const CUSTOMER_POPULAR_DESTINATIONS: PlaceSuggestion[] = [
 ];
 
 const CustomerBookingOsmMap: React.FC<{
-  pickupCoords: { lat: number; lng: number };
+  pickupCoords: { lat: number; lng: number } | null;
   destinationCoords: { lat: number; lng: number } | null;
-  onMapPickDestination: (coords: { lat: number; lng: number }) => void;
-  onLocateMe: () => void;
+  defaultCenter?: { lat: number; lng: number };
+  pinMode?: 'pickup' | 'destination';
+  onDragPickup: (coords: { lat: number; lng: number }) => void;
+  onDragDestination?: (coords: { lat: number; lng: number }) => void;
+  onMapTap?: (coords: { lat: number; lng: number }) => void;
+  onLocateMe?: () => void;
   compact?: boolean;
   onOpenFullMap?: () => void;
-}> = ({ pickupCoords, destinationCoords, onMapPickDestination, onLocateMe, compact = false, onOpenFullMap }) => {
+  showPickupDragHint?: boolean;
+  focusOnlyPickup?: boolean;
+}> = ({
+  pickupCoords,
+  destinationCoords,
+  defaultCenter = DEFAULT_MAP_CENTER,
+  pinMode = 'pickup',
+  onDragPickup,
+  onDragDestination,
+  onMapTap,
+  onLocateMe,
+  compact = false,
+  onOpenFullMap,
+  showPickupDragHint = false,
+  focusOnlyPickup = false,
+}) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
-  const onPickRef = useRef(onMapPickDestination);
-  onPickRef.current = onMapPickDestination;
+  const skipNextFitRef = useRef(false);
+  const onDragPickupRef = useRef(onDragPickup);
+  const onDragDestRef = useRef(onDragDestination);
+  const onMapTapRef = useRef(onMapTap);
+  onDragPickupRef.current = onDragPickup;
+  onDragDestRef.current = onDragDestination;
+  onMapTapRef.current = onMapTap;
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host || mapRef.current) return;
 
+    const initialCenter = pickupCoords ?? destinationCoords ?? defaultCenter;
     const map = L.map(host, {
-      center: [pickupCoords.lat, pickupCoords.lng],
-      zoom: compact ? 14 : 15,
+      center: [initialCenter.lat, initialCenter.lng],
+      zoom: compact ? 13 : pickupCoords ? 16 : 13,
       zoomControl: false,
       attributionControl: false,
     });
@@ -447,7 +492,10 @@ const CustomerBookingOsmMap: React.FC<{
     }).addTo(map);
 
     map.on('click', (evt: L.LeafletMouseEvent) => {
-      onPickRef.current({ lat: evt.latlng.lat, lng: evt.latlng.lng });
+      skipNextFitRef.current = true;
+      if (onMapTapRef.current) {
+        onMapTapRef.current({ lat: evt.latlng.lat, lng: evt.latlng.lng });
+      }
     });
 
     const layer = L.layerGroup().addTo(map);
@@ -472,62 +520,124 @@ const CustomerBookingOsmMap: React.FC<{
 
     layer.clearLayers();
 
-    const pPt: [number, number] = [pickupCoords.lat, pickupCoords.lng];
+    const pPt: [number, number] | null = pickupCoords ? [pickupCoords.lat, pickupCoords.lng] : null;
+    const dPt: [number, number] | null = destinationCoords
+      ? [destinationCoords.lat, destinationCoords.lng]
+      : null;
 
-    const pickupIcon = L.divIcon({
-      className: 'jivlay-pin-icon-root',
-      html: `<div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
-        <div class="jivlay-gps-halo" style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.28);"></div>
-        <div style="position:relative;width:15px;height:15px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 12px rgba(37,99,235,0.75);"></div>
-      </div>`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
-    });
-    L.marker(pPt, { icon: pickupIcon, zIndexOffset: 700 })
-      .addTo(layer)
-      .bindTooltip('Lokasi Penjemputan', { direction: 'top', offset: [0, -14] });
-
-    if (destinationCoords) {
-      const dPt: [number, number] = [destinationCoords.lat, destinationCoords.lng];
-
+    if (pPt && dPt) {
       L.polyline([pPt, dPt], {
         color: '#4f46e5',
-        weight: 5,
-        opacity: 0.92,
+        weight: 4.5,
+        opacity: 0.9,
+      }).addTo(layer);
+    }
+
+    if (pPt) {
+      const pickupIcon = L.divIcon({
+        className: 'jivlay-pin-icon-root',
+        html: `<div style="position:relative;width:44px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:grab;">
+          ${
+            showPickupDragHint
+              ? `<div style="margin-bottom:3px;padding:2px 8px;border-radius:9999px;background:#1d4ed8;color:#ffffff;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(29,78,216,0.45);">Geser Pin</div>`
+              : ''
+          }
+          <div style="position:relative;width:30px;height:30px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#2563eb,#06b6d4);border:3px solid #ffffff;box-shadow:0 6px 18px rgba(37,99,235,0.55);display:flex;align-items:center;justify-content:center;">
+            <div style="width:9px;height:9px;border-radius:9999px;background:#ffffff;transform:rotate(45deg);"></div>
+          </div>
+          <div style="width:10px;height:4px;border-radius:9999px;background:rgba(15,23,42,0.35);margin-top:1px;"></div>
+        </div>`,
+        iconSize: [44, 54],
+        iconAnchor: [22, 50],
+      });
+      const pickupMarker = L.marker(pPt, {
+        icon: pickupIcon,
+        draggable: true,
+        autoPan: true,
+        zIndexOffset: 850,
       }).addTo(layer);
 
+      pickupMarker.bindTooltip(
+        showPickupDragHint ? 'Geser untuk atur titik jemput' : 'Titik Jemput (bisa digeser)',
+        { direction: 'top', offset: [0, -48] }
+      );
+
+      pickupMarker.on('dragend', () => {
+        const ll = pickupMarker.getLatLng();
+        skipNextFitRef.current = true;
+        onDragPickupRef.current({ lat: ll.lat, lng: ll.lng });
+      });
+    }
+
+    if (dPt) {
       const destIcon = L.divIcon({
         className: 'jivlay-pin-icon-root',
-        html: `<div style="position:relative;width:30px;height:36px;display:flex;flex-direction:column;align-items:center;">
-          <div style="width:24px;height:24px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#ec4899,#7c3aed);border:2.5px solid #ffffff;box-shadow:0 6px 18px rgba(124,58,237,0.5);display:flex;align-items:center;justify-content:center;">
+        html: `<div style="position:relative;width:34px;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:grab;">
+          <div style="width:26px;height:26px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#ec4899,#7c3aed);border:2.5px solid #ffffff;box-shadow:0 6px 18px rgba(124,58,237,0.5);display:flex;align-items:center;justify-content:center;">
             <div style="width:8px;height:8px;border-radius:9999px;background:#ffffff;transform:rotate(45deg);"></div>
           </div>
+          <div style="width:9px;height:3.5px;border-radius:9999px;background:rgba(15,23,42,0.3);margin-top:1px;"></div>
         </div>`,
-        iconSize: [30, 36],
-        iconAnchor: [15, 32],
+        iconSize: [34, 42],
+        iconAnchor: [17, 38],
       });
-      L.marker(dPt, { icon: destIcon, zIndexOffset: 800 })
-        .addTo(layer)
-        .bindTooltip('Tujuan', { direction: 'top', offset: [0, -24] });
+      const destMarker = L.marker(dPt, {
+        icon: destIcon,
+        draggable: Boolean(onDragDestRef.current),
+        autoPan: true,
+        zIndexOffset: 800,
+      }).addTo(layer);
 
+      destMarker.bindTooltip('Tujuan (bisa digeser)', { direction: 'top', offset: [0, -34] });
+
+      destMarker.on('dragend', () => {
+        if (!onDragDestRef.current) return;
+        const ll = destMarker.getLatLng();
+        skipNextFitRef.current = true;
+        onDragDestRef.current({ lat: ll.lat, lng: ll.lng });
+      });
+    }
+
+    if (skipNextFitRef.current) {
+      skipNextFitRef.current = false;
+      return;
+    }
+
+    if (focusOnlyPickup && pPt) {
+      map.setView(pPt, 16, { animate: true });
+    } else if (pPt && dPt) {
       map.fitBounds(L.latLngBounds([pPt, dPt]), {
-        padding: compact ? [28, 28] : [52, 52],
+        padding: compact ? [28, 28] : [56, 56],
         maxZoom: 16,
       });
+    } else if (pPt) {
+      map.setView(pPt, compact ? 14 : 16, { animate: true });
+    } else if (dPt) {
+      map.setView(dPt, compact ? 14 : 15, { animate: true });
     } else {
-      map.setView(pPt, compact ? 14 : 15, { animate: true });
+      map.setView([defaultCenter.lat, defaultCenter.lng], compact ? 12 : 13, { animate: false });
     }
   }, [
     compact,
+    defaultCenter.lat,
+    defaultCenter.lng,
     destinationCoords?.lat,
     destinationCoords?.lng,
-    pickupCoords.lat,
-    pickupCoords.lng,
+    focusOnlyPickup,
+    pickupCoords?.lat,
+    pickupCoords?.lng,
+    pinMode,
+    showPickupDragHint,
   ]);
 
   const handleRecenter = () => {
-    mapRef.current?.setView([pickupCoords.lat, pickupCoords.lng], compact ? 14 : 15, { animate: true });
-    onLocateMe();
+    if (pickupCoords) {
+      mapRef.current?.setView([pickupCoords.lat, pickupCoords.lng], 16, { animate: true });
+    } else if (onLocateMe) {
+      onLocateMe();
+    } else {
+      mapRef.current?.setView([defaultCenter.lat, defaultCenter.lng], 13, { animate: true });
+    }
   };
 
   return (
@@ -565,7 +675,7 @@ const CustomerBookingOsmMap: React.FC<{
           <button
             type="button"
             onClick={handleRecenter}
-            aria-label="Pusatkan lokasi GPS saya"
+            aria-label="Pusatkan pin titik jemput"
             className="w-11 h-11 rounded-xl bg-white/95 hover:bg-white border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-lg active:scale-95"
           >
             <LocateFixed className="w-4 h-4" />
@@ -584,8 +694,6 @@ const CustomerGojekBooking: React.FC = () => {
     resetToRoute,
     setDirtyGuard,
     showToast,
-    latestDeviceGps,
-    detectedLocationLabel,
     probeDeviceGps,
     currentUser,
     jivpayBalance,
@@ -598,50 +706,38 @@ const CustomerGojekBooking: React.FC = () => {
   const [selectedEwallet, setSelectedEwallet] = useState<EwalletCode | null>(null);
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [customTopUp, setCustomTopUp] = useState('');
-  const [pickup, setPickup] = useState(() => detectedLocationLabel || 'Kantor Pusat Jivplay');
-  const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number }>(() =>
-    latestDeviceGps
-      ? { lat: latestDeviceGps.lat, lng: latestDeviceGps.lng }
-      : { lat: -6.2266, lng: 106.7988 }
-  );
+
+  // Both Pickup & Destination ALWAYS start EMPTY (no auto-GPS, no hardcoded address)
+  const [pickup, setPickup] = useState('');
+  const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [destination, setDestination] = useState('');
   const [destinationCoords, setDestinationCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [destDropdownOpen, setDestDropdownOpen] = useState(false);
+
+  const [activeSearchField, setActiveSearchField] = useState<'pickup' | 'destination' | null>(null);
   const [remoteSuggestions, setRemoteSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searchingPlace, setSearchingPlace] = useState(false);
   const [gpsPending, setGpsPending] = useState(false);
+  const [reverseGeocodingPickup, setReverseGeocodingPickup] = useState(false);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [mapPinMode, setMapPinMode] = useState<'pickup' | 'destination'>('pickup');
+  const [pickupConfirmOpen, setPickupConfirmOpen] = useState(false);
+  const [resolvingOrderCoords, setResolvingOrderCoords] = useState(false);
   const [allServicesOpen, setAllServicesOpen] = useState(false);
 
   useEffect(() => {
-    if (!latestDeviceGps) {
-      void probeDeviceGps();
-    }
-  }, [latestDeviceGps, probeDeviceGps]);
-
-  useEffect(() => {
-    if (
-      detectedLocationLabel &&
-      (!pickup.trim() || pickup === 'Lokasi Saat Ini' || pickup === 'Kantor Pusat Jivplay')
-    ) {
-      setPickup(detectedLocationLabel);
-    }
-  }, [detectedLocationLabel, pickup]);
-
-  useEffect(() => {
-    if (latestDeviceGps) {
-      setPickupCoords({ lat: latestDeviceGps.lat, lng: latestDeviceGps.lng });
-    }
-  }, [latestDeviceGps]);
-
-  useEffect(() => {
-    setDirtyGuard(Boolean(destination.trim()));
+    setDirtyGuard(Boolean(pickup.trim() || destination.trim()));
     return () => setDirtyGuard(false);
-  }, [destination, setDirtyGuard]);
+  }, [destination, pickup, setDirtyGuard]);
+
+  const activeSearchQuery =
+    activeSearchField === 'pickup'
+      ? pickup.trim()
+      : activeSearchField === 'destination'
+        ? destination.trim()
+        : '';
 
   useEffect(() => {
-    const query = destination.trim();
-    if (!destDropdownOpen || query.length < 3) {
+    if (!activeSearchField || activeSearchQuery.length < 3) {
       setRemoteSuggestions([]);
       setSearchingPlace(false);
       return;
@@ -652,7 +748,7 @@ const CustomerGojekBooking: React.FC = () => {
       setSearchingPlace(true);
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=id&q=${encodeURIComponent(query)}`,
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=id&accept-language=id&q=${encodeURIComponent(activeSearchQuery)}`,
           {
             signal: controller.signal,
             headers: { Accept: 'application/json' },
@@ -672,7 +768,7 @@ const CustomerGojekBooking: React.FC = () => {
         const mapped: PlaceSuggestion[] = data
           .map((item) => {
             const parts = item.display_name.split(',').map((s) => s.trim()).filter(Boolean);
-            const label = item.name?.trim() || parts[0] || query;
+            const label = item.name?.trim() || parts[0] || activeSearchQuery;
             const area = parts.slice(1, 3).join(', ') || 'Indonesia';
             return {
               id: `osm-${item.place_id}`,
@@ -688,28 +784,28 @@ const CustomerGojekBooking: React.FC = () => {
       } finally {
         setSearchingPlace(false);
       }
-    }, 350);
+    }, 300);
 
     return () => {
       controller.abort();
       globalThis.clearTimeout(timer);
     };
-  }, [destDropdownOpen, destination]);
+  }, [activeSearchField, activeSearchQuery]);
 
-  const matchingDestinations = useMemo(() => {
+  const matchingPlaces = useMemo(() => {
     if (remoteSuggestions.length > 0) return remoteSuggestions;
-    const q = destination.trim().toLowerCase();
+    const q = activeSearchQuery.toLowerCase();
     if (!q) return CUSTOMER_POPULAR_DESTINATIONS;
     const filtered = CUSTOMER_POPULAR_DESTINATIONS.filter(
       (item) => item.label.toLowerCase().includes(q) || item.area.toLowerCase().includes(q)
     );
-    return filtered.length > 0 ? filtered : CUSTOMER_POPULAR_DESTINATIONS;
-  }, [destination, remoteSuggestions]);
+    return filtered;
+  }, [activeSearchQuery, remoteSuggestions]);
 
-  const hasRoute = Boolean(destinationCoords && destination.trim());
+  const hasRoute = Boolean(pickupCoords && destinationCoords && pickup.trim() && destination.trim());
 
   const distanceKm = useMemo(() => {
-    if (!destinationCoords) return 0;
+    if (!pickupCoords || !destinationCoords) return 0;
     const raw = haversineDistanceKm(pickupCoords, destinationCoords);
     return Math.max(1.0, Number((raw * 1.25).toFixed(1)));
   }, [destinationCoords, pickupCoords]);
@@ -835,26 +931,100 @@ const CustomerGojekBooking: React.FC = () => {
     setTopUpModalOpen(false);
   };
 
-  const handleCaptureGps = async () => {
-    setGpsPending(true);
-    const fix = await probeDeviceGps();
-    if (fix) {
-      setPickupCoords({ lat: fix.lat, lng: fix.lng });
-      const label = await reverseGeocodeHumanLabel(fix.lat, fix.lng);
-      setPickup(label);
+  const geocodeFirstMatch = async (query: string): Promise<PlaceSuggestion | null> => {
+    const clean = query.trim();
+    if (clean.length < 3) return null;
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&accept-language=id&q=${encodeURIComponent(clean)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as Array<{
+        place_id: number;
+        display_name: string;
+        name?: string;
+        lat: string;
+        lon: string;
+      }>;
+      const first = data[0];
+      if (!first) return null;
+      const lat = Number(first.lat);
+      const lng = Number(first.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      const parts = first.display_name.split(',').map((s) => s.trim()).filter(Boolean);
+      return {
+        id: `osm-${first.place_id}`,
+        label: first.name?.trim() || parts[0] || clean,
+        area: parts.slice(1, 3).join(', ') || 'Indonesia',
+        coords: { lat, lng },
+      };
+    } catch {
+      return null;
     }
-    setGpsPending(false);
   };
 
-  const handleMapPickDestination = async (coords: { lat: number; lng: number }) => {
+  // Manual, opt-in GPS capture only (NEVER runs automatically)
+  const handleManualUseMyGps = async () => {
+    setGpsPending(true);
+    try {
+      const fix = await probeDeviceGps();
+      if (!fix) {
+        showToast('Tidak dapat membaca lokasi GPS. Silakan ketik alamat secara manual.');
+        return;
+      }
+      setPickupCoords({ lat: fix.lat, lng: fix.lng });
+      const label = await reverseGeocodeHumanLabel(fix.lat, fix.lng, 'Titik Jemput GPS');
+      setPickup(label);
+      setActiveSearchField(null);
+    } finally {
+      setGpsPending(false);
+    }
+  };
+
+  const handleDragOrPickPickup = async (coords: { lat: number; lng: number }) => {
+    setPickupCoords(coords);
+    setReverseGeocodingPickup(true);
+    try {
+      const label = await reverseGeocodeHumanLabel(coords.lat, coords.lng, 'Titik Jemput di Peta');
+      setPickup(label);
+    } finally {
+      setReverseGeocodingPickup(false);
+    }
+  };
+
+  const handleDragOrPickDestination = async (coords: { lat: number; lng: number }) => {
     setDestinationCoords(coords);
-    setDestDropdownOpen(false);
-    const label = await reverseGeocodeHumanLabel(coords.lat, coords.lng);
-    setDestination(label === 'Lokasi Saat Ini' ? 'Titik Pilihan Peta' : label);
+    setActiveSearchField(null);
+    const label = await reverseGeocodeHumanLabel(coords.lat, coords.lng, 'Titik Tujuan di Peta');
+    setDestination(label);
   };
 
-  const handleBook = (e: React.FormEvent) => {
+  const handleSelectSuggestion = (place: PlaceSuggestion) => {
+    if (activeSearchField === 'pickup') {
+      setPickup(place.label);
+      setPickupCoords(place.coords);
+    } else if (activeSearchField === 'destination') {
+      setDestination(place.label);
+      setDestinationCoords(place.coords);
+    }
+    setActiveSearchField(null);
+    setRemoteSuggestions([]);
+  };
+
+  // Step 1 on "Pesan Sekarang": open the draggable Pickup Pin confirmation Map
+  const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!pickup.trim()) {
+      showToast('Ketik atau pilih titik penjemputan terlebih dahulu');
+      setActiveSearchField('pickup');
+      return;
+    }
+    if (!destination.trim()) {
+      showToast('Ketik atau pilih titik tujuan terlebih dahulu');
+      setActiveSearchField('destination');
+      return;
+    }
     if (!selectedVehicle || !activeFareInfo) {
       showToast('Pilih kendaraan terlebih dahulu');
       return;
@@ -876,16 +1046,49 @@ const CustomerGojekBooking: React.FC = () => {
       setTopUpModalOpen(true);
       return;
     }
+
+    setActiveSearchField(null);
+    setResolvingOrderCoords(true);
+    try {
+      let nextPickupCoords = pickupCoords;
+      if (!nextPickupCoords) {
+        const foundPickup = await geocodeFirstMatch(pickup);
+        nextPickupCoords = foundPickup?.coords ?? DEFAULT_MAP_CENTER;
+        setPickupCoords(nextPickupCoords);
+      }
+
+      let nextDestCoords = destinationCoords;
+      if (!nextDestCoords) {
+        const foundDest = await geocodeFirstMatch(destination);
+        nextDestCoords = foundDest?.coords ?? {
+          lat: Number((nextPickupCoords.lat + 0.015).toFixed(6)),
+          lng: Number((nextPickupCoords.lng + 0.015).toFixed(6)),
+        };
+        setDestinationCoords(nextDestCoords);
+      }
+    } finally {
+      setResolvingOrderCoords(false);
+    }
+
+    setPickupConfirmOpen(true);
+  };
+
+  // Step 2 on Map Confirmation: finalize booking with the dragged pin coords & updated address
+  const handleConfirmPickupAndOrder = () => {
+    if (!selectedVehicle || !activeFareInfo || !selectedPayment) return;
     if (!pickup.trim()) {
-      showToast('Tunggu lokasi penjemputan terdeteksi');
+      showToast('Alamat titik jemput tidak boleh kosong');
       return;
     }
-    if (!destination.trim() || !destinationCoords) {
-      showToast('Pilih titik tujuan terlebih dahulu');
-      setDestDropdownOpen(true);
-      return;
-    }
+    const finalPickupCoords = pickupCoords ?? DEFAULT_MAP_CENTER;
+    const finalDestCoords = destinationCoords ?? {
+      lat: Number((finalPickupCoords.lat + 0.015).toFixed(6)),
+      lng: Number((finalPickupCoords.lng + 0.015).toFixed(6)),
+    };
+
     setDirtyGuard(false);
+    setPickupConfirmOpen(false);
+
     const subProvider =
       selectedPayment.id === 'bank_transfer'
         ? (selectedBank ?? undefined)
@@ -902,15 +1105,18 @@ const CustomerGojekBooking: React.FC = () => {
       serviceCode: selectedVehicle.id,
       pickup: pickup.trim(),
       destination: destination.trim(),
-      pickupCoords,
-      destinationCoords,
+      pickupCoords: finalPickupCoords,
+      destinationCoords: finalDestCoords,
       vehicleLabel: selectedVehicle.adminLabel,
       estimatedFare: activeFareInfo.finalFare,
       normalFare: activeFareInfo.normalFare,
       surgePercent: activeFareInfo.percentage,
       surgeLabel: activeFareInfo.customerLabel,
       surgeBonus: activeFareInfo.bonusAmount,
-      distanceKm,
+      distanceKm: Math.max(
+        1.0,
+        Number((haversineDistanceKm(finalPickupCoords, finalDestCoords) * 1.25).toFixed(1))
+      ),
       etaMinutes: activeFareInfo.etaMinutes,
       paymentMethod: selectedPayment.method,
       paymentStatus: selectedPayment.id === 'jivpay' ? 'PAID' : 'PENDING',
@@ -1004,7 +1210,7 @@ const CustomerGojekBooking: React.FC = () => {
                   className="absolute left-[11px] top-[28px] bottom-[28px] border-l-2 border-dotted border-slate-300"
                 />
 
-                {/* Lokasi Penjemputan */}
+                {/* Lokasi Penjemputan — KOSONG DARI AWAL, Manual & Bisa Dihapus */}
                 <div className="relative flex items-center gap-3 pb-2.5 border-b border-slate-100">
                   <span
                     aria-hidden="true"
@@ -1022,24 +1228,48 @@ const CustomerGojekBooking: React.FC = () => {
                     <input
                       id="jivlay-pickup-input"
                       type="text"
+                      autoComplete="off"
                       value={pickup}
-                      onChange={(e) => setPickup(e.target.value)}
-                      placeholder="Kantor Pusat Jivplay"
+                      onFocus={() => setActiveSearchField('pickup')}
+                      onChange={(e) => {
+                        setPickup(e.target.value);
+                        setPickupCoords(null);
+                        setActiveSearchField('pickup');
+                      }}
+                      placeholder="Ketik alamat titik jemput..."
                       className="w-full min-h-[28px] bg-transparent text-[15px] font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleCaptureGps()}
-                    disabled={gpsPending}
-                    aria-label="Perbarui titik penjemputan dari GPS"
-                    className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 active:scale-95 transition-all"
-                  >
-                    <Crosshair className={`w-4 h-4 ${gpsPending ? 'animate-spin' : ''}`} />
-                  </button>
+                  {pickup ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickup('');
+                        setPickupCoords(null);
+                        setActiveSearchField('pickup');
+                      }}
+                      aria-label="Hapus titik penjemputan"
+                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0 active:scale-95 transition-all"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMapPinMode('pickup');
+                        setMapExpanded(true);
+                      }}
+                      aria-label="Pilih titik jemput di peta"
+                      title="Pilih titik jemput di peta"
+                      className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 active:scale-95 transition-all"
+                    >
+                      <MapPin className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
-                {/* Tujuan */}
+                {/* Tujuan — KOSONG DARI AWAL, Manual & Bisa Dihapus */}
                 <div className="relative flex items-center gap-3 pt-2.5">
                   <span
                     aria-hidden="true"
@@ -1057,11 +1287,13 @@ const CustomerGojekBooking: React.FC = () => {
                     <input
                       id="jivlay-destination-input"
                       type="text"
+                      autoComplete="off"
                       value={destination}
-                      onFocus={() => setDestDropdownOpen(true)}
+                      onFocus={() => setActiveSearchField('destination')}
                       onChange={(e) => {
                         setDestination(e.target.value);
-                        setDestDropdownOpen(true);
+                        setDestinationCoords(null);
+                        setActiveSearchField('destination');
                       }}
                       placeholder="Mau ke mana?"
                       className="w-full min-h-[28px] bg-transparent text-[15px] font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
@@ -1073,19 +1305,19 @@ const CustomerGojekBooking: React.FC = () => {
                       onClick={() => {
                         setDestination('');
                         setDestinationCoords(null);
-                        setDestDropdownOpen(true);
+                        setActiveSearchField('destination');
                       }}
                       aria-label="Hapus titik tujuan"
-                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0"
+                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0 active:scale-95 transition-all"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setDestDropdownOpen((prev) => !prev)}
-                      aria-label="Buka daftar tujuan populer"
-                      className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0"
+                      onClick={() => setActiveSearchField((prev) => (prev === 'destination' ? null : 'destination'))}
+                      aria-label="Cari alamat tujuan"
+                      className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 active:scale-95 transition-all"
                     >
                       <Navigation className="w-4 h-4" />
                     </button>
@@ -1093,36 +1325,88 @@ const CustomerGojekBooking: React.FC = () => {
                 </div>
               </div>
 
-              {destDropdownOpen && (
-                <div className="mt-2.5 rounded-xl bg-white border border-slate-200 shadow-lg max-h-52 overflow-y-auto divide-y divide-slate-100">
-                  <div className="flex items-center justify-between px-3 py-2 text-[11px] text-slate-500 sticky top-0 bg-slate-50/95">
-                    <span>{searchingPlace ? 'Mencari lokasi...' : 'Pilih titik tujuan'}</span>
+              {activeSearchField && (
+                <div className="mt-2.5 rounded-xl bg-white border border-slate-200 shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
+                  <div className="flex items-center justify-between px-3 py-2 text-[11px] text-slate-500 sticky top-0 bg-slate-50/95 z-10">
+                    <span>
+                      {searchingPlace
+                        ? 'Mencari alamat...'
+                        : activeSearchField === 'pickup'
+                          ? 'Cari / pilih titik jemput'
+                          : 'Cari / pilih titik tujuan'}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setDestDropdownOpen(false)}
+                      onClick={() => setActiveSearchField(null)}
                       className="text-indigo-600 font-semibold"
                     >
                       Tutup
                     </button>
                   </div>
-                  {matchingDestinations.map((place) => (
+
+                  {activeSearchField === 'pickup' && (
                     <button
-                      key={place.id}
+                      type="button"
+                      onClick={() => void handleManualUseMyGps()}
+                      disabled={gpsPending}
+                      className="w-full px-3 py-2.5 hover:bg-blue-50/70 text-left flex items-center gap-2.5 text-xs transition-colors"
+                    >
+                      <Crosshair className={`w-4 h-4 text-blue-600 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-blue-700">
+                          {gpsPending ? 'Membaca lokasi GPS...' : 'Gunakan lokasi saya saat ini (opsional)'}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Atau ketik alamat lain untuk memesankan orang lain
+                        </p>
+                      </div>
+                    </button>
+                  )}
+
+                  {activeSearchField === 'pickup' && (
+                    <button
                       type="button"
                       onClick={() => {
-                        setDestination(place.label);
-                        setDestinationCoords(place.coords);
-                        setDestDropdownOpen(false);
+                        setActiveSearchField(null);
+                        setMapPinMode('pickup');
+                        setMapExpanded(true);
                       }}
                       className="w-full px-3 py-2.5 hover:bg-indigo-50/60 text-left flex items-center gap-2.5 text-xs transition-colors"
                     >
-                      <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+                      <Layers className="w-4 h-4 text-indigo-600 shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-900 truncate">{place.label}</p>
-                        <p className="text-[11px] text-slate-500 truncate">{place.area}</p>
+                        <p className="font-semibold text-indigo-700">Pilih &amp; geser pin di peta</p>
+                        <p className="text-[11px] text-slate-500">Atur titik jemput langsung di peta</p>
                       </div>
                     </button>
-                  ))}
+                  )}
+
+                  {matchingPlaces.length === 0 ? (
+                    <div className="px-3 py-3 text-xs text-slate-500">
+                      {activeSearchQuery.length < 3
+                        ? 'Ketik minimal 3 huruf untuk mencari alamat di seluruh Indonesia.'
+                        : 'Tidak ada hasil ditemukan. Coba nama jalan, gedung, atau kota lain.'}
+                    </div>
+                  ) : (
+                    matchingPlaces.map((place) => (
+                      <button
+                        key={place.id}
+                        type="button"
+                        onClick={() => handleSelectSuggestion(place)}
+                        className="w-full px-3 py-2.5 hover:bg-indigo-50/60 text-left flex items-center gap-2.5 text-xs transition-colors"
+                      >
+                        <MapPin
+                          className={`w-4 h-4 shrink-0 ${
+                            activeSearchField === 'pickup' ? 'text-blue-600' : 'text-rose-500'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 truncate">{place.label}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{place.area}</p>
+                        </div>
+                      </button>
+                    ))
+                  )}
                 </div>
               )}
             </div>
@@ -1133,12 +1417,23 @@ const CustomerGojekBooking: React.FC = () => {
                 pickupCoords={pickupCoords}
                 destinationCoords={destinationCoords}
                 compact
-                onOpenFullMap={() => setMapExpanded(true)}
-                onMapPickDestination={(coords) => {
-                  void handleMapPickDestination(coords);
+                pinMode={mapPinMode}
+                onOpenFullMap={() => {
+                  setMapPinMode(pickupCoords ? 'destination' : 'pickup');
+                  setMapExpanded(true);
                 }}
-                onLocateMe={() => {
-                  void handleCaptureGps();
+                onDragPickup={(coords) => {
+                  void handleDragOrPickPickup(coords);
+                }}
+                onDragDestination={(coords) => {
+                  void handleDragOrPickDestination(coords);
+                }}
+                onMapTap={(coords) => {
+                  if (!pickupCoords) {
+                    void handleDragOrPickPickup(coords);
+                  } else {
+                    void handleDragOrPickDestination(coords);
+                  }
                 }}
               />
             </div>
@@ -1445,14 +1740,16 @@ const CustomerGojekBooking: React.FC = () => {
             <div className="hidden lg:block pt-2">
               <button
                 type="submit"
-                disabled={!canSubmitOrder}
+                disabled={!canSubmitOrder || resolvingOrderCoords}
                 className={`relative w-full min-h-[54px] px-6 rounded-full text-[15px] font-bold tracking-wide flex items-center justify-center transition-all ${
-                  canSubmitOrder
+                  canSubmitOrder && !resolvingOrderCoords
                     ? 'bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white shadow-[0_12px_30px_rgba(99,102,241,0.36)] hover:brightness-105 active:scale-[0.99]'
                     : 'bg-gradient-to-r from-[#2563eb]/55 via-[#6d28d9]/55 to-[#c026d3]/55 text-white/90 cursor-not-allowed'
                 }`}
               >
-                <span className="truncate px-8">{ctaLabel}</span>
+                <span className="truncate px-8">
+                  {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
+                </span>
                 <span className="absolute right-2.5 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
                   <ArrowRight className="w-4 h-4 text-white" />
                 </span>
@@ -1466,21 +1763,23 @@ const CustomerGojekBooking: React.FC = () => {
       <div className="lg:hidden shrink-0 z-30 px-3.5 pt-2 pb-[calc(0.65rem+var(--safe-bottom,0px))] pl-safe pr-safe bg-gradient-to-t from-white via-white/96 to-white/80 backdrop-blur-md border-t border-slate-200/70">
         <button
           type="submit"
-          disabled={!canSubmitOrder}
+          disabled={!canSubmitOrder || resolvingOrderCoords}
           className={`relative w-full min-h-[50px] px-5 rounded-full text-[15px] font-bold tracking-wide flex items-center justify-center transition-all ${
-            canSubmitOrder
+            canSubmitOrder && !resolvingOrderCoords
               ? 'bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white shadow-[0_10px_28px_rgba(99,102,241,0.36)] active:scale-[0.98]'
               : 'bg-gradient-to-r from-[#2563eb]/55 via-[#6d28d9]/55 to-[#c026d3]/55 text-white/90 cursor-not-allowed'
           }`}
         >
-          <span className="truncate px-8">{ctaLabel}</span>
+          <span className="truncate px-8">
+            {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
+          </span>
           <span className="absolute right-2 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
             <ArrowRight className="w-4 h-4 text-white" />
           </span>
         </button>
       </div>
 
-      {/* Fullscreen Map Modal when user taps "Lihat Peta" */}
+      {/* Fullscreen Map Modal when user taps "Lihat Peta" or pin icon */}
       {mapExpanded && (
         <div
           role="dialog"
@@ -1488,43 +1787,89 @@ const CustomerGojekBooking: React.FC = () => {
           aria-label="Peta Interaktif JIVLAY"
           className="fixed inset-0 z-50 flex flex-col bg-white"
         >
-          <div className="shrink-0 h-14 px-4 pt-safe flex items-center justify-between border-b border-slate-200 bg-white">
-            <button
-              type="button"
-              onClick={() => setMapExpanded(false)}
-              aria-label="Tutup Peta"
-              className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <span className="font-display text-sm font-bold text-slate-900">
-              Pilih Titik Tujuan di Peta
-            </span>
-            <button
-              type="button"
-              onClick={() => setMapExpanded(false)}
-              className="min-h-[36px] px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
-            >
-              Selesai
-            </button>
+          <div className="shrink-0 px-4 py-2.5 pt-safe flex flex-col gap-2 border-b border-slate-200 bg-white">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setMapExpanded(false)}
+                aria-label="Tutup Peta"
+                className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <span className="font-display text-sm font-bold text-slate-900">
+                Geser Pin di Peta
+              </span>
+              <button
+                type="button"
+                onClick={() => setMapExpanded(false)}
+                className="min-h-[36px] px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+              >
+                Selesai
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setMapPinMode('pickup')}
+                className={`min-h-[34px] rounded-lg text-xs font-bold transition-all ${
+                  mapPinMode === 'pickup'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Titik Jemput
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapPinMode('destination')}
+                className={`min-h-[34px] rounded-lg text-xs font-bold transition-all ${
+                  mapPinMode === 'destination'
+                    ? 'bg-pink-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Titik Tujuan
+              </button>
+            </div>
           </div>
           <div className="relative flex-1 w-full">
             <CustomerBookingOsmMap
               pickupCoords={pickupCoords}
               destinationCoords={destinationCoords}
-              onMapPickDestination={(coords) => {
-                void handleMapPickDestination(coords);
+              pinMode={mapPinMode}
+              showPickupDragHint={mapPinMode === 'pickup'}
+              onDragPickup={(coords) => {
+                void handleDragOrPickPickup(coords);
+              }}
+              onDragDestination={(coords) => {
+                void handleDragOrPickDestination(coords);
+              }}
+              onMapTap={(coords) => {
+                if (mapPinMode === 'pickup') {
+                  void handleDragOrPickPickup(coords);
+                } else {
+                  void handleDragOrPickDestination(coords);
+                }
               }}
               onLocateMe={() => {
-                void handleCaptureGps();
+                void handleManualUseMyGps();
               }}
             />
           </div>
           <div className="shrink-0 px-4 py-3 pb-safe bg-white border-t border-slate-200 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] text-slate-500">Tujuan Terpilih</p>
+              <p className="text-[11px] text-slate-500">
+                {mapPinMode === 'pickup'
+                  ? reverseGeocodingPickup
+                    ? 'Memperbarui alamat titik jemput...'
+                    : 'Titik Jemput (ketuk / geser pin biru)'
+                  : 'Tujuan (ketuk / geser pin merah)'}
+              </p>
               <p className="text-xs font-bold text-slate-900 truncate">
-                {destination || 'Ketuk area pada peta untuk menentukan tujuan'}
+                {mapPinMode === 'pickup'
+                  ? pickup || 'Ketuk peta atau geser pin untuk memilih titik jemput'
+                  : destination || 'Ketuk peta atau geser pin untuk memilih tujuan'}
               </p>
             </div>
             <button
@@ -1533,6 +1878,112 @@ const CustomerGojekBooking: React.FC = () => {
               className="shrink-0 min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#7c3aed] to-[#c026d3] text-white text-xs font-bold"
             >
               Gunakan Titik
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Draggable Pickup Pin Confirmation Map — Opens AFTER clicking "Pesan Sekarang" */}
+      {pickupConfirmOpen && selectedVehicle && activeFareInfo && selectedPayment && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi Titik Jemput di Peta"
+          className="fixed inset-0 z-50 flex flex-col bg-white"
+        >
+          <div className="shrink-0 h-14 px-4 pt-safe flex items-center justify-between border-b border-slate-200 bg-white">
+            <button
+              type="button"
+              onClick={() => setPickupConfirmOpen(false)}
+              aria-label="Kembali ubah pesanan"
+              className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="text-center min-w-0">
+              <p className="font-display text-sm font-bold text-slate-900 truncate">
+                Geser Pin Titik Jemput
+              </p>
+              <p className="text-[10px] text-slate-500">
+                Geser pin biru tepat ke lokasi penjemputan
+              </p>
+            </div>
+            <div className="w-10 h-10 shrink-0" />
+          </div>
+
+          <div className="relative flex-1 w-full">
+            <CustomerBookingOsmMap
+              pickupCoords={pickupCoords ?? DEFAULT_MAP_CENTER}
+              destinationCoords={destinationCoords}
+              pinMode="pickup"
+              showPickupDragHint
+              focusOnlyPickup
+              onDragPickup={(coords) => {
+                void handleDragOrPickPickup(coords);
+              }}
+              onDragDestination={(coords) => {
+                void handleDragOrPickDestination(coords);
+              }}
+              onMapTap={(coords) => {
+                void handleDragOrPickPickup(coords);
+              }}
+            />
+            <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[330] px-3.5 py-1.5 rounded-full bg-white/95 border border-blue-200 shadow-md text-[11px] font-semibold text-blue-700 whitespace-nowrap">
+              {reverseGeocodingPickup
+                ? 'Memperbarui alamat dari pin...'
+                : 'Geser pin biru atau ketuk peta'}
+            </div>
+          </div>
+
+          <div className="shrink-0 px-4 pt-3.5 pb-[calc(0.9rem+var(--safe-bottom,0px))] bg-white border-t border-slate-200 shadow-[0_-8px_28px_rgba(15,23,42,0.08)] space-y-3">
+            <div className="space-y-1">
+              <label
+                htmlFor="confirm-pickup-input"
+                className="block text-[11px] font-semibold text-blue-700"
+              >
+                Alamat Titik Jemput (otomatis berubah saat pin digeser)
+              </label>
+              <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/40 px-3 py-2">
+                <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                <input
+                  id="confirm-pickup-input"
+                  type="text"
+                  value={pickup}
+                  onChange={(e) => setPickup(e.target.value)}
+                  placeholder="Ketik alamat titik jemput..."
+                  className="flex-1 min-w-0 bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+                {pickup && (
+                  <button
+                    type="button"
+                    onClick={() => setPickup('')}
+                    aria-label="Hapus alamat titik jemput"
+                    className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center text-slate-500 shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+              <span className="truncate">
+                Ke <strong className="text-slate-900">{destination}</strong>
+              </span>
+              <span className="font-mono-num font-bold text-emerald-700 shrink-0">
+                {formatRupiah(activeFareInfo.finalFare)}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmPickupAndOrder}
+              disabled={!pickup.trim() || reverseGeocodingPickup}
+              className="w-full min-h-[50px] px-5 rounded-full bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white text-sm font-bold shadow-[0_10px_28px_rgba(99,102,241,0.36)] active:scale-[0.98] disabled:opacity-60 transition-all"
+            >
+              {reverseGeocodingPickup
+                ? 'Memperbarui alamat...'
+                : 'Konfirmasi Titik Jemput & Pesan'}
             </button>
           </div>
         </div>
@@ -2102,8 +2553,9 @@ export const MobilityFoodScreen: React.FC = () => {
     navigate,
     latestDeviceGps,
     probeDeviceGps,
+    showToast,
   } = useApp();
-  const [address, setAddress] = useState('Jl. Senopati No. 48, Jakarta Selatan');
+  const [address, setAddress] = useState('');
   const [gpsPending, setGpsPending] = useState(false);
   const [selectedMenu, setSelectedMenu] = useState([
     { id: 'f1', name: 'Nasi Ayam Bakar Madu', price: 42000, qty: 1 },
@@ -2129,6 +2581,10 @@ export const MobilityFoodScreen: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!address.trim()) {
+      showToast('Ketik alamat pengantaran terlebih dahulu');
+      return;
+    }
     const activeItems = selectedMenu.filter((i) => i.qty > 0);
     if (!activeItems.length) return;
     const created = createFoodCourierOrder({
@@ -2137,7 +2593,7 @@ export const MobilityFoodScreen: React.FC = () => {
       title: activeItems.map((i) => `${i.qty}x ${i.name}`).join(', '),
       summary: `${activeItems.length} menu · Ongkir ${formatRupiah(deliveryFee)}`,
       pickup: 'Dapur Nusantara Kemang',
-      destination: address,
+      destination: address.trim(),
       estimatedTotal: total,
       gpsCoordinatesLabel: latestDeviceGps
         ? `${latestDeviceGps.lat}, ${latestDeviceGps.lng}`
@@ -2158,11 +2614,9 @@ export const MobilityFoodScreen: React.FC = () => {
 
         <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-emerald-100 space-y-0.5">
-              <p className="font-semibold">Lokasi Pengantaran Otomatis</p>
+              <p className="font-semibold">Lokasi Pengantaran Fleksibel</p>
               <p className="text-[11px] text-emerald-200/80">
-                {latestDeviceGps
-                  ? 'Titik lokasi perangkat aktif'
-                  : 'Gunakan lokasi otomatis untuk pengantaran akurat'}
+                Ketik alamat penerima secara manual atau gunakan GPS bila perlu.
               </p>
             </div>
             <button
@@ -2171,7 +2625,7 @@ export const MobilityFoodScreen: React.FC = () => {
               disabled={gpsPending}
               className="min-h-[38px] px-3 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-semibold text-white"
             >
-              {gpsPending ? 'Mencari...' : 'Perbarui Lokasi'}
+              {gpsPending ? 'Mencari...' : 'Pakai GPS (Opsional)'}
             </button>
         </div>
 
@@ -2216,12 +2670,25 @@ export const MobilityFoodScreen: React.FC = () => {
 
         <div className="rounded-2xl crystal-glass p-4 space-y-2">
           <label className="block text-xs font-medium text-slate-300">Alamat Pengantaran</label>
-          <input
-            type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-          />
+          <div className="relative flex items-center">
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Ketik alamat pengantaran..."
+              className="w-full min-h-[44px] pl-3.5 pr-10 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-400"
+            />
+            {address && (
+              <button
+                type="button"
+                onClick={() => setAddress('')}
+                aria-label="Hapus alamat pengantaran"
+                className="absolute right-2 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
           <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/[0.08]">
             <span>Total Biaya (Termasuk Ongkir)</span>
             <span className="font-mono-num text-violet-300">{formatRupiah(total)}</span>
@@ -2259,7 +2726,7 @@ export const MobilityCourierScreen: React.FC<{
   const [serviceId, setServiceId] = useState<Exclude<LogisticsServiceId, 'food'>>(mode);
   const spec = LOGISTICS_SERVICES[serviceId];
 
-  const [pickup, setPickup] = useState(() => detectedLocationLabel || 'Lokasi Saat Ini');
+  const [pickup, setPickup] = useState('');
   const [destination, setDestination] = useState('');
   const [itemTitle, setItemTitle] = useState(spec.defaultItemTitle);
   const [weightKg, setWeightKg] = useState(spec.defaultWeightKg);
@@ -2282,7 +2749,10 @@ export const MobilityCourierScreen: React.FC<{
   const handleCaptureGps = async () => {
     setGpsPending(true);
     const fix = await probeDeviceGps();
-    if (fix && detectedLocationLabel) {
+    if (fix) {
+      const label = await reverseGeocodeHumanLabel(fix.lat, fix.lng, 'Titik Jemput GPS');
+      setPickup(label);
+    } else if (detectedLocationLabel) {
       setPickup(detectedLocationLabel);
     }
     setGpsPending(false);
@@ -2348,13 +2818,25 @@ export const MobilityCourierScreen: React.FC<{
             <label className="block text-xs font-semibold text-pink-200">
               Tujuan Penerima
             </label>
-            <input
-              type="text"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              placeholder="Mau kirim ke mana?"
-              className="w-full min-h-[48px] px-3.5 rounded-xl bg-white/[0.06] border border-pink-400/25 text-sm text-white placeholder:text-slate-400"
-            />
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder="Mau kirim ke mana?"
+                className="w-full min-h-[48px] pl-3.5 pr-10 rounded-xl bg-white/[0.06] border border-pink-400/25 text-sm text-white placeholder:text-slate-400"
+              />
+              {destination && (
+                <button
+                  type="button"
+                  onClick={() => setDestination('')}
+                  aria-label="Hapus tujuan penerima"
+                  className="absolute right-2.5 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -2367,16 +2849,28 @@ export const MobilityCourierScreen: React.FC<{
                 disabled={gpsPending}
                 className="text-[11px] font-semibold text-cyan-300 hover:text-white"
               >
-                {gpsPending ? 'Mencari...' : 'Perbarui Lokasi'}
+                {gpsPending ? 'Mencari...' : 'Pakai GPS (Opsional)'}
               </button>
             </div>
-            <input
-              type="text"
-              value={pickup}
-              onChange={(e) => setPickup(e.target.value)}
-              placeholder="Titik jemput otomatis dari lokasi Anda"
-              className="w-full min-h-[48px] px-3.5 rounded-xl bg-white/[0.06] border border-cyan-400/25 text-sm text-white placeholder:text-slate-400"
-            />
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                value={pickup}
+                onChange={(e) => setPickup(e.target.value)}
+                placeholder="Ketik alamat titik jemput barang..."
+                className="w-full min-h-[48px] pl-3.5 pr-10 rounded-xl bg-white/[0.06] border border-cyan-400/25 text-sm text-white placeholder:text-slate-400"
+              />
+              {pickup && (
+                <button
+                  type="button"
+                  onClick={() => setPickup('')}
+                  aria-label="Hapus titik jemput barang"
+                  className="absolute right-2.5 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">Jenis / Nama Barang</label>

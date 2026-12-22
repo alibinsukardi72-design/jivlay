@@ -161,7 +161,11 @@ export async function hashPinCode(pin: string): Promise<string> {
  * Reverse-geocodes GPS coordinates into a clean, human-readable place name
  * without ever exposing numeric latitude/longitude coordinates to users.
  */
-export async function reverseGeocodeHumanLabel(lat: number, lng: number): Promise<string> {
+export async function reverseGeocodeHumanLabel(
+  lat: number,
+  lng: number,
+  fallbackLabel = 'Lokasi Saat Ini'
+): Promise<string> {
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 5000);
@@ -172,7 +176,7 @@ export async function reverseGeocodeHumanLabel(lat: number, lng: number): Promis
       { signal: controller.signal }
     );
     window.clearTimeout(timer);
-    if (!res.ok) return 'Lokasi Saat Ini';
+    if (!res.ok) return fallbackLabel;
     const data = (await res.json()) as {
       name?: string;
       display_name?: string;
@@ -211,8 +215,8 @@ export async function reverseGeocodeHumanLabel(lat: number, lng: number): Promis
         .slice(0, 2);
       if (parts.length > 0) return parts.join(', ');
     }
-    return 'Lokasi Saat Ini';
+    return fallbackLabel;
   } catch {
-    return 'Lokasi Saat Ini';
+    return fallbackLabel;
   }
 }
