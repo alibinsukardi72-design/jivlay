@@ -1,0 +1,10 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/send-otp", "destination": "/api/otp/send" },
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/admin/((?!.*\\.).*)", "destination": "/admin/index.html" },
+    { "source": "/((?!api/|admin/|.*\\.).*)", "destination": "/index.html" }
+  ]
+}

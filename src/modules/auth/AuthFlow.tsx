@@ -452,6 +452,7 @@ export const AuthScreen: React.FC = () => {
   const [otpError, setOtpError] = useState('');
   const [otpSendError, setOtpSendError] = useState('');
   const [otpTargetPhone, setOtpTargetPhone] = useState('');
+  const [otpChallengeToken, setOtpChallengeToken] = useState('');
   const [otpSending, setOtpSending] = useState(false);
   const [otpResendTimer, setOtpResendTimer] = useState(0);
   const [devOtpPreview, setDevOtpPreview] = useState<string | null>(null);
@@ -548,6 +549,7 @@ export const AuthScreen: React.FC = () => {
         phone?: string;
         cooldownSec?: number;
         retryAfterSec?: number;
+        challengeToken?: string;
         sandbox?: boolean;
         sandboxCode?: string;
       } = {};
@@ -574,6 +576,9 @@ export const AuthScreen: React.FC = () => {
       }
       if (data.phone) {
         setOtpTargetPhone(data.phone);
+      }
+      if (typeof data.challengeToken === 'string' && data.challengeToken) {
+        setOtpChallengeToken(data.challengeToken);
       }
       if (data.sandbox && data.sandboxCode) {
         setDevOtpPreview(data.sandboxCode);
@@ -633,11 +638,15 @@ export const AuthScreen: React.FC = () => {
       const res = await fetch('/api/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: otpTargetPhone || phone.trim(), code: otpCode }),
+        body: JSON.stringify({
+          phone: otpTargetPhone || phone.trim(),
+          code: otpCode,
+          challengeToken: otpChallengeToken,
+        }),
       });
       const data = (await res.json()) as { ok?: boolean; message?: string };
       if (!res.ok || !data.ok) {
-        setOtpError('Kode salah, coba lagi');
+        setOtpError(data.message || 'Kode salah, coba lagi');
         return;
       }
       setPinCreate('');

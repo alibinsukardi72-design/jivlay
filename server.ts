@@ -338,6 +338,53 @@ function hashOtp(phone: string, code: string): string {
   return crypto.createHmac('sha256', OTP_SECRET).update(`${phone}:${code}`).digest('hex');
 }
 
+function signOtpChallenge(payload: {
+  phone: string;
+  hash: string;
+  expiresAt: number;
+  lastSentAt: number;
+}): string {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', OTP_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyOtpChallenge(
+  token: string
+): { phone: string; hash: string; expiresAt: number; lastSentAt: number } | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', OTP_SECRET).update(encoded).digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+      phone?: unknown;
+      hash?: unknown;
+      expiresAt?: unknown;
+      lastSentAt?: unknown;
+    };
+    if (
+      typeof parsed.phone === 'string' &&
+      typeof parsed.hash === 'string' &&
+      typeof parsed.expiresAt === 'number'
+    ) {
+      return {
+        phone: parsed.phone,
+        hash: parsed.hash,
+        expiresAt: parsed.expiresAt,
+        lastSentAt: typeof parsed.lastSentAt === 'number' ? parsed.lastSentAt : 0,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function safeEqualHex(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'hex');
   const bufB = Buffer.from(b, 'hex');
@@ -517,14 +564,14 @@ async function startServer() {
   });
 
   // WhatsApp OTP via Fonnte (never Firebase SMS)
-  app.post('/api/otp/send', async (req: Request, res: Response) => {
+  const handleSendOtp = async (req: Request, res: Response) => {
     const rawPhone = typeof req.body?.phone === 'string' ? req.body.phone : '';
     const normalized = normalizeIndonesianPhone(rawPhone);
     if (!normalized) {
       return res.status(400).json({
         ok: false,
         provider: 'fonnte',
-        message: 'Nomor WhatsApp tidak valid (contoh: 081234567890 atau 6281234567890).',
+        message: 'Nomor WhatsApp tidak valid (contoh: +62 81234567890 atau 6281234567890).',
       });
     }
 
@@ -551,9 +598,11 @@ async function startServer() {
     }
 
     const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = hashOtp(normalized, code);
+    const expiresAt = now + 5 * 60 * 1000;
     otpStore.set(normalized, {
-      hash: hashOtp(normalized, code),
-      expiresAt: now + 5 * 60 * 1000,
+      hash: codeHash,
+      expiresAt,
       lastSentAt: now,
       attempts: 0,
     });
@@ -625,12 +674,20 @@ async function startServer() {
         });
       }
 
+      const challengeToken = signOtpChallenge({
+        phone: normalized,
+        hash: codeHash,
+        expiresAt,
+        lastSentAt: now,
+      });
+
       return res.json({
         ok: true,
         provider: 'fonnte',
         sandbox: false,
         phone: normalized,
         cooldownSec: 60,
+        challengeToken,
         message: 'Kode OTP WhatsApp berhasil dikirim via Fonnte.',
       });
     } catch (err) {
@@ -645,15 +702,34 @@ async function startServer() {
         message: `Gagal menghubungi Fonnte: ${safeErr}`,
       });
     }
-  });
+  };
+
+  app.post('/api/otp/send', handleSendOtp);
+  app.post('/api/send-otp', handleSendOtp);
 
   app.post('/api/otp/verify', (req: Request, res: Response) => {
     const rawPhone = typeof req.body?.phone === 'string' ? req.body.phone : '';
     const rawCode = typeof req.body?.code === 'string' ? req.body.code.replace(/\D/g, '') : '';
+    const challengeToken = typeof req.body?.challengeToken === 'string' ? req.body.challengeToken.trim() : '';
     const normalized = normalizeIndonesianPhone(rawPhone);
 
     if (!normalized || rawCode.length !== 6) {
       return res.status(400).json({ ok: false, message: 'Masukkan nomor WhatsApp dan 6 digit kode OTP.' });
+    }
+
+    if (challengeToken) {
+      const challenge = verifyOtpChallenge(challengeToken);
+      if (!challenge || challenge.phone !== normalized) {
+        return res.status(401).json({ ok: false, message: 'Kode OTP tidak valid. Silakan kirim ulang kode.' });
+      }
+      if (Date.now() > challenge.expiresAt) {
+        return res.status(410).json({ ok: false, message: 'Kode OTP sudah kedaluwarsa. Kirim ulang OTP.' });
+      }
+      if (!safeEqualHex(hashOtp(normalized, rawCode), challenge.hash)) {
+        return res.status(401).json({ ok: false, message: 'Kode OTP WhatsApp tidak cocok.' });
+      }
+      otpStore.delete(normalized);
+      return res.json({ ok: true, provider: 'fonnte', phone: normalized, message: 'WhatsApp berhasil diverifikasi via Fonnte.' });
     }
 
     const record = otpStore.get(normalized);
