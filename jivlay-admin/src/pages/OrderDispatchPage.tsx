@@ -127,7 +127,7 @@ export const OrderDispatchPage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            Pantau langsung seluruh pesanan Motor, JIVFood, JIVKurir, Mobil L, Mobil XL, Pickup Bak, Pickup Box, Mobil Van, Engkel, dan Van Besar beserta metode pembayarannya.
+            Pantau langsung seluruh pesanan Motor, Mobil L, Mobil XL, JIVKurir, JIVFood, Pickup Bak, Pickup Box, Mobil Van, Engkel, dan Van Besar beserta metode pembayarannya.
           </p>
         </div>
         <button
@@ -196,7 +196,7 @@ export const OrderDispatchPage: React.FC = () => {
         <EmptyCollectionState
           collectionName="trips"
           title="Belum Ada Data Order"
-          description="Pesanan Motor, JIVFood, JIVKurir, Mobil L, Mobil XL, Pickup Bak Kecil, Pickup Box Kecil, Mobil Van, Engkel, dan Van Besar akan muncul otomatis secara langsung di sini."
+          description="Pesanan Motor, Mobil L, Mobil XL, JIVKurir, JIVFood, Pickup Bak, Pickup Box, Mobil Van, Engkel, dan Van Besar akan muncul otomatis secara langsung di sini."
         />
       ) : (
         <div className="rounded-2xl crystal-panel overflow-x-auto">

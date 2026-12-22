@@ -7,11 +7,11 @@ import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, MainTab, UserProfile } from '../../types/jivlay';
 import {
-  AuroraCustomerPin3DIcon,
+  AuroraCustomerCrown3DIcon,
+  AuroraHelmet3DIcon,
   AuroraHome3DIcon,
   AuroraIconProps,
   AuroraProfile3DIcon,
-  AuroraRider3DIcon,
   AuroraVideo3DIcon,
 } from './AuroraNavIcons';
 
@@ -338,9 +338,9 @@ const NAV_ITEMS: {
   icon: React.ComponentType<AuroraIconProps>;
 }[] = [
   { id: 'home', labelId: 'Beranda', labelEn: 'Home', labelAr: 'الرئيسية', icon: AuroraHome3DIcon },
-  { id: 'customer', labelId: 'Customer', labelEn: 'Customer', labelAr: 'العميل', icon: AuroraCustomerPin3DIcon },
+  { id: 'customer', labelId: 'Customer', labelEn: 'Customer', labelAr: 'العميل', icon: AuroraCustomerCrown3DIcon },
   { id: 'video', labelId: 'Video', labelEn: 'Video', labelAr: 'فيديو', icon: AuroraVideo3DIcon },
-  { id: 'rider', labelId: 'Rider', labelEn: 'Rider', labelAr: 'السائق', icon: AuroraRider3DIcon },
+  { id: 'rider', labelId: 'Rider', labelEn: 'Rider', labelAr: 'السائق', icon: AuroraHelmet3DIcon },
   { id: 'profile', labelId: 'Profil', labelEn: 'Profile', labelAr: 'الملف الشخصي', icon: AuroraProfile3DIcon },
 ];
 

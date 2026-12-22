@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Lock, RefreshCw, Save, Unlock } from 'lucide-react';
+import { Lock, RefreshCw, Save } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   EmptyCollectionState,
@@ -32,7 +32,6 @@ export const FinancialManagementPage: React.FC = () => {
   const [commissionPercent, setCommissionPercent] = useState('5');
   const [serviceFeeFlat, setServiceFeeFlat] = useState('0');
   const [dailyAppRentalFee, setDailyAppRentalFee] = useState('0');
-  const [pricingUnlocked, setPricingUnlocked] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
 
   const [orderRef, setOrderRef] = useState('');
@@ -118,7 +117,6 @@ export const FinancialManagementPage: React.FC = () => {
       setCommissionPercent(String(nextCommission));
       setServiceFeeFlat(String(nextServiceFee));
       setDailyAppRentalFee(String(nextDailyRental));
-      setPricingUnlocked(false);
       showToast(`Pengaturan harga disimpan: Komisi ${nextCommission}%, Biaya Layanan Rp ${nextServiceFee.toLocaleString('id-ID')}, Sewa App Rp ${nextDailyRental.toLocaleString('id-ID')}.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan tarif ke Firestore.');
@@ -260,26 +258,15 @@ export const FinancialManagementPage: React.FC = () => {
         <form onSubmit={handleSavePricing} className="rounded-2xl crystal-panel p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-sm font-semibold text-white">Konfigurasi Tarif &amp; Komisi (/pengaturan_harga/default)</h2>
-            {isSuperAdmin && (
-              <button
-                type="button"
-                onClick={() => setPricingUnlocked((v) => !v)}
-                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
-                  pricingUnlocked
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                    : 'crystal-subtle border-white/15 text-emerald-200 hover:bg-white/10'
-                }`}
-              >
-                {pricingUnlocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{pricingUnlocked ? 'Kunci Kembali' : 'Edit / Buka Kunci'}</span>
-              </button>
-            )}
+            <span className="text-[11px] text-slate-400">
+              {isSuperAdmin ? 'Bebas diubah Owner kapan saja' : 'Hanya Owner yang dapat mengubah'}
+            </span>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
-                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3 text-emerald-300" />}
-                <span>Komisi (%){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+                {!isSuperAdmin && <Lock className="w-3 h-3 text-slate-400" />}
+                <span>Komisi (%)</span>
               </label>
               <input
                 type="number"
@@ -287,52 +274,52 @@ export const FinancialManagementPage: React.FC = () => {
                 max={100}
                 step={0.5}
                 value={commissionPercent}
-                readOnly={!pricingUnlocked || !isSuperAdmin}
-                disabled={!pricingUnlocked || !isSuperAdmin}
+                readOnly={!isSuperAdmin}
+                disabled={!isSuperAdmin}
                 onChange={(e) => setCommissionPercent(e.target.value)}
                 className={`w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num ${
-                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
                 }`}
               />
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
-                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3 text-emerald-300" />}
-                <span>Biaya Layanan (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+                {!isSuperAdmin && <Lock className="w-3 h-3 text-slate-400" />}
+                <span>Biaya Layanan (Rp)</span>
               </label>
               <input
                 type="number"
                 min={0}
                 value={serviceFeeFlat}
-                readOnly={!pricingUnlocked || !isSuperAdmin}
-                disabled={!pricingUnlocked || !isSuperAdmin}
+                readOnly={!isSuperAdmin}
+                disabled={!isSuperAdmin}
                 onChange={(e) => setServiceFeeFlat(e.target.value)}
                 className={`w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num ${
-                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
                 }`}
               />
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
-                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3 text-emerald-300" />}
-                <span>Sewa App Driver (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+                {!isSuperAdmin && <Lock className="w-3 h-3 text-slate-400" />}
+                <span>Sewa App Driver (Rp)</span>
               </label>
               <input
                 type="number"
                 min={0}
                 value={dailyAppRentalFee}
-                readOnly={!pricingUnlocked || !isSuperAdmin}
-                disabled={!pricingUnlocked || !isSuperAdmin}
+                readOnly={!isSuperAdmin}
+                disabled={!isSuperAdmin}
                 onChange={(e) => setDailyAppRentalFee(e.target.value)}
                 className={`w-full min-h-[42px] rounded-xl crystal-input px-3 text-sm font-mono-num ${
-                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
                 }`}
               />
             </div>
           </div>
           <button
             type="submit"
-            disabled={savingConfig || !isSuperAdmin || !pricingUnlocked}
+            disabled={savingConfig || !isSuperAdmin}
             className="min-h-[42px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <Save className="w-4 h-4" />

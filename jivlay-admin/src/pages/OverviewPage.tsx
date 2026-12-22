@@ -19,10 +19,10 @@ import {
   AdminModuleId,
   DriverDoc,
   GenericFirestoreDoc,
+  ORDERED_SERVICE_PRICING_LIST,
   PlatformWalletDoc,
   TripDoc,
   VehicleFleetDoc,
-  formatServiceLabel,
   normalizeServiceKey,
 } from '../types/admin';
 
@@ -185,9 +185,9 @@ export const OverviewPage: React.FC<{
         (p) => p.isSuspicious === true || p.duplicateSuspected === true || p.status === 'flagged'
       ).length,
       criticalAlertsCount: aiEvents.filter((a) => a.severity === 'critical' || a.severity === 'high').length,
-      serviceCounts: Array.from(serviceMap.entries()).map(([key, value]) => ({
-        label: formatServiceLabel(key),
-        value,
+      serviceCounts: ORDERED_SERVICE_PRICING_LIST.map((svc) => ({
+        label: svc.label,
+        value: serviceMap.get(svc.id) ?? 0,
       })),
       recentAlerts: [...sosAlerts, ...aiEvents].slice(0, 8),
       errors: Array.from(new Set(Object.values(errorMap))),
@@ -299,7 +299,7 @@ export const OverviewPage: React.FC<{
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BarChartPanel
           title="Distribusi Layanan Order JIVLAY"
-          subtitle="Motor, JIVFood, JIVKurir, Mobil L, Mobil XL, Pickup Bak, Pickup Box, Mobil Van, Engkel & Van Besar"
+          subtitle="Motor, Mobil L, Mobil XL, JIVKurir, JIVFood, Pickup Bak, Pickup Box, Mobil Van, Engkel & Van Besar"
           data={data.serviceCounts}
         />
 

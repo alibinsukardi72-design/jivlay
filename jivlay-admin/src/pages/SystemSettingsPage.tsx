@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Database, Lock, MapPin, RefreshCw, Save, Settings2, Unlock, Zap } from 'lucide-react';
+import { Database, Lock, MapPin, RefreshCw, RotateCcw, Save, Settings2, Zap } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   ErrorAlertStrip,
@@ -11,7 +11,12 @@ import { WilayahImportCard } from '../components/WilayahImportCard';
 import { db } from '../config/firebase';
 import { fetchCollectionCountSafe, fetchDocSafe } from '../repositories/firestoreRepo';
 import { useAdminAuth } from '../state/AdminAuthContext';
-import { GenericFirestoreDoc } from '../types/admin';
+import {
+  DEFAULT_SERVICE_RATES,
+  GenericFirestoreDoc,
+  ORDERED_SERVICE_PRICING_LIST,
+  ServiceRateKey,
+} from '../types/admin';
 import {
   DEFAULT_SURGE_SLOTS,
   LOCKED_COMMISSION_PERCENT,
@@ -97,12 +102,25 @@ const COLLECTION_REGISTRY: RegistryItem[] = [
   { name: 'system_settings', area: 'GFLY_ADMIN', purpose: 'Konfigurasi sistem GFly' },
 ];
 
+type ServiceRateInputs = Record<ServiceRateKey, { perKm: string; minFare: string }>;
+
+function createDefaultServiceRateInputs(): ServiceRateInputs {
+  const out = {} as ServiceRateInputs;
+  for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+    out[svc.id] = {
+      perKm: String(svc.defaultPerKm),
+      minFare: String(svc.defaultMinFare),
+    };
+  }
+  return out;
+}
+
 export const SystemSettingsPage: React.FC = () => {
   const { canAccessModule, adminProfile, showToast } = useAdminAuth();
   const allowed = canAccessModule('system_settings');
   const isSuperAdmin = adminProfile?.role === 'super_admin';
 
-  const [activeTab, setActiveTab] = useState<'surge' | 'system' | 'wilayah' | 'registry'>('surge');
+  const [activeTab, setActiveTab] = useState<'surge' | 'system' | 'wilayah' | 'registry'>('system');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -114,16 +132,14 @@ export const SystemSettingsPage: React.FC = () => {
   const [maxPinAttempts, setMaxPinAttempts] = useState('5');
   const [autoFlagRiskScore, setAutoFlagRiskScore] = useState('75');
 
-  const [ojekMotorBaseFare, setOjekMotorBaseFare] = useState('8000');
-  const [ojekMotorPerKm, setOjekMotorPerKm] = useState('2500');
-  const [ojekMobilBaseFare, setOjekMobilBaseFare] = useState('18000');
-  const [ojekMobilPerKm, setOjekMobilPerKm] = useState('5000');
+  const [serviceRates, setServiceRates] = useState<ServiceRateInputs>(() =>
+    createDefaultServiceRateInputs()
+  );
   const [coinPriceIdr, setCoinPriceIdr] = useState('200');
   const [videoPlatformFeePercent, setVideoPlatformFeePercent] = useState('20');
   const [commissionPercent, setCommissionPercent] = useState(String(LOCKED_COMMISSION_PERCENT));
   const [serviceFeeFlat, setServiceFeeFlat] = useState(String(LOCKED_SERVICE_FEE_FLAT));
   const [dailyAppRentalFee, setDailyAppRentalFee] = useState(String(LOCKED_DAILY_APP_RENTAL_FEE));
-  const [pricingUnlocked, setPricingUnlocked] = useState(false);
   const [surgeSlots, setSurgeSlots] = useState<SurgeSlot[]>(
     () => DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] }))
   );
@@ -157,10 +173,37 @@ export const SystemSettingsPage: React.FC = () => {
       }
       const activePriceData = hargaRes.data ?? priceRes.data;
       if (activePriceData) {
-        if (activePriceData.ojekMotorBaseFare !== undefined) setOjekMotorBaseFare(String(activePriceData.ojekMotorBaseFare));
-        if (activePriceData.ojekMotorPerKm !== undefined) setOjekMotorPerKm(String(activePriceData.ojekMotorPerKm));
-        if (activePriceData.ojekMobilBaseFare !== undefined) setOjekMobilBaseFare(String(activePriceData.ojekMobilBaseFare));
-        if (activePriceData.ojekMobilPerKm !== undefined) setOjekMobilPerKm(String(activePriceData.ojekMobilPerKm));
+        const rawRates =
+          activePriceData.serviceRates && typeof activePriceData.serviceRates === 'object'
+            ? (activePriceData.serviceRates as Record<string, Record<string, unknown>>)
+            : {};
+        const nextRates = createDefaultServiceRateInputs();
+        for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+          const entry = rawRates[svc.id];
+          if (entry && typeof entry === 'object') {
+            if (entry.perKm !== undefined && Number.isFinite(Number(entry.perKm))) {
+              nextRates[svc.id].perKm = String(Math.max(0, Number(entry.perKm)));
+            }
+            if (entry.minFare !== undefined && Number.isFinite(Number(entry.minFare))) {
+              nextRates[svc.id].minFare = String(Math.max(0, Number(entry.minFare)));
+            }
+          } else if (svc.id === 'motor') {
+            if (activePriceData.ojekMotorPerKm !== undefined && Number.isFinite(Number(activePriceData.ojekMotorPerKm))) {
+              nextRates.motor.perKm = String(Math.max(0, Number(activePriceData.ojekMotorPerKm)));
+            }
+            if (activePriceData.ojekMotorBaseFare !== undefined && Number.isFinite(Number(activePriceData.ojekMotorBaseFare))) {
+              nextRates.motor.minFare = String(Math.max(0, Number(activePriceData.ojekMotorBaseFare)));
+            }
+          } else if (svc.id === 'mobil_l') {
+            if (activePriceData.ojekMobilPerKm !== undefined && Number.isFinite(Number(activePriceData.ojekMobilPerKm))) {
+              nextRates.mobil_l.perKm = String(Math.max(0, Number(activePriceData.ojekMobilPerKm)));
+            }
+            if (activePriceData.ojekMobilBaseFare !== undefined && Number.isFinite(Number(activePriceData.ojekMobilBaseFare))) {
+              nextRates.mobil_l.minFare = String(Math.max(0, Number(activePriceData.ojekMobilBaseFare)));
+            }
+          }
+        }
+        setServiceRates(nextRates);
         if (activePriceData.coinPriceIdr !== undefined) setCoinPriceIdr(String(activePriceData.coinPriceIdr));
         if (activePriceData.videoPlatformFeePercent !== undefined) setVideoPlatformFeePercent(String(activePriceData.videoPlatformFeePercent));
         if (activePriceData.commissionPercent !== undefined) setCommissionPercent(String(activePriceData.commissionPercent));
@@ -202,20 +245,50 @@ export const SystemSettingsPage: React.FC = () => {
     return max !== undefined ? Math.min(max, clamped) : clamped;
   };
 
-  const buildPricingPayload = () => ({
-    ojekMotorBaseFare: parseNonNeg(ojekMotorBaseFare, 8000),
-    ojekMotorPerKm: parseNonNeg(ojekMotorPerKm, 2500),
-    ojekMobilBaseFare: parseNonNeg(ojekMobilBaseFare, 18000),
-    ojekMobilPerKm: parseNonNeg(ojekMobilPerKm, 5000),
-    coinPriceIdr: Math.max(1, parseNonNeg(coinPriceIdr, 200)),
-    videoPlatformFeePercent: parseNonNeg(videoPlatformFeePercent, 20, 80),
-    commissionPercent: parseNonNeg(commissionPercent, LOCKED_COMMISSION_PERCENT, 100),
-    serviceFeeFlat: parseNonNeg(serviceFeeFlat, LOCKED_SERVICE_FEE_FLAT),
-    dailyAppRentalFee: parseNonNeg(dailyAppRentalFee, LOCKED_DAILY_APP_RENTAL_FEE),
-    surgeSlots: normalizeSurgeSlots(surgeSlots),
-  });
+  const updateServiceRateField = (
+    key: ServiceRateKey,
+    field: 'perKm' | 'minFare',
+    value: string
+  ) => {
+    setServiceRates((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], [field]: value },
+    }));
+  };
+
+  const handleResetDefaultRates = () => {
+    setServiceRates(createDefaultServiceRateInputs());
+    showToast('Nilai harga dikembalikan ke standar Gojek / Grab / Lalamove (klik Simpan untuk menerapkan ke Customer).');
+  };
+
+  const buildPricingPayload = () => {
+    const normalizedServiceRates = {} as Record<ServiceRateKey, { perKm: number; minFare: number }>;
+    for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+      normalizedServiceRates[svc.id] = {
+        perKm: parseNonNeg(serviceRates[svc.id].perKm, DEFAULT_SERVICE_RATES[svc.id].perKm),
+        minFare: parseNonNeg(serviceRates[svc.id].minFare, DEFAULT_SERVICE_RATES[svc.id].minFare),
+      };
+    }
+    return {
+      serviceRates: normalizedServiceRates,
+      ojekMotorBaseFare: normalizedServiceRates.motor.minFare,
+      ojekMotorPerKm: normalizedServiceRates.motor.perKm,
+      ojekMobilBaseFare: normalizedServiceRates.mobil_l.minFare,
+      ojekMobilPerKm: normalizedServiceRates.mobil_l.perKm,
+      coinPriceIdr: Math.max(1, parseNonNeg(coinPriceIdr, 200)),
+      videoPlatformFeePercent: parseNonNeg(videoPlatformFeePercent, 20, 80),
+      commissionPercent: parseNonNeg(commissionPercent, LOCKED_COMMISSION_PERCENT, 100),
+      serviceFeeFlat: parseNonNeg(serviceFeeFlat, LOCKED_SERVICE_FEE_FLAT),
+      dailyAppRentalFee: parseNonNeg(dailyAppRentalFee, LOCKED_DAILY_APP_RENTAL_FEE),
+      surgeSlots: normalizeSurgeSlots(surgeSlots),
+    };
+  };
 
   const handleSaveSurgeOnly = async () => {
+    if (!isSuperAdmin) {
+      showToast('Hanya Owner yang dapat mengubah harga.');
+      return;
+    }
     const pricingPayload = buildPricingPayload();
     if (!db) {
       showToast('Firestore belum terhubung.');
@@ -223,7 +296,7 @@ export const SystemSettingsPage: React.FC = () => {
     }
     setSaving(true);
     try {
-      const updatedBy = adminProfile?.email || adminProfile?.uid || 'admin';
+      const updatedBy = adminProfile?.email || adminProfile?.uid || 'owner';
       const payloadWithMeta = {
         ...pricingPayload,
         updatedBy,
@@ -236,8 +309,7 @@ export const SystemSettingsPage: React.FC = () => {
       setCommissionPercent(String(pricingPayload.commissionPercent));
       setServiceFeeFlat(String(pricingPayload.serviceFeeFlat));
       setDailyAppRentalFee(String(pricingPayload.dailyAppRentalFee));
-      setPricingUnlocked(false);
-      showToast('Pengaturan Harga & Jam Sibuk Berhasil Disimpan ke pengaturan_harga');
+      showToast('Harga & Jam Sibuk berhasil disimpan dan langsung aktif di Customer.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan jam sibuk.');
     } finally {
@@ -247,7 +319,6 @@ export const SystemSettingsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pricingPayload = buildPricingPayload();
     if (!db) {
       showToast('Firestore belum terhubung.');
       return;
@@ -255,12 +326,7 @@ export const SystemSettingsPage: React.FC = () => {
     setSaving(true);
     try {
       const updatedBy = adminProfile?.email || adminProfile?.uid || 'admin';
-      const payloadWithMeta = {
-        ...pricingPayload,
-        updatedBy,
-        updatedAt: serverTimestamp(),
-      };
-      await Promise.all([
+      const writes: Promise<void>[] = [
         setDoc(
           doc(db, 'system_settings', 'default'),
           {
@@ -282,14 +348,28 @@ export const SystemSettingsPage: React.FC = () => {
           },
           { merge: true }
         ),
-        setDoc(doc(db, 'pengaturan_harga', 'default'), payloadWithMeta, { merge: true }),
-        setDoc(doc(db, 'pricing_settings', 'default'), payloadWithMeta, { merge: true }),
-      ]);
-      setCommissionPercent(String(pricingPayload.commissionPercent));
-      setServiceFeeFlat(String(pricingPayload.serviceFeeFlat));
-      setDailyAppRentalFee(String(pricingPayload.dailyAppRentalFee));
-      setPricingUnlocked(false);
-      showToast('Pengaturan Harga & Jam Sibuk Berhasil Disimpan ke pengaturan_harga');
+      ];
+      if (isSuperAdmin) {
+        const pricingPayload = buildPricingPayload();
+        const payloadWithMeta = {
+          ...pricingPayload,
+          updatedBy,
+          updatedAt: serverTimestamp(),
+        };
+        writes.push(
+          setDoc(doc(db, 'pengaturan_harga', 'default'), payloadWithMeta, { merge: true }),
+          setDoc(doc(db, 'pricing_settings', 'default'), payloadWithMeta, { merge: true })
+        );
+        setCommissionPercent(String(pricingPayload.commissionPercent));
+        setServiceFeeFlat(String(pricingPayload.serviceFeeFlat));
+        setDailyAppRentalFee(String(pricingPayload.dailyAppRentalFee));
+      }
+      await Promise.all(writes);
+      showToast(
+        isSuperAdmin
+          ? 'Harga 10 layanan & pengaturan sistem tersimpan — langsung aktif di Customer.'
+          : 'Pengaturan sistem tersimpan (harga hanya dapat diubah Owner).'
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan sistem.');
     } finally {
@@ -327,6 +407,18 @@ export const SystemSettingsPage: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
+          onClick={() => setActiveTab('system')}
+          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
+            activeTab === 'system'
+              ? 'aurora-btn border-violet-300/40 text-white'
+              : 'crystal-subtle border-white/10 text-slate-300 hover:bg-white/10'
+          }`}
+        >
+          <Settings2 className="w-4 h-4" />
+          <span>Harga 10 Layanan &amp; Sistem</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('surge')}
           className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
             activeTab === 'surge'
@@ -336,18 +428,6 @@ export const SystemSettingsPage: React.FC = () => {
         >
           <Zap className="w-4 h-4 text-amber-300" />
           <span>Harga Jam Sibuk</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('system')}
-          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer border transition-colors ${
-            activeTab === 'system'
-              ? 'aurora-btn border-violet-300/40 text-white'
-              : 'crystal-subtle border-white/10 text-slate-300 hover:bg-white/10'
-          }`}
-        >
-          <Settings2 className="w-4 h-4" />
-          <span>Harga Dasar &amp; Sistem</span>
         </button>
         <button
           type="button"
@@ -440,138 +520,173 @@ export const SystemSettingsPage: React.FC = () => {
             />
           </div>
         </div>
-        <div className="pt-4 border-t border-white/10 space-y-3">
+        <div className="pt-4 border-t border-white/10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-semibold text-white">
-              Pengaturan Harga Ojek, Harga Koin &amp; Komisi (/pengaturan_harga/default)
-            </h3>
+            <div>
+              <h3 className="font-display text-sm font-semibold text-white">
+                Harga 10 Layanan — Langsung Aktif ke Customer (/pengaturan_harga/default)
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                {isSuperAdmin
+                  ? 'Tidak dikunci. Owner bebas menaikkan atau menurunkan harga kapan saja — perubahan langsung berlaku di aplikasi Customer.'
+                  : 'Mode hanya baca. Hanya Owner yang berwenang mengubah harga layanan.'}
+              </p>
+            </div>
             {isSuperAdmin && (
               <button
                 type="button"
-                onClick={() => setPricingUnlocked((v) => !v)}
-                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
-                  pricingUnlocked
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                    : 'crystal-subtle border-white/15 text-emerald-200 hover:bg-white/10'
-                }`}
+                onClick={handleResetDefaultRates}
+                className="min-h-[34px] px-3 rounded-lg crystal-subtle border border-white/15 text-xs font-semibold text-sky-200 hover:bg-white/10 flex items-center gap-1.5 cursor-pointer"
               >
-                {pricingUnlocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{pricingUnlocked ? 'Kunci Kembali' : 'Edit / Buka Kunci'}</span>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Standar Gojek/Grab/Lalamove</span>
               </button>
             )}
           </div>
-          <div className="grid grid-cols-3 gap-3">
+
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 text-slate-400">
+                <tr>
+                  <th className="py-2.5 px-3 w-12">No</th>
+                  <th className="py-2.5 px-3">Layanan</th>
+                  <th className="py-2.5 px-3">Tarif per km (Rp)</th>
+                  <th className="py-2.5 px-3">Tarif Minimal (Rp)</th>
+                  <th className="py-2.5 px-3 text-right">Standar Awal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {ORDERED_SERVICE_PRICING_LIST.map((svc, index) => (
+                  <tr key={svc.id} className="hover:bg-white/[0.03]">
+                    <td className="py-2 px-3 font-mono-num text-slate-400">{index + 1}</td>
+                    <td className="py-2 px-3">
+                      <span className="font-semibold text-white">{svc.label}</span>
+                    </td>
+                    <td className="py-2 px-3">
+                      <input
+                        type="number"
+                        min={0}
+                        step={100}
+                        disabled={!isSuperAdmin}
+                        readOnly={!isSuperAdmin}
+                        value={serviceRates[svc.id].perKm}
+                        onChange={(e) => updateServiceRateField(svc.id, 'perKm', e.target.value)}
+                        aria-label={`${svc.label} per km`}
+                        className={`w-full max-w-[160px] min-h-[38px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                          isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
+                        }`}
+                      />
+                    </td>
+                    <td className="py-2 px-3">
+                      <input
+                        type="number"
+                        min={0}
+                        step={100}
+                        disabled={!isSuperAdmin}
+                        readOnly={!isSuperAdmin}
+                        value={serviceRates[svc.id].minFare}
+                        onChange={(e) => updateServiceRateField(svc.id, 'minFare', e.target.value)}
+                        aria-label={`${svc.label} minimal`}
+                        className={`w-full max-w-[180px] min-h-[38px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                          isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
+                        }`}
+                      />
+                    </td>
+                    <td className="py-2 px-3 text-right font-mono-num text-[11px] text-slate-400 whitespace-nowrap">
+                      Rp {svc.defaultPerKm.toLocaleString('id-ID')}/km · min Rp {svc.defaultMinFare.toLocaleString('id-ID')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Ojek Motor Dasar (Rp)</label>
-              <input
-                type="number"
-                min={0}
-                value={ojekMotorBaseFare}
-                onChange={(e) => setOjekMotorBaseFare(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Ojek Motor / km (Rp)</label>
-              <input
-                type="number"
-                min={0}
-                value={ojekMotorPerKm}
-                onChange={(e) => setOjekMotorPerKm(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Harga Koin Video (Rp/koin)</label>
+              <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
+                {!isSuperAdmin && <Lock className="w-3 h-3" />}
+                <span>Harga Koin Video (Rp)</span>
+              </label>
               <input
                 type="number"
                 min={1}
+                disabled={!isSuperAdmin}
+                readOnly={!isSuperAdmin}
                 value={coinPriceIdr}
                 onChange={(e) => setCoinPriceIdr(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+                className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
+                }`}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Ojek Mobil Dasar (Rp)</label>
-              <input
-                type="number"
-                min={0}
-                value={ojekMobilBaseFare}
-                onChange={(e) => setOjekMobilBaseFare(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Ojek Mobil / km (Rp)</label>
-              <input
-                type="number"
-                min={0}
-                value={ojekMobilPerKm}
-                onChange={(e) => setOjekMobilPerKm(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Fee Platform Video (%)</label>
+              <label className="block text-xs text-slate-400 mb-1 flex items-center gap-1">
+                {!isSuperAdmin && <Lock className="w-3 h-3" />}
+                <span>Fee Platform Video (%)</span>
+              </label>
               <input
                 type="number"
                 min={0}
                 max={80}
+                disabled={!isSuperAdmin}
+                readOnly={!isSuperAdmin}
                 value={videoPlatformFeePercent}
                 onChange={(e) => setVideoPlatformFeePercent(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num"
+                className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
+                }`}
               />
             </div>
             <div>
               <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
-                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3" />}
-                <span>Komisi Ojek JIVLAY (%){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+                {!isSuperAdmin && <Lock className="w-3 h-3" />}
+                <span>Komisi Ojek (%)</span>
               </label>
               <input
                 type="number"
                 min={0}
                 max={100}
                 step={0.5}
-                readOnly={!pricingUnlocked || !isSuperAdmin}
-                disabled={!pricingUnlocked || !isSuperAdmin}
+                readOnly={!isSuperAdmin}
+                disabled={!isSuperAdmin}
                 value={commissionPercent}
                 onChange={(e) => setCommissionPercent(e.target.value)}
                 className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
-                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
                 }`}
               />
             </div>
             <div>
               <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
-                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3" />}
-                <span>Biaya Layanan / Order (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+                {!isSuperAdmin && <Lock className="w-3 h-3" />}
+                <span>Biaya Layanan (Rp)</span>
               </label>
               <input
                 type="number"
                 min={0}
-                readOnly={!pricingUnlocked || !isSuperAdmin}
-                disabled={!pricingUnlocked || !isSuperAdmin}
+                readOnly={!isSuperAdmin}
+                disabled={!isSuperAdmin}
                 value={serviceFeeFlat}
                 onChange={(e) => setServiceFeeFlat(e.target.value)}
                 className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
-                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
                 }`}
               />
             </div>
             <div>
               <label className="block text-xs text-emerald-300 mb-1 flex items-center gap-1">
-                {pricingUnlocked && isSuperAdmin ? <Unlock className="w-3 h-3 text-amber-300" /> : <Lock className="w-3 h-3" />}
-                <span>Sewa App Driver / Hari (Rp){pricingUnlocked && isSuperAdmin ? '' : ' · Terkunci'}</span>
+                {!isSuperAdmin && <Lock className="w-3 h-3" />}
+                <span>Sewa App / Hari (Rp)</span>
               </label>
               <input
                 type="number"
                 min={0}
-                readOnly={!pricingUnlocked || !isSuperAdmin}
-                disabled={!pricingUnlocked || !isSuperAdmin}
+                readOnly={!isSuperAdmin}
+                disabled={!isSuperAdmin}
                 value={dailyAppRentalFee}
                 onChange={(e) => setDailyAppRentalFee(e.target.value)}
                 className={`w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num ${
-                  pricingUnlocked && isSuperAdmin ? 'border-amber-400/50 text-white' : 'opacity-75 cursor-not-allowed'
+                  isSuperAdmin ? 'text-white' : 'opacity-70 cursor-not-allowed'
                 }`}
               />
             </div>

@@ -5,8 +5,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
-import { AuroraHelmet3DIcon, AuroraRider3DIcon } from '../../components/shared/AuroraNavIcons';
-import { UserModeSwitcherCard } from '../../components/shared/UserModeSwitcherCard';
+import { AuroraHelmet3DIcon } from '../../components/shared/AuroraNavIcons';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 
@@ -34,7 +33,7 @@ export const MobilityPortalScreen: React.FC = () => {
       <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
         <div className="w-full h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
-            <AuroraRider3DIcon active className="w-7 h-7 shrink-0" />
+            <AuroraHelmet3DIcon active className="w-7 h-7 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
                 JIVLAY Rider
@@ -64,8 +63,6 @@ export const MobilityPortalScreen: React.FC = () => {
               )}
             </p>
           </div>
-
-          <UserModeSwitcherCard />
 
           {/* Dedicated Driver Portal Card */}
           <div className="[perspective:1200px]">

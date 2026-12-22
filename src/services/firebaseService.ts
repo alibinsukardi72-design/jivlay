@@ -2011,6 +2011,54 @@ export async function loadUserSettingsDoc(
   }
 }
 
+export type ServiceRateKey =
+  | 'motor'
+  | 'mobil_l'
+  | 'mobil_xl'
+  | 'jivkurir'
+  | 'jivfood'
+  | 'pickup_bak'
+  | 'pickup_box'
+  | 'mobil_van'
+  | 'engkel'
+  | 'van_besar';
+
+export interface ServiceRate {
+  perKm: number;
+  minFare: number;
+}
+
+export const ORDERED_SERVICE_PRICING_LIST: {
+  id: ServiceRateKey;
+  label: string;
+  defaultPerKm: number;
+  defaultMinFare: number;
+}[] = [
+  { id: 'motor', label: 'Motor', defaultPerKm: 2600, defaultMinFare: 13000 },
+  { id: 'mobil_l', label: 'Mobil L', defaultPerKm: 5000, defaultMinFare: 15000 },
+  { id: 'mobil_xl', label: 'Mobil XL', defaultPerKm: 6000, defaultMinFare: 18000 },
+  { id: 'jivkurir', label: 'JIVKurir', defaultPerKm: 2300, defaultMinFare: 9200 },
+  { id: 'jivfood', label: 'JIVFood', defaultPerKm: 2300, defaultMinFare: 9200 },
+  { id: 'pickup_bak', label: 'Pickup Bak', defaultPerKm: 3800, defaultMinFare: 95000 },
+  { id: 'pickup_box', label: 'Pickup Box', defaultPerKm: 3800, defaultMinFare: 124000 },
+  { id: 'mobil_van', label: 'Mobil Van', defaultPerKm: 3700, defaultMinFare: 85000 },
+  { id: 'engkel', label: 'Engkel', defaultPerKm: 5000, defaultMinFare: 240000 },
+  { id: 'van_besar', label: 'Van Besar', defaultPerKm: 6000, defaultMinFare: 100000 },
+];
+
+export const DEFAULT_SERVICE_RATES: Record<ServiceRateKey, ServiceRate> = {
+  motor: { perKm: 2600, minFare: 13000 },
+  mobil_l: { perKm: 5000, minFare: 15000 },
+  mobil_xl: { perKm: 6000, minFare: 18000 },
+  jivkurir: { perKm: 2300, minFare: 9200 },
+  jivfood: { perKm: 2300, minFare: 9200 },
+  pickup_bak: { perKm: 3800, minFare: 95000 },
+  pickup_box: { perKm: 3800, minFare: 124000 },
+  mobil_van: { perKm: 3700, minFare: 85000 },
+  engkel: { perKm: 5000, minFare: 240000 },
+  van_besar: { perKm: 6000, minFare: 100000 },
+};
+
 export interface PricingConfig {
   commissionPercent: number;
   serviceFeeFlat: number;
@@ -2022,19 +2070,36 @@ export interface PricingConfig {
   coinPriceIdr: number;
   videoPlatformFeePercent: number;
   surgeSlots: SurgeSlot[];
+  serviceRates: Record<ServiceRateKey, ServiceRate>;
+}
+
+function cloneDefaultServiceRates(): Record<ServiceRateKey, ServiceRate> {
+  return {
+    motor: { ...DEFAULT_SERVICE_RATES.motor },
+    mobil_l: { ...DEFAULT_SERVICE_RATES.mobil_l },
+    mobil_xl: { ...DEFAULT_SERVICE_RATES.mobil_xl },
+    jivkurir: { ...DEFAULT_SERVICE_RATES.jivkurir },
+    jivfood: { ...DEFAULT_SERVICE_RATES.jivfood },
+    pickup_bak: { ...DEFAULT_SERVICE_RATES.pickup_bak },
+    pickup_box: { ...DEFAULT_SERVICE_RATES.pickup_box },
+    mobil_van: { ...DEFAULT_SERVICE_RATES.mobil_van },
+    engkel: { ...DEFAULT_SERVICE_RATES.engkel },
+    van_besar: { ...DEFAULT_SERVICE_RATES.van_besar },
+  };
 }
 
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   commissionPercent: 5,
   serviceFeeFlat: 0,
   dailyAppRentalFee: 0,
-  ojekMotorBaseFare: 8000,
-  ojekMotorPerKm: 2500,
-  ojekMobilBaseFare: 18000,
-  ojekMobilPerKm: 5000,
+  ojekMotorBaseFare: DEFAULT_SERVICE_RATES.motor.minFare,
+  ojekMotorPerKm: DEFAULT_SERVICE_RATES.motor.perKm,
+  ojekMobilBaseFare: DEFAULT_SERVICE_RATES.mobil_l.minFare,
+  ojekMobilPerKm: DEFAULT_SERVICE_RATES.mobil_l.perKm,
   coinPriceIdr: 200,
   videoPlatformFeePercent: 20,
   surgeSlots: DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] })),
+  serviceRates: cloneDefaultServiceRates(),
 };
 
 function parsePricingDoc(data: Record<string, unknown>): PricingConfig {
@@ -2044,18 +2109,63 @@ function parsePricingDoc(data: Record<string, unknown>): PricingConfig {
     const clamped = Math.max(0, n);
     return max !== undefined ? Math.min(max, clamped) : clamped;
   };
+  const legacyMotorMin = toNonNeg(data.ojekMotorBaseFare, DEFAULT_SERVICE_RATES.motor.minFare);
+  const legacyMotorPerKm = toNonNeg(data.ojekMotorPerKm, DEFAULT_SERVICE_RATES.motor.perKm);
+  const legacyMobilMin = toNonNeg(data.ojekMobilBaseFare, DEFAULT_SERVICE_RATES.mobil_l.minFare);
+  const legacyMobilPerKm = toNonNeg(data.ojekMobilPerKm, DEFAULT_SERVICE_RATES.mobil_l.perKm);
+
+  const rawRates =
+    data.serviceRates && typeof data.serviceRates === 'object'
+      ? (data.serviceRates as Record<string, Record<string, unknown>>)
+      : {};
+  const serviceRates = cloneDefaultServiceRates();
+  for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+    const entry = rawRates[svc.id];
+    if (entry && typeof entry === 'object') {
+      serviceRates[svc.id] = {
+        perKm: toNonNeg(entry.perKm, DEFAULT_SERVICE_RATES[svc.id].perKm),
+        minFare: toNonNeg(entry.minFare, DEFAULT_SERVICE_RATES[svc.id].minFare),
+      };
+    } else if (svc.id === 'motor') {
+      serviceRates.motor = { perKm: legacyMotorPerKm, minFare: legacyMotorMin };
+    } else if (svc.id === 'mobil_l') {
+      serviceRates.mobil_l = { perKm: legacyMobilPerKm, minFare: legacyMobilMin };
+    }
+  }
+
   return {
     commissionPercent: toNonNeg(data.commissionPercent, DEFAULT_PRICING_CONFIG.commissionPercent, 100),
     serviceFeeFlat: toNonNeg(data.serviceFeeFlat, DEFAULT_PRICING_CONFIG.serviceFeeFlat),
     dailyAppRentalFee: toNonNeg(data.dailyAppRentalFee, DEFAULT_PRICING_CONFIG.dailyAppRentalFee),
-    ojekMotorBaseFare: toNonNeg(data.ojekMotorBaseFare, DEFAULT_PRICING_CONFIG.ojekMotorBaseFare),
-    ojekMotorPerKm: toNonNeg(data.ojekMotorPerKm, DEFAULT_PRICING_CONFIG.ojekMotorPerKm),
-    ojekMobilBaseFare: toNonNeg(data.ojekMobilBaseFare, DEFAULT_PRICING_CONFIG.ojekMobilBaseFare),
-    ojekMobilPerKm: toNonNeg(data.ojekMobilPerKm, DEFAULT_PRICING_CONFIG.ojekMobilPerKm),
+    ojekMotorBaseFare: serviceRates.motor.minFare,
+    ojekMotorPerKm: serviceRates.motor.perKm,
+    ojekMobilBaseFare: serviceRates.mobil_l.minFare,
+    ojekMobilPerKm: serviceRates.mobil_l.perKm,
     coinPriceIdr: Math.max(1, toNonNeg(data.coinPriceIdr, DEFAULT_PRICING_CONFIG.coinPriceIdr)),
     videoPlatformFeePercent: toNonNeg(data.videoPlatformFeePercent, DEFAULT_PRICING_CONFIG.videoPlatformFeePercent, 80),
     surgeSlots: normalizeSurgeSlots(data.surgeSlots),
+    serviceRates,
   };
+}
+
+export async function saveOwnerPricingConfig(
+  serviceRates: Record<ServiceRateKey, ServiceRate>,
+  updatedBy: string
+): Promise<void> {
+  if (!db) throw new Error('Firestore belum terhubung.');
+  const payload = {
+    serviceRates,
+    ojekMotorBaseFare: serviceRates.motor.minFare,
+    ojekMotorPerKm: serviceRates.motor.perKm,
+    ojekMobilBaseFare: serviceRates.mobil_l.minFare,
+    ojekMobilPerKm: serviceRates.mobil_l.perKm,
+    updatedBy,
+    updatedAt: serverTimestamp(),
+  };
+  await Promise.all([
+    setDoc(doc(db, 'pengaturan_harga', 'default'), payload, { merge: true }),
+    setDoc(doc(db, 'pricing_settings', 'default'), payload, { merge: true }),
+  ]);
 }
 
 export function subscribePricingConfig(

@@ -7,8 +7,11 @@ import {
   LogOut,
   Mail,
   RefreshCw,
+  RotateCcw,
+  Save,
   ShieldAlert,
   ShieldCheck,
+  Tag,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -33,6 +36,14 @@ import {
 } from 'firebase/firestore';
 import { auth, db, googleProvider, isFirebaseConfigured } from '../../config/firebase';
 import { JivlayLogo } from '../../components/shared/AppUI';
+import {
+  DEFAULT_SERVICE_RATES,
+  ORDERED_SERVICE_PRICING_LIST,
+  type ServiceRate,
+  type ServiceRateKey,
+  saveOwnerPricingConfig,
+  subscribePricingConfig,
+} from '../../services/firebaseService';
 
 const ADMIN_OWNER_EMAIL = 'alibinsukardi72@gmail.com';
 
@@ -42,12 +53,22 @@ interface GenericRow {
   [key: string]: unknown;
 }
 
-type AdminTab = 'users' | 'posts' | 'reports';
+type AdminTab = 'users' | 'posts' | 'reports' | 'pricing';
+type PricingInputMap = Record<ServiceRateKey, { perKm: string; minFare: string }>;
+
+function makeDefaultPricingInputs(): PricingInputMap {
+  const out = {} as PricingInputMap;
+  for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+    out[svc.id] = { perKm: String(svc.defaultPerKm), minFare: String(svc.defaultMinFare) };
+  }
+  return out;
+}
 
 export const StandaloneAdminPage: React.FC = () => {
   const [authLoading, setAuthLoading] = useState(true);
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -69,28 +90,80 @@ export const StandaloneAdminPage: React.FC = () => {
   const [usersList, setUsersList] = useState<GenericRow[]>([]);
   const [postsList, setPostsList] = useState<GenericRow[]>([]);
   const [reportsList, setReportsList] = useState<GenericRow[]>([]);
+  const [pricingInputs, setPricingInputs] = useState<PricingInputMap>(() =>
+    makeDefaultPricingInputs()
+  );
+  const [savingPricing, setSavingPricing] = useState(false);
 
   const checkAdminRole = useCallback(async (u: FirebaseUser | null) => {
     if (!u || !db) {
       setIsAdmin(false);
+      setIsOwner(false);
       return;
     }
     const lowerEmail = (u.email || '').toLowerCase();
     if (lowerEmail === ADMIN_OWNER_EMAIL && u.emailVerified) {
       setIsAdmin(true);
+      setIsOwner(true);
       return;
     }
     try {
       const snap = await getDoc(doc(db, 'admin_users', u.uid));
       if (snap.exists() && snap.data()?.status === 'active') {
         setIsAdmin(true);
+        setIsOwner(snap.data()?.role === 'super_admin');
         return;
       }
     } catch {
       // ignore read failure and fall through to deny
     }
     setIsAdmin(false);
+    setIsOwner(false);
   }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const unsub = subscribePricingConfig((cfg) => {
+      const next = makeDefaultPricingInputs();
+      for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+        next[svc.id] = {
+          perKm: String(cfg.serviceRates[svc.id].perKm),
+          minFare: String(cfg.serviceRates[svc.id].minFare),
+        };
+      }
+      setPricingInputs(next);
+    });
+    return unsub;
+  }, [isAdmin]);
+
+  const handleSavePricing = async () => {
+    if (!isOwner) {
+      setDataError('Hanya Owner yang dapat mengubah harga layanan.');
+      return;
+    }
+    setSavingPricing(true);
+    setDataError(null);
+    setStatusMsg(null);
+    try {
+      const parsed = {} as Record<ServiceRateKey, ServiceRate>;
+      for (const svc of ORDERED_SERVICE_PRICING_LIST) {
+        const rawKm = Number(pricingInputs[svc.id].perKm);
+        const rawMin = Number(pricingInputs[svc.id].minFare);
+        parsed[svc.id] = {
+          perKm: Number.isFinite(rawKm) ? Math.max(0, rawKm) : DEFAULT_SERVICE_RATES[svc.id].perKm,
+          minFare: Number.isFinite(rawMin)
+            ? Math.max(0, rawMin)
+            : DEFAULT_SERVICE_RATES[svc.id].minFare,
+        };
+      }
+      await saveOwnerPricingConfig(parsed, user?.email || user?.uid || 'owner');
+      setStatusMsg('Harga 10 layanan berhasil disimpan dan langsung aktif di aplikasi Customer.');
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal menyimpan harga layanan.');
+    } finally {
+      setSavingPricing(false);
+    }
+  };
 
   useEffect(() => {
     if (!auth) {
@@ -462,6 +535,7 @@ export const StandaloneAdminPage: React.FC = () => {
 
         <div className="flex gap-2">
           {[
+            { id: 'pricing' as AdminTab, label: 'Harga Layanan (10)' },
             { id: 'users' as AdminTab, label: `Daftar User (${usersList.length})` },
             { id: 'posts' as AdminTab, label: `Moderasi Konten (${postsList.length})` },
             { id: 'reports' as AdminTab, label: `Laporan (${reportsList.length})` },
@@ -663,6 +737,111 @@ export const StandaloneAdminPage: React.FC = () => {
                 )}
               </tbody>
             </table>
+          )}
+
+          {tab === 'pricing' && (
+            <div className="p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-violet-300" />
+                    <span>Harga 10 Layanan (Live ke Customer)</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {isOwner
+                      ? 'Tidak dikunci. Owner bebas menaikkan atau menurunkan harga kapan saja — langsung berubah di aplikasi Customer.'
+                      : 'Mode hanya baca. Hanya Owner yang bisa mengubah harga layanan.'}
+                  </p>
+                </div>
+                {isOwner && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPricingInputs(makeDefaultPricingInputs());
+                        setStatusMsg('Standar Gojek / Grab / Lalamove dimuat. Klik Simpan Harga untuk menerapkan.');
+                      }}
+                      className="min-h-[38px] px-3.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Standar Gojek/Grab/Lalamove</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingPricing}
+                      onClick={() => void handleSavePricing()}
+                      className="min-h-[38px] px-4 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{savingPricing ? 'Menyimpan...' : 'Simpan Harga'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-white/10 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 text-slate-400">
+                    <tr>
+                      <th className="p-3.5 w-12">No</th>
+                      <th className="p-3.5">Layanan</th>
+                      <th className="p-3.5">Tarif / km (Rp)</th>
+                      <th className="p-3.5">Tarif Minimal (Rp)</th>
+                      <th className="p-3.5 text-right">Standar Awal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {ORDERED_SERVICE_PRICING_LIST.map((svc, idx) => (
+                      <tr key={svc.id} className="hover:bg-white/[0.03]">
+                        <td className="p-3.5 text-slate-400 tabular-nums">{idx + 1}</td>
+                        <td className="p-3.5 font-semibold text-white">{svc.label}</td>
+                        <td className="p-3.5">
+                          <input
+                            type="number"
+                            min={0}
+                            step={100}
+                            disabled={!isOwner}
+                            readOnly={!isOwner}
+                            value={pricingInputs[svc.id].perKm}
+                            onChange={(e) =>
+                              setPricingInputs((prev) => ({
+                                ...prev,
+                                [svc.id]: { ...prev[svc.id], perKm: e.target.value },
+                              }))
+                            }
+                            className={`w-40 min-h-[36px] rounded-lg border border-white/15 bg-[#050817] px-3 text-xs tabular-nums ${
+                              isOwner ? 'text-white' : 'text-slate-400 opacity-70 cursor-not-allowed'
+                            }`}
+                          />
+                        </td>
+                        <td className="p-3.5">
+                          <input
+                            type="number"
+                            min={0}
+                            step={100}
+                            disabled={!isOwner}
+                            readOnly={!isOwner}
+                            value={pricingInputs[svc.id].minFare}
+                            onChange={(e) =>
+                              setPricingInputs((prev) => ({
+                                ...prev,
+                                [svc.id]: { ...prev[svc.id], minFare: e.target.value },
+                              }))
+                            }
+                            className={`w-44 min-h-[36px] rounded-lg border border-white/15 bg-[#050817] px-3 text-xs tabular-nums ${
+                              isOwner ? 'text-white' : 'text-slate-400 opacity-70 cursor-not-allowed'
+                            }`}
+                          />
+                        </td>
+                        <td className="p-3.5 text-right text-[11px] text-slate-400 tabular-nums">
+                          Rp {svc.defaultPerKm.toLocaleString('id-ID')}/km · min Rp {svc.defaultMinFare.toLocaleString('id-ID')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
         </section>
       </div>

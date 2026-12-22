@@ -321,15 +321,63 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
   ],
 };
 
+export type ServiceRateKey =
+  | 'motor'
+  | 'mobil_l'
+  | 'mobil_xl'
+  | 'jivkurir'
+  | 'jivfood'
+  | 'pickup_bak'
+  | 'pickup_box'
+  | 'mobil_van'
+  | 'engkel'
+  | 'van_besar';
+
+export interface ServiceRate {
+  perKm: number;
+  minFare: number;
+}
+
+export const ORDERED_SERVICE_PRICING_LIST: {
+  id: ServiceRateKey;
+  label: string;
+  defaultPerKm: number;
+  defaultMinFare: number;
+}[] = [
+  { id: 'motor', label: 'Motor', defaultPerKm: 2600, defaultMinFare: 13000 },
+  { id: 'mobil_l', label: 'Mobil L', defaultPerKm: 5000, defaultMinFare: 15000 },
+  { id: 'mobil_xl', label: 'Mobil XL', defaultPerKm: 6000, defaultMinFare: 18000 },
+  { id: 'jivkurir', label: 'JIVKurir', defaultPerKm: 2300, defaultMinFare: 9200 },
+  { id: 'jivfood', label: 'JIVFood', defaultPerKm: 2300, defaultMinFare: 9200 },
+  { id: 'pickup_bak', label: 'Pickup Bak', defaultPerKm: 3800, defaultMinFare: 95000 },
+  { id: 'pickup_box', label: 'Pickup Box', defaultPerKm: 3800, defaultMinFare: 124000 },
+  { id: 'mobil_van', label: 'Mobil Van', defaultPerKm: 3700, defaultMinFare: 85000 },
+  { id: 'engkel', label: 'Engkel', defaultPerKm: 5000, defaultMinFare: 240000 },
+  { id: 'van_besar', label: 'Van Besar', defaultPerKm: 6000, defaultMinFare: 100000 },
+];
+
+export const DEFAULT_SERVICE_RATES: Record<ServiceRateKey, ServiceRate> = {
+  motor: { perKm: 2600, minFare: 13000 },
+  mobil_l: { perKm: 5000, minFare: 15000 },
+  mobil_xl: { perKm: 6000, minFare: 18000 },
+  jivkurir: { perKm: 2300, minFare: 9200 },
+  jivfood: { perKm: 2300, minFare: 9200 },
+  pickup_bak: { perKm: 3800, minFare: 95000 },
+  pickup_box: { perKm: 3800, minFare: 124000 },
+  mobil_van: { perKm: 3700, minFare: 85000 },
+  engkel: { perKm: 5000, minFare: 240000 },
+  van_besar: { perKm: 6000, minFare: 100000 },
+};
+
 export const ALL_SERVICE_FILTERS: { id: string; label: string }[] = [
   { id: 'all', label: 'Semua Layanan' },
   { id: 'motor', label: 'Motor' },
-  { id: 'jivfood', label: 'JIVFood' },
-  { id: 'jivkurir', label: 'JIVKurir' },
   { id: 'mobil_l', label: 'Mobil L' },
   { id: 'mobil_xl', label: 'Mobil XL' },
-  { id: 'pickup_bak', label: 'Pickup Bak Kecil' },
-  { id: 'pickup_box', label: 'Pickup Box Kecil' },
+  { id: 'jivkurir', label: 'JIVKurir' },
+  { id: 'jivfood', label: 'JIVFood' },
+  { id: 'pickup_bak', label: 'Pickup Bak' },
+  { id: 'pickup_box', label: 'Pickup Box' },
   { id: 'mobil_van', label: 'Mobil Van' },
   { id: 'engkel', label: 'Engkel' },
   { id: 'van_besar', label: 'Van Besar' },

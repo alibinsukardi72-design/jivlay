@@ -825,20 +825,9 @@ const CustomerGojekBooking: React.FC = () => {
     };
   }, []);
 
-  // Compute distinct progressive fares in true price-tier order independent of grid order:
-  // Motor < JIVFood < JIVKurir < Mobil L < Mobil XL < Pickup Bak < Pickup Box < Mobil Van < Engkel < Van Besar
+  // Compute live fares directly from Owner's per-service rates in Firestore (pengaturan_harga/default)
   const vehicleFares = useMemo(() => {
     const effectiveKm = hasRoute ? distanceKm : 3.0;
-    const motorMin = pricingConfig.ojekMotorBaseFare;
-    const motorRaw = Math.max(
-      motorMin,
-      Math.round((motorMin * 0.5 + effectiveKm * pricingConfig.ojekMotorPerKm) / 500) * 500
-    );
-    const mobilMin = pricingConfig.ojekMobilBaseFare;
-    const mobilRaw = Math.max(
-      mobilMin,
-      Math.round((mobilMin * 0.5 + effectiveKm * pricingConfig.ojekMobilPerKm) / 500) * 500
-    );
     const serviceFlat = Math.max(0, pricingConfig.serviceFeeFlat);
 
     const results: Record<
@@ -853,23 +842,21 @@ const CustomerGojekBooking: React.FC = () => {
       FUTURISTIC_VEHICLES.map((item) => [item.id, item])
     );
 
-    let lastFinal = 0;
     VEHICLE_PRICE_TIER_ORDER.forEach((tierId) => {
       const v = byId.get(tierId);
       if (!v) return;
-      const base = v.rideType === 'ojek' ? motorRaw : mobilRaw;
-      let computedBase =
-        Math.round((base * v.fareMultiplier + v.baseExtra) / 500) * 500 + serviceFlat;
-      if (computedBase <= lastFinal) {
-        computedBase = lastFinal + 2000;
-      }
+      const rate = pricingConfig.serviceRates[v.id];
+      const rawFare = Math.max(
+        rate.minFare,
+        Math.round((effectiveKm * rate.perKm) / 100) * 100
+      );
+      const computedBase = rawFare + serviceFlat;
       const surge = calculateSurgePricing(
         computedBase,
         pricingConfig.surgeSlots,
         nowTick,
         pricingConfig.commissionPercent
       );
-      lastFinal = computedBase;
       results[v.id] = {
         ...surge,
         etaMinutes: Math.max(4, Math.round(effectiveKm * v.etaFactor)),

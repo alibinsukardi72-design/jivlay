@@ -414,6 +414,7 @@
         "commissionPercent": { "type": "number" },
         "serviceFeeFlat": { "type": "number" },
         "driverDailyRentalFee": { "type": "number" },
+        "serviceRates": { "type": "object" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["commissionPercent", "serviceFeeFlat", "driverDailyRentalFee"]

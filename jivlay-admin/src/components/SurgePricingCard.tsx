@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, Lock, Power, Save, Unlock, Zap } from 'lucide-react';
+import { Clock, Lock, Power, Save, Zap } from 'lucide-react';
 import {
   DAY_OPTIONS,
   DayOfWeekIso,
@@ -39,7 +39,6 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
   onChangeDailyRental,
 }) => {
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
-  const [isUnlocked, setIsUnlocked] = useState(false);
 
   useEffect(() => {
     const id = globalThis.setInterval(() => setNowTick(new Date()), 30000);
@@ -95,34 +94,23 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
           </div>
         </div>
 
-        {/* 3 Editable Values (Super Admin unlock toggle) */}
+        {/* 3 Editable Values (Unlocked for Owner / Super Admin, Read-only for others) */}
         <div className="space-y-2.5">
-          {isSuperAdmin && (
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-slate-400">
-                Disimpan langsung ke Firestore <code className="text-violet-300">pengaturan_harga/default</code>
-              </p>
-              <button
-                type="button"
-                onClick={() => setIsUnlocked((v) => !v)}
-                className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
-                  isUnlocked
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                    : 'crystal-subtle border-white/15 text-emerald-200 hover:bg-white/10'
-                }`}
-              >
-                {isUnlocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{isUnlocked ? 'Kunci Kembali' : 'Edit / Buka Kunci'}</span>
-              </button>
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] text-slate-400">
+              {isSuperAdmin
+                ? 'Owner bebas ubah kapan saja — langsung tersimpan ke '
+                : 'Mode hanya baca — hanya Owner yang dapat mengubah '}
+              <code className="text-violet-300">pengaturan_harga/default</code>
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div className={`rounded-xl border px-3.5 py-2.5 space-y-1.5 ${isUnlocked ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/25'}`}>
+            <div className="rounded-xl border px-3.5 py-2.5 space-y-1.5 bg-white/[0.04] border-white/15">
               <span className="text-emerald-100 flex items-center gap-1.5">
-                {isUnlocked ? <Unlock className="w-3.5 h-3.5 text-amber-300 shrink-0" /> : <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+                {!isSuperAdmin && <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                 <span>Komisi Ojek JIVLAY (%)</span>
               </span>
-              {isUnlocked && onChangeCommission ? (
+              {isSuperAdmin && onChangeCommission ? (
                 <input
                   type="number"
                   min={0}
@@ -136,12 +124,12 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
                 <p className="font-mono-num font-bold text-emerald-300">{commissionPercent}%</p>
               )}
             </div>
-            <div className={`rounded-xl border px-3.5 py-2.5 space-y-1.5 ${isUnlocked ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/25'}`}>
+            <div className="rounded-xl border px-3.5 py-2.5 space-y-1.5 bg-white/[0.04] border-white/15">
               <span className="text-emerald-100 flex items-center gap-1.5">
-                {isUnlocked ? <Unlock className="w-3.5 h-3.5 text-amber-300 shrink-0" /> : <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+                {!isSuperAdmin && <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                 <span>Biaya Layanan / Order (Rp)</span>
               </span>
-              {isUnlocked && onChangeServiceFee ? (
+              {isSuperAdmin && onChangeServiceFee ? (
                 <input
                   type="number"
                   min={0}
@@ -153,12 +141,12 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
                 <p className="font-mono-num font-bold text-emerald-300">Rp {serviceFeeFlat.toLocaleString('id-ID')}</p>
               )}
             </div>
-            <div className={`rounded-xl border px-3.5 py-2.5 space-y-1.5 ${isUnlocked ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/25'}`}>
+            <div className="rounded-xl border px-3.5 py-2.5 space-y-1.5 bg-white/[0.04] border-white/15">
               <span className="text-emerald-100 flex items-center gap-1.5">
-                {isUnlocked ? <Unlock className="w-3.5 h-3.5 text-amber-300 shrink-0" /> : <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+                {!isSuperAdmin && <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                 <span>Sewa App Driver / Hari (Rp)</span>
               </span>
-              {isUnlocked && onChangeDailyRental ? (
+              {isSuperAdmin && onChangeDailyRental ? (
                 <input
                   type="number"
                   min={0}
@@ -341,17 +329,19 @@ export const SurgePricingCard: React.FC<SurgePricingCardProps> = ({
       </div>
 
       {/* Save Action */}
-      <div className="flex justify-end">
-        <button
-          type="button"
-          disabled={saving}
-          onClick={onSave}
-          className="min-h-[44px] px-5 rounded-xl aurora-btn text-xs sm:text-sm font-semibold text-white flex items-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" />
-          <span>{saving ? 'Menyimpan...' : 'Simpan Semua Pengaturan'}</span>
-        </button>
-      </div>
+      {isSuperAdmin && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onSave}
+            className="min-h-[44px] px-5 rounded-xl aurora-btn text-xs sm:text-sm font-semibold text-white flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? 'Menyimpan...' : 'Simpan Semua Pengaturan'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

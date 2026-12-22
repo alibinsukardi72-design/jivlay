@@ -249,6 +249,137 @@ export const AuroraCustomerPin3DIcon: React.FC<AuroraIconProps> = ({
   );
 };
 
+/**
+ * 2B. CUSTOMER (VIP Royal) — 3D Aurora Person Wearing a Golden Crown
+ */
+export const AuroraCustomerCrown3DIcon: React.FC<AuroraIconProps> = ({
+  active = false,
+  className = 'w-7 h-7',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const headGrad = `cust-crown-head-${uid}`;
+  const torsoGrad = `cust-crown-torso-${uid}`;
+  const crownGrad = `cust-crown-gold-${uid}`;
+  const bandGrad = `cust-crown-band-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      className={`${className} ${
+        active
+          ? 'drop-shadow-[0_4px_12px_rgba(251,191,36,0.68)]'
+          : 'drop-shadow-[0_2px_6px_rgba(15,23,42,0.5)]'
+      }`}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={headGrad} cx="36%" cy="32%" r="68%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="32%" stopColor="#7DD3FC" />
+          <stop offset="72%" stopColor="#A855F7" />
+          <stop offset="100%" stopColor="#EC4899" />
+        </radialGradient>
+        <linearGradient id={torsoGrad} x1="9" y1="29" x2="39" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#38BDF8" />
+          <stop offset="50%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#EC4899" />
+        </linearGradient>
+        <linearGradient id={crownGrad} x1="12" y1="4" x2="36" y2="17" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="42%" stopColor="#FBBF24" />
+          <stop offset="78%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id={bandGrad} x1="14" y1="13" x2="34" y2="17" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE047" />
+          <stop offset="50%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+      </defs>
+
+      {/* Soft ambient floor shadow */}
+      <ellipse cx="24" cy="44" rx="13.5" ry="2.1" fill="#050816" fillOpacity="0.45" />
+
+      {/* 3D Sculpted Royal Shoulders & Torso */}
+      <path
+        d="M9 41.2C10 34.4 16 30.2 24 30.2C32 30.2 38 34.4 39 41.2C39.2 42.5 38.1 43.6 36.7 43.6H11.3C9.9 43.6 8.8 42.5 9 41.2Z"
+        fill={`url(#${torsoGrad})`}
+        fillOpacity={active ? '0.96' : '0.78'}
+        stroke="#FFFFFF"
+        strokeOpacity={active ? '0.9' : '0.52'}
+        strokeWidth="1.05"
+      />
+      {/* Glass sheen on left shoulder */}
+      <path
+        d="M11.6 39.6C12.5 35.1 16.6 32.1 22 31.6C18.3 34.1 16.1 37.6 15.4 41.8H12.5C11.9 41.8 11.4 40.7 11.6 39.6Z"
+        fill="#FFFFFF"
+        fillOpacity="0.28"
+      />
+      {/* Subtle golden royal collar V-trim */}
+      <path
+        d="M19.2 31.2L24 35.8L28.8 31.2"
+        stroke="#FDE047"
+        strokeOpacity={active ? '0.95' : '0.7'}
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* 3D Glossy Aurora Head */}
+      <circle
+        cx="24"
+        cy="21.6"
+        r="7.4"
+        fill={`url(#${headGrad})`}
+        stroke="#FFFFFF"
+        strokeOpacity={active ? '0.92' : '0.58'}
+        strokeWidth="1.05"
+      />
+      {/* Specular head glint */}
+      <ellipse
+        cx="21.5"
+        cy="19.6"
+        rx="2.3"
+        ry="1.3"
+        transform="rotate(-24 21.5 19.6)"
+        fill="#FFFFFF"
+        fillOpacity="0.62"
+      />
+
+      {/* 3D Golden Royal Crown perched on head */}
+      <path
+        d="M13.8 14.8L11.6 7.4L18.4 11.4L24 4.8L29.6 11.4L36.4 7.4L34.2 14.8C34 15.5 33.4 16 32.6 16H15.4C14.6 16 14 15.5 13.8 14.8Z"
+        fill={`url(#${crownGrad})`}
+        stroke="#FEF9C3"
+        strokeOpacity={active ? '0.98' : '0.78'}
+        strokeWidth="1.05"
+        strokeLinejoin="round"
+      />
+      {/* Crown base band */}
+      <rect
+        x="14.2"
+        y="13.4"
+        width="19.6"
+        height="2.8"
+        rx="1.2"
+        fill={`url(#${bandGrad})`}
+        stroke="#FEF08A"
+        strokeOpacity="0.7"
+        strokeWidth="0.65"
+      />
+      {/* Crown peak pearls/tips */}
+      <circle cx="11.6" cy="7" r="1.45" fill="#FEF08A" stroke="#F59E0B" strokeWidth="0.6" />
+      <circle cx="24" cy="4.4" r="1.7" fill="#FEF9C3" stroke="#F59E0B" strokeWidth="0.65" />
+      <circle cx="36.4" cy="7" r="1.45" fill="#FEF08A" stroke="#F59E0B" strokeWidth="0.6" />
+      {/* Center royal ruby jewel on crown band */}
+      <circle cx="24" cy="14.8" r="1.2" fill="#EC4899" stroke="#FFFFFF" strokeWidth="0.5" />
+      <circle cx="18.6" cy="14.8" r="0.85" fill="#38BDF8" />
+      <circle cx="29.4" cy="14.8" r="0.85" fill="#38BDF8" />
+    </svg>
+  );
+};
+
 
 /**
  * 3. VIDEO — 3D Aurora Holographic Play Jewel / Cinema Prism

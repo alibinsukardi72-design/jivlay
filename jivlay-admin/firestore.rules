@@ -840,7 +840,13 @@ service cloud.firestore {
 
     match /pricing_settings/{settingId} {
       allow get, list: if isSignedIn() || isActiveAdmin();
-      allow create, update: if hasRole(['super_admin', 'finance_admin']);
+      allow create, update: if isSuperAdmin();
+      allow delete: if false;
+    }
+
+    match /pengaturan_harga/{settingId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
 
