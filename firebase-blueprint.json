@@ -143,7 +143,11 @@
       "properties": {
         "orderCode": { "type": "string", "maxLength": 64 },
         "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
         "driverId": { "type": "string", "maxLength": 128 },
+        "driverName": { "type": "string", "maxLength": 80 },
+        "driverPhone": { "type": "string", "maxLength": 32 },
         "serviceType": { "type": "string", "maxLength": 40 },
         "status": { "type": "string", "maxLength": 40 },
         "fareAmount": { "type": "number" },

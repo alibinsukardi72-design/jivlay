@@ -167,6 +167,9 @@ export interface RideBooking {
   etaMinutes: number;
   driverName: string;
   driverUid?: string;
+  driverPhone?: string;
+  customerName?: string;
+  customerPhone?: string;
   driverRating: number;
   plateNumber: string;
   vehicleModel: string;
@@ -559,6 +562,7 @@ export interface DriverOrderRequest {
   customerName: string;
   customerPhotoUrl?: string;
   customerPhone: string;
+  driverPhone?: string;
   serviceType: string;
   serviceCode?: string;
   vehicleRequired: 'motor' | 'mobil';

@@ -12,8 +12,10 @@ import {
   Layers,
   LocateFixed,
   MapPin,
+  MessageCircle,
   Minus,
   Navigation,
+  Phone,
   Plus,
   Radio,
   Star,
@@ -49,6 +51,7 @@ import {
 } from '../../services/firebaseService';
 import { calculateSurgePricing } from '../../utils/surgePricing';
 import { reverseGeocodeHumanLabel } from '../../utils/jivlaySound';
+import { buildWhatsappUrl } from '../../utils/whatsapp';
 import {
   DriverRtdbLocation,
   subscribeDriverLocationFromRtdb,
@@ -2236,6 +2239,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
     advanceRideStatus,
     completeRideWithRating,
     markRidePaymentPaid,
+    openCustomerDriverChat,
     showToast,
     navigate,
   } = useApp();
@@ -2359,6 +2363,54 @@ export const MobilityRideActiveScreen: React.FC = () => {
             <p className="font-mono-num font-semibold text-emerald-300">
               Harga: {formatRupiah(ride.estimatedFare)}
             </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => openCustomerDriverChat(ride)}
+              aria-label="Chat Driver"
+              className="min-h-[42px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-cyan-400/30 text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Chat</span>
+            </button>
+            {(() => {
+              const driverWaUrl = buildWhatsappUrl(
+                ride.driverPhone,
+                `Halo ${ride.driverName}, saya customer JIVLAY untuk penjemputan di ${ride.pickup}.`
+              );
+              if (driverWaUrl) {
+                return (
+                  <a
+                    href={driverWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Telepon Driver via WhatsApp"
+                    className="min-h-[42px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-200 flex items-center justify-center gap-1.5"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>Telepon</span>
+                  </a>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  onClick={() =>
+                    showToast(
+                      ride.driverUid
+                        ? 'Nomor WhatsApp Driver belum tersedia pada orderan ini'
+                        : 'Menunggu driver menerima pesanan terlebih dahulu'
+                    )
+                  }
+                  aria-label="Telepon Driver via WhatsApp"
+                  className="min-h-[42px] rounded-xl bg-white/[0.06] border border-white/15 text-xs font-semibold text-slate-400 flex items-center justify-center gap-1.5"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>Telepon</span>
+                </button>
+              );
+            })()}
           </div>
         </div>
 

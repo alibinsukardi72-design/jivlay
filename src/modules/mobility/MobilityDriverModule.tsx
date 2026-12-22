@@ -59,6 +59,7 @@ import {
 } from '../../services/osrmRouting';
 import { getDriverComplianceStatus } from '../../utils/driverCompliance';
 import { maskIdentityNumber } from '../../utils/maskIdentity';
+import { buildWhatsappUrl, formatWhatsappNumber } from '../../utils/whatsapp';
 import { useApp } from '../../state/AppContext';
 import {
   AppScreenId,
@@ -1427,18 +1428,41 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   type="button"
                   onClick={() => openDriverCustomerChat(activeDriverOrder)}
                   aria-label="Chat Customer"
-                  className="min-w-[38px] min-h-[38px] rounded-xl bg-white/[0.07] flex items-center justify-center text-cyan-300"
+                  className="min-w-[38px] min-h-[38px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] flex items-center justify-center text-cyan-300"
                 >
                   <MessageCircle className="w-4 h-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setCallModalOpen(true)}
-                  aria-label="Telepon Customer"
-                  className="min-w-[38px] min-h-[38px] rounded-xl bg-white/[0.07] flex items-center justify-center text-pink-300"
-                >
-                  <Phone className="w-4 h-4" />
-                </button>
+                {(() => {
+                  const customerWaUrl = buildWhatsappUrl(
+                    activeDriverOrder.customerPhone,
+                    `Halo ${activeDriverOrder.customerName}, saya driver JIVLAY yang menangani pesanan Anda (${activeDriverOrder.pickupLabel}).`
+                  );
+                  if (customerWaUrl) {
+                    return (
+                      <a
+                        href={customerWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Telepon Customer via WhatsApp"
+                        className="min-w-[38px] min-h-[38px] rounded-xl bg-emerald-500/20 border border-emerald-400/40 hover:bg-emerald-500/30 flex items-center justify-center text-emerald-300"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </a>
+                    );
+                  }
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        showToast('Nomor WhatsApp Customer belum tersedia pada orderan ini')
+                      }
+                      aria-label="Telepon Customer via WhatsApp"
+                      className="min-w-[38px] min-h-[38px] rounded-xl bg-white/[0.07] flex items-center justify-center text-slate-400"
+                    >
+                      <Phone className="w-4 h-4" />
+                    </button>
+                  );
+                })()}
               </div>
             </div>
 
@@ -1802,46 +1826,71 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
         </div>
       </ModalSheet>
 
-      {/* Call Modal */}
+      {/* Call Modal (WhatsApp wa.me/62... to Active Customer) */}
       <ModalSheet
         open={callModalOpen}
-        title="Panggilan Suara ke Customer"
+        title="Hubungi Customer via WhatsApp"
         onClose={() => setCallModalOpen(false)}
       >
-        <div className="space-y-4 text-center py-2">
-          <div className="w-16 h-16 rounded-full aurora-cta flex items-center justify-center mx-auto">
-            <Phone className="w-7 h-7 text-white" />
-          </div>
-          <div className="space-y-1">
-            <p className="font-display text-base font-bold text-white">
-              {activeDriverOrder.customerName}
-            </p>
-            <p className="font-mono-num text-xs text-cyan-300">
-              {activeDriverOrder.customerPhone}
-            </p>
-            <p className="text-xs text-slate-400 leading-relaxed pt-1">
-              Menghubungkan panggilan melalui aplikasi telepon perangkat.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setCallModalOpen(false)}
-              className="min-h-[44px] rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-semibold text-rose-100 flex items-center justify-center gap-1.5"
-            >
-              <PhoneOff className="w-4 h-4" />
-              <span>Tutup</span>
-            </button>
-            <a
-              href={`tel:${activeDriverOrder.customerPhone}`}
-              onClick={() => setCallModalOpen(false)}
-              className="min-h-[44px] rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-1.5"
-            >
-              <Phone className="w-4 h-4" />
-              <span>Hubungi Sekarang</span>
-            </a>
-          </div>
-        </div>
+        {(() => {
+          const customerWaNumber = formatWhatsappNumber(activeDriverOrder.customerPhone);
+          const customerWaUrl = buildWhatsappUrl(
+            activeDriverOrder.customerPhone,
+            `Halo ${activeDriverOrder.customerName}, saya driver JIVLAY yang menangani pesanan Anda (${activeDriverOrder.pickupLabel}).`
+          );
+          return (
+            <div className="space-y-4 text-center py-2">
+              <div className="w-16 h-16 rounded-full aurora-cta flex items-center justify-center mx-auto">
+                <Phone className="w-7 h-7 text-white" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-display text-base font-bold text-white">
+                  {activeDriverOrder.customerName}
+                </p>
+                <p className="font-mono-num text-xs text-cyan-300">
+                  {customerWaNumber ? `+${customerWaNumber}` : 'Nomor WA belum tersedia'}
+                </p>
+                <p className="text-xs text-slate-400 leading-relaxed pt-1">
+                  Membuka chat/telepon WhatsApp langsung ke nomor Customer pada orderan aktif ini.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setCallModalOpen(false)}
+                  className="min-h-[44px] rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-semibold text-rose-100 flex items-center justify-center gap-1.5"
+                >
+                  <PhoneOff className="w-4 h-4" />
+                  <span>Tutup</span>
+                </button>
+                {customerWaUrl ? (
+                  <a
+                    href={customerWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setCallModalOpen(false)}
+                    className="min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-1.5"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>Buka WhatsApp</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCallModalOpen(false);
+                      showToast('Nomor WhatsApp Customer belum tersedia pada orderan ini');
+                    }}
+                    className="min-h-[44px] rounded-xl bg-white/10 text-xs font-semibold text-slate-300 flex items-center justify-center gap-1.5"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>Belum Ada Nomor</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </ModalSheet>
 
       {/* Legitimate Cancel Order Modal */}

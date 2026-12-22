@@ -1675,8 +1675,10 @@ export async function createTripOrderDoc(
       serviceType: (booking.serviceCode || (booking.type === 'ojek' ? 'motor' : 'mobil')).slice(0, 40),
       customerId: auth.currentUser.uid,
       customerName: customerName.slice(0, 80),
+      customerPhone: (booking.customerPhone || '').slice(0, 32),
       driverId: booking.driverUid || '',
       driverName: (booking.driverName || '').slice(0, 80),
+      driverPhone: (booking.driverPhone || '').slice(0, 32),
       status: 'searching_driver',
       vehicleLabel: (booking.vehicleLabel || '').slice(0, 60),
       paymentMethod: booking.paymentMethod || 'Tunai',
@@ -1746,7 +1748,8 @@ export async function createPaymentRecordDoc(
 export async function assignTripDriverDoc(
   tripIdRaw: string,
   driverId: string,
-  driverName: string
+  driverName: string,
+  driverPhone?: string
 ): Promise<void> {
   if (!db || !auth?.currentUser) return;
   const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
@@ -1754,6 +1757,7 @@ export async function assignTripDriverDoc(
     await updateDoc(doc(db, 'trips', tripId), {
       driverId: driverId.slice(0, 128),
       driverName: driverName.slice(0, 80),
+      driverPhone: (driverPhone || '').slice(0, 32),
       status: 'active',
       updatedAt: serverTimestamp(),
     });
@@ -1848,6 +1852,18 @@ function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBo
     etaMinutes: typeof d.etaMinutes === 'number' ? d.etaMinutes : 5,
     driverName: typeof d.driverName === 'string' && d.driverName ? d.driverName : 'Menunggu Driver',
     driverUid: typeof d.driverId === 'string' && d.driverId ? d.driverId : undefined,
+    driverPhone:
+      typeof d.driverPhone === 'string' && d.driverPhone.trim()
+        ? d.driverPhone.trim()
+        : undefined,
+    customerName:
+      typeof d.customerName === 'string' && d.customerName.trim()
+        ? d.customerName.trim()
+        : undefined,
+    customerPhone:
+      typeof d.customerPhone === 'string' && d.customerPhone.trim()
+        ? d.customerPhone.trim()
+        : undefined,
     driverRating: typeof d.customerRating === 'number' ? d.customerRating : 5,
     plateNumber: typeof d.plateNumber === 'string' ? d.plateNumber : '-',
     vehicleModel: typeof d.vehicleModel === 'string' ? d.vehicleModel : (isMobil ? 'Mobil' : 'Motor'),

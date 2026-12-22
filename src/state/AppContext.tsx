@@ -408,6 +408,7 @@ interface AppContextValue {
   updateDriverProfileSettings: (patch: Partial<DriverProfileState>) => void;
   requestDriverPayout: (amount: number, bankLabel: string) => boolean;
   openDriverCustomerChat: (order: DriverOrderRequest) => void;
+  openCustomerDriverChat: (ride: RideBooking) => void;
   activeRide: RideBooking | null;
   rideHistory: RideBooking[];
   demoRideHistory: RideBooking[];
@@ -1481,6 +1482,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubCustomerTrips = subscribeCustomerTrips(firebaseUid, (remoteTrips) => {
       if (remoteTrips.length === 0) return;
       setLiveRideHistory(remoteTrips);
+      setActiveRide((prev) => {
+        if (!prev) return prev;
+        const matched = remoteTrips.find((t) => t.id === prev.id);
+        if (!matched) return prev;
+        return {
+          ...prev,
+          driverUid: matched.driverUid ?? prev.driverUid,
+          driverName: matched.driverName || prev.driverName,
+          driverPhone: matched.driverPhone ?? prev.driverPhone,
+          customerName: matched.customerName ?? prev.customerName,
+          customerPhone: matched.customerPhone ?? prev.customerPhone,
+          status:
+            matched.status === 'Selesai'
+              ? matched.status
+              : prev.status === 'Mencari Pengemudi'
+                ? matched.status
+                : prev.status,
+        };
+      });
     });
     const unsubDriverTrips = subscribeDriverTrips(firebaseUid, (remoteTrips) => {
       if (remoteTrips.length === 0) return;
@@ -1493,8 +1513,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             id: t.id,
             customerOrderId: t.id,
             customerId: '',
-            customerName: 'Pelanggan JIVLAY',
-            customerPhone: '',
+            customerName: t.customerName || 'Pelanggan JIVLAY',
+            customerPhone: t.customerPhone || '',
+            driverPhone: t.driverPhone,
             serviceType: isOjek ? 'Ojek Motor' : 'Mobil',
             vehicleRequired: isOjek ? 'motor' : 'mobil',
             mode: 'LIVE',
@@ -2432,6 +2453,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         etaMinutes: payload.etaMinutes,
         driverName: 'Menunggu Mitra Driver',
         driverUid: undefined,
+        driverPhone: undefined,
+        customerName: currentUser.name,
+        customerPhone: currentUser.phone || undefined,
         driverRating: 0,
         plateNumber: '-',
         vehicleModel: payload.vehicleLabel,
@@ -2458,7 +2482,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerId: currentUserId,
         customerName: currentUser.name,
         customerPhotoUrl: currentUser.avatarUrl,
-        customerPhone: driverProfile.phone || '',
+        customerPhone: currentUser.phone || '',
+        driverPhone: undefined,
         serviceType: payload.vehicleLabel || (isOjek ? 'Ojek Motor' : 'Mobil'),
         serviceCode: payload.serviceCode || (isOjek ? 'motor' : 'mobil'),
         vehicleRequired: isOjek ? 'motor' : 'mobil',
@@ -2520,8 +2545,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [
       currentUser.avatarUrl,
       currentUser.name,
+      currentUser.phone,
       currentUserId,
-      driverProfile.phone,
       driverProfile.userId,
       driverProfile.verificationStatus,
       firebaseUid,
@@ -2660,6 +2685,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           distanceKm: 2.5,
           etaMinutes: 20,
           driverName: 'Menunggu Mitra Driver',
+          driverPhone: undefined,
+          customerName: currentUser.name,
+          customerPhone: currentUser.phone || undefined,
           driverRating: 0,
           plateNumber: '-',
           vehicleModel: payload.serviceName,
@@ -2675,7 +2703,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logActivity(`${payload.serviceName}: ${payload.title}`, 'Perjalanan');
       return order;
     },
-    [currentUser.name, firebaseUid, latestDeviceGps, logActivity, showToast]
+    [currentUser.name, currentUser.phone, firebaseUid, latestDeviceGps, logActivity, showToast]
   );
 
   const setMobilityRole = useCallback(
@@ -3454,6 +3482,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...prev,
           driverName: driverProfile.fullName,
           driverUid: driverProfile.userId,
+          driverPhone: order.driverPhone || driverProfile.phone || prev.driverPhone,
           driverRating: driverProfile.rating,
           plateNumber: driverProfile.plateNumber || 'B 4820 JVL',
           vehicleModel: driverProfile.vehicleModel,
@@ -3469,6 +3498,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [
       driverProfile.fullName,
+      driverProfile.phone,
       driverProfile.plateNumber,
       driverProfile.rating,
       driverProfile.userId,
@@ -3498,6 +3528,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       setIncomingOrderOfferId(null);
+      const assignedDriverPhone = driverProfile.phone || '';
       setDriverOrders((prev) =>
         prev.map((o) =>
           o.id === orderId && o.status === 'searching' && !o.lockedByDriverId
@@ -3506,14 +3537,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 status: 'accepted',
                 tripStage: 'ORDER_ACCEPTED',
                 lockedByDriverId: driverProfile.id,
+                driverPhone: assignedDriverPhone,
               }
             : o
         )
       );
 
-      syncCustomerRideStage(target, 'ORDER_ACCEPTED');
+      syncCustomerRideStage({ ...target, driverPhone: assignedDriverPhone }, 'ORDER_ACCEPTED');
       if (firebaseUid && isFirebaseReady() && target.customerOrderId) {
-        void assignTripDriverDoc(target.customerOrderId, driverProfile.userId || driverProfile.id, driverProfile.fullName).catch(() => {});
+        void assignTripDriverDoc(
+          target.customerOrderId,
+          driverProfile.userId || driverProfile.id,
+          driverProfile.fullName,
+          assignedDriverPhone
+        ).catch(() => {});
       }
       setDriverProfile((prev) => ({
         ...prev,
@@ -3548,7 +3585,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       driverProfile.fullName,
       driverProfile.id,
       driverProfile.isOnline,
+      driverProfile.phone,
+      driverProfile.userId,
       driverProfile.verificationStatus,
+      firebaseUid,
       logActivity,
       settings.notifVoiceEnabled,
       settings.notifVoiceGender,
@@ -3945,6 +3985,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       navigate({ screen: 'chat-room', params: { conversationId: convId } });
     },
     [conversations, navigate]
+  );
+
+  const openCustomerDriverChat = useCallback(
+    (ride: RideBooking) => {
+      const targetId = ride.driverUid || '';
+      if (!targetId) {
+        showToast('Menunggu driver menerima pesanan terlebih dahulu');
+        return;
+      }
+      const existing = conversations.find(
+        (c) =>
+          c.participantId === targetId &&
+          c.contextLabel?.includes('Driver Mobility')
+      );
+      if (existing) {
+        setConversations((prev) =>
+          prev.map((c) => (c.id === existing.id ? { ...c, unreadCount: 0 } : c))
+        );
+        navigate({ screen: 'chat-room', params: { conversationId: existing.id } });
+        return;
+      }
+      const convId = `conv-cust-${Date.now()}`;
+      const newConv: Conversation = {
+        id: convId,
+        participantId: targetId,
+        contextLabel: `Driver Mobility · ${ride.vehicleLabel} (${ride.pickup})`,
+        unreadCount: 0,
+        messages: [
+          {
+            id: `msg-cust-init-${Date.now()}`,
+            senderId: currentUserId,
+            text: `Halo ${ride.driverName}, saya menunggu di titik jemput: ${ride.pickup}.`,
+            timestamp: 'Baru saja',
+          },
+        ],
+      };
+      setConversations((prev) => [newConv, ...prev]);
+      navigate({ screen: 'chat-room', params: { conversationId: convId } });
+    },
+    [conversations, currentUserId, navigate, showToast]
   );
 
   const mergedConversations = useMemo(() => {
@@ -4951,6 +5031,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateDriverProfileSettings,
     requestDriverPayout,
     openDriverCustomerChat,
+    openCustomerDriverChat,
     rideHistory,
     demoRideHistory,
     liveRideHistory,
