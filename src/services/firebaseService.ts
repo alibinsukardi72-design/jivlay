@@ -462,7 +462,14 @@ export async function updatePenggunaProfileFields(
     if (patch.kota_nama !== undefined) cleanPatch.kota_nama = (patch.kota_nama ?? '').slice(0, 160);
     if (patch.kecamatan_id !== undefined) cleanPatch.kecamatan_id = patch.kecamatan_id ?? null;
     if (patch.kecamatan_nama !== undefined) cleanPatch.kecamatan_nama = (patch.kecamatan_nama ?? '').slice(0, 160);
-    if (patch.avatarUrl !== undefined) cleanPatch.avatarUrl = (patch.avatarUrl ?? '').slice(0, 500);
+    if (
+      patch.avatarUrl !== undefined &&
+      !patch.avatarUrl.startsWith('blob:') &&
+      !patch.avatarUrl.startsWith('data:') &&
+      patch.avatarUrl.length <= 500
+    ) {
+      cleanPatch.avatarUrl = patch.avatarUrl;
+    }
     if (patch.whatsappVerified !== undefined) cleanPatch.whatsappVerified = patch.whatsappVerified;
     if (Object.keys(cleanPatch).length > 1) {
       await updateDoc(doc(db, 'pengguna', uid), cleanPatch);
@@ -1750,15 +1757,24 @@ export async function assignTripDriverDoc(
   tripIdRaw: string,
   driverId: string,
   driverName: string,
-  driverPhone?: string
+  driverPhone?: string,
+  driverPhotoUrl?: string
 ): Promise<void> {
   if (!db || !auth?.currentUser) return;
   const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
   try {
+    const safePhoto =
+      typeof driverPhotoUrl === 'string' &&
+      driverPhotoUrl.trim() &&
+      !driverPhotoUrl.startsWith('blob:') &&
+      driverPhotoUrl.length <= 180_000
+        ? driverPhotoUrl.trim()
+        : '';
     await updateDoc(doc(db, 'trips', tripId), {
       driverId: driverId.slice(0, 128),
       driverName: driverName.slice(0, 80),
       driverPhone: (driverPhone || '').slice(0, 32),
+      ...(safePhoto ? { driverPhotoUrl: safePhoto } : {}),
       status: 'active',
       updatedAt: serverTimestamp(),
     });
@@ -1856,6 +1872,10 @@ function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBo
     driverPhone:
       typeof d.driverPhone === 'string' && d.driverPhone.trim()
         ? d.driverPhone.trim()
+        : undefined,
+    driverPhotoUrl:
+      typeof d.driverPhotoUrl === 'string' && d.driverPhotoUrl.trim()
+        ? d.driverPhotoUrl.trim()
         : undefined,
     customerName:
       typeof d.customerName === 'string' && d.customerName.trim()

@@ -22,6 +22,7 @@ import {
 } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
+import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 
 export const ProfileScreen: React.FC = () => {
   const {
@@ -339,9 +340,15 @@ export const EditProfileScreen: React.FC = () => {
             ref={fileRef}
             type="file"
             accept="image/*"
-            onChange={(e) => {
+            onChange={async (e) => {
               const f = e.target.files?.[0];
-              if (f) setAvatarUrl(URL.createObjectURL(f));
+              if (!f) return;
+              try {
+                const compressed = await compressImageFileToDataUrl(f, 360, 0.7);
+                setAvatarUrl(compressed);
+              } catch {
+                showToast('Gagal memproses foto profil');
+              }
             }}
             className="hidden"
           />

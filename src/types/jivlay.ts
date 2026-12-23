@@ -168,6 +168,7 @@ export interface RideBooking {
   driverName: string;
   driverUid?: string;
   driverPhone?: string;
+  driverPhotoUrl?: string;
   customerName?: string;
   customerPhone?: string;
   driverRating: number;
@@ -503,6 +504,8 @@ export interface DriverProfileState {
   selfieKtpPhotoUrl?: string;
   stnkPhotoUrl?: string;
   skckPhotoUrl?: string;
+  skckDeferred?: boolean;
+  skckDeadlineAt?: string;
   kkPhotoUrl?: string;
   emergencyContactName?: string;
   emergencyContactRelation?: string;

@@ -2332,16 +2332,28 @@ export const MobilityRideActiveScreen: React.FC = () => {
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-white">{ride.driverName}</p>
-              <p className="text-xs text-slate-300 mt-0.5">
+          <div className="flex items-center gap-3.5">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-white/20 bg-white/[0.06] flex items-center justify-center shadow-lg">
+              {ride.driverPhotoUrl ? (
+                <img
+                  src={ride.driverPhotoUrl}
+                  alt={ride.driverName}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-7 h-7 text-slate-400" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-white truncate">{ride.driverName}</p>
+              <p className="text-xs text-slate-300 mt-0.5 truncate">
                 {ride.vehicleModel} · <span className="font-mono-num">{ride.plateNumber}</span>
               </p>
-            </div>
-            <div className="flex items-center gap-1 text-amber-300 font-mono-num text-sm font-semibold">
-              <Star className="w-4 h-4 fill-amber-300" />
-              <span>{ride.driverRating}</span>
+              <div className="flex items-center gap-1 text-amber-300 font-mono-num text-xs font-semibold mt-1">
+                <Star className="w-3.5 h-3.5 fill-amber-300" />
+                <span>{ride.driverRating}</span>
+              </div>
             </div>
           </div>
           <div className="pt-2 border-t border-white/[0.08] text-xs text-slate-300 space-y-1">

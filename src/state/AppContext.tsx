@@ -16,6 +16,7 @@ import {
 import {
   KESP_WINDOW_DAYS,
   STAGE2_WINDOW_DAYS,
+  evaluateDriverVerification,
   getDriverComplianceStatus,
   isPassengerCarServiceClass,
 } from '../utils/driverCompliance';
@@ -606,7 +607,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isDemoMode = false;
   const showDemoUiToCurrentUser = false;
 
-  const [users, setUsers] = useState<Record<string, UserProfile>>(INITIAL_USERS);
+  const [users, setUsers] = useState<Record<string, UserProfile>>(() => {
+    if (typeof window === 'undefined') return INITIAL_USERS;
+    try {
+      const savedAvatar = window.localStorage.getItem('jivlay_user_avatar_v1') || '';
+      if (!savedAvatar) return INITIAL_USERS;
+      return {
+        ...INITIAL_USERS,
+        'user-me': {
+          ...INITIAL_USERS['user-me'],
+          avatarUrl: savedAvatar,
+        },
+      };
+    } catch {
+      return INITIAL_USERS;
+    }
+  });
   const [localPosts, setLocalPosts] = useState<SocialPost[]>(INITIAL_POSTS);
   const [firestorePosts, setFirestorePosts] = useState<SocialPost[]>([]);
   const [firestoreLikedPostIds, setFirestoreLikedPostIds] = useState<Set<string>>(new Set());
@@ -1340,10 +1356,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             // ignore invalid JSON
           }
         }
+        let savedMainAvatar = '';
+        try {
+          savedMainAvatar =
+            (typeof window !== 'undefined' &&
+              window.localStorage.getItem('jivlay_user_avatar_v1')) ||
+            '';
+        } catch {
+          savedMainAvatar = '';
+        }
+        const resolvedAvatarUrl =
+          savedMainAvatar || profile.avatarUrl || undefined;
         setUsers((prev) => ({
           ...prev,
           [fbUser.uid]: {
             ...profile,
+            avatarUrl: resolvedAvatarUrl || prev[fbUser.uid]?.avatarUrl || profile.avatarUrl,
             email: privateDoc?.email || fbUser.email || profile.email,
             phone: privateDoc?.phone || profile.phone,
             dateOfBirth: privateDoc?.dateOfBirth || profile.dateOfBirth,
@@ -1367,6 +1395,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...remoteDriver,
             id: fbUser.uid,
             userId: fbUser.uid,
+            avatarUrl: resolvedAvatarUrl || remoteDriver.avatarUrl || prev.avatarUrl || '',
             fullName: remoteDriver.fullName || profile.name,
             phone: remoteDriver.phone || privateDoc?.phone || prev.phone,
           }));
@@ -1494,6 +1523,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           driverUid: matched.driverUid ?? prev.driverUid,
           driverName: matched.driverName || prev.driverName,
           driverPhone: matched.driverPhone ?? prev.driverPhone,
+          driverPhotoUrl: matched.driverPhotoUrl ?? prev.driverPhotoUrl,
           customerName: matched.customerName ?? prev.customerName,
           customerPhone: matched.customerPhone ?? prev.customerPhone,
           status:
@@ -1877,6 +1907,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...patch,
         },
       }));
+      if (patch.avatarUrl !== undefined) {
+        try {
+          if (typeof window !== 'undefined') {
+            if (patch.avatarUrl) {
+              window.localStorage.setItem('jivlay_user_avatar_v1', patch.avatarUrl);
+            } else {
+              window.localStorage.removeItem('jivlay_user_avatar_v1');
+            }
+          }
+        } catch {
+          // ignore storage quota errors
+        }
+        setDriverProfile((prev) => {
+          const next = { ...prev, avatarUrl: patch.avatarUrl };
+          if (firebaseUid && isFirebaseReady()) {
+            void syncDriverProfileDoc(firebaseUid, next).catch(() => undefined);
+          }
+          return next;
+        });
+      }
       if (firebaseUid && isFirebaseReady()) {
         void updatePenggunaProfileFields(firebaseUid, patch).catch(() => {
           showToast('Gagal menyimpan perubahan profil');
@@ -3242,12 +3292,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleDriverOnline = useCallback(
     async (nextOnline: boolean) => {
       if (nextOnline) {
-        if (driverProfile.verificationStatus !== 'approved') {
-          showToast('Driver yang belum disetujui tidak boleh mengaktifkan status ONLINE');
+        const mainAvatarUrl = (currentUser.avatarUrl || driverProfile.avatarUrl || '').trim();
+        const verifEval = evaluateDriverVerification(driverProfile, mainAvatarUrl);
+        if (!verifEval.hasProfilePhoto) {
+          showToast('Wajib Upload Foto Profil');
+          return false;
+        }
+        if (!verifEval.isVerified || driverProfile.verificationStatus !== 'approved') {
+          showToast('Dokumen belum lengkap — Status Belum Terverifikasi');
           return false;
         }
         const compliance = getDriverComplianceStatus(driverProfile);
-        if (compliance.stage2Locked) {
+        if (verifEval.skckExpired || compliance.stage2Locked) {
           const lockedProfile: DriverProfileState = {
             ...driverProfile,
             stage2Status: 'locked',
@@ -3258,7 +3314,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (firebaseUid) {
             void syncDriverProfileDoc(firebaseUid, lockedProfile);
           }
-          showToast('Batas 14 hari Tahap 2 berakhir. Lengkapi dokumen untuk membuka kembali akun.');
+          showToast('Batas 2 minggu upload SKCK berakhir. Upload SKCK untuk membuka kembali akun.');
           return false;
         }
         if (mobilityRole !== 'driver' && mobilityRole !== 'customer_driver') {
@@ -3270,6 +3326,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         const updated: DriverProfileState = {
           ...driverProfile,
+          avatarUrl: mainAvatarUrl,
           isOnline: true,
           operationalStatus: activeDriverOrder ? 'ON_TRIP' : 'ONLINE',
         };
@@ -3299,6 +3356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [
       activeDriverOrder,
+      currentUser.avatarUrl,
       driverProfile,
       emergencyBeaconActive,
       firebaseUid,
@@ -3573,6 +3631,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           driverName: driverProfile.fullName,
           driverUid: driverProfile.userId,
           driverPhone: order.driverPhone || driverProfile.phone || prev.driverPhone,
+          driverPhotoUrl:
+            currentUser.avatarUrl || driverProfile.avatarUrl || prev.driverPhotoUrl,
           driverRating: driverProfile.rating,
           plateNumber: driverProfile.plateNumber || 'B 4820 JVL',
           vehicleModel: driverProfile.vehicleModel,
@@ -3587,6 +3647,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     },
     [
+      currentUser.avatarUrl,
+      driverProfile.avatarUrl,
       driverProfile.fullName,
       driverProfile.phone,
       driverProfile.plateNumber,
@@ -3598,8 +3660,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const acceptDriverOrder = useCallback(
     (orderId: string) => {
-      if (driverProfile.verificationStatus !== 'approved') {
-        showToast('Driver yang belum disetujui tidak boleh menerima pesanan');
+      const mainAvatarUrl = (currentUser.avatarUrl || driverProfile.avatarUrl || '').trim();
+      const verifEval = evaluateDriverVerification(driverProfile, mainAvatarUrl);
+      if (!verifEval.hasProfilePhoto) {
+        showToast('Wajib Upload Foto Profil');
+        return false;
+      }
+      if (!verifEval.isVerified || driverProfile.verificationStatus !== 'approved') {
+        showToast('Dokumen belum lengkap — Status Belum Terverifikasi');
         return false;
       }
       if (!driverProfile.isOnline) {
@@ -3639,7 +3707,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           target.customerOrderId,
           driverProfile.userId || driverProfile.id,
           driverProfile.fullName,
-          assignedDriverPhone
+          assignedDriverPhone,
+          mainAvatarUrl
         ).catch(() => {});
       }
       setDriverProfile((prev) => ({
@@ -4073,10 +4142,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateDriverProfileSettings = useCallback(
     (patch: Partial<DriverProfileState>) => {
-      setDriverProfile((prev) => ({ ...prev, ...patch }));
-      showToast('Pengaturan & profil Driver disimpan');
+      setDriverProfile((prev) => {
+        const next: DriverProfileState = {
+          ...prev,
+          ...patch,
+          avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : (currentUser.avatarUrl || prev.avatarUrl),
+        };
+        if (firebaseUid && isFirebaseReady()) {
+          void syncDriverProfileDoc(firebaseUid, next).catch(() => undefined);
+        }
+        return next;
+      });
+      if (patch.verificationStatus === 'approved') {
+        setMobilityRoleState('customer_driver');
+      }
+      showToast(
+        patch.verificationStatus === 'approved'
+          ? patch.skckDeferred && !patch.skckPhotoUrl
+            ? 'Terverifikasi Otomatis · SKCK Belum Di-upload, batas 2 minggu'
+            : 'Terverifikasi Otomatis · Dokumen lengkap'
+          : patch.verificationStatus === 'pending'
+            ? 'Belum Terverifikasi · Lengkapi semua dokumen wajib'
+            : 'Pengaturan & profil Driver disimpan'
+      );
     },
-    [showToast]
+    [currentUser.avatarUrl, firebaseUid, showToast]
   );
 
   const requestDriverPayout = useCallback(
