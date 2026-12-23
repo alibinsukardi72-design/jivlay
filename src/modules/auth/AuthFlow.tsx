@@ -162,82 +162,31 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area">
-      <header className="flex items-center justify-center px-4 sm:px-8 h-16 shrink-0">
-        <JivlayLogo size="md" />
-      </header>
+    <div className="relative w-full h-[100dvh] min-h-full bg-[#f9f8ff] flex items-center justify-center overflow-hidden">
+      <div className="relative w-full max-w-[calc(100dvh*9/16)] aspect-[9/16] shrink-0 overflow-hidden select-none">
+        <img
+          src="/assets/aistudio/IMG-20261223-WA0088_287f9dab.webp"
+          alt="Selamat Datang di JIVLAY"
+          draggable={false}
+          className="w-full h-full object-contain block pointer-events-none select-none"
+        />
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-6">
-        <div className="w-full max-w-2xl space-y-7 text-center">
-          <div className="space-y-2">
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
-              Selamat Datang di JIVLAY
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-              Pilih peran Anda untuk melanjutkan.
-            </p>
-          </div>
+        {/* Transparent overlay: CUSTOMER card -> Pendaftaran Customer */}
+        <button
+          type="button"
+          onClick={() => chooseRole('customer')}
+          aria-label="CUSTOMER — Masuk ke Pendaftaran Customer"
+          className="absolute left-[3.5%] top-[40%] w-[45.1%] h-[43.4%] rounded-[24px] bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/80"
+        />
 
-          {/* ONLY 2 LARGE SIDE-BY-SIDE BUTTONS: [CUSTOMER] | [DRIVER] */}
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-5">
-            <button
-              type="button"
-              onClick={() => chooseRole('customer')}
-              className="group min-h-[190px] sm:min-h-[220px] rounded-3xl crystal-surface border border-cyan-400/35 hover:border-cyan-300/80 p-5 sm:p-7 flex flex-col items-center justify-center gap-4 text-center transition-all hover:bg-cyan-500/[0.08] active:scale-[0.98]"
-            >
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-blue-600/30 border border-cyan-300/40 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Bike className="w-8 h-8 sm:w-10 sm:h-10 text-cyan-200" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-display text-lg sm:text-2xl font-extrabold text-white tracking-wide">
-                  CUSTOMER
-                </p>
-                <p className="text-[11px] sm:text-xs text-slate-300 leading-snug">
-                  Pesan perjalanan &amp; antar cepat
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => chooseRole('driver')}
-              className="group min-h-[190px] sm:min-h-[220px] rounded-3xl crystal-surface border border-violet-400/35 hover:border-violet-300/80 p-5 sm:p-7 flex flex-col items-center justify-center gap-4 text-center transition-all hover:bg-violet-500/[0.08] active:scale-[0.98]"
-            >
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-violet-500/30 to-pink-600/30 border border-violet-300/40 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Car className="w-8 h-8 sm:w-10 sm:h-10 text-violet-200" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-display text-lg sm:text-2xl font-extrabold text-white tracking-wide">
-                  DRIVER
-                </p>
-                <p className="text-[11px] sm:text-xs text-slate-300 leading-snug">
-                  Daftar mitra &amp; mulai narik
-                </p>
-              </div>
-            </button>
-          </div>
-
-          <p className="text-xs sm:text-sm text-slate-300/90 leading-relaxed max-w-lg mx-auto pt-2">
-            Dengan melanjutkan, Anda menyetujui{' '}
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'settings-terms' })}
-              className="font-semibold text-cyan-300 underline underline-offset-4 hover:text-cyan-200"
-            >
-              Syarat &amp; Ketentuan
-            </button>{' '}
-            dan{' '}
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'settings-privacy-policy' })}
-              className="font-semibold text-cyan-300 underline underline-offset-4 hover:text-cyan-200"
-            >
-              Kebijakan Privasi
-            </button>{' '}
-            JIVLAY
-          </p>
-        </div>
-      </main>
+        {/* Transparent overlay: DRIVER card -> Pendaftaran Driver */}
+        <button
+          type="button"
+          onClick={() => chooseRole('driver')}
+          aria-label="DRIVER — Masuk ke Pendaftaran Driver"
+          className="absolute left-[51.4%] top-[40%] w-[45.1%] h-[43.4%] rounded-[24px] bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/80"
+        />
+      </div>
     </div>
   );
 };
