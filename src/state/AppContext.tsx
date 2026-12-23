@@ -160,6 +160,7 @@ interface AppContextValue {
   resetToRoute: (route: AppRoute) => void;
   enterDemoApp: () => void;
   loginUser: (emailOrPhone: string) => void;
+  loginWithRegisteredPhone: (phone: string, role?: 'customer' | 'driver') => void;
   registerUser: (name: string, username: string) => void;
   loginWithEmailFirebase: (email: string, password: string) => Promise<void>;
   registerWithEmailFirebase: (payload: {
@@ -1596,6 +1597,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [resetToRoute, showToast]
   );
 
+  const loginWithRegisteredPhone = useCallback(
+    (phone: string, role?: 'customer' | 'driver') => {
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.removeItem('jivlay_auth_flow_active');
+          window.localStorage.setItem('jivlay_registered_phone', phone);
+          if (role === 'driver' || role === 'customer') {
+            window.localStorage.setItem('jivlay_registered_role', role);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      const targetUserId = firebaseUid || currentUserId || 'user-me';
+      setUsers((prev) => {
+        const existing = prev[targetUserId] ?? prev['user-me'] ?? INITIAL_CURRENT_USER;
+        return {
+          ...prev,
+          [targetUserId]: {
+            ...existing,
+            phone: phone.trim(),
+          },
+        };
+      });
+      if (role === 'driver' && driverProfile.verificationStatus === 'approved') {
+        setActiveUserModeState('driver');
+      } else if (role === 'customer') {
+        setActiveUserModeState('customer');
+        setMobilityRoleState('customer');
+      }
+      setIsAuthenticated(true);
+      resetToRoute({ screen: 'home' });
+      showToast('Selamat datang kembali di JIVLAY!');
+    },
+    [currentUserId, driverProfile.verificationStatus, firebaseUid, resetToRoute, showToast]
+  );
+
   const registerUser = useCallback(
     (name: string, username: string) => {
       const cleanName = name.trim() || 'Pengguna JIVLAY';
@@ -1714,6 +1752,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           window.localStorage.setItem('jivlay_user_pin_hash', payload.pinHash);
           window.localStorage.setItem('jivlay_registered_phone', payload.phone);
           window.localStorage.setItem('jivlay_registered_role', payload.role);
+          const rawDigits = payload.phone.replace(/\D/g, '');
+          const canonPhone = rawDigits.startsWith('62')
+            ? rawDigits
+            : rawDigits.startsWith('0')
+              ? `62${rawDigits.slice(1)}`
+              : rawDigits.startsWith('8')
+                ? `62${rawDigits}`
+                : rawDigits;
+          if (canonPhone && payload.pinHash) {
+            const rawMap = window.localStorage.getItem('jivlay_registered_accounts');
+            const map = rawMap ? (JSON.parse(rawMap) as Record<string, unknown>) : {};
+            map[canonPhone] = {
+              phone: payload.phone,
+              pinHash: payload.pinHash,
+              role: payload.role,
+              name: payload.name || '',
+              verified: true,
+            };
+            window.localStorage.setItem('jivlay_registered_accounts', JSON.stringify(map));
+          }
         } catch {
           // ignore
         }
@@ -2855,6 +2913,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
           window.localStorage.setItem('jivlay_registered_phone', cleanPhone);
           window.localStorage.setItem('jivlay_registered_role', 'driver');
+          if (approved && payload.pinHash) {
+            const rawDigits = cleanPhone.replace(/\D/g, '');
+            const canonPhone = rawDigits.startsWith('62')
+              ? rawDigits
+              : rawDigits.startsWith('0')
+                ? `62${rawDigits.slice(1)}`
+                : rawDigits.startsWith('8')
+                  ? `62${rawDigits}`
+                  : rawDigits;
+            if (canonPhone) {
+              const rawMap = window.localStorage.getItem('jivlay_registered_accounts');
+              const map = rawMap ? (JSON.parse(rawMap) as Record<string, unknown>) : {};
+              map[canonPhone] = {
+                phone: cleanPhone,
+                pinHash: payload.pinHash,
+                role: 'driver',
+                name: payload.docs.fullName || '',
+                verified: true,
+              };
+              window.localStorage.setItem('jivlay_registered_accounts', JSON.stringify(map));
+            }
+          }
           if (approved) {
             window.sessionStorage.removeItem('jivlay_auth_flow_active');
             window.localStorage.removeItem('jivlay_driver_onboarding_stage');
@@ -5026,6 +5106,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     resetToRoute,
     enterDemoApp,
     loginUser,
+    loginWithRegisteredPhone,
     registerUser,
     loginWithEmailFirebase,
     registerWithEmailFirebase,

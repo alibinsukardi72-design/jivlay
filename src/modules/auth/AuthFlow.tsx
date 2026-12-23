@@ -6,7 +6,11 @@ import {
   Camera,
   Car,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Loader2,
+  Lock,
+  LogIn,
   Phone,
   ShieldCheck,
   Sparkles,
@@ -148,8 +152,17 @@ export const SplashScreen: React.FC = () => {
  * 2. HALAMAN AWAL — HANYA 2 TOMBOL BESAR: [CUSTOMER] | [DRIVER]
  *    Tanpa izin di halaman awal, tanpa Facebook login, link legal aktif
  * ============================================================================ */
+function normalizeWaDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('62')) return digits;
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('8')) return `62${digits}`;
+  return digits;
+}
+
 export const OnboardingScreen: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, resetToRoute, isAuthenticated } = useApp();
 
   const chooseRole = (role: AuthRole) => {
     try {
@@ -161,9 +174,22 @@ export const OnboardingScreen: React.FC = () => {
     navigate({ screen: 'auth', params: { role } });
   };
 
+  const openLogin = () => {
+    if (isAuthenticated) {
+      resetToRoute({ screen: 'home' });
+      return;
+    }
+    try {
+      window.sessionStorage.setItem('jivlay_auth_flow_active', '1');
+    } catch {
+      // ignore
+    }
+    navigate({ screen: 'auth', params: { mode: 'login' } });
+  };
+
   return (
-    <div className="relative w-full h-[100dvh] min-h-full bg-[#f9f8ff] flex items-center justify-center overflow-hidden">
-      <div className="relative w-full max-w-[calc(100dvh*9/16)] aspect-[9/16] shrink-0 overflow-hidden select-none">
+    <div className="relative w-full h-[100dvh] min-h-full bg-[#f9f8ff] flex flex-col items-center justify-center overflow-hidden px-3 py-2 gap-2">
+      <div className="relative w-full max-w-[calc((100dvh-76px)*9/16)] aspect-[9/16] shrink-0 overflow-hidden select-none">
         <img
           src="/assets/aistudio/IMG-20261223-WA0088_287f9dab.webp"
           alt="Selamat Datang di JIVLAY"
@@ -187,6 +213,20 @@ export const OnboardingScreen: React.FC = () => {
           className="absolute left-[51.4%] top-[40%] w-[45.1%] h-[43.4%] rounded-[24px] bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/80"
         />
       </div>
+
+      <button
+        type="button"
+        onClick={openLogin}
+        className="w-full max-w-[min(420px,calc(100vw-24px))] shrink-0 min-h-[50px] px-4 rounded-2xl bg-gradient-to-r from-[#5b21ff] via-[#7c3aed] to-[#f97316] shadow-[0_8px_24px_rgba(91,33,255,0.28)] text-white flex flex-col items-center justify-center leading-tight cursor-pointer active:scale-[0.985] transition-transform"
+      >
+        <span className="text-sm font-extrabold tracking-wide flex items-center gap-1.5">
+          <LogIn className="w-4 h-4" />
+          <span>MASUK / LOGIN</span>
+        </span>
+        <span className="text-[11px] font-medium text-white/90">
+          Sudah punya akun? Masuk di sini
+        </span>
+      </button>
     </div>
   );
 };
@@ -343,6 +383,7 @@ const DocPhotoBox: React.FC<{
  *                      jika salah -> ditolak otomatis dengan alasan jelas & Dashboard tetap terkunci)
  * ============================================================================ */
 type FlowStep =
+  | 'login'
   | 'phone'
   | 'otp'
   | 'pin-create'
@@ -358,6 +399,7 @@ export const AuthScreen: React.FC = () => {
     resetToRoute,
     firebaseConfigured,
     loginWithGoogleFirebase,
+    loginWithRegisteredPhone,
     completeRoleRegistration,
     applyDriverAiVerificationResult,
     driverProfile,
@@ -376,6 +418,9 @@ export const AuthScreen: React.FC = () => {
 
   const [role] = useState<AuthRole>(initialRole);
   const [step, setStep] = useState<FlowStep>(() => {
+    if (currentRoute.params?.mode === 'login') {
+      return 'login';
+    }
     if (
       initialRole === 'driver' &&
       currentRoute.params?.startStep === 'docs' &&
@@ -386,6 +431,23 @@ export const AuthScreen: React.FC = () => {
     return 'phone';
   });
   const [busy, setBusy] = useState(false);
+
+  // Login state (NO OTP required for registered users)
+  const [loginPhone, setLoginPhone] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return formatIndonesianPhoneInput(
+          window.localStorage.getItem('jivlay_registered_phone') || ''
+        );
+      } catch {
+        return '';
+      }
+    }
+    return '';
+  });
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   // Saved permission info after Step 4 for Driver
   const [permSnapshot, setPermSnapshot] = useState<PermissionResults | null>(null);
@@ -789,8 +851,81 @@ export const AuthScreen: React.FC = () => {
     return <PermissionSequence onComplete={handlePermissionsComplete} />;
   }
 
+  const handleLoginWithPhonePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    const canonInput = normalizeWaDigits(loginPhone);
+    if (canonInput.length < 9) {
+      setLoginError('Masukkan Nomor WhatsApp yang valid.');
+      return;
+    }
+    if (!loginPassword.trim()) {
+      setLoginError('Masukkan Password / PIN yang dibuat saat daftar.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const candidateHash = await hashPinCode(loginPassword);
+      let matchedRecord: { phone: string; pinHash: string; role?: 'customer' | 'driver' } | null =
+        null;
+
+      if (typeof window !== 'undefined') {
+        try {
+          const rawMap = window.localStorage.getItem('jivlay_registered_accounts');
+          if (rawMap) {
+            const map = JSON.parse(rawMap) as Record<
+              string,
+              { phone?: string; pinHash?: string; role?: 'customer' | 'driver' }
+            >;
+            const entry = map[canonInput];
+            if (entry?.pinHash) {
+              matchedRecord = {
+                phone: entry.phone || loginPhone.trim(),
+                pinHash: entry.pinHash,
+                role: entry.role,
+              };
+            }
+          }
+          if (!matchedRecord) {
+            const savedPhone = window.localStorage.getItem('jivlay_registered_phone') || '';
+            const savedHash = window.localStorage.getItem('jivlay_user_pin_hash') || '';
+            const savedRole = window.localStorage.getItem('jivlay_registered_role');
+            if (savedHash && normalizeWaDigits(savedPhone) === canonInput) {
+              matchedRecord = {
+                phone: savedPhone,
+                pinHash: savedHash,
+                role: savedRole === 'driver' ? 'driver' : 'customer',
+              };
+            }
+          }
+        } catch {
+          // ignore storage parse failure
+        }
+      }
+
+      if (!matchedRecord) {
+        setLoginError(
+          'Nomor WhatsApp ini belum terdaftar di perangkat ini. Silakan daftar terlebih dahulu.'
+        );
+        return;
+      }
+
+      if (matchedRecord.pinHash !== candidateHash) {
+        setLoginError('Password / PIN salah. Periksa kembali lalu coba lagi.');
+        return;
+      }
+
+      // Already registered & verified: go straight to Beranda without OTP!
+      loginWithRegisteredPhone(matchedRecord.phone, matchedRecord.role);
+    } catch {
+      setLoginError('Gagal memverifikasi login. Silakan coba lagi.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleBackStep = () => {
-    if (step === 'phone') {
+    if (step === 'login' || step === 'phone') {
       resetToRoute({ screen: 'onboarding' });
     } else if (step === 'otp') {
       setStep('phone');
@@ -813,7 +948,12 @@ export const AuthScreen: React.FC = () => {
     }
   };
 
-  const roleBadgeLabel = role === 'driver' ? 'Pendaftaran Driver' : 'Pendaftaran Customer';
+  const roleBadgeLabel =
+    step === 'login'
+      ? 'Masuk Akun'
+      : role === 'driver'
+        ? 'Pendaftaran Driver'
+        : 'Pendaftaran Customer';
 
   const aiChecklistRows: Array<{ label: string; ok: boolean }> = aiResult?.checks
     ? [
@@ -854,6 +994,104 @@ export const AuthScreen: React.FC = () => {
             step === 'driver-docs' ? 'max-w-2xl' : 'max-w-md'
           }`}
         >
+          {/* LOGIN: NOMOR WA + PASSWORD / PIN (TANPA OTP) */}
+          {step === 'login' && (
+            <form onSubmit={handleLoginWithPhonePassword} className="space-y-5">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
+                  Sudah Punya Akun
+                </p>
+                <h1 className="font-display text-2xl font-bold text-white">
+                  Masuk ke JIVLAY
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Masukkan Nomor WhatsApp dan Password / PIN yang sudah dibuat saat daftar. Tanpa OTP ulang.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-300">
+                  Nomor WhatsApp
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-cyan-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={loginPhone}
+                    onChange={(e) => {
+                      setLoginPhone(formatIndonesianPhoneInput(e.target.value));
+                      if (loginError) setLoginError('');
+                    }}
+                    placeholder="Contoh: +62 81234567890"
+                    className="w-full min-h-[50px] pl-10 pr-4 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-slate-300">
+                  Password / PIN (6 angka)
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-violet-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showLoginPassword ? 'text' : 'password'}
+                    inputMode="numeric"
+                    value={loginPassword}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      if (loginError) setLoginError('');
+                    }}
+                    placeholder="Masukkan Password / PIN Anda"
+                    className="w-full min-h-[50px] pl-10 pr-12 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={showLoginPassword ? 'Sembunyikan password' : 'Lihat password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {loginError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed break-words"
+                >
+                  {loginError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{busy ? 'Memeriksa...' : 'Masuk ke Beranda'}</span>
+              </button>
+
+              <p className="text-center text-xs text-slate-300">
+                Belum punya akun?{' '}
+                <button
+                  type="button"
+                  onClick={() => resetToRoute({ screen: 'onboarding' })}
+                  className="font-semibold text-cyan-300 underline underline-offset-4 hover:text-cyan-200 cursor-pointer"
+                >
+                  Daftar di sini
+                </button>
+              </p>
+            </form>
+          )}
+
           {/* STEP 1: NOMOR HP (+ Google option, NO Facebook) */}
           {step === 'phone' && (
             <form onSubmit={handleSendPhoneOtp} className="space-y-5">
