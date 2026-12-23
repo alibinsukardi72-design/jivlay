@@ -411,6 +411,57 @@ export const FinancialManagementPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-white">Riwayat Komisi Perjalanan (/commissions)</h2>
+          <span className="text-[11px] text-slate-400">Otomatis tercatat saat Driver menyelesaikan perjalanan</span>
+        </div>
+
+        {commissions.length === 0 ? (
+          <EmptyCollectionState
+            collectionName="commissions"
+            title="Belum Ada Riwayat Komisi"
+            description="Setiap perjalanan selesai akan mencatat ID Perjalanan, Total Ongkos, Komisi Terpotong, Masuk Wallet Admin, dan Masuk Wallet Driver."
+          />
+        ) : (
+          <div className="rounded-2xl crystal-panel overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 text-slate-400">
+                <tr>
+                  <th className="p-3.5">ID Perjalanan</th>
+                  <th className="p-3.5">Driver</th>
+                  <th className="p-3.5 text-right">Total Ongkos</th>
+                  <th className="p-3.5 text-right">Komisi Terpotong</th>
+                  <th className="p-3.5 text-right">Masuk Wallet Admin</th>
+                  <th className="p-3.5 text-right">Masuk Wallet Driver</th>
+                  <th className="p-3.5 text-right">Waktu</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {commissions.map((c) => (
+                  <tr key={c.id}>
+                    <td className="p-3.5 font-mono-num text-white">{String(c.tripId || c.orderRef || c.id)}</td>
+                    <td className="p-3.5 text-slate-300">{String(c.driverName || c.driverId || '-')}</td>
+                    <td className="p-3.5 text-right font-mono-num text-white font-semibold">{formatRupiah(c.grossFare)}</td>
+                    <td className="p-3.5 text-right font-mono-num text-rose-300 font-semibold">
+                      {formatRupiah(c.commissionAmount ?? c.amount)}
+                      {c.commissionPercent !== undefined ? ` (${Number(c.commissionPercent)}%)` : ''}
+                    </td>
+                    <td className="p-3.5 text-right font-mono-num text-emerald-300 font-bold">
+                      +{formatRupiah(c.adminWalletCredit ?? c.commissionAmount ?? c.amount)}
+                    </td>
+                    <td className="p-3.5 text-right font-mono-num text-sky-300 font-semibold">
+                      +{formatRupiah(c.driverNetAmount)}
+                    </td>
+                    <td className="p-3.5 text-right text-slate-400">{formatTimestamp(c.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

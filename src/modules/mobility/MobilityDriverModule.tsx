@@ -1089,6 +1089,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
   const [navProgress, setNavProgress] = useState<number>(0);
   const [recenterSignal, setRecenterSignal] = useState(0);
   const [approachingAlertShown, setApproachingAlertShown] = useState(false);
+  const [settlingTrip, setSettlingTrip] = useState(false);
 
   const initialDriverCoord = useMemo<GeoPoint>(() => {
     if (latestDeviceGps) {
@@ -1713,15 +1714,23 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
 
                 <button
                   type="button"
-                  disabled={activeDriverOrder.paymentStatus !== 'PAID'}
-                  onClick={() => completeDriverTrip(activeDriverOrder.id)}
+                  disabled={activeDriverOrder.paymentStatus !== 'PAID' || settlingTrip}
+                  onClick={async () => {
+                    if (settlingTrip) return;
+                    setSettlingTrip(true);
+                    try {
+                      await completeDriverTrip(activeDriverOrder.id);
+                    } finally {
+                      setSettlingTrip(false);
+                    }
+                  }}
                   className={`w-full min-h-[48px] rounded-2xl text-sm font-extrabold transition-all ${
-                    activeDriverOrder.paymentStatus === 'PAID'
+                    activeDriverOrder.paymentStatus === 'PAID' && !settlingTrip
                       ? 'aurora-cta text-white'
                       : 'bg-white/[0.07] text-slate-400 border border-white/10 cursor-not-allowed'
                   }`}
                 >
-                  SELESAIKAN PERJALANAN
+                  {settlingTrip ? 'MEMPROSES KOMISI...' : 'SELESAIKAN PERJALANAN'}
                 </button>
               </div>
             )}

@@ -29,6 +29,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -2150,10 +2151,11 @@ function parsePricingDoc(data: Record<string, unknown>): PricingConfig {
 
 export async function saveOwnerPricingConfig(
   serviceRates: Record<ServiceRateKey, ServiceRate>,
-  updatedBy: string
+  updatedBy: string,
+  commissionPercent?: number
 ): Promise<void> {
   if (!db) throw new Error('Firestore belum terhubung.');
-  const payload = {
+  const payload: Record<string, unknown> = {
     serviceRates,
     ojekMotorBaseFare: serviceRates.motor.minFare,
     ojekMotorPerKm: serviceRates.motor.perKm,
@@ -2162,10 +2164,266 @@ export async function saveOwnerPricingConfig(
     updatedBy,
     updatedAt: serverTimestamp(),
   };
+  if (typeof commissionPercent === 'number' && Number.isFinite(commissionPercent)) {
+    payload.commissionPercent = Math.max(0, Math.min(100, commissionPercent));
+  }
   await Promise.all([
     setDoc(doc(db, 'pengaturan_harga', 'default'), payload, { merge: true }),
     setDoc(doc(db, 'pricing_settings', 'default'), payload, { merge: true }),
   ]);
+}
+
+export interface TripCommissionSettlementInput {
+  tripId: string;
+  driverId: string;
+  driverName: string;
+  customerName: string;
+  serviceType: string;
+  paymentMethod: string;
+  grossFare: number;
+}
+
+export interface TripCommissionSettlementResult {
+  tripId: string;
+  grossFare: number;
+  commissionPercent: number;
+  commissionAmount: number;
+  adminWalletCredit: number;
+  driverNetAmount: number;
+  alreadySettled: boolean;
+}
+
+export async function completeDriverTripAndSettleCommission(
+  input: TripCommissionSettlementInput
+): Promise<TripCommissionSettlementResult> {
+  if (!db || !auth?.currentUser) {
+    throw new Error('Firebase belum terhubung atau Driver belum login.');
+  }
+  const firestore = db;
+  const driverUid = auth.currentUser.uid;
+  const tripId = input.tripId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const grossFare = Math.max(0, Math.round(Number(input.grossFare) || 0));
+
+  const commRef = doc(firestore, 'commissions', tripId);
+  const primaryPricingRef = doc(firestore, 'pengaturan_harga', 'default');
+  const fallbackPricingRef = doc(firestore, 'pricing_settings', 'default');
+  const platformWalletRef = doc(firestore, 'platform_wallets', 'main');
+  const platformTxRef = doc(firestore, 'platform_wallet_transactions', tripId);
+  const driverWalletRef = doc(firestore, 'driver_wallets', driverUid);
+  const driverEarnTxRef = doc(firestore, 'wallet_transactions', `${tripId}_earning`);
+  const driverCommTxRef = doc(firestore, 'wallet_transactions', `${tripId}_commission`);
+  const tripRef = doc(firestore, 'trips', tripId);
+
+  try {
+    return await runTransaction(firestore, async (tx) => {
+      // 1. ALL reads must precede ANY writes in a Firestore transaction
+      // Note: Do NOT read platform_wallets/main so Admin Wallet balance stays private; use increment() instead.
+      const [commSnap, primaryPriceSnap, fallbackPriceSnap, driverWalletSnap, tripSnap] =
+        await Promise.all([
+          tx.get(commRef),
+          tx.get(primaryPricingRef),
+          tx.get(fallbackPricingRef),
+          tx.get(driverWalletRef),
+          tx.get(tripRef),
+        ]);
+
+      // Idempotency: prevent double commission deduction
+      if (commSnap.exists()) {
+        const existing = commSnap.data() as Record<string, unknown>;
+        return {
+          tripId,
+          grossFare: Number(existing.grossFare ?? grossFare),
+          commissionPercent: Number(existing.commissionPercent ?? 0),
+          commissionAmount: Number(existing.commissionAmount ?? 0),
+          adminWalletCredit: Number(existing.adminWalletCredit ?? existing.commissionAmount ?? 0),
+          driverNetAmount: Number(existing.driverNetAmount ?? 0),
+          alreadySettled: true,
+        };
+      }
+
+      // 2. Read live commission percentage from Admin settings (never hardcoded)
+      const primaryData = primaryPriceSnap.exists()
+        ? (primaryPriceSnap.data() as Record<string, unknown>)
+        : null;
+      const fallbackData = fallbackPriceSnap.exists()
+        ? (fallbackPriceSnap.data() as Record<string, unknown>)
+        : null;
+      const rawPct =
+        primaryData && typeof primaryData.commissionPercent === 'number'
+          ? primaryData.commissionPercent
+          : fallbackData && typeof fallbackData.commissionPercent === 'number'
+            ? fallbackData.commissionPercent
+            : null;
+
+      if (rawPct === null || !Number.isFinite(rawPct) || rawPct < 0 || rawPct > 100) {
+        throw new Error(
+          'Persentase komisi belum diatur di Dashboard Admin. Minta Owner menyimpan Komisi (%) terlebih dahulu.'
+        );
+      }
+
+      const commissionPercent = rawPct;
+      const commissionAmount = Math.round(grossFare * (commissionPercent / 100));
+      const adminWalletCredit = commissionAmount;
+      const driverNetAmount = Math.max(0, grossFare - commissionAmount);
+
+      const dData = driverWalletSnap.exists()
+        ? (driverWalletSnap.data() as Record<string, unknown>)
+        : {};
+
+      const nextDriverAvailable = Number(dData.availableBalance ?? 0) + driverNetAmount;
+      const nextDriverEarnings = Number(dData.totalEarnings ?? 0) + driverNetAmount;
+      const nextDriverCommissions = Number(dData.totalCommissions ?? 0) + commissionAmount;
+      const nextDriverGross = Number(dData.totalGrossFare ?? 0) + grossFare;
+      const nextDriverTrips = Number(dData.totalTrips ?? 0) + 1;
+
+      // 3. Atomic writes across commission history, Admin wallet, Driver wallet, and trip status
+      tx.set(commRef, {
+        tripId,
+        orderRef: tripId,
+        driverId: driverUid,
+        driverName: (input.driverName || 'Driver JIVLAY').slice(0, 100),
+        customerName: (input.customerName || 'Pelanggan JIVLAY').slice(0, 100),
+        serviceType: (input.serviceType || 'Ojek').slice(0, 60),
+        paymentMethod: (input.paymentMethod || 'Tunai').slice(0, 40),
+        grossFare,
+        commissionPercent,
+        commissionAmount,
+        adminWalletCredit,
+        driverNetAmount,
+        status: 'settled',
+        createdAt: serverTimestamp(),
+      });
+
+      tx.set(
+        platformWalletRef,
+        {
+          balance: increment(adminWalletCredit),
+          availableBalance: increment(adminWalletCredit),
+          totalInflow: increment(adminWalletCredit),
+          tripCommissionRevenue: increment(adminWalletCredit),
+          totalTripsSettled: increment(1),
+          lastTripId: tripId,
+          lastCommissionAmount: adminWalletCredit,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(platformTxRef, {
+        txId: `PWT-COM-${tripId}`,
+        orderRef: tripId,
+        tripId,
+        driverId: driverUid,
+        driverName: (input.driverName || 'Driver JIVLAY').slice(0, 100),
+        source: `trip:${tripId}`,
+        destination: 'platform_wallet:main',
+        type: 'trip_commission',
+        grossFare,
+        commissionPercent,
+        amount: adminWalletCredit,
+        adminWalletCredit,
+        driverNetAmount,
+        status: 'completed',
+        createdAt: serverTimestamp(),
+      });
+
+      tx.set(
+        driverWalletRef,
+        {
+          driverId: driverUid,
+          availableBalance: nextDriverAvailable,
+          totalEarnings: nextDriverEarnings,
+          totalCommissions: nextDriverCommissions,
+          totalGrossFare: nextDriverGross,
+          totalTrips: nextDriverTrips,
+          lastTripId: tripId,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      tx.set(driverEarnTxRef, {
+        walletType: 'driver',
+        ownerId: driverUid,
+        orderRef: tripId,
+        tripId,
+        txType: 'trip_earning',
+        grossFare,
+        commissionPercent,
+        commissionAmount,
+        amount: driverNetAmount,
+        status: 'completed',
+        createdAt: serverTimestamp(),
+      });
+
+      tx.set(driverCommTxRef, {
+        walletType: 'driver',
+        ownerId: driverUid,
+        orderRef: tripId,
+        tripId,
+        txType: 'commission_deduction',
+        grossFare,
+        commissionPercent,
+        amount: commissionAmount,
+        adminWalletCredit,
+        status: 'completed',
+        createdAt: serverTimestamp(),
+      });
+
+      if (tripSnap.exists()) {
+        const tripData = tripSnap.data() as Record<string, unknown>;
+        if (tripData.driverId === driverUid || tripData.customerId === driverUid) {
+          tx.update(tripRef, {
+            status: 'completed',
+            paymentStatus: 'paid',
+            commissionPercent,
+            commissionAmount,
+            adminWalletCredit,
+            driverNetAmount,
+            settledAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+
+      return {
+        tripId,
+        grossFare,
+        commissionPercent,
+        commissionAmount,
+        adminWalletCredit,
+        driverNetAmount,
+        alreadySettled: false,
+      };
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('Persentase komisi belum diatur')) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.WRITE, `commissions/${tripId}`);
+  }
+}
+
+export function subscribeDriverWalletBalance(
+  driverUid: string,
+  onUpdate: (balance: { availableBalance: number; totalTrips: number }) => void
+): () => void {
+  if (!db || !driverUid) return () => {};
+  const walletRef = doc(db, 'driver_wallets', driverUid);
+  return onSnapshot(
+    walletRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() as Record<string, unknown>;
+      onUpdate({
+        availableBalance: Number(d.availableBalance ?? 0),
+        totalTrips: Number(d.totalTrips ?? 0),
+      });
+    },
+    () => {
+      // ignore if wallet doc not yet created
+    }
+  );
 }
 
 export function subscribePricingConfig(

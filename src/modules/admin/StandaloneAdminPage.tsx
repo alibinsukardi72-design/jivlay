@@ -14,6 +14,7 @@ import {
   Tag,
   Trash2,
   Users,
+  Wallet,
 } from 'lucide-react';
 import {
   User as FirebaseUser,
@@ -30,6 +31,8 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   updateDoc,
@@ -53,7 +56,7 @@ interface GenericRow {
   [key: string]: unknown;
 }
 
-type AdminTab = 'users' | 'posts' | 'reports' | 'pricing';
+type AdminTab = 'users' | 'posts' | 'reports' | 'pricing' | 'wallet';
 type PricingInputMap = Record<ServiceRateKey, { perKm: string; minFare: string }>;
 
 function makeDefaultPricingInputs(): PricingInputMap {
@@ -93,7 +96,16 @@ export const StandaloneAdminPage: React.FC = () => {
   const [pricingInputs, setPricingInputs] = useState<PricingInputMap>(() =>
     makeDefaultPricingInputs()
   );
+  const [commissionPercentInput, setCommissionPercentInput] = useState('');
   const [savingPricing, setSavingPricing] = useState(false);
+  const [adminWallet, setAdminWallet] = useState<{
+    balance: number;
+    tripCommissionRevenue: number;
+    totalTripsSettled: number;
+    lastTripId?: string;
+    lastCommissionAmount?: number;
+  }>({ balance: 0, tripCommissionRevenue: 0, totalTripsSettled: 0 });
+  const [commissionHistory, setCommissionHistory] = useState<GenericRow[]>([]);
 
   const checkAdminRole = useCallback(async (u: FirebaseUser | null) => {
     if (!u || !db) {
@@ -132,13 +144,64 @@ export const StandaloneAdminPage: React.FC = () => {
         };
       }
       setPricingInputs(next);
+      setCommissionPercentInput(String(cfg.commissionPercent));
     });
     return unsub;
   }, [isAdmin]);
 
+  useEffect(() => {
+    if (!isAdmin || !db) return;
+    const unsubWallet = onSnapshot(
+      doc(db, 'platform_wallets', 'main'),
+      (snap) => {
+        if (!snap.exists()) {
+          setAdminWallet({ balance: 0, tripCommissionRevenue: 0, totalTripsSettled: 0 });
+          return;
+        }
+        const d = snap.data() as Record<string, unknown>;
+        setAdminWallet({
+          balance: Number(d.balance ?? 0),
+          tripCommissionRevenue: Number(d.tripCommissionRevenue ?? d.balance ?? 0),
+          totalTripsSettled: Number(d.totalTripsSettled ?? 0),
+          lastTripId: typeof d.lastTripId === 'string' ? d.lastTripId : undefined,
+          lastCommissionAmount:
+            typeof d.lastCommissionAmount === 'number' ? d.lastCommissionAmount : undefined,
+        });
+      },
+      () => {
+        // ignore if wallet doc not yet readable/created
+      }
+    );
+    const commQuery = query(
+      collection(db, 'commissions'),
+      orderBy('createdAt', 'desc'),
+      limit(150)
+    );
+    const unsubComm = onSnapshot(
+      commQuery,
+      (snap) => {
+        setCommissionHistory(
+          snap.docs.map((d) => ({ id: d.id, __col: 'commissions', ...d.data() }))
+        );
+      },
+      () => {
+        // fallback handled cleanly
+      }
+    );
+    return () => {
+      unsubWallet();
+      unsubComm();
+    };
+  }, [isAdmin]);
+
   const handleSavePricing = async () => {
     if (!isOwner) {
-      setDataError('Hanya Owner yang dapat mengubah harga layanan.');
+      setDataError('Hanya Owner yang dapat mengubah harga layanan & komisi.');
+      return;
+    }
+    const parsedCommission = Number(commissionPercentInput);
+    if (!Number.isFinite(parsedCommission) || parsedCommission < 0 || parsedCommission > 100) {
+      setDataError('Persentase komisi harus angka antara 0 sampai 100.');
       return;
     }
     setSavingPricing(true);
@@ -156,10 +219,16 @@ export const StandaloneAdminPage: React.FC = () => {
             : DEFAULT_SERVICE_RATES[svc.id].minFare,
         };
       }
-      await saveOwnerPricingConfig(parsed, user?.email || user?.uid || 'owner');
-      setStatusMsg('Harga 10 layanan berhasil disimpan dan langsung aktif di aplikasi Customer.');
+      await saveOwnerPricingConfig(
+        parsed,
+        user?.email || user?.uid || 'owner',
+        parsedCommission
+      );
+      setStatusMsg(
+        `Harga 10 layanan & Komisi (${parsedCommission}%) berhasil disimpan dan langsung aktif.`
+      );
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Gagal menyimpan harga layanan.');
+      setDataError(err instanceof Error ? err.message : 'Gagal menyimpan harga & komisi.');
     } finally {
       setSavingPricing(false);
     }
@@ -533,9 +602,10 @@ export const StandaloneAdminPage: React.FC = () => {
           </div>
         </section>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {[
-            { id: 'pricing' as AdminTab, label: 'Harga Layanan (10)' },
+            { id: 'wallet' as AdminTab, label: `Wallet Admin & Komisi (${commissionHistory.length})` },
+            { id: 'pricing' as AdminTab, label: 'Harga & Komisi (%)' },
             { id: 'users' as AdminTab, label: `Daftar User (${usersList.length})` },
             { id: 'posts' as AdminTab, label: `Moderasi Konten (${postsList.length})` },
             { id: 'reports' as AdminTab, label: `Laporan (${reportsList.length})` },
@@ -739,18 +809,126 @@ export const StandaloneAdminPage: React.FC = () => {
             </table>
           )}
 
+          {tab === 'wallet' && (
+            <div className="p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-emerald-300" />
+                    <span>Wallet Admin &amp; Riwayat Komisi Perjalanan</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Komisi otomatis terpotong saat Driver klik Selesaikan Perjalanan dan langsung masuk ke saldo Wallet Admin secara live.
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[11px] text-slate-400">Komisi Aktif Saat Ini</p>
+                  <p className="text-sm font-bold text-violet-300 tabular-nums">
+                    {commissionPercentInput !== '' ? `${commissionPercentInput}%` : 'Belum diatur'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-4">
+                  <p className="text-[11px] text-emerald-200/80">Saldo Wallet Admin</p>
+                  <p className="text-2xl font-bold text-emerald-300 tabular-nums mt-1">
+                    Rp {adminWallet.balance.toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-violet-400/25 bg-violet-500/10 p-4">
+                  <p className="text-[11px] text-violet-200/80">Total Komisi Masuk</p>
+                  <p className="text-2xl font-bold text-white tabular-nums mt-1">
+                    Rp {adminWallet.tripCommissionRevenue.toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                  <p className="text-[11px] text-slate-400">Total Perjalanan Diselesaikan</p>
+                  <p className="text-2xl font-bold text-white tabular-nums mt-1">
+                    {adminWallet.totalTripsSettled}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 text-slate-400">
+                    <tr>
+                      <th className="p-3.5">ID Perjalanan</th>
+                      <th className="p-3.5">Driver</th>
+                      <th className="p-3.5 text-right">Total Ongkos</th>
+                      <th className="p-3.5 text-right">Komisi Terpotong</th>
+                      <th className="p-3.5 text-right">Masuk Wallet Admin</th>
+                      <th className="p-3.5 text-right">Masuk Wallet Driver</th>
+                      <th className="p-3.5 text-right">Waktu</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {commissionHistory.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="p-8 text-center text-slate-400">
+                          Belum ada riwayat komisi perjalanan. Saat Driver menyelesaikan perjalanan, data langsung tercatat di sini.
+                        </td>
+                      </tr>
+                    ) : (
+                      commissionHistory.map((row) => {
+                        const ts = row.createdAt as { toDate?: () => Date } | undefined;
+                        const timeLabel = ts?.toDate
+                          ? ts.toDate().toLocaleString('id-ID', {
+                              day: 'numeric',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '-';
+                        return (
+                          <tr key={row.id} className="hover:bg-white/[0.03]">
+                            <td className="p-3.5 font-mono text-white">
+                              {String(row.tripId || row.orderRef || row.id)}
+                            </td>
+                            <td className="p-3.5 text-slate-300">
+                              {String(row.driverName || row.driverId || '-')}
+                            </td>
+                            <td className="p-3.5 text-right tabular-nums text-white font-semibold">
+                              Rp {Number(row.grossFare ?? 0).toLocaleString('id-ID')}
+                            </td>
+                            <td className="p-3.5 text-right tabular-nums text-rose-300 font-semibold">
+                              Rp {Number(row.commissionAmount ?? 0).toLocaleString('id-ID')}
+                              <span className="ml-1 text-[11px] text-slate-400">
+                                ({Number(row.commissionPercent ?? 0)}%)
+                              </span>
+                            </td>
+                            <td className="p-3.5 text-right tabular-nums text-emerald-300 font-bold">
+                              +Rp {Number(row.adminWalletCredit ?? row.commissionAmount ?? 0).toLocaleString('id-ID')}
+                            </td>
+                            <td className="p-3.5 text-right tabular-nums text-sky-300 font-semibold">
+                              +Rp {Number(row.driverNetAmount ?? 0).toLocaleString('id-ID')}
+                            </td>
+                            <td className="p-3.5 text-right text-[11px] text-slate-400">
+                              {timeLabel}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {tab === 'pricing' && (
             <div className="p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-white flex items-center gap-2">
                     <Tag className="w-4 h-4 text-violet-300" />
-                    <span>Harga 10 Layanan (Live ke Customer)</span>
+                    <span>Harga 10 Layanan &amp; Persentase Komisi (Live)</span>
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {isOwner
-                      ? 'Tidak dikunci. Owner bebas menaikkan atau menurunkan harga kapan saja — langsung berubah di aplikasi Customer.'
-                      : 'Mode hanya baca. Hanya Owner yang bisa mengubah harga layanan.'}
+                      ? 'Tidak dikunci. Owner bebas mengubah harga & persentase komisi kapan saja — langsung aktif di aplikasi.'
+                      : 'Mode hanya baca. Hanya Owner yang bisa mengubah harga layanan & komisi.'}
                   </p>
                 </div>
                 {isOwner && (
@@ -759,7 +937,7 @@ export const StandaloneAdminPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setPricingInputs(makeDefaultPricingInputs());
-                        setStatusMsg('Standar Gojek / Grab / Lalamove dimuat. Klik Simpan Harga untuk menerapkan.');
+                        setStatusMsg('Standar Gojek / Grab / Lalamove dimuat. Klik Simpan untuk menerapkan.');
                       }}
                       className="min-h-[38px] px-3.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer"
                     >
@@ -773,10 +951,37 @@ export const StandaloneAdminPage: React.FC = () => {
                       className="min-h-[38px] px-4 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Save className="w-3.5 h-3.5" />
-                      <span>{savingPricing ? 'Menyimpan...' : 'Simpan Harga'}</span>
+                      <span>{savingPricing ? 'Menyimpan...' : 'Simpan Harga & Komisi'}</span>
                     </button>
                   </div>
                 )}
+              </div>
+
+              <div className="rounded-xl border border-violet-400/25 bg-violet-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <label className="text-xs font-bold text-white block">
+                    Persentase Komisi Otomatis ke Wallet Admin (%)
+                  </label>
+                  <p className="text-[11px] text-slate-300 mt-0.5">
+                    Dipotong otomatis dari ongkos perjalanan saat Driver klik Selesaikan Perjalanan (disimpan di /pengaturan_harga/default).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    disabled={!isOwner}
+                    readOnly={!isOwner}
+                    value={commissionPercentInput}
+                    onChange={(e) => setCommissionPercentInput(e.target.value)}
+                    className={`w-28 min-h-[38px] rounded-lg border border-white/15 bg-[#050817] px-3 text-sm font-bold tabular-nums ${
+                      isOwner ? 'text-emerald-300' : 'text-slate-400 opacity-70 cursor-not-allowed'
+                    }`}
+                  />
+                  <span className="text-sm font-bold text-white">%</span>
+                </div>
               </div>
 
               <div className="rounded-xl border border-white/10 overflow-x-auto">

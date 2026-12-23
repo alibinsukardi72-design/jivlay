@@ -97,23 +97,35 @@ export const DriverTripCompleteScreen: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between text-slate-300">
-                <span>Tarif Perjalanan</span>
+                <span>ID Perjalanan</span>
+                <span className="font-mono-num font-semibold text-white">
+                  {summaryOrder.customerOrderId || summaryOrder.id}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-300">
+                <span>Total Ongkos</span>
                 <span className="font-mono-num font-semibold text-white">
                   {formatRupiah(summaryOrder.grossFare)}
                 </span>
               </div>
               <div className="flex justify-between text-slate-300">
                 <span>
-                  Komisi JIVLAY ({Math.round(summaryOrder.platformFeeRate * 100)}%)
+                  Komisi Terpotong ({Number((summaryOrder.platformFeeRate * 100).toFixed(2))}%)
                 </span>
                 <span className="font-mono-num font-semibold text-rose-300">
                   -{formatRupiah(summaryOrder.platformFee)}
                 </span>
               </div>
+              <div className="flex justify-between text-slate-300">
+                <span>Masuk Wallet Admin</span>
+                <span className="font-mono-num font-semibold text-violet-300">
+                  +{formatRupiah(summaryOrder.platformFee)}
+                </span>
+              </div>
               <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/[0.08]">
-                <span>Pendapatan Bersih</span>
+                <span>Masuk Wallet Driver</span>
                 <span className="font-mono-num text-emerald-300">
-                  {formatRupiah(summaryOrder.driverNetIncome)}
+                  +{formatRupiah(summaryOrder.driverNetIncome)}
                 </span>
               </div>
 

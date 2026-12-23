@@ -600,7 +600,7 @@ service cloud.firestore {
       allow get: if isValidId(tripId) && (
         canReadLocationData() ||
         hasRole(['finance_admin']) ||
-        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
+        (isSignedIn() && (resource == null || existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
       );
       allow list: if canReadLocationData() ||
         hasRole(['finance_admin']) ||
@@ -703,17 +703,80 @@ service cloud.firestore {
 
     // =========================================================================
     // B. KOLEKSI KHUSUS DASHBOARD ADMIN GFLY (FINANCE, SMART WALLET, SECURITY, AUDIT)
-    // Strict separation: app users/drivers CANNOT access internal Finance/Admin ledgers
+    // Strict separation: app users/drivers CANNOT read internal Finance/Admin ledgers.
+    // Atomic trip-completion settlement verifies live Admin commissionPercent & prevents duplicates.
     // =========================================================================
+
+    function hasConfiguredCommission() {
+      return (exists(/databases/$(database)/documents/pengaturan_harga/default) &&
+          'commissionPercent' in get(/databases/$(database)/documents/pengaturan_harga/default).data &&
+          get(/databases/$(database)/documents/pengaturan_harga/default).data.commissionPercent is number) ||
+        (exists(/databases/$(database)/documents/pricing_settings/default) &&
+          'commissionPercent' in get(/databases/$(database)/documents/pricing_settings/default).data &&
+          get(/databases/$(database)/documents/pricing_settings/default).data.commissionPercent is number);
+    }
+
+    function configuredCommissionPercent() {
+      return (exists(/databases/$(database)/documents/pengaturan_harga/default) &&
+          'commissionPercent' in get(/databases/$(database)/documents/pengaturan_harga/default).data &&
+          get(/databases/$(database)/documents/pengaturan_harga/default).data.commissionPercent is number)
+        ? get(/databases/$(database)/documents/pengaturan_harga/default).data.commissionPercent
+        : get(/databases/$(database)/documents/pricing_settings/default).data.commissionPercent;
+    }
+
+    function isNewCommissionByCaller(tripId) {
+      return tripId is string &&
+        isValidId(tripId) &&
+        !exists(/databases/$(database)/documents/commissions/$(tripId)) &&
+        existsAfter(/databases/$(database)/documents/commissions/$(tripId)) &&
+        getAfter(/databases/$(database)/documents/commissions/$(tripId)).data.driverId == request.auth.uid;
+    }
 
     match /platform_wallets/{walletId} {
       allow get, list: if canReadPlatformWallet();
-      allow create, update, delete: if false;
+      allow create: if walletId == 'main' &&
+        isSignedIn() &&
+        isNewCommissionByCaller(incoming().lastTripId) &&
+        incoming().balance == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.adminWalletCredit &&
+        incoming().availableBalance == incoming().balance &&
+        incoming().totalInflow == incoming().balance &&
+        incoming().tripCommissionRevenue == incoming().balance &&
+        incoming().totalTripsSettled == 1 &&
+        incoming().lastCommissionAmount == incoming().balance &&
+        incoming().updatedAt == request.time;
+      allow update: if walletId == 'main' &&
+        isSignedIn() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'balance', 'availableBalance', 'totalInflow',
+          'tripCommissionRevenue', 'totalTripsSettled',
+          'lastTripId', 'lastCommissionAmount', 'updatedAt'
+        ]) &&
+        isNewCommissionByCaller(incoming().lastTripId) &&
+        incoming().lastCommissionAmount == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.adminWalletCredit &&
+        incoming().lastCommissionAmount >= 0 &&
+        incoming().balance == existing().get('balance', 0) + incoming().lastCommissionAmount &&
+        incoming().availableBalance == existing().get('availableBalance', 0) + incoming().lastCommissionAmount &&
+        incoming().totalInflow == existing().get('totalInflow', 0) + incoming().lastCommissionAmount &&
+        incoming().tripCommissionRevenue == existing().get('tripCommissionRevenue', 0) + incoming().lastCommissionAmount &&
+        incoming().totalTripsSettled == existing().get('totalTripsSettled', 0) + 1 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /platform_wallet_transactions/{txId} {
       allow get, list: if canReadPlatformWallet();
-      allow create, update, delete: if false;
+      allow create: if isValidId(txId) &&
+        isSignedIn() &&
+        incoming().type == 'trip_commission' &&
+        incoming().destination == 'platform_wallet:main' &&
+        incoming().tripId == txId &&
+        incoming().orderRef == txId &&
+        incoming().driverId == request.auth.uid &&
+        isNewCommissionByCaller(txId) &&
+        incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(txId)).data.adminWalletCredit &&
+        incoming().adminWalletCredit == incoming().amount &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /customer_wallets/{customerId} {
@@ -725,7 +788,32 @@ service cloud.firestore {
     match /driver_wallets/{driverId} {
       allow get: if isValidId(driverId) && (isOwner(driverId) || hasRole(['super_admin', 'finance_admin', 'operational_admin']));
       allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']);
-      allow create, update, delete: if false;
+      allow create: if isValidId(driverId) &&
+        isOwner(driverId) &&
+        incoming().driverId == driverId &&
+        isNewCommissionByCaller(incoming().lastTripId) &&
+        incoming().availableBalance == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+        incoming().totalEarnings == incoming().availableBalance &&
+        incoming().totalCommissions == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.commissionAmount &&
+        incoming().totalGrossFare == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
+        incoming().totalTrips == 1 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(driverId) &&
+        isOwner(driverId) &&
+        incoming().driverId == driverId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'driverId', 'availableBalance', 'totalEarnings',
+          'totalCommissions', 'totalGrossFare', 'totalTrips',
+          'lastTripId', 'updatedAt'
+        ]) &&
+        isNewCommissionByCaller(incoming().lastTripId) &&
+        incoming().availableBalance == existing().get('availableBalance', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+        incoming().totalEarnings == existing().get('totalEarnings', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+        incoming().totalCommissions == existing().get('totalCommissions', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.commissionAmount &&
+        incoming().totalGrossFare == existing().get('totalGrossFare', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
+        incoming().totalTrips == existing().get('totalTrips', 0) + 1 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /wallet_transactions/{txId} {
@@ -735,7 +823,20 @@ service cloud.firestore {
       );
       allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
         (isSignedIn() && existing().ownerId == request.auth.uid);
-      allow create, update, delete: if false;
+      allow create: if isValidId(txId) &&
+        isSignedIn() &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().walletType == 'driver' &&
+        incoming().txType in ['trip_earning', 'commission_deduction'] &&
+        isNewCommissionByCaller(incoming().tripId) &&
+        (
+          (incoming().txType == 'trip_earning' &&
+            incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.driverNetAmount) ||
+          (incoming().txType == 'commission_deduction' &&
+            incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.commissionAmount)
+        ) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /payments/{paymentId} {
@@ -768,8 +869,28 @@ service cloud.firestore {
     }
 
     match /commissions/{commissionId} {
-      allow get, list: if canReadPlatformWallet();
-      allow create, update, delete: if false;
+      allow get: if isValidId(commissionId) && (
+        canReadPlatformWallet() ||
+        (isSignedIn() && (resource == null || existing().driverId == request.auth.uid))
+      );
+      allow list: if canReadPlatformWallet() ||
+        (isSignedIn() && existing().driverId == request.auth.uid);
+      allow create: if isValidId(commissionId) &&
+        isSignedIn() &&
+        incoming().tripId == commissionId &&
+        incoming().orderRef == commissionId &&
+        incoming().driverId == request.auth.uid &&
+        incoming().grossFare is number && incoming().grossFare >= 0 &&
+        incoming().commissionPercent is number && incoming().commissionPercent >= 0 && incoming().commissionPercent <= 100 &&
+        hasConfiguredCommission() &&
+        incoming().commissionPercent == configuredCommissionPercent() &&
+        incoming().commissionAmount is number && incoming().commissionAmount >= 0 &&
+        math.abs(incoming().commissionAmount - (incoming().grossFare * incoming().commissionPercent / 100)) <= 1 &&
+        incoming().adminWalletCredit == incoming().commissionAmount &&
+        incoming().driverNetAmount == incoming().grossFare - incoming().commissionAmount &&
+        incoming().status == 'settled' &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
     }
 
     match /revenue/{revId} {

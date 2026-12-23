@@ -70,6 +70,7 @@ import {
   PricingConfig,
   addKomentarDoc,
   assignTripDriverDoc,
+  completeDriverTripAndSettleCommission,
   createNotifikasiDoc,
   createPaymentRecordDoc,
   createPostinganDoc,
@@ -97,6 +98,7 @@ import {
   subscribeCustomerTrips,
   subscribeDriverTrips,
   subscribeDriverVerificationStatus,
+  subscribeDriverWalletBalance,
   subscribePenggunaDirectory,
   subscribePostinganFeed,
   subscribePricingConfig,
@@ -402,7 +404,7 @@ interface AppContextValue {
   startTripToDestination: (orderId: string) => void;
   markArrivedAtDestination: (orderId: string) => void;
   confirmDriverPayment: (orderId: string) => void;
-  completeDriverTrip: (orderId: string) => boolean;
+  completeDriverTrip: (orderId: string) => Promise<boolean>;
   reportDriverIncident: (orderId: string, note: string) => void;
   advanceDriverOrderStage: (orderId: string) => void;
   updateDriverProfileSettings: (patch: Partial<DriverProfileState>) => void;
@@ -1555,6 +1557,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     const unsubPricing = subscribePricingConfig(setPricingConfig);
+    const unsubDriverWallet = subscribeDriverWalletBalance(firebaseUid, (wallet) => {
+      setDriverProfile((prev) => ({
+        ...prev,
+        availableBalance: wallet.availableBalance,
+        totalTrips: Math.max(prev.totalTrips, wallet.totalTrips),
+      }));
+    });
 
     return () => {
       unsubUsers();
@@ -1568,6 +1577,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubCustomerTrips();
       unsubDriverTrips();
       unsubPricing();
+      unsubDriverWallet();
     };
   }, [firebaseUid]);
 
@@ -3796,9 +3806,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const completeDriverTrip = useCallback(
-    (orderId: string) => {
+    async (orderId: string): Promise<boolean> => {
       const target = driverOrders.find((o) => o.id === orderId);
       if (!target || target.lockedByDriverId !== driverProfile.id) return false;
+      if (target.status === 'completed') {
+        navigate({ screen: 'mobility-driver-complete' });
+        return true;
+      }
       if (!target.pinVerified) {
         showToast('Perjalanan belum memverifikasi PIN penumpang');
         return false;
@@ -3808,12 +3822,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return false;
       }
 
+      const canonicalTripId = target.customerOrderId || target.id;
+      let settledFeeRate = target.platformFeeRate;
+      let settledCommissionAmount = target.platformFee;
+      let settledDriverNet = target.driverNetIncome;
+      let alreadySettled = false;
+
+      if (firebaseUid && isFirebaseReady()) {
+        try {
+          const settlement = await completeDriverTripAndSettleCommission({
+            tripId: canonicalTripId,
+            driverId: firebaseUid,
+            driverName: driverProfile.fullName || currentUser.name || 'Driver JIVLAY',
+            customerName: target.customerName,
+            serviceType: target.serviceType,
+            paymentMethod: target.paymentMethod,
+            grossFare: target.grossFare,
+          });
+          settledFeeRate = settlement.commissionPercent / 100;
+          settledCommissionAmount = settlement.commissionAmount;
+          settledDriverNet = settlement.driverNetAmount;
+          alreadySettled = settlement.alreadySettled;
+        } catch (err) {
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : 'Gagal memotong komisi dan menyelesaikan perjalanan.';
+          showToast(
+            message.includes('Persentase komisi belum diatur')
+              ? message
+              : 'Gagal menyimpan potongan komisi ke Wallet Admin. Periksa koneksi dan coba lagi.'
+          );
+          return false;
+        }
+      } else {
+        showToast('Login Firebase diperlukan agar potongan komisi tercatat ke Wallet Admin.');
+        return false;
+      }
+
       const completedTime = new Date().toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit',
       });
       const completedOrder: DriverOrderRequest = {
         ...target,
+        id: target.id,
+        customerOrderId: canonicalTripId,
+        platformFeeRate: settledFeeRate,
+        platformFee: settledCommissionAmount,
+        driverNetIncome: settledDriverNet,
         status: 'completed',
         tripStage: 'TRIP_COMPLETED',
         completedAt: `Hari ini · ${completedTime}`,
@@ -3823,16 +3880,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLastCompletedDriverOrder(completedOrder);
       syncCustomerRideStage(completedOrder, 'TRIP_COMPLETED');
 
-      setDriverProfile((prev) => ({
-        ...prev,
-        operationalStatus: prev.isOnline ? 'ONLINE' : 'OFFLINE',
-        totalTrips: prev.totalTrips + 1,
-        availableBalance: prev.availableBalance + completedOrder.driverNetIncome,
-      }));
+      if (!alreadySettled) {
+        setDriverProfile((prev) => ({
+          ...prev,
+          operationalStatus: prev.isOnline ? 'ONLINE' : 'OFFLINE',
+        }));
+      }
 
+      const pctLabel = Number((settledFeeRate * 100).toFixed(2));
       void showJivlaySystemNotification(
         'Perjalanan selesai',
-        `Terima kasih telah menggunakan JIVLAY.`,
+        `Komisi ${pctLabel}% (Rp ${settledCommissionAmount.toLocaleString('id-ID')}) masuk Wallet Admin. Bersih Rp ${settledDriverNet.toLocaleString('id-ID')}.`,
         { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
       );
       setNotifications((prev) => [
@@ -3840,8 +3898,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           id: `notif-done-${Date.now()}`,
           category: 'mobility',
           title: 'Perjalanan selesai',
-          body: `Pendapatan bersih Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')}.`,
-          detailText: `${completedOrder.pickupLabel} → ${completedOrder.destinationLabel}`,
+          body: `Bersih Rp ${settledDriverNet.toLocaleString('id-ID')} · Komisi ${pctLabel}% (Rp ${settledCommissionAmount.toLocaleString('id-ID')}) masuk Wallet Admin.`,
+          detailText: `ID ${canonicalTripId} · ${completedOrder.pickupLabel} → ${completedOrder.destinationLabel}`,
           timestamp: 'Baru saja',
           isRead: false,
           targetRoute: { screen: 'mobility-driver-complete' },
@@ -3849,14 +3907,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
       ]);
       logActivity(
-        `Menyelesaikan perjalanan ${completedOrder.customerName} (+Rp ${completedOrder.driverNetIncome.toLocaleString('id-ID')})`,
+        `Menyelesaikan perjalanan ${canonicalTripId} (Total Rp ${completedOrder.grossFare.toLocaleString('id-ID')}, Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')}, Bersih Driver Rp ${settledDriverNet.toLocaleString('id-ID')})`,
         'Perjalanan Driver'
       );
-      showToast('Perjalanan berhasil diselesaikan');
+      showToast(
+        alreadySettled
+          ? 'Perjalanan sudah pernah diselesaikan & komisi telah tercatat.'
+          : `Selesai! Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')} masuk Wallet Admin, bersih Rp ${settledDriverNet.toLocaleString('id-ID')} masuk Wallet Driver.`
+      );
       navigate({ screen: 'mobility-driver-complete' });
       return true;
     },
-    [driverOrders, driverProfile.id, logActivity, navigate, showToast, syncCustomerRideStage]
+    [
+      currentUser.name,
+      driverOrders,
+      driverProfile.fullName,
+      driverProfile.id,
+      firebaseUid,
+      logActivity,
+      navigate,
+      settings.notifVoiceEnabled,
+      settings.notifVoiceGender,
+      showToast,
+      syncCustomerRideStage,
+    ]
   );
 
   const reportDriverIncident = useCallback(
@@ -3898,7 +3972,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           confirmDriverPayment(orderId);
           break;
         case 'PAYMENT_CONFIRMED':
-          completeDriverTrip(orderId);
+          void completeDriverTrip(orderId);
           break;
         default:
           break;
