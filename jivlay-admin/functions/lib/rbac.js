@@ -37,13 +37,18 @@ exports.FieldValue = exports.authAdmin = exports.db = void 0;
 exports.requireAdminRole = requireAdminRole;
 exports.writeAdminAuditLog = writeAdminAuditLog;
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
 if (!admin.apps.length) {
     admin.initializeApp();
 }
-exports.db = admin.firestore();
+const FIRESTORE_DATABASE_ID = (process.env.FIRESTORE_DATABASE_ID ||
+    'ai-studio-jivlaysuperapp-d3e7ed4f-805f-4879-b305-bc6b06f1deb2').trim();
+exports.db = FIRESTORE_DATABASE_ID && FIRESTORE_DATABASE_ID !== '(default)'
+    ? (0, firestore_1.getFirestore)(admin.app(), FIRESTORE_DATABASE_ID)
+    : admin.firestore();
 exports.authAdmin = admin.auth();
-exports.FieldValue = admin.firestore.FieldValue;
+exports.FieldValue = firestore_1.FieldValue;
 async function requireAdminRole(request, allowedRoles, options) {
     if (!request.auth) {
         throw new https_1.HttpsError('unauthenticated', 'Autentikasi Firebase diperlukan.');

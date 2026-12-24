@@ -4,6 +4,8 @@ export {
   processTripSettlement,
   processDriverAppRentalCharge,
   processDriverWithdrawal,
+  initiateDriverAutoWithdrawal,
+  midtransIrisWebhook,
   recordPlatformExpense,
   reconcileFinancialLedgers,
 } from './wallet';

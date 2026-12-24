@@ -8,6 +8,7 @@ import {
   getFirestore,
   initializeFirestore,
 } from 'firebase/firestore';
+import { Functions, getFunctions } from 'firebase/functions';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 
 const rawDatabaseUrl = (import.meta.env.VITE_FIREBASE_DATABASE_URL ?? '').trim();
@@ -58,6 +59,7 @@ let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
 let rtdbInstance: Database | null = null;
+let functionsInstance: Functions | null = null;
 let googleProviderInstance: GoogleAuthProvider | null = null;
 
 if (isFirebaseConfigured) {
@@ -81,6 +83,8 @@ if (isFirebaseConfigured) {
       rtdbInstance = null;
     }
   }
+  const functionsRegion = (import.meta.env.VITE_FIREBASE_FUNCTIONS_REGION ?? 'asia-southeast1').trim();
+  functionsInstance = getFunctions(appInstance, functionsRegion);
   googleProviderInstance = new GoogleAuthProvider();
   googleProviderInstance.setCustomParameters({ prompt: 'select_account' });
 }
@@ -89,6 +93,7 @@ export const firebaseApp = appInstance;
 export const auth = authInstance;
 export const db = dbInstance;
 export const rtdb = rtdbInstance;
+export const functions = functionsInstance;
 export const googleProvider = googleProviderInstance;
 
 export async function testFirestoreConnection(): Promise<{

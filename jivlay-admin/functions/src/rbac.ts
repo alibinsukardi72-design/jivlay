@@ -1,13 +1,22 @@
 import * as admin from 'firebase-admin';
+import { FieldValue as AdminFieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
-export const db = admin.firestore();
+const FIRESTORE_DATABASE_ID = (
+  process.env.FIRESTORE_DATABASE_ID ||
+  'ai-studio-jivlaysuperapp-d3e7ed4f-805f-4879-b305-bc6b06f1deb2'
+).trim();
+
+export const db =
+  FIRESTORE_DATABASE_ID && FIRESTORE_DATABASE_ID !== '(default)'
+    ? getFirestore(admin.app(), FIRESTORE_DATABASE_ID)
+    : admin.firestore();
 export const authAdmin = admin.auth();
-export const FieldValue = admin.firestore.FieldValue;
+export const FieldValue = AdminFieldValue;
 
 export type AdminRole =
   | 'super_admin'

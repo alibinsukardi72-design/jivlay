@@ -434,7 +434,8 @@ exports.updateAccountStatus = (0, https_1.onCall)({ region: REGION }, async (req
 exports.updatePlatformConfig = (0, https_1.onCall)({ region: REGION }, async (request) => {
     const collectionName = String(request.data?.collectionName ?? '');
     const allowedCols = new Map([
-        ['pricing_settings', ['super_admin', 'finance_admin']],
+        ['pricing_settings', ['super_admin']],
+        ['pengaturan_harga', ['super_admin']],
         ['security_settings', ['super_admin', 'security_admin']],
         ['app_settings', ['super_admin']],
     ]);

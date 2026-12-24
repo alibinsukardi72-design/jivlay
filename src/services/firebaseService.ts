@@ -36,7 +36,8 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db, googleProvider, isFirebaseConfigured } from '../config/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { auth, db, functions, googleProvider, isFirebaseConfigured } from '../config/firebase';
 import {
   AppNotification,
   ChatMessage,
@@ -45,6 +46,7 @@ import {
   DriverProfileState,
   DriverServiceType,
   DriverVerificationStatus,
+  DriverWithdrawalRecord,
   ModerationReport,
   NotificationCategory,
   PostComment,
@@ -2444,6 +2446,118 @@ export function subscribeDriverWalletBalance(
       // ignore if wallet doc not yet created
     }
   );
+}
+
+function toTimestampMs(val: unknown): number {
+  if (!val) return 0;
+  if (typeof val === 'number') return val;
+  if (
+    typeof val === 'object' &&
+    val !== null &&
+    'toMillis' in val &&
+    typeof (val as { toMillis: unknown }).toMillis === 'function'
+  ) {
+    return (val as { toMillis: () => number }).toMillis();
+  }
+  const parsed = Date.parse(String(val));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatWithdrawalDateLabel(ms: number): string {
+  if (!ms) return 'Baru saja';
+  return new Date(ms).toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function subscribeDriverWithdrawals(
+  driverUid: string,
+  onUpdate: (items: DriverWithdrawalRecord[]) => void,
+  onError?: (message: string) => void
+): () => void {
+  if (!db || !driverUid) {
+    onUpdate([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'withdrawals'),
+    where('driverId', '==', driverUid),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: DriverWithdrawalRecord[] = snap.docs
+        .map((d) => {
+          const raw = d.data() as Record<string, unknown>;
+          const createdAtMs = toTimestampMs(raw.createdAt);
+          const rawStatus = String(raw.status || 'processing').toLowerCase();
+          const validStatus: DriverWithdrawalRecord['status'] =
+            rawStatus === 'completed' ||
+            rawStatus === 'failed' ||
+            rawStatus === 'processing' ||
+            rawStatus === 'pending' ||
+            rawStatus === 'approved' ||
+            rawStatus === 'paid' ||
+            rawStatus === 'rejected'
+              ? rawStatus
+              : 'processing';
+          return {
+            id: d.id,
+            driverId: String(raw.driverId || driverUid),
+            driverName: typeof raw.driverName === 'string' ? raw.driverName : undefined,
+            driverPhotoUrl: typeof raw.driverPhotoUrl === 'string' ? raw.driverPhotoUrl : undefined,
+            amount: Number(raw.amount ?? 0),
+            bankName: String(raw.bankName || '-'),
+            bankCode: typeof raw.bankCode === 'string' ? raw.bankCode : undefined,
+            bankAccountNumber: String(raw.bankAccountNumber || '-'),
+            bankAccountHolder: String(raw.bankAccountHolder || '-'),
+            status: validStatus,
+            failureReason: typeof raw.failureReason === 'string' ? raw.failureReason : undefined,
+            rejectionReason:
+              typeof raw.rejectionReason === 'string' ? raw.rejectionReason : undefined,
+            irisReferenceNo:
+              typeof raw.irisReferenceNo === 'string' ? raw.irisReferenceNo : undefined,
+            irisStatus: typeof raw.irisStatus === 'string' ? raw.irisStatus : undefined,
+            provider: typeof raw.provider === 'string' ? raw.provider : undefined,
+            createdAtMs,
+            createdAtLabel: formatWithdrawalDateLabel(createdAtMs),
+          };
+        })
+        .sort((a, b) => b.createdAtMs - a.createdAtMs);
+      onUpdate(items);
+    },
+    (error) => {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (onError) onError(msg);
+    }
+  );
+}
+
+export interface AutoWithdrawalResponse {
+  ok: boolean;
+  withdrawalId: string;
+  status: 'completed' | 'processing' | 'failed';
+  irisReferenceNo: string | null;
+  failureReason: string | null;
+}
+
+export async function requestDriverAutoWithdrawal(
+  amount: number
+): Promise<AutoWithdrawalResponse> {
+  if (!functions) {
+    throw new Error('Firebase Cloud Functions belum dikonfigurasi.');
+  }
+  const callable = httpsCallable<{ amount: number }, AutoWithdrawalResponse>(
+    functions,
+    'initiateDriverAutoWithdrawal'
+  );
+  const res = await callable({ amount: Math.round(amount) });
+  return res.data;
 }
 
 export function subscribePricingConfig(

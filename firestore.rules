@@ -988,29 +988,11 @@ service cloud.firestore {
       );
       allow list: if canReadPlatformWallet() ||
         (isSignedIn() && existing().driverId == request.auth.uid);
-      allow create: if isValidId(withdrawalId) &&
-        isSignedIn() &&
-        incoming().driverId == request.auth.uid &&
-        incoming().status == 'pending' &&
-        incoming().amount is number &&
-        incoming().amount > 0 &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
-      allow update: if isValidId(withdrawalId) &&
-        hasRole(['super_admin', 'finance_admin']) &&
-        existing().status == 'pending' &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'rejectionReason', 'note', 'processedBy',
-          'processedByEmail', 'processedAt', 'updatedAt'
-        ]) &&
-        incoming().status in ['approved', 'rejected'] &&
-        (
-          incoming().status == 'approved' ||
-          (incoming().rejectionReason is string && incoming().rejectionReason.size() >= 1 && incoming().rejectionReason.size() <= 500)
-        ) &&
-        incoming().processedBy == request.auth.uid &&
-        incoming().updatedAt == request.time;
-      allow delete: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /withdrawal_locks/{driverId} {
+      allow read, write: if false;
     }
 
     match /payouts/{payoutId} {

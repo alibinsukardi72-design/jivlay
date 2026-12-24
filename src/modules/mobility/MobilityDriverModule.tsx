@@ -71,11 +71,16 @@ import {
   formatIndonesianPhoneInput,
   formatWhatsappNumber,
 } from '../../utils/whatsapp';
+import {
+  requestDriverAutoWithdrawal,
+  subscribeDriverWithdrawals,
+} from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
 import {
   AppScreenId,
   DriverOrderRequest,
   DriverProfileState,
+  DriverWithdrawalRecord,
 } from '../../types/jivlay';
 import { DriverIncomingOfferModal } from './DriverIncomingOfferModal';
 import { DriverStage2Screen } from './DriverStage2Screen';
@@ -2053,15 +2058,53 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
   const {
     driverProfile,
     driverOrders,
-    driverPayouts,
-    requestDriverPayout,
+    firebaseUid,
+    navigate,
+    showToast,
   } = useApp();
 
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
-  const [payoutAmount, setPayoutAmount] = useState('100000');
-  const [bankLabel, setBankLabel] = useState('BCA •••• 8821');
+  const [payoutStep, setPayoutStep] = useState<'amount' | 'confirm'>('amount');
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [payoutSubmitting, setPayoutSubmitting] = useState(false);
+  const [payoutError, setPayoutError] = useState<string | null>(null);
+  const [withdrawals, setWithdrawals] = useState<DriverWithdrawalRecord[]>([]);
+  const [withdrawalsLoading, setWithdrawalsLoading] = useState(true);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<DriverOrderRequest | null>(null);
+
+  useEffect(() => {
+    if (!firebaseUid) {
+      setWithdrawals([]);
+      setWithdrawalsLoading(false);
+      return;
+    }
+    setWithdrawalsLoading(true);
+    const unsub = subscribeDriverWithdrawals(
+      firebaseUid,
+      (items) => {
+        setWithdrawals(items);
+        setWithdrawalsLoading(false);
+      },
+      (msg) => {
+        setWithdrawalsLoading(false);
+        setPayoutError(msg);
+      }
+    );
+    return () => unsub();
+  }, [firebaseUid]);
+
+  const savedBankName = (driverProfile.bankName || '').trim();
+  const savedBankAccountNumber = (driverProfile.bankAccountNumber || '').trim();
+  const savedBankAccountHolder = (driverProfile.bankAccountHolder || '').trim();
+  const hasSavedBankAccount = Boolean(
+    savedBankName && savedBankAccountNumber && savedBankAccountHolder
+  );
+
+  const hasProcessingWithdrawal = useMemo(
+    () => withdrawals.some((w) => w.status === 'processing'),
+    [withdrawals]
+  );
 
   const completedOrders = useMemo(
     () => driverOrders.filter((o) => o.status === 'completed' && !o.isSimulation),
@@ -2079,12 +2122,95 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
   const totalFee = periodOrders.reduce((s, o) => s + o.platformFee, 0);
   const totalNet = periodOrders.reduce((s, o) => s + o.driverNetIncome, 0);
 
-  const handlePayoutSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const num = Number(payoutAmount.replace(/\D/g, ''));
-    if (requestDriverPayout(num, bankLabel)) {
-      setPayoutModalOpen(false);
+  const numericAmount = Number(payoutAmount.replace(/\D/g, '')) || 0;
+  const availableBalance = Math.max(0, Math.floor(driverProfile.availableBalance));
+
+  const openWithdrawModal = () => {
+    if (hasProcessingWithdrawal) {
+      showToast('Masih ada penarikan yang sedang diproses. Tunggu hingga selesai.');
+      return;
     }
+    setPayoutError(null);
+    setPayoutStep('amount');
+    setPayoutAmount(availableBalance >= 10000 ? String(availableBalance) : '');
+    setPayoutModalOpen(true);
+  };
+
+  const handleProceedConfirm = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPayoutError(null);
+    if (!hasSavedBankAccount) {
+      setPayoutError('Data rekening bank belum lengkap di Profil Driver.');
+      return;
+    }
+    if (hasProcessingWithdrawal) {
+      setPayoutError('Masih ada penarikan yang sedang diproses. Tunggu hingga selesai.');
+      return;
+    }
+    if (numericAmount < 10000) {
+      setPayoutError('Minimal penarikan saldo adalah Rp 10.000.');
+      return;
+    }
+    if (numericAmount > availableBalance) {
+      setPayoutError('Nominal penarikan tidak boleh melebihi saldo tersedia.');
+      return;
+    }
+    setPayoutStep('confirm');
+  };
+
+  const handleExecuteAutoWithdrawal = async () => {
+    if (payoutSubmitting) return;
+    setPayoutError(null);
+    setPayoutSubmitting(true);
+    try {
+      const result = await requestDriverAutoWithdrawal(numericAmount);
+      if (result.status === 'completed') {
+        showToast('Penarikan berhasil dikirim otomatis ke rekening Anda.');
+        setPayoutModalOpen(false);
+        setPayoutStep('amount');
+        setPayoutAmount('');
+      } else if (result.status === 'processing') {
+        showToast('Penarikan sedang diproses otomatis oleh Midtrans Iris.');
+        setPayoutModalOpen(false);
+        setPayoutStep('amount');
+        setPayoutAmount('');
+      } else {
+        const reason =
+          result.failureReason || 'Penarikan gagal diproses. Saldo Anda dikembalikan utuh.';
+        setPayoutError(reason);
+        setPayoutStep('amount');
+        showToast(reason);
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Gagal menghubungi layanan penarikan otomatis. Saldo Anda tetap aman.';
+      setPayoutError(msg);
+      setPayoutStep('amount');
+      showToast(msg);
+    } finally {
+      setPayoutSubmitting(false);
+    }
+  };
+
+  const renderWithdrawalStatus = (w: DriverWithdrawalRecord) => {
+    if (w.status === 'completed' || w.status === 'approved' || w.status === 'paid') {
+      return {
+        label: 'Berhasil',
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+      };
+    }
+    if (w.status === 'failed' || w.status === 'rejected') {
+      return {
+        label: 'Gagal',
+        badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
+      };
+    }
+    return {
+      label: 'Processing',
+      badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+    };
   };
 
   return (
@@ -2097,23 +2223,33 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-6 py-4 space-y-5">
           {/* Balance Card */}
-          <section className="rounded-3xl crystal-glass aurora-border-glow p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-xs text-slate-300">Saldo Driver Tersedia</p>
-              <p className="font-mono-num text-2xl sm:text-3xl font-bold aurora-text">
-                {formatRupiah(driverProfile.availableBalance)}
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Siap dicairkan ke rekening terdaftar
-              </p>
+          <section className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs text-slate-300">Saldo Driver Tersedia</p>
+                <p className="font-mono-num text-2xl sm:text-3xl font-bold aurora-text">
+                  {formatRupiah(availableBalance)}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {hasSavedBankAccount
+                    ? `Transfer otomatis ke ${savedBankName} · ${savedBankAccountNumber}`
+                    : 'Lengkapi rekening bank di Profil Driver untuk tarik otomatis'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={hasProcessingWithdrawal || availableBalance < 10000}
+                onClick={openWithdrawModal}
+                className="min-h-[44px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white shrink-0 disabled:opacity-50"
+              >
+                {hasProcessingWithdrawal ? 'Sedang Diproses...' : 'Tarik Saldo'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setPayoutModalOpen(true)}
-              className="min-h-[44px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white shrink-0"
-            >
-              Cairkan Saldo
-            </button>
+            {hasProcessingWithdrawal && (
+              <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
+                Masih ada penarikan yang sedang diproses otomatis. Anda dapat menarik lagi setelah selesai.
+              </div>
+            )}
           </section>
 
           {/* Period Tabs: Harian / Mingguan / Bulanan */}
@@ -2200,25 +2336,56 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
 
           <section className="space-y-2.5">
             <h2 className="font-display text-sm font-semibold text-white">Riwayat Pencairan</h2>
-            {driverPayouts.length === 0 ? (
+            {withdrawalsLoading ? (
+              <div className="rounded-2xl crystal-glass p-5 text-center text-xs text-slate-400">
+                Memuat riwayat pencairan...
+              </div>
+            ) : withdrawals.length === 0 ? (
               <div className="rounded-2xl crystal-glass p-5 text-center text-xs text-slate-400">
                 Belum ada riwayat pencairan
               </div>
             ) : (
-              driverPayouts.map((pay) => (
-                <div
-                  key={pay.id}
-                  className="rounded-2xl crystal-glass p-3.5 flex items-center justify-between gap-3 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-white">{pay.bankLabel}</p>
-                    <p className="text-slate-400">{pay.createdAt} · {pay.status}</p>
+              withdrawals.map((wd) => {
+                const st = renderWithdrawalStatus(wd);
+                const failText = wd.failureReason || wd.rejectionReason;
+                return (
+                  <div
+                    key={wd.id}
+                    className="rounded-2xl crystal-glass p-3.5 space-y-1.5 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-white truncate">
+                          {wd.bankName} · {wd.bankAccountNumber}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          a.n. {wd.bankAccountHolder} · {wd.createdAtLabel}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 space-y-1">
+                        <p className="font-mono-num font-bold text-white">
+                          {formatRupiah(wd.amount)}
+                        </p>
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-semibold ${st.badgeClass}`}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+                    </div>
+                    {(wd.status === 'failed' || wd.status === 'rejected') && failText && (
+                      <p className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-400/20 rounded-lg px-2.5 py-1.5">
+                        Alasan gagal: {failText}
+                      </p>
+                    )}
+                    {wd.irisReferenceNo && (
+                      <p className="text-[10px] font-mono-num text-slate-400">
+                        Ref Iris: {wd.irisReferenceNo}
+                      </p>
+                    )}
                   </div>
-                  <span className="font-mono-num font-bold text-violet-300">
-                    {formatRupiah(pay.amount)}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </section>
         </div>
@@ -2279,39 +2446,137 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
 
       <ModalSheet
         open={payoutModalOpen}
-        title="Pencairan Saldo Driver"
-        onClose={() => setPayoutModalOpen(false)}
+        title={payoutStep === 'confirm' ? 'Konfirmasi Penarikan Otomatis' : 'Tarik Saldo Driver'}
+        onClose={() => {
+          if (!payoutSubmitting) {
+            setPayoutModalOpen(false);
+            setPayoutStep('amount');
+            setPayoutError(null);
+          }
+        }}
       >
-        <form onSubmit={handlePayoutSubmit} className="space-y-4">
-          <div className="space-y-1">
-            <label className="block text-xs text-slate-300">Rekening Bank Tujuan</label>
-            <input
-              type="text"
-              value={bankLabel}
-              onChange={(e) => setBankLabel(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
-            />
+        {!hasSavedBankAccount ? (
+          <div className="space-y-4 text-xs">
+            <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-3.5 text-amber-100 leading-relaxed">
+              Data rekening bank (Nama Bank, Nomor Rekening, dan Nama Pemilik) belum lengkap.
+              Lengkapi dulu di Profil Driver agar sistem dapat mentransfer saldo secara otomatis.
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPayoutModalOpen(false);
+                navigate({ screen: 'mobility-driver-profile' });
+              }}
+              className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white"
+            >
+              Lengkapi Rekening di Profil Driver
+            </button>
           </div>
-          <div className="space-y-1">
-            <label className="block text-xs text-slate-300">
-              Nominal (Maks {formatRupiah(driverProfile.availableBalance)})
-            </label>
-            <input
-              type="number"
-              min={10000}
-              max={driverProfile.availableBalance}
-              value={payoutAmount}
-              onChange={(e) => setPayoutAmount(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
-            />
+        ) : payoutStep === 'amount' ? (
+          <form onSubmit={handleProceedConfirm} className="space-y-4">
+            <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-1 text-xs">
+              <p className="text-slate-400">Rekening Tujuan (Otomatis dari Pendaftaran)</p>
+              <p className="text-sm font-bold text-white">{savedBankName}</p>
+              <p className="font-mono-num text-cyan-300">{savedBankAccountNumber}</p>
+              <p className="text-slate-300">a.n. {savedBankAccountHolder}</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <label className="text-slate-300">Nominal Penarikan</label>
+                <button
+                  type="button"
+                  onClick={() => setPayoutAmount(String(availableBalance))}
+                  className="text-cyan-300 font-semibold hover:underline"
+                >
+                  Tarik Semua ({formatRupiah(availableBalance)})
+                </button>
+              </div>
+              <input
+                type="number"
+                required
+                min={10000}
+                max={availableBalance}
+                step={1}
+                value={payoutAmount}
+                onChange={(e) => setPayoutAmount(e.target.value)}
+                placeholder="Minimal Rp 10.000"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
+              />
+              <p className="text-[11px] text-slate-400">
+                Minimal Rp 10.000 · Boleh tarik penuh sampai saldo Rp 0.
+              </p>
+            </div>
+
+            {payoutError && (
+              <div className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                {payoutError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={hasProcessingWithdrawal || availableBalance < 10000}
+              className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white disabled:opacity-50"
+            >
+              Lanjut Konfirmasi
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-4 text-xs">
+            <div className="rounded-xl bg-white/[0.05] border border-white/10 p-4 space-y-2.5">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Nominal Ditarik</span>
+                <span className="font-mono-num text-base font-bold text-emerald-300">
+                  {formatRupiah(numericAmount)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2 pt-2 border-t border-white/[0.08]">
+                <span className="text-slate-400">Nama Bank</span>
+                <span className="font-semibold text-white">{savedBankName}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Nomor Rekening</span>
+                <span className="font-mono-num font-semibold text-cyan-300">
+                  {savedBankAccountNumber}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Nama Pemilik</span>
+                <span className="font-semibold text-white">{savedBankAccountHolder}</span>
+              </div>
+              <div className="flex justify-between gap-2 pt-2 border-t border-white/[0.08]">
+                <span className="text-slate-400">Sisa Saldo Setelah Tarik</span>
+                <span className="font-mono-num font-semibold text-white">
+                  {formatRupiah(Math.max(0, availableBalance - numericAmount))}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              Dana ditransfer otomatis melalui Midtrans Iris. Jika transfer gagal, saldo Anda otomatis kembali utuh.
+            </p>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={payoutSubmitting}
+                onClick={() => setPayoutStep('amount')}
+                className="min-h-[48px] rounded-xl crystal-glass text-xs font-semibold text-slate-200 disabled:opacity-50"
+              >
+                Ubah Nominal
+              </button>
+              <button
+                type="button"
+                disabled={payoutSubmitting}
+                onClick={() => void handleExecuteAutoWithdrawal()}
+                className="min-h-[48px] rounded-xl aurora-cta text-xs font-semibold text-white disabled:opacity-50"
+              >
+                {payoutSubmitting ? 'Memproses...' : 'Tarik Sekarang'}
+              </button>
+            </div>
           </div>
-          <button
-            type="submit"
-            className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white"
-          >
-            Ajukan Pencairan
-          </button>
-        </form>
+        )}
       </ModalSheet>
 
       <DriverBottomBar activeScreen="mobility-driver-earnings" />

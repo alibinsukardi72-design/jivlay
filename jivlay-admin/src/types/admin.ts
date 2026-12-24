@@ -230,16 +230,23 @@ export interface WithdrawalDoc extends GenericFirestoreDoc {
   driverPhotoUrl?: string;
   amount?: number;
   bankName?: string;
+  bankCode?: string;
   bankAccountNumber?: string;
   bankAccountHolder?: string;
-  status?: 'pending' | 'approved' | 'paid' | 'rejected' | string;
+  provider?: string;
+  irisReferenceNo?: string;
+  irisStatus?: string;
+  status?: 'processing' | 'completed' | 'failed' | 'pending' | 'approved' | 'paid' | 'rejected' | string;
   balanceReserved?: boolean;
   deductedOnRequest?: boolean;
+  failureReason?: string;
   rejectionReason?: string;
   note?: string;
   processedBy?: string;
   processedByEmail?: string;
   processedAt?: unknown;
+  completedAt?: unknown;
+  failedAt?: unknown;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

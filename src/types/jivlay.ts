@@ -613,6 +613,26 @@ export interface DriverPayoutRecord {
   createdAt: string;
 }
 
+export interface DriverWithdrawalRecord {
+  id: string;
+  driverId: string;
+  driverName?: string;
+  driverPhotoUrl?: string;
+  amount: number;
+  bankName: string;
+  bankCode?: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  status: 'processing' | 'completed' | 'failed' | 'pending' | 'approved' | 'paid' | 'rejected';
+  failureReason?: string;
+  rejectionReason?: string;
+  irisReferenceNo?: string;
+  irisStatus?: string;
+  provider?: string;
+  createdAtMs: number;
+  createdAtLabel: string;
+}
+
 export interface DriverReviewItem {
   id: string;
   customerName: string;
