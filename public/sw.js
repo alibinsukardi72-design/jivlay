@@ -1,19 +1,29 @@
-const CACHE_NAME = 'jivlay-shell-v4';
+const CACHE_NAME = 'jivlay-shell-v5';
+const SHELL_ASSETS = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/icon.svg',
+  '/apple-touch-icon.png',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+  '/pwa-maskable-192x192.png',
+  '/pwa-maskable-512x512.png',
+];
+const ICON_PATHS = new Set([
+  '/icon.svg',
+  '/apple-touch-icon.png',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+  '/pwa-maskable-192x192.png',
+  '/pwa-maskable-512x512.png',
+]);
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache
-        .addAll([
-          '/manifest.json',
-          '/pwa-192x192.png',
-          '/pwa-512x512.png',
-          '/apple-touch-icon.png',
-          '/assets/aistudio/Screenshot_20261216-120930_bddc8f6c.png',
-          '/assets/aistudio/Screenshot_20261216-121321_afc9ed30.png',
-        ])
-        .catch(() => undefined)
+      Promise.allSettled(SHELL_ASSETS.map((url) => cache.add(url)))
     )
   );
 });
@@ -39,7 +49,62 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('/index.html').then((r) => r || Response.error()))
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put('/index.html', copy))
+              .catch(() => undefined);
+          }
+          return res;
+        })
+        .catch(() =>
+          caches
+            .match('/index.html')
+            .then((r) => r || caches.match('/'))
+            .then((r) => r || Response.error())
+        )
+    );
+    return;
+  }
+
+  if (url.pathname === '/manifest.json') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put('/manifest.json', copy))
+              .catch(() => undefined);
+          }
+          return res;
+        })
+        .catch(() => caches.match('/manifest.json').then((r) => r || Response.error()))
+    );
+    return;
+  }
+
+  if (ICON_PATHS.has(url.pathname)) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(req, copy))
+                .catch(() => undefined);
+            }
+            return res;
+          })
+          .catch(() => cached || Response.error());
+        return cached || networkFetch;
+      })
     );
   }
 });

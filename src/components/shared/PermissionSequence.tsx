@@ -78,7 +78,9 @@ export const PermissionSequence: React.FC<PermissionSequenceProps> = ({ onComple
         const perm = await Notification.requestPermission();
         status = perm === 'granted' ? 'granted' : 'denied';
         if (status === 'granted' && 'serviceWorker' in navigator) {
-          await navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+          await navigator.serviceWorker
+            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+            .catch(() => undefined);
         }
       }
     } catch {

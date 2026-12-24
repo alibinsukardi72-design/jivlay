@@ -5,8 +5,7 @@
   "description": "JIVLAY adalah super app modern dengan layanan Social Video, Market, dan Mobility dalam satu ekosistem futuristik.",
   "start_url": "/",
   "scope": "/",
-  "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#080a1c",
   "theme_color": "#080a1c",
@@ -23,6 +22,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/pwa-maskable-512x512.png",

@@ -1409,9 +1409,21 @@ async function startServer() {
   const distDir = path.resolve(process.cwd(), 'dist');
   const publicDir = path.resolve(process.cwd(), 'public');
 
+  const setPwaHeaders = (res: Response, filePath: string) => {
+    const normalized = filePath.replace(/\\/g, '/');
+    if (normalized.endsWith('/manifest.json')) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (normalized.endsWith('/sw.js')) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  };
+
   // Shared static assets (icons, splash, manifest, sw.js) and downloadable admin package
   if (fs.existsSync(publicDir)) {
-    app.use(express.static(publicDir, { index: false }));
+    app.use(express.static(publicDir, { index: false, setHeaders: setPwaHeaders }));
     app.use('/downloads', express.static(publicDir, { index: false }));
     app.get('/jivlay-admin.zip', (_req: Request, res: Response) => {
       const zipPath = path.join(publicDir, 'jivlay-admin.zip');
@@ -1472,7 +1484,7 @@ async function startServer() {
     });
 
     // Production Area 1: Main JIVLAY App at /
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, { setHeaders: setPwaHeaders }));
     app.get('/{*splat}', (_req: Request, res: Response) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
