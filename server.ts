@@ -1443,7 +1443,7 @@ async function startServer() {
       configFile: path.join(adminRootDir, 'vite.config.ts'),
       root: adminRootDir,
       base: '/admin/',
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
 
@@ -1461,7 +1461,7 @@ async function startServer() {
     const mainVite = await createViteServer({
       configFile: path.resolve(process.cwd(), 'vite.config.ts'),
       root: process.cwd(),
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
 
