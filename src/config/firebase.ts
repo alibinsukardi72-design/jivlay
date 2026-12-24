@@ -9,6 +9,7 @@ import {
   initializeFirestore,
 } from 'firebase/firestore';
 import { Functions, getFunctions } from 'firebase/functions';
+import { FirebaseStorage, getStorage } from 'firebase/storage';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 
 const rawDatabaseUrl = (import.meta.env.VITE_FIREBASE_DATABASE_URL ?? '').trim();
@@ -60,6 +61,7 @@ let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
 let rtdbInstance: Database | null = null;
 let functionsInstance: Functions | null = null;
+let storageInstance: FirebaseStorage | null = null;
 let googleProviderInstance: GoogleAuthProvider | null = null;
 
 if (isFirebaseConfigured) {
@@ -85,6 +87,13 @@ if (isFirebaseConfigured) {
   }
   const functionsRegion = (import.meta.env.VITE_FIREBASE_FUNCTIONS_REGION ?? 'asia-southeast1').trim();
   functionsInstance = getFunctions(appInstance, functionsRegion);
+  try {
+    storageInstance = firebaseConfig.storageBucket
+      ? getStorage(appInstance, `gs://${firebaseConfig.storageBucket}`)
+      : getStorage(appInstance);
+  } catch {
+    storageInstance = null;
+  }
   googleProviderInstance = new GoogleAuthProvider();
   googleProviderInstance.setCustomParameters({ prompt: 'select_account' });
 }
@@ -94,6 +103,7 @@ export const auth = authInstance;
 export const db = dbInstance;
 export const rtdb = rtdbInstance;
 export const functions = functionsInstance;
+export const storage = storageInstance;
 export const googleProvider = googleProviderInstance;
 
 export async function testFirestoreConnection(): Promise<{

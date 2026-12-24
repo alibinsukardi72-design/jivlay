@@ -1010,6 +1010,7 @@ const CustomerGojekBooking: React.FC = () => {
           >
             {currentUser.avatarUrl ? (
               <img
+                key={currentUser.avatarUrl}
                 src={currentUser.avatarUrl}
                 alt={currentUser.name}
                 referrerPolicy="no-referrer"

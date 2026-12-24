@@ -5,6 +5,31 @@ export interface AuroraIconProps {
   className?: string;
 }
 
+export const CUSTOMER_ROLE_ICON_URL = '/assets/icons/customer-avatar.jpg';
+export const DRIVER_ROLE_ICON_URL = '/assets/icons/driver-avatar.jpg';
+
+const RolePortraitIcon: React.FC<{
+  src: string;
+  alt: string;
+  active?: boolean;
+  className?: string;
+}> = ({ src, alt, active = false, className = 'w-8 h-8' }) => (
+  <span
+    className={`relative inline-flex rounded-full overflow-hidden shrink-0 select-none ${className} ${
+      active
+        ? 'ring-2 ring-fuchsia-300 shadow-[0_0_12px_rgba(217,70,239,0.75)]'
+        : 'ring-[1.5px] ring-white/70 shadow-[0_2px_6px_rgba(15,23,42,0.5)]'
+    }`}
+  >
+    <img
+      src={src}
+      alt={alt}
+      draggable={false}
+      className="w-full h-full object-cover object-center block pointer-events-none select-none"
+    />
+  </span>
+);
+
 /**
  * 1. BERANDA — 3D Futuristic Aurora Holographic Home
  */
@@ -130,255 +155,34 @@ export const AuroraHome3DIcon: React.FC<AuroraIconProps> = ({
 };
 
 /**
- * 2. CUSTOMER — 3D Futuristic Aurora Map Pin / Location Navigation with Center Dot
+ * 2. CUSTOMER — Foto wajah close-up perempuan asli bertiara dari halaman Selamat Datang
  */
 export const AuroraCustomerPin3DIcon: React.FC<AuroraIconProps> = ({
   active = false,
-  className = 'w-7 h-7',
-}) => {
-  const uid = useId().replace(/:/g, '');
-  const pinGrad = `cust-pin-${uid}`;
-  const innerRim = `cust-rim-${uid}`;
-  const dotGrad = `cust-dot-${uid}`;
-  const pulseGrad = `cust-pulse-${uid}`;
-
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      className={`${className} ${
-        active
-          ? 'drop-shadow-[0_4px_11px_rgba(56,189,248,0.62)]'
-          : 'drop-shadow-[0_2px_5px_rgba(15,23,42,0.45)]'
-      }`}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={pinGrad} x1="10" y1="5" x2="38" y2="39" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="50%" stopColor="#8B5CF6" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-        <linearGradient id={innerRim} x1="14" y1="8" x2="34" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#0F172A" stopOpacity="0.9" />
-          <stop offset="55%" stopColor="#1E1B4B" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#311042" stopOpacity="0.92" />
-        </linearGradient>
-        <radialGradient id={dotGrad} cx="38%" cy="32%" r="68%">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="40%" stopColor="#67E8F9" />
-          <stop offset="78%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </radialGradient>
-        <linearGradient id={pulseGrad} x1="10" y1="36" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="50%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-      </defs>
-
-      {/* 3D Holographic Location Radar Ring below Pin Tip */}
-      <ellipse
-        cx="24"
-        cy="40.5"
-        rx="12.5"
-        ry="3.4"
-        fill="#050816"
-        fillOpacity="0.45"
-        stroke={`url(#${pulseGrad})`}
-        strokeOpacity={active ? '0.85' : '0.42'}
-        strokeWidth="1.1"
-      />
-      <ellipse
-        cx="24"
-        cy="40.5"
-        rx="6.2"
-        ry="1.7"
-        fill={`url(#${pulseGrad})`}
-        fillOpacity={active ? '0.45' : '0.22'}
-      />
-
-      {/* 3D Back Extrusion Depth Layer */}
-      <path
-        d="M25.6 5.6C17.2 5.6 10.6 12.1 10.6 20.3C10.6 29.7 21.8 38.6 24.7 40.7C25.2 41.1 25.9 41.1 26.4 40.7C29.3 38.6 40.6 29.7 40.6 20.3C40.6 12.1 34 5.6 25.6 5.6Z"
-        fill="#5B21B6"
-        fillOpacity={active ? '0.62' : '0.35'}
-      />
-
-      {/* Main 3D Glass Aurora Map Pin Body */}
-      <path
-        d="M24 4.5C15.5 4.5 8.8 11.1 8.8 19.5C8.8 29.2 20.2 38.2 23.1 40.4C23.6 40.8 24.4 40.8 24.9 40.4C27.8 38.2 39.2 29.2 39.2 19.5C39.2 11.1 32.5 4.5 24 4.5Z"
-        fill={`url(#${pinGrad})`}
-        stroke="#FFFFFF"
-        strokeOpacity={active ? '0.9' : '0.55'}
-        strokeWidth="1.15"
-        strokeLinejoin="round"
-      />
-
-      {/* Glass Specular Sheen on Left Curve */}
-      <path
-        d="M11.6 18.2C11.8 11.9 16.9 7.2 23.3 7C18.5 9.2 15.2 13.7 14.3 20.4C13.8 23.6 14.5 26.6 15.9 29.2C12.9 25.9 11.4 22.1 11.6 18.2Z"
-        fill="#FFFFFF"
-        fillOpacity="0.28"
-      />
-
-      {/* Recessed Dark Crystal Core Ring */}
-      <circle
-        cx="24"
-        cy="19.2"
-        r="8.4"
-        fill={`url(#${innerRim})`}
-        stroke="#7DD3FC"
-        strokeOpacity={active ? '0.75' : '0.45'}
-        strokeWidth="0.95"
-      />
-
-      {/* Glowing Center Navigation Dot */}
-      <circle
-        cx="24"
-        cy="19.2"
-        r="4.8"
-        fill={`url(#${dotGrad})`}
-        stroke="#FFFFFF"
-        strokeOpacity="0.9"
-        strokeWidth="0.9"
-      />
-      {/* Specular glint on center dot */}
-      <circle cx="22.5" cy="17.7" r="1.4" fill="#FFFFFF" fillOpacity="0.88" />
-    </svg>
-  );
-};
+  className = 'w-8 h-8',
+}) => (
+  <RolePortraitIcon
+    src={CUSTOMER_ROLE_ICON_URL}
+    alt="Customer"
+    active={active}
+    className={className}
+  />
+);
 
 /**
- * 2B. CUSTOMER (VIP Royal) — 3D Aurora Person Wearing a Golden Crown
+ * 2B. CUSTOMER — Foto wajah close-up perempuan asli bertiara dari halaman Selamat Datang
  */
 export const AuroraCustomerCrown3DIcon: React.FC<AuroraIconProps> = ({
   active = false,
-  className = 'w-7 h-7',
-}) => {
-  const uid = useId().replace(/:/g, '');
-  const headGrad = `cust-crown-head-${uid}`;
-  const torsoGrad = `cust-crown-torso-${uid}`;
-  const crownGrad = `cust-crown-gold-${uid}`;
-  const bandGrad = `cust-crown-band-${uid}`;
-
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      className={`${className} ${
-        active
-          ? 'drop-shadow-[0_4px_12px_rgba(251,191,36,0.68)]'
-          : 'drop-shadow-[0_2px_6px_rgba(15,23,42,0.5)]'
-      }`}
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id={headGrad} cx="36%" cy="32%" r="68%">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="32%" stopColor="#7DD3FC" />
-          <stop offset="72%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </radialGradient>
-        <linearGradient id={torsoGrad} x1="9" y1="29" x2="39" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="50%" stopColor="#8B5CF6" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-        <linearGradient id={crownGrad} x1="12" y1="4" x2="36" y2="17" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FEF08A" />
-          <stop offset="42%" stopColor="#FBBF24" />
-          <stop offset="78%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#D97706" />
-        </linearGradient>
-        <linearGradient id={bandGrad} x1="14" y1="13" x2="34" y2="17" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FDE047" />
-          <stop offset="50%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#B45309" />
-        </linearGradient>
-      </defs>
-
-      {/* Soft ambient floor shadow */}
-      <ellipse cx="24" cy="44" rx="13.5" ry="2.1" fill="#050816" fillOpacity="0.45" />
-
-      {/* 3D Sculpted Royal Shoulders & Torso */}
-      <path
-        d="M9 41.2C10 34.4 16 30.2 24 30.2C32 30.2 38 34.4 39 41.2C39.2 42.5 38.1 43.6 36.7 43.6H11.3C9.9 43.6 8.8 42.5 9 41.2Z"
-        fill={`url(#${torsoGrad})`}
-        fillOpacity={active ? '0.96' : '0.78'}
-        stroke="#FFFFFF"
-        strokeOpacity={active ? '0.9' : '0.52'}
-        strokeWidth="1.05"
-      />
-      {/* Glass sheen on left shoulder */}
-      <path
-        d="M11.6 39.6C12.5 35.1 16.6 32.1 22 31.6C18.3 34.1 16.1 37.6 15.4 41.8H12.5C11.9 41.8 11.4 40.7 11.6 39.6Z"
-        fill="#FFFFFF"
-        fillOpacity="0.28"
-      />
-      {/* Subtle golden royal collar V-trim */}
-      <path
-        d="M19.2 31.2L24 35.8L28.8 31.2"
-        stroke="#FDE047"
-        strokeOpacity={active ? '0.95' : '0.7'}
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* 3D Glossy Aurora Head */}
-      <circle
-        cx="24"
-        cy="21.6"
-        r="7.4"
-        fill={`url(#${headGrad})`}
-        stroke="#FFFFFF"
-        strokeOpacity={active ? '0.92' : '0.58'}
-        strokeWidth="1.05"
-      />
-      {/* Specular head glint */}
-      <ellipse
-        cx="21.5"
-        cy="19.6"
-        rx="2.3"
-        ry="1.3"
-        transform="rotate(-24 21.5 19.6)"
-        fill="#FFFFFF"
-        fillOpacity="0.62"
-      />
-
-      {/* 3D Golden Royal Crown perched on head */}
-      <path
-        d="M13.8 14.8L11.6 7.4L18.4 11.4L24 4.8L29.6 11.4L36.4 7.4L34.2 14.8C34 15.5 33.4 16 32.6 16H15.4C14.6 16 14 15.5 13.8 14.8Z"
-        fill={`url(#${crownGrad})`}
-        stroke="#FEF9C3"
-        strokeOpacity={active ? '0.98' : '0.78'}
-        strokeWidth="1.05"
-        strokeLinejoin="round"
-      />
-      {/* Crown base band */}
-      <rect
-        x="14.2"
-        y="13.4"
-        width="19.6"
-        height="2.8"
-        rx="1.2"
-        fill={`url(#${bandGrad})`}
-        stroke="#FEF08A"
-        strokeOpacity="0.7"
-        strokeWidth="0.65"
-      />
-      {/* Crown peak pearls/tips */}
-      <circle cx="11.6" cy="7" r="1.45" fill="#FEF08A" stroke="#F59E0B" strokeWidth="0.6" />
-      <circle cx="24" cy="4.4" r="1.7" fill="#FEF9C3" stroke="#F59E0B" strokeWidth="0.65" />
-      <circle cx="36.4" cy="7" r="1.45" fill="#FEF08A" stroke="#F59E0B" strokeWidth="0.6" />
-      {/* Center royal ruby jewel on crown band */}
-      <circle cx="24" cy="14.8" r="1.2" fill="#EC4899" stroke="#FFFFFF" strokeWidth="0.5" />
-      <circle cx="18.6" cy="14.8" r="0.85" fill="#38BDF8" />
-      <circle cx="29.4" cy="14.8" r="0.85" fill="#38BDF8" />
-    </svg>
-  );
-};
+  className = 'w-8 h-8',
+}) => (
+  <RolePortraitIcon
+    src={CUSTOMER_ROLE_ICON_URL}
+    alt="Customer"
+    active={active}
+    className={className}
+  />
+);
 
 
 /**
@@ -481,188 +285,19 @@ export const AuroraVideo3DIcon: React.FC<AuroraIconProps> = ({
 };
 
 /**
- * 4. MOBILITY — 3D Motorcycle Rider Helmet with Aurora Rainbow Visor & Letter "J"
- * Inspired directly by the uploaded futuristic neon-visor helmet reference.
+ * 4. DRIVER / RIDER — Foto wajah close-up laki-laki asli dari halaman Selamat Datang
  */
 export const AuroraHelmet3DIcon: React.FC<AuroraIconProps> = ({
   active = false,
   className = 'w-8 h-8',
-}) => {
-  const uid = useId().replace(/:/g, '');
-  const shellGrad = `helm-shell-${uid}`;
-  const visorGrad = `helm-visor-${uid}`;
-  const collarGrad = `helm-collar-${uid}`;
-  const jGrad = `helm-j-${uid}`;
-  const jawNeon = `helm-jaw-${uid}`;
-
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      className={`${className} ${
-        active
-          ? 'drop-shadow-[0_4px_12px_rgba(236,72,153,0.65)]'
-          : 'drop-shadow-[0_2px_6px_rgba(15,23,42,0.5)]'
-      }`}
-      aria-hidden="true"
-    >
-      <defs>
-        {/* Glossy Dark Obsidian Armor Shell with Aurora Rim */}
-        <radialGradient id={shellGrad} cx="50%" cy="28%" r="65%">
-          <stop offset="0%" stopColor="#334155" />
-          <stop offset="42%" stopColor="#1E1B4B" />
-          <stop offset="82%" stopColor="#090D1F" />
-          <stop offset="100%" stopColor="#030712" />
-        </radialGradient>
-
-        {/* Holographic Rainbow Aurora Visor (Cyan -> Violet -> Pink -> Warm Amber highlight) */}
-        <linearGradient id={visorGrad} x1="12" y1="18" x2="36" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="28%" stopColor="#818CF8" />
-          <stop offset="56%" stopColor="#EC4899" />
-          <stop offset="82%" stopColor="#F97316" />
-          <stop offset="100%" stopColor="#F43F5E" />
-        </linearGradient>
-
-        {/* Armored Rider Shoulders & Collar */}
-        <linearGradient id={collarGrad} x1="8" y1="35" x2="40" y2="46" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#1E1B4B" />
-          <stop offset="50%" stopColor="#0F172A" />
-          <stop offset="100%" stopColor="#311042" />
-        </linearGradient>
-
-        {/* Luminous Neon Jaw Contour */}
-        <linearGradient id={jawNeon} x1="12" y1="28" x2="36" y2="33" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="50%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-
-        {/* Glowing Letter J on Forehead Crown */}
-        <linearGradient id={jGrad} x1="21" y1="7" x2="27" y2="16" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="45%" stopColor="#7DD3FC" />
-          <stop offset="100%" stopColor="#F472B6" />
-        </linearGradient>
-      </defs>
-
-      {/* Subtle Rider Shoulders Silhouette (matching reference image framing) */}
-      <path
-        d="M8.5 43.5C9.5 37.8 14.5 35.2 24 35.2C33.5 35.2 38.5 37.8 39.5 43.5C39.7 44.3 39 45 38.2 45H9.8C9 45 8.3 44.3 8.5 43.5Z"
-        fill={`url(#${collarGrad})`}
-        stroke="#EC4899"
-        strokeOpacity={active ? '0.8' : '0.45'}
-        strokeWidth="0.9"
-      />
-      {/* Shoulder neon trim lines */}
-      <path
-        d="M11.2 42.2C12.8 39 16.5 37.8 19.5 37.5M36.8 42.2C35.2 39 31.5 37.8 28.5 37.5"
-        stroke="#F472B6"
-        strokeOpacity="0.7"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-
-      {/* Side Ear Pods */}
-      <rect
-        x="8.2"
-        y="17.5"
-        width="3.6"
-        height="9.2"
-        rx="1.8"
-        fill="#1E1B4B"
-        stroke="#EC4899"
-        strokeWidth="0.9"
-      />
-      <rect
-        x="36.2"
-        y="17.5"
-        width="3.6"
-        height="9.2"
-        rx="1.8"
-        fill="#1E1B4B"
-        stroke="#38BDF8"
-        strokeWidth="0.9"
-      />
-
-      {/* Main 3D Glossy Full-Face Helmet Dome & Chin Guard */}
-      <path
-        d="M24 4.5C15.4 4.5 10 10.6 10 19.4C10 24.4 11.4 29.8 14.6 33.4C17.2 36.2 20.6 37.8 24 37.8C27.4 37.8 30.8 36.2 33.4 33.4C36.6 29.8 38 24.4 38 19.4C38 10.6 32.6 4.5 24 4.5Z"
-        fill={`url(#${shellGrad})`}
-        stroke={active ? '#C084FC' : '#64748B'}
-        strokeOpacity={active ? '0.85' : '0.45'}
-        strokeWidth="1.05"
-      />
-
-      {/* Left & Right Aerodynamic Brow Accent Vents (from reference image) */}
-      <path
-        d="M14.2 14.8L17.4 10.4M33.8 14.8L30.6 10.4"
-        stroke="#F59E0B"
-        strokeOpacity="0.88"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-      <path
-        d="M13 17.5C12.2 21 12.6 25 14 27.6"
-        stroke="#38BDF8"
-        strokeOpacity="0.6"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M35 17.5C35.8 21 35.4 25 34 27.6"
-        stroke="#EC4899"
-        strokeOpacity="0.7"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-
-      {/* Prominent Glowing "J" Emblem on Forehead Crown */}
-      <path
-        d="M26 7.4V12.5C26 14 24.9 15 23.4 15C22.2 15 21.3 14.3 21.1 13.2"
-        stroke={`url(#${jGrad})`}
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="26" cy="7.4" r="0.9" fill="#FFFFFF" />
-
-      {/* Wrap-Around Holographic Aurora Visor */}
-      <path
-        d="M13.2 19C16.2 17.4 31.8 17.4 34.8 19C35.7 19.5 36.1 20.5 35.9 21.6L35 25.8C34.7 27 33.6 27.7 32.4 27.5L27.4 26.8C26.4 26.6 25.6 26.1 25 25.5C24.4 25 23.6 25 23 25.5C22.4 26.1 21.6 26.6 20.6 26.8L15.6 27.5C14.4 27.7 13.3 27 13 25.8L12.1 21.6C11.9 20.5 12.3 19.5 13.2 19Z"
-        fill={`url(#${visorGrad})`}
-        stroke="#FFFFFF"
-        strokeOpacity={active ? '0.92' : '0.62'}
-        strokeWidth="0.95"
-      />
-      {/* Visor vertical glossy glass reflections */}
-      <path
-        d="M16.5 18.6L15.4 26.8M20.2 18.2L19.6 26.2M29.8 18.4L30.6 26.4"
-        stroke="#FFFFFF"
-        strokeOpacity="0.45"
-        strokeWidth="1.15"
-        strokeLinecap="round"
-      />
-      {/* Hot Neon Brow Line over Visor */}
-      <path
-        d="M13.4 18.6C17.2 17.1 30.8 17.1 34.6 18.6"
-        stroke="#FB7185"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-
-      {/* Glowing Aurora Chin-Guard Contour & Breath Grille (from reference image) */}
-      <path
-        d="M13.6 27.8L17.4 29.8C18.4 30.3 19.5 30.1 20.3 29.4L22.6 27.4C23.4 26.7 24.6 26.7 25.4 27.4L27.7 29.4C28.5 30.1 29.6 30.3 30.6 29.8L34.4 27.8"
-        stroke={`url(#${jawNeon})`}
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <ellipse cx="24" cy="32.6" rx="2.8" ry="2.2" fill="#030712" stroke="#A855F7" strokeOpacity="0.7" strokeWidth="0.8" />
-    </svg>
-  );
-};
+}) => (
+  <RolePortraitIcon
+    src={DRIVER_ROLE_ICON_URL}
+    alt="Driver"
+    active={active}
+    className={className}
+  />
+);
 
 /**
  * 5. PROFIL — 3D Holographic Head & Shoulders User Emblem
@@ -806,139 +441,17 @@ export const AuroraHeart3DIcon: React.FC<AuroraIconProps> = ({
 };
 
 /**
- * 6. RIDER — 3D Futuristic Aurora Two-Wheeler & Helmeted Rider
+ * 6. RIDER — Foto wajah close-up laki-laki asli dari halaman Selamat Datang
  */
 export const AuroraRider3DIcon: React.FC<AuroraIconProps> = ({
   active = false,
   className = 'w-8 h-8',
-}) => {
-  const uid = useId().replace(/:/g, '');
-  const bikeGrad = `rider-bike-${uid}`;
-  const wheelGrad = `rider-wheel-${uid}`;
-  const suitGrad = `rider-suit-${uid}`;
-  const visorGrad = `rider-visor-${uid}`;
-
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      className={`${className} ${
-        active
-          ? 'drop-shadow-[0_4px_12px_rgba(236,72,153,0.62)]'
-          : 'drop-shadow-[0_2px_6px_rgba(15,23,42,0.48)]'
-      }`}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={bikeGrad} x1="8" y1="22" x2="40" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="50%" stopColor="#8B5CF6" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-        <linearGradient id={wheelGrad} x1="6" y1="28" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#67E8F9" />
-          <stop offset="55%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#F472B6" />
-        </linearGradient>
-        <linearGradient id={suitGrad} x1="16" y1="10" x2="32" y2="29" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#312E81" />
-          <stop offset="55%" stopColor="#1E1B4B" />
-          <stop offset="100%" stopColor="#0F172A" />
-        </linearGradient>
-        <linearGradient id={visorGrad} x1="23" y1="10" x2="32" y2="16" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="55%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-      </defs>
-
-      {/* Road Ground Shadow */}
-      <ellipse cx="24" cy="42.2" rx="16.5" ry="2.2" fill="#050816" fillOpacity="0.48" />
-
-      {/* Rear Wheel */}
-      <circle
-        cx="12.5"
-        cy="34.5"
-        r="6.2"
-        fill="#0B1024"
-        stroke={`url(#${wheelGrad})`}
-        strokeOpacity={active ? '0.95' : '0.68'}
-        strokeWidth="2.1"
-      />
-      <circle cx="12.5" cy="34.5" r="2.3" fill="#7DD3FC" fillOpacity={active ? '0.95' : '0.6'} />
-
-      {/* Front Wheel */}
-      <circle
-        cx="35.8"
-        cy="34.5"
-        r="6.2"
-        fill="#0B1024"
-        stroke={`url(#${wheelGrad})`}
-        strokeOpacity={active ? '0.95' : '0.68'}
-        strokeWidth="2.1"
-      />
-      <circle cx="35.8" cy="34.5" r="2.3" fill="#F472B6" fillOpacity={active ? '0.95' : '0.6'} />
-
-      {/* Futuristic Two-Wheeler Chassis & Fork */}
-      <path
-        d="M11.5 31.8L17.2 26.2H26.4L31.4 22.8L35.8 34.5M26.4 26.2L29.6 32.5H16.2"
-        stroke="#FFFFFF"
-        strokeOpacity="0.72"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M10.5 29.2C14.8 25.4 21.8 24.4 27.2 25.8L34.4 22.4C35.8 21.8 37.2 22.8 36.6 24.2L33.4 29.8C32.4 31.6 30.5 32.8 28.4 32.8H16.5C13.6 32.8 11 31.3 10.5 29.2Z"
-        fill={`url(#${bikeGrad})`}
-        fillOpacity={active ? '0.95' : '0.78'}
-        stroke="#FFFFFF"
-        strokeOpacity={active ? '0.88' : '0.52'}
-        strokeWidth="1.05"
-      />
-      {/* Headlight Beam Accent */}
-      <path
-        d="M35.5 23.4L40.5 22.2"
-        stroke="#67E8F9"
-        strokeOpacity={active ? '0.95' : '0.65'}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-
-      {/* Rider Torso & Arms Reaching Handlebar */}
-      <path
-        d="M18.2 25.5L21.5 17.8C22.2 16.2 24.1 15.6 25.6 16.4L29.4 18.6L32.8 21.8"
-        stroke={`url(#${bikeGrad})`}
-        strokeWidth="3.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M18.2 25.5L21.5 17.8C22.2 16.2 24.1 15.6 25.6 16.4L28.5 18.1"
-        stroke={`url(#${suitGrad})`}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-
-      {/* Rider Full-Face Aurora Helmet */}
-      <circle
-        cx="25.2"
-        cy="11.6"
-        r="5.4"
-        fill="#1E1B4B"
-        stroke="#FFFFFF"
-        strokeOpacity={active ? '0.92' : '0.62'}
-        strokeWidth="1.05"
-      />
-      {/* Holographic Visor */}
-      <path
-        d="M24.6 9.6C27.2 9.4 29.8 10.3 30.3 11.9C30.6 12.9 29.5 13.9 27.8 14L24.4 13.7C23.5 13.6 23.3 9.8 24.6 9.6Z"
-        fill={`url(#${visorGrad})`}
-        stroke="#FFFFFF"
-        strokeOpacity="0.85"
-        strokeWidth="0.7"
-      />
-    </svg>
-  );
-};
+}) => (
+  <RolePortraitIcon
+    src={DRIVER_ROLE_ICON_URL}
+    alt="Driver"
+    active={active}
+    className={className}
+  />
+);
 

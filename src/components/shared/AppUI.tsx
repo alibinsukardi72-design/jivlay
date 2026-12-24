@@ -111,7 +111,7 @@ export const Avatar: React.FC<{
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }> = ({ user, size = 'md', className = '' }) => {
-  const [imgError, setImgError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const sizeClass = {
     xs: 'w-7 h-7 text-[10px]',
     sm: 'w-9 h-9 text-xs',
@@ -122,14 +122,16 @@ export const Avatar: React.FC<{
 
   const grad = user?.accentGradient ?? 'from-blue-500 via-violet-500 to-pink-500';
   const initials = user?.initials ?? 'JV';
+  const avatarSrc = (user?.avatarUrl ?? '').trim();
 
-  if (user?.avatarUrl && !imgError) {
+  if (avatarSrc && failedUrl !== avatarSrc) {
     return (
       <img
-        src={user.avatarUrl}
-        alt={user.name}
+        key={avatarSrc}
+        src={avatarSrc}
+        alt={user?.name ?? 'Avatar'}
         referrerPolicy="no-referrer"
-        onError={() => setImgError(true)}
+        onError={() => setFailedUrl(avatarSrc)}
         className={`${sizeClass} rounded-full object-cover ring-1 ring-white/20 shrink-0 ${className}`}
       />
     );
@@ -369,8 +371,10 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
             >
               <Icon
                 active={active}
-                className={`w-7 h-7 transition-transform duration-150 ease-out ${
-                  active ? 'scale-110' : 'opacity-85'
+                className={`${
+                  item.id === 'customer' || item.id === 'rider' ? 'w-8 h-8' : 'w-7 h-7'
+                } transition-transform duration-150 ease-out ${
+                  active ? 'scale-110' : 'opacity-90'
                 }`}
               />
               <span
@@ -422,7 +426,12 @@ export const DesktopSidebar: React.FC = () => {
                     : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                 }`}
               >
-                <Icon active={active} className="w-6 h-6 shrink-0" />
+                <Icon
+                  active={active}
+                  className={`${
+                    item.id === 'customer' || item.id === 'rider' ? 'w-7 h-7' : 'w-6 h-6'
+                  } shrink-0`}
+                />
                 <span>{navLabel(lang, item)}</span>
               </button>
             );

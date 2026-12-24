@@ -612,22 +612,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isDemoMode = false;
   const showDemoUiToCurrentUser = false;
 
-  const [users, setUsers] = useState<Record<string, UserProfile>>(() => {
-    if (typeof window === 'undefined') return INITIAL_USERS;
-    try {
-      const savedAvatar = window.localStorage.getItem('jivlay_user_avatar_v1') || '';
-      if (!savedAvatar) return INITIAL_USERS;
-      return {
-        ...INITIAL_USERS,
-        'user-me': {
-          ...INITIAL_USERS['user-me'],
-          avatarUrl: savedAvatar,
-        },
-      };
-    } catch {
-      return INITIAL_USERS;
-    }
-  });
+  const [users, setUsers] = useState<Record<string, UserProfile>>(INITIAL_USERS);
   const [localPosts, setLocalPosts] = useState<SocialPost[]>(INITIAL_POSTS);
   const [firestorePosts, setFirestorePosts] = useState<SocialPost[]>([]);
   const [firestoreLikedPostIds, setFirestoreLikedPostIds] = useState<Set<string>>(new Set());
@@ -1361,22 +1346,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             // ignore invalid JSON
           }
         }
-        let savedMainAvatar = '';
-        try {
-          savedMainAvatar =
-            (typeof window !== 'undefined' &&
-              window.localStorage.getItem('jivlay_user_avatar_v1')) ||
-            '';
-        } catch {
-          savedMainAvatar = '';
-        }
+        const remoteDriver = await loadDriverProfileDoc(fbUser.uid);
+        const isPermanentHttpUrl = (val?: string) =>
+          Boolean(val && /^https?:\/\//i.test(val.trim()));
         const resolvedAvatarUrl =
-          savedMainAvatar || profile.avatarUrl || undefined;
+          (isPermanentHttpUrl(profile.avatarUrl) ? profile.avatarUrl : '') ||
+          (isPermanentHttpUrl(remoteDriver?.avatarUrl) ? remoteDriver?.avatarUrl : '') ||
+          (isPermanentHttpUrl(fbUser.photoURL ?? undefined) ? fbUser.photoURL ?? '' : '') ||
+          undefined;
+        try {
+          if (typeof window !== 'undefined') {
+            window.localStorage.removeItem('jivlay_user_avatar_v1');
+            if (resolvedAvatarUrl) {
+              window.localStorage.setItem(`jivlay_user_avatar_${fbUser.uid}`, resolvedAvatarUrl);
+            }
+          }
+        } catch {
+          // ignore storage quota errors
+        }
         setUsers((prev) => ({
           ...prev,
           [fbUser.uid]: {
             ...profile,
-            avatarUrl: resolvedAvatarUrl || prev[fbUser.uid]?.avatarUrl || profile.avatarUrl,
+            avatarUrl: resolvedAvatarUrl,
             email: privateDoc?.email || fbUser.email || profile.email,
             phone: privateDoc?.phone || profile.phone,
             dateOfBirth: privateDoc?.dateOfBirth || profile.dateOfBirth,
@@ -1390,17 +1382,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           username: profile.username,
           location: profile.location,
           phone: privateDoc?.phone || profile.phone,
+          avatarUrl: resolvedAvatarUrl,
         });
 
         // Sinkronisasi profil khusus Driver dari koleksi Firestore `drivers/{uid}`
-        const remoteDriver = await loadDriverProfileDoc(fbUser.uid);
         if (remoteDriver) {
           setDriverProfile((prev) => ({
             ...prev,
             ...remoteDriver,
             id: fbUser.uid,
             userId: fbUser.uid,
-            avatarUrl: resolvedAvatarUrl || remoteDriver.avatarUrl || prev.avatarUrl || '',
+            avatarUrl: resolvedAvatarUrl || remoteDriver.avatarUrl || '',
             fullName: remoteDriver.fullName || profile.name,
             phone: remoteDriver.phone || privateDoc?.phone || prev.phone,
           }));
@@ -1419,7 +1411,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             fullName: profile.name,
             phone: privateDoc?.phone || '',
             city: profile.location || 'Indonesia',
-            avatarUrl: profile.avatarUrl,
+            avatarUrl: resolvedAvatarUrl || '',
             ktpNumber: '',
             simNumber: '',
             plateNumber: '',
@@ -1893,6 +1885,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const logoutUser = useCallback(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('jivlay_user_avatar_v1');
+      }
+    } catch {
+      // ignore
+    }
     void firebaseSignOut();
     setFirebaseUid(null);
     setCurrentUserId('user-me');
@@ -1905,48 +1904,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateCurrentUser = useCallback(
     (patch: Partial<UserProfile>) => {
+      const normalizedPatch: Partial<UserProfile> = { ...patch };
+      if (normalizedPatch.avatarUrl !== undefined) {
+        const trimmed = normalizedPatch.avatarUrl.trim();
+        if (trimmed && !/^https?:\/\//i.test(trimmed)) {
+          // Jangan simpan URL sementara (blob/data) ke state permanen/database.
+          delete normalizedPatch.avatarUrl;
+        } else {
+          normalizedPatch.avatarUrl = trimmed;
+        }
+      }
       setUsers((prev) => ({
         ...prev,
         [currentUserId]: {
           ...(prev[currentUserId] ?? INITIAL_CURRENT_USER),
-          ...patch,
+          ...normalizedPatch,
         },
       }));
-      if (patch.avatarUrl !== undefined) {
+      if (normalizedPatch.avatarUrl !== undefined) {
         try {
-          if (typeof window !== 'undefined') {
-            if (patch.avatarUrl) {
-              window.localStorage.setItem('jivlay_user_avatar_v1', patch.avatarUrl);
+          if (typeof window !== 'undefined' && firebaseUid) {
+            window.localStorage.removeItem('jivlay_user_avatar_v1');
+            if (normalizedPatch.avatarUrl) {
+              window.localStorage.setItem(
+                `jivlay_user_avatar_${firebaseUid}`,
+                normalizedPatch.avatarUrl
+              );
             } else {
-              window.localStorage.removeItem('jivlay_user_avatar_v1');
+              window.localStorage.removeItem(`jivlay_user_avatar_${firebaseUid}`);
             }
           }
         } catch {
           // ignore storage quota errors
         }
         setDriverProfile((prev) => {
-          const next = { ...prev, avatarUrl: patch.avatarUrl };
-          if (firebaseUid && isFirebaseReady()) {
+          const next = { ...prev, avatarUrl: normalizedPatch.avatarUrl };
+          const hasDriverRecord =
+            prev.verificationStatus !== 'unregistered' ||
+            Boolean(prev.ktpNumber || prev.simNumber || prev.plateNumber || prev.vehicleModel);
+          if (firebaseUid && isFirebaseReady() && hasDriverRecord) {
             void syncDriverProfileDoc(firebaseUid, next).catch(() => undefined);
           }
           return next;
         });
       }
       if (firebaseUid && isFirebaseReady()) {
-        void updatePenggunaProfileFields(firebaseUid, patch).catch(() => {
+        void updatePenggunaProfileFields(firebaseUid, normalizedPatch).catch(() => {
           showToast('Gagal menyimpan perubahan profil');
         });
         void syncCustomerProfileDoc(firebaseUid, {
-          name: patch.name,
-          username: patch.username,
-          location: patch.location,
-          provinsi_id: patch.provinsi_id,
-          provinsi_nama: patch.provinsi_nama,
-          kota_id: patch.kota_id,
-          kota_nama: patch.kota_nama,
-          kecamatan_id: patch.kecamatan_id,
-          kecamatan_nama: patch.kecamatan_nama,
-          phone: patch.phone,
+          name: normalizedPatch.name,
+          username: normalizedPatch.username,
+          location: normalizedPatch.location,
+          provinsi_id: normalizedPatch.provinsi_id,
+          provinsi_nama: normalizedPatch.provinsi_nama,
+          kota_id: normalizedPatch.kota_id,
+          kota_nama: normalizedPatch.kota_nama,
+          kecamatan_id: normalizedPatch.kecamatan_id,
+          kecamatan_nama: normalizedPatch.kecamatan_nama,
+          phone: normalizedPatch.phone,
+          avatarUrl: normalizedPatch.avatarUrl,
         });
       }
       logActivity('Memperbarui informasi profil', 'Profil');

@@ -37,7 +37,9 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { auth, db, functions, googleProvider, isFirebaseConfigured } from '../config/firebase';
+import { getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage';
+import { auth, db, functions, googleProvider, isFirebaseConfigured, storage } from '../config/firebase';
+import { compressImageFileToBlob } from '../utils/imageCompress';
 import {
   AppNotification,
   ChatMessage,
@@ -330,6 +332,7 @@ export async function upsertPenggunaProfile(
         typeof existing?.followingCount === 'number' ? existing.followingCount : 0;
       const postsCount = typeof existing?.postsCount === 'number' ? existing.postsCount : 0;
 
+      const safeAvatarUrl = sanitizeExternalHttpUrl(avatarUrl);
       if (!snap.exists()) {
         const createPayload: Record<string, unknown> = {
           uid: fbUser.uid,
@@ -339,7 +342,7 @@ export async function upsertPenggunaProfile(
             overrides?.whatsappVerified ?? false,
           bio: bio.slice(0, 240),
           location: location.slice(0, 80),
-          avatarUrl: avatarUrl.slice(0, 500),
+          avatarUrl: safeAvatarUrl,
           initials,
           accentGradient: 'from-blue-500 via-violet-500 to-pink-500',
           followersCount,
@@ -365,8 +368,11 @@ export async function upsertPenggunaProfile(
         if (overrides?.location !== undefined && location !== existing.location) {
           updatePatch.location = location.slice(0, 80);
         }
-        if (overrides?.avatarUrl !== undefined && avatarUrl !== existing.avatarUrl) {
-          updatePatch.avatarUrl = avatarUrl.slice(0, 500);
+        if (
+          overrides?.avatarUrl !== undefined &&
+          safeAvatarUrl !== existing.avatarUrl
+        ) {
+          updatePatch.avatarUrl = safeAvatarUrl;
         }
         if (
           overrides?.whatsappVerified !== undefined &&
@@ -410,7 +416,7 @@ export async function upsertPenggunaProfile(
         username,
         bio,
         location,
-        avatarUrl: avatarUrl || undefined,
+        avatarUrl: safeAvatarUrl || undefined,
         initials,
         accentGradient:
           typeof existing?.accentGradient === 'string'
@@ -464,13 +470,11 @@ export async function updatePenggunaProfileFields(
     if (patch.kota_nama !== undefined) cleanPatch.kota_nama = (patch.kota_nama ?? '').slice(0, 160);
     if (patch.kecamatan_id !== undefined) cleanPatch.kecamatan_id = patch.kecamatan_id ?? null;
     if (patch.kecamatan_nama !== undefined) cleanPatch.kecamatan_nama = (patch.kecamatan_nama ?? '').slice(0, 160);
-    if (
-      patch.avatarUrl !== undefined &&
-      !patch.avatarUrl.startsWith('blob:') &&
-      !patch.avatarUrl.startsWith('data:') &&
-      patch.avatarUrl.length <= 500
-    ) {
-      cleanPatch.avatarUrl = patch.avatarUrl;
+    if (patch.avatarUrl !== undefined) {
+      const safeAvatar = sanitizeExternalHttpUrl(patch.avatarUrl);
+      if (safeAvatar || patch.avatarUrl === '') {
+        cleanPatch.avatarUrl = safeAvatar;
+      }
     }
     if (patch.whatsappVerified !== undefined) cleanPatch.whatsappVerified = patch.whatsappVerified;
     if (Object.keys(cleanPatch).length > 1) {
@@ -1149,8 +1153,58 @@ export async function saveLaporanDoc(report: ModerationReport): Promise<void> {
 
 function sanitizeExternalHttpUrl(url?: string): string {
   if (!url) return '';
-  if (url.startsWith('blob:') || url.startsWith('data:')) return '';
-  return url.slice(0, 500);
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:')) return '';
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  return trimmed.slice(0, 500);
+}
+
+export async function uploadProfileAvatarToStorage(
+  uid: string,
+  file: File
+): Promise<string> {
+  if (!storage || !auth?.currentUser || auth.currentUser.uid !== uid) {
+    throw new Error('Akun belum masuk ke server. Silakan login kembali lalu unggah foto profil.');
+  }
+  if (!file.type.startsWith('image/')) {
+    throw new Error('File foto profil harus berupa gambar (JPG/PNG/WebP).');
+  }
+  const blob = await compressImageFileToBlob(file, 512, 0.82);
+  if (blob.size > 2 * 1024 * 1024) {
+    throw new Error('Ukuran foto profil terlalu besar (maksimal 2 MB).');
+  }
+  const path = `avatars/${uid}/profile_${Date.now()}.jpg`;
+  try {
+    const fileRef = storageRef(storage, path);
+    await uploadBytes(fileRef, blob, {
+      contentType: 'image/jpeg',
+      cacheControl: 'public, max-age=31536000',
+    });
+    const downloadUrl = await getDownloadURL(fileRef);
+    const safeUrl = sanitizeExternalHttpUrl(downloadUrl);
+    if (!safeUrl) {
+      throw new Error('URL foto profil permanen tidak valid.');
+    }
+    try {
+      await updateProfile(auth.currentUser, { photoURL: safeUrl });
+    } catch {
+      // Non-fatal: Firestore tetap menjadi sumber utama URL foto profil.
+    }
+    return safeUrl;
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    if (code === 'storage/unauthorized') {
+      throw new Error('Izin unggah ke Firebase Storage ditolak. Pastikan storage.rules sudah dipasang.');
+    }
+    if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found') {
+      throw new Error('Firebase Storage belum aktif di proyek Firebase. Aktifkan Storage di Firebase Console.');
+    }
+    throw new Error('Gagal mengunggah foto profil ke penyimpanan permanen. Coba lagi.');
+  }
 }
 
 export async function syncDriverProfileDoc(
@@ -1336,6 +1390,7 @@ export async function syncCustomerProfileDoc(
     kecamatan_id?: number | null;
     kecamatan_nama?: string;
     phone?: string;
+    avatarUrl?: string;
   }
 ): Promise<void> {
   if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return;
@@ -1357,6 +1412,12 @@ export async function syncCustomerProfileDoc(
     if (profile.kecamatan_id !== undefined) payload.kecamatan_id = profile.kecamatan_id ?? null;
     if (profile.kecamatan_nama !== undefined) payload.kecamatan_nama = (profile.kecamatan_nama ?? '').slice(0, 160);
     if (profile.phone !== undefined) payload.phone = profile.phone.slice(0, 24);
+    if (profile.avatarUrl !== undefined) {
+      const safeAvatar = sanitizeExternalHttpUrl(profile.avatarUrl);
+      if (safeAvatar || profile.avatarUrl === '') {
+        payload.avatarUrl = safeAvatar;
+      }
+    }
     if (!snap.exists()) {
       payload.createdAt = serverTimestamp();
       await setDoc(ref, payload);

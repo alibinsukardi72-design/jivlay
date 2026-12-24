@@ -81,8 +81,8 @@ export const MobilityPortalScreen: React.FC = () => {
               />
 
               <div className="relative z-10 flex items-start justify-between gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500/30 via-violet-500/25 to-blue-500/30 border border-white/20 shadow-[0_12px_30px_rgba(236,72,153,0.3)] flex items-center justify-center transition-transform duration-300 group-hover:[transform:translateZ(18px)_rotateY(8deg)]">
-                  <AuroraHelmet3DIcon active className="w-11 h-11" />
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-pink-500/35 via-violet-500/30 to-blue-500/35 border border-white/25 shadow-[0_12px_30px_rgba(236,72,153,0.35)] flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:[transform:translateZ(18px)_rotateY(8deg)]">
+                  <AuroraHelmet3DIcon active className="w-full h-full" />
                 </div>
 
                 <span

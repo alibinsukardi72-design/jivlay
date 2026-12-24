@@ -23,6 +23,7 @@ import {
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { compressImageFileToDataUrl } from '../../utils/imageCompress';
+import { uploadProfileAvatarToStorage } from '../../services/firebaseService';
 
 export const ProfileScreen: React.FC = () => {
   const {
@@ -282,27 +283,38 @@ export const ProfileScreen: React.FC = () => {
 };
 
 export const EditProfileScreen: React.FC = () => {
-  const { currentUser, updateCurrentUser, goBack, setDirtyGuard, showToast, settings } = useApp();
+  const { currentUser, firebaseUid, updateCurrentUser, goBack, setDirtyGuard, showToast, settings } = useApp();
   const lang = settings.language;
 
   const [name, setName] = useState(currentUser.name);
   const [username, setUsername] = useState(currentUser.username);
   const [bio, setBio] = useState(currentUser.bio);
   const [avatarUrl, setAvatarUrl] = useState(currentUser.avatarUrl);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!pendingAvatarFile && currentUser.avatarUrl !== avatarUrl) {
+      setAvatarUrl(currentUser.avatarUrl);
+    }
+  }, [avatarUrl, currentUser.avatarUrl, pendingAvatarFile]);
 
   useEffect(() => {
     const dirty =
       name !== currentUser.name ||
       username !== currentUser.username ||
       bio !== currentUser.bio ||
+      Boolean(pendingAvatarFile) ||
       avatarUrl !== currentUser.avatarUrl;
     setDirtyGuard(dirty);
     return () => setDirtyGuard(false);
-  }, [avatarUrl, bio, currentUser, name, setDirtyGuard, username]);
+  }, [avatarUrl, bio, currentUser, name, pendingAvatarFile, setDirtyGuard, username]);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!name.trim() || !username.trim()) {
       showToast(
         pickText(
@@ -314,13 +326,42 @@ export const EditProfileScreen: React.FC = () => {
       );
       return;
     }
+
+    setUploadError('');
+    let finalAvatarUrl = avatarUrl;
+
+    if (pendingAvatarFile) {
+      if (!firebaseUid) {
+        const msg = 'Silakan login dengan akun Anda agar foto profil tersimpan permanen di server.';
+        setUploadError(msg);
+        showToast(msg);
+        return;
+      }
+      setSaving(true);
+      try {
+        finalAvatarUrl = await uploadProfileAvatarToStorage(firebaseUid, pendingAvatarFile);
+        setAvatarUrl(finalAvatarUrl);
+        setPendingAvatarFile(null);
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal mengunggah foto profil ke penyimpanan permanen.';
+        setUploadError(msg);
+        showToast(msg);
+        setSaving(false);
+        return;
+      }
+    }
+
     setDirtyGuard(false);
     updateCurrentUser({
       name: name.trim(),
       username: username.trim().replace(/^@/, ''),
       bio: bio.trim(),
-      avatarUrl,
+      avatarUrl: finalAvatarUrl,
     });
+    setSaving(false);
     goBack();
   };
 
@@ -334,31 +375,47 @@ export const EditProfileScreen: React.FC = () => {
         onSubmit={handleSave}
         className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4"
       >
-        <div className="flex items-center gap-4">
-          <Avatar user={{ ...currentUser, avatarUrl }} size="lg" />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              try {
-                const compressed = await compressImageFileToDataUrl(f, 360, 0.7);
-                setAvatarUrl(compressed);
-              } catch {
-                showToast('Gagal memproses foto profil');
-              }
-            }}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-white"
-          >
-            {pickText(lang, 'Ganti Foto Profil', 'Change Profile Photo', 'تغيير صورة الملف')}
-          </button>
+        <div className="space-y-2">
+          <div className="flex items-center gap-4">
+            <Avatar user={{ ...currentUser, avatarUrl }} size="lg" />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f) return;
+                setUploadError('');
+                try {
+                  const preview = await compressImageFileToDataUrl(f, 360, 0.75);
+                  setAvatarUrl(preview);
+                  setPendingAvatarFile(f);
+                } catch {
+                  showToast('Gagal memproses foto profil');
+                }
+              }}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => fileRef.current?.click()}
+              className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-white disabled:opacity-60"
+            >
+              {pickText(lang, 'Ganti Foto Profil', 'Change Profile Photo', 'تغيير صورة الملف')}
+            </button>
+          </div>
+          {pendingAvatarFile && !uploadError && (
+            <p className="text-[11px] text-cyan-200">
+              Tekan Simpan Perubahan untuk mengunggah foto secara permanen ke akun Anda.
+            </p>
+          )}
+          {uploadError && (
+            <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-400/30 rounded-xl px-3 py-2">
+              {uploadError}
+            </p>
+          )}
         </div>
 
         <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
@@ -399,9 +456,12 @@ export const EditProfileScreen: React.FC = () => {
 
         <button
           type="submit"
-          className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
+          disabled={saving}
+          className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold disabled:opacity-60"
         >
-          {pickText(lang, 'Simpan Perubahan', 'Save Changes', 'حفظ التغييرات')}
+          {saving
+            ? pickText(lang, 'Mengunggah & Menyimpan...', 'Uploading & Saving...', 'جارٍ الرفع والحفظ...')
+            : pickText(lang, 'Simpan Perubahan', 'Save Changes', 'حفظ التغييرات')}
         </button>
       </form>
     </div>
