@@ -1233,7 +1233,7 @@ export async function syncDriverProfileDoc(
 
     const publicPayload: Record<string, unknown> = {
       uid,
-      fullName: (profile.fullName || 'Mitra Driver JIVLAY').slice(0, 80),
+      fullName: (profile.fullName || 'Partner JIVLAY').slice(0, 80),
       city: (profile.city || 'Indonesia').slice(0, 80),
       avatarUrl: sanitizeExternalHttpUrl(profile.avatarUrl),
       vehicleType: profile.serviceClass || (profile.vehicleType === 'mobil' ? 'mobil' : 'motor'),
@@ -1333,7 +1333,7 @@ export async function submitDriverVerificationDoc(
     }
     await setDoc(ref, {
       driverId: uid,
-      fullName: (profile.fullName || 'Mitra Driver JIVLAY').slice(0, 80),
+      fullName: (profile.fullName || 'Partner JIVLAY').slice(0, 80),
       city: (profile.city || 'Indonesia').slice(0, 80),
       vehicleType: profile.vehicleType === 'mobil' ? 'mobil' : 'motor',
       vehicleModel: (profile.vehicleModel || '').slice(0, 80),
@@ -1930,7 +1930,7 @@ function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBo
     surgeBonus: typeof d.surgeBonus === 'number' ? d.surgeBonus : 0,
     distanceKm: typeof d.distanceKm === 'number' ? d.distanceKm : 0,
     etaMinutes: typeof d.etaMinutes === 'number' ? d.etaMinutes : 5,
-    driverName: typeof d.driverName === 'string' && d.driverName ? d.driverName : 'Menunggu Driver',
+    driverName: typeof d.driverName === 'string' && d.driverName ? d.driverName : 'Menunggu Partner',
     driverUid: typeof d.driverId === 'string' && d.driverId ? d.driverId : undefined,
     driverPhone:
       typeof d.driverPhone === 'string' && d.driverPhone.trim()
@@ -2280,7 +2280,7 @@ export async function completeDriverTripAndSettleCommission(
   input: TripCommissionSettlementInput
 ): Promise<TripCommissionSettlementResult> {
   if (!db || !auth?.currentUser) {
-    throw new Error('Firebase belum terhubung atau Driver belum login.');
+    throw new Error('Firebase belum terhubung atau Partner belum login.');
   }
   const firestore = db;
   const driverUid = auth.currentUser.uid;
@@ -2364,7 +2364,7 @@ export async function completeDriverTripAndSettleCommission(
         tripId,
         orderRef: tripId,
         driverId: driverUid,
-        driverName: (input.driverName || 'Driver JIVLAY').slice(0, 100),
+        driverName: (input.driverName || 'Partner JIVLAY').slice(0, 100),
         customerName: (input.customerName || 'Pelanggan JIVLAY').slice(0, 100),
         serviceType: (input.serviceType || 'Ojek').slice(0, 60),
         paymentMethod: (input.paymentMethod || 'Tunai').slice(0, 40),
@@ -2397,7 +2397,7 @@ export async function completeDriverTripAndSettleCommission(
         orderRef: tripId,
         tripId,
         driverId: driverUid,
-        driverName: (input.driverName || 'Driver JIVLAY').slice(0, 100),
+        driverName: (input.driverName || 'Partner JIVLAY').slice(0, 100),
         source: `trip:${tripId}`,
         destination: 'platform_wallet:main',
         type: 'trip_commission',

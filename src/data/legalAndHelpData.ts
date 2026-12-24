@@ -44,8 +44,8 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     title: { id: 'Ketentuan Layanan (Terms of Service)', en: 'Terms of Service' },
     subtitle: { id: 'Aturan penggunaan resmi ekosistem Jivlo', en: 'Official rules governing use of the Jivlo ecosystem' },
     summary: {
-      id: 'Ketentuan Layanan ini mengatur hak, kewajiban, dan batasan tanggung jawab Anda saat mengakses Beranda Sosial, Social Video, JIVLAY Customer & Rider Mobility, Hadiah Star, serta fitur akun.',
-      en: 'These Terms of Service govern your rights, obligations, and responsibilities when accessing JIVLAY Social Home, Short Video, Customer & Rider Mobility, Star Gifts, and account services.',
+      id: 'Ketentuan Layanan ini mengatur hak, kewajiban, dan batasan tanggung jawab Anda saat mengakses Beranda Sosial, Social Video, JIVLAY Customer & Partner Mobility, Hadiah Star, serta fitur akun.',
+      en: 'These Terms of Service govern your rights, obligations, and responsibilities when accessing JIVLAY Social Home, Short Video, Customer & Partner Mobility, Star Gifts, and account services.',
     },
     sections: {
       id: [
@@ -55,7 +55,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '2. Ruang Lingkup Layanan Terintegrasi',
-          body: 'JIVLAY menyediakan layanan terpadu meliputi jejaring sosial Beranda, pemutaran dan unggahan video pendek hingga 60 detik, siaran langsung (LIVE), serta layanan perjalanan & logistik Customer/Rider.',
+          body: 'JIVLAY menyediakan layanan terpadu meliputi jejaring sosial Beranda, pemutaran dan unggahan video pendek hingga 60 detik, siaran langsung (LIVE), serta layanan perjalanan & logistik Customer/Partner.',
         },
         {
           heading: '3. Lisensi Konten Pengguna',
@@ -77,7 +77,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '2. Scope of Integrated Services',
-          body: 'JIVLAY offers an integrated ecosystem covering Social Home feeds, short videos up to 60 seconds, LIVE broadcasts, and Customer & Rider Mobility services.',
+          body: 'JIVLAY offers an integrated ecosystem covering Social Home feeds, short videos up to 60 seconds, LIVE broadcasts, and Customer & Partner Mobility services.',
         },
         {
           heading: '3. License to User Content',
@@ -134,7 +134,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '2. Location & Device Data for Mobility and Security',
-          body: 'Device GPS coordinates are requested and used strictly when engaging Market proximity maps or active Customer/Driver Mobility pickups. Device session identifiers support New Login Alerts and active session management.',
+          body: 'Device GPS coordinates are requested and used strictly when engaging Market proximity maps or active Customer/Partner Mobility pickups. Device session identifiers support New Login Alerts and active session management.',
         },
         {
           heading: '3. Active Enforcement of User Privacy Controls',
@@ -378,7 +378,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '3. Standar Keamanan & Lisensi Perangkat Lunak',
-          body: 'Mengintegrasikan antarmuka fullscreen responsif, masuk menggunakan Email & Google, verifikasi OTP WhatsApp, layanan Customer & Driver Mobility, serta sistem moderasi tiga lapis.',
+          body: 'Mengintegrasikan antarmuka fullscreen responsif, masuk menggunakan Email & Google, verifikasi OTP WhatsApp, layanan Customer & Partner Mobility, serta sistem moderasi tiga lapis.',
         },
       ],
       en: [
@@ -392,7 +392,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '3. Security Architecture & Licensing',
-          body: 'Integrates responsive fullscreen UI, Email & Google sign-in, WhatsApp OTP verification, Customer & Driver Mobility services, and three-layer moderation.',
+          body: 'Integrates responsive fullscreen UI, Email & Google sign-in, WhatsApp OTP verification, Customer & Partner Mobility services, and three-layer moderation.',
         },
       ],
     },
@@ -431,21 +431,21 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
     id: 'use-jivlo',
     title: { id: 'Cara Menggunakan Jivlo', en: 'How to Use Jivlo' },
     summary: {
-      id: 'Panduan lengkap menavigasi 5 tab utama: Beranda, Customer, Video, Rider, dan Profil.',
-      en: 'Complete overview for navigating all 5 core tabs: Home, Customer, Video, Rider, and Profile.',
+      id: 'Panduan lengkap menavigasi 5 tab utama: Beranda, Customer, Video, Partner, dan Profil.',
+      en: 'Complete overview for navigating all 5 core tabs: Home, Customer, Video, Partner, and Profile.',
     },
     steps: {
       id: [
         'Beranda (Home): Baca unggahan teman, ketuk "Apa yang sedang kamu pikirkan?" untuk membuat postingan teks/foto/video/kamera/lokasi, atau ketuk ikon ☰ di pojok kanan atas untuk Pusat Pengaturan.',
         'Customer: Pesan ojek motor, mobil, makanan (Food), kurir logistik, serta tiket bus, kereta, dan pesawat.',
         'Video: Geser vertikal untuk menikmati video pendek hingga 60 detik atau unggah klip kreatif Anda.',
-        'Rider: Kelola mode Mitra Pengemudi (Driver Dashboard, Pesanan Masuk, Navigasi Aktif, Pendapatan) serta akses pemesanan Tiket.',
+        'Partner: Kelola mode Partner (Partner Dashboard, Pesanan Masuk, Navigasi Aktif, Pendapatan) serta akses pemesanan Tiket.',
       ],
       en: [
         'Home: Browse social posts, tap "What\'s on your mind?" to compose text/photo/video/camera/location posts, or tap the ☰ icon at top-right for Settings Center.',
         'Customer: Book motorbike/car rides, Jivlo Food, logistics couriers, plus bus, train, and flight tickets.',
         'Video: Swipe vertically through short videos up to 60 seconds or upload your own.',
-        'Rider: Access Driver partner operations (Dashboard, Incoming Orders, Active Trip, Earnings) and Ticket booking.',
+        'Partner: Access Partner partner operations (Dashboard, Incoming Orders, Active Trip, Earnings) and Ticket booking.',
       ],
     },
   },

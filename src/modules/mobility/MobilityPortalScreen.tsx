@@ -36,10 +36,10 @@ export const MobilityPortalScreen: React.FC = () => {
             <AuroraHelmet3DIcon active className="w-7 h-7 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
-                JIVLAY Rider
+                JIVLAY Partner
               </h1>
               <p className="text-[11px] text-slate-200/85 truncate">
-                {pickText(lang, 'Portal Mitra Driver', 'Driver Partner Portal', 'بوابة السائقين')}
+                {pickText(lang, 'Portal Partner', 'Partner Portal', 'بوابة الشركاء')}
               </p>
             </div>
           </div>
@@ -52,13 +52,13 @@ export const MobilityPortalScreen: React.FC = () => {
           <div className="space-y-1.5">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
               {pickText(lang, 'Pusat Layanan', 'Service Hub', 'مركز خدمات')}{' '}
-              <span className="aurora-text">JIVLAY Rider</span>
+              <span className="aurora-text">JIVLAY Partner</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {pickText(
                 lang,
-                'Kelola operasional Mitra Driver secara penuh: verifikasi dokumen, terima pesanan, navigasi GPS, dan pantau pendapatan.',
-                'Manage your Driver Partner operations: document verification, incoming orders, GPS navigation, and earnings.',
+                'Kelola operasional Partner secara penuh: verifikasi dokumen, terima pesanan, navigasi GPS, dan pantau pendapatan.',
+                'Manage your Partner operations: document verification, incoming orders, GPS navigation, and earnings.',
                 'أدر عملياتك كسائق شريك: توثيق المستندات، قبول الطلبات، الملاحة، ومتابعة الأرباح.'
               )}
             </p>
@@ -100,14 +100,14 @@ export const MobilityPortalScreen: React.FC = () => {
 
               <div className="relative z-10 space-y-2 my-5">
                 <h3 className="font-display text-2xl font-bold text-white tracking-tight">
-                  {pickText(lang, 'DRIVER', 'DRIVER', 'السائق')}
+                  {pickText(lang, 'PARTNER', 'PARTNER', 'الشريك')}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   {pickText(
                     lang,
-                    'Dashboard Mitra Driver, pendaftaran & verifikasi dokumen, terima pesanan langsung, navigasi GPS, chat, dan pendapatan.',
-                    'Driver Partner dashboard, registration & document review, live order dispatch, GPS navigation, chat, and earnings.',
-                    'لوحة السائق الشريك، التسجيل وتوثيق المستندات، قبول الطلبات الفوري، الملاحة، المحادثة، والأرباح.'
+                    'Dashboard Partner, pendaftaran & verifikasi dokumen, terima pesanan langsung, navigasi GPS, chat, dan pendapatan.',
+                    'Partner dashboard, registration & document review, live order dispatch, GPS navigation, chat, and earnings.',
+                    'لوحة الشريك الشريك، التسجيل وتوثيق المستندات، قبول الطلبات الفوري، الملاحة، المحادثة، والأرباح.'
                   )}
                 </p>
               </div>
@@ -116,10 +116,10 @@ export const MobilityPortalScreen: React.FC = () => {
                 <span className="text-xs text-slate-400">
                   {activeDriverOrder
                     ? `${pickText(lang, 'Aktif', 'Active', 'نشط')}: ${activeDriverOrder.customerName}`
-                    : pickText(lang, 'Portal Mitra Pengemudi', 'Driver Partner Portal', 'بوابة السائقين')}
+                    : pickText(lang, 'Portal Partner', 'Partner Portal', 'بوابة الشركاء')}
                 </span>
                 <span className="min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-pink-500 via-violet-600 to-blue-600 text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_8px_22px_rgba(236,72,153,0.4)]">
-                  <span>{pickText(lang, 'Buka Driver', 'Open Driver', 'فتح لوحة السائق')}</span>
+                  <span>{pickText(lang, 'Buka Partner', 'Open Partner', 'فتح لوحة الشريك')}</span>
                   <ArrowRight className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
                 </span>
               </div>
@@ -132,14 +132,14 @@ export const MobilityPortalScreen: React.FC = () => {
               <UserCheck className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <p className="font-semibold text-white">
-                  {pickText(lang, 'Status Mitra Driver', 'Driver Partner Status', 'حالة السائق الشريك')}
+                  {pickText(lang, 'Status Partner', 'Partner Status', 'حالة الشريك')}
                 </p>
                 <p className="text-slate-400 leading-relaxed">
                   {pickText(
                     lang,
-                    'Peran Driver hanya menerima pesanan setelah verifikasi dokumen disetujui dan status ONLINE aktif.',
-                    'Driver accounts only receive orders after documents are approved and ONLINE status is active.',
-                    'يستقبل حساب السائق الطلبات فقط بعد اعتماد المستندات وتفعيل حالة متصل.'
+                    'Peran Partner hanya menerima pesanan setelah verifikasi dokumen disetujui dan status ONLINE aktif.',
+                    'Partner accounts only receive orders after documents are approved and ONLINE status is active.',
+                    'يستقبل حساب الشريك الطلبات فقط بعد اعتماد المستندات وتفعيل حالة متصل.'
                   )}
                 </p>
               </div>
@@ -174,9 +174,9 @@ export const MobilityPortalScreen: React.FC = () => {
                   <p className="text-xs font-semibold text-pink-300">
                     {pickText(
                       lang,
-                      'Perjalanan Driver Sedang Berjalan',
-                      'Active Driver Trip',
-                      'رحلة السائق جارية الآن'
+                      'Perjalanan Partner Sedang Berjalan',
+                      'Active Partner Trip',
+                      'رحلة الشريك جارية الآن'
                     )}
                   </p>
                   <p className="text-sm font-bold text-white truncate">

@@ -434,7 +434,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
     {
       id: 'sim-m1',
       sender: 'driver',
-      text: 'Halo! Saya Bima Pratama (Driver Simulasi). Saya siap meluncur ke titik penjemputan sesuai rute.',
+      text: 'Halo! Saya Bima Pratama (Partner Simulasi). Saya siap meluncur ke titik penjemputan sesuai rute.',
       time: 'Simulasi',
     },
   ]);
@@ -474,7 +474,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
   const driverProfile = useMemo(
     () => ({
       name: 'Bima Pratama',
-      roleLabel: 'Driver Simulasi',
+      roleLabel: 'Partner Simulasi',
       rating: '4,9',
       vehicleLabel:
         vehicleKind === 'motor'
@@ -540,17 +540,17 @@ export const MobilityPickupSimScreen: React.FC = () => {
       case 'idle':
         return 'SIAP MEMULAI SIMULASI';
       case 'running_pickup':
-        return 'DRIVER SEDANG MENUJU PENJEMPUTAN';
+        return 'PARTNER SEDANG MENUJU PENJEMPUTAN';
       case 'paused_pickup':
         return 'SIMULASI DIJEDA · MENUJU JEMPUT';
       case 'arrived_pickup_wait':
-        return 'DRIVER TELAH TIBA';
+        return 'PARTNER TELAH TIBA';
       case 'running_trip':
         return 'PERJALANAN MENUJU LOKASI TUJUAN';
       case 'paused_trip':
         return 'SIMULASI DIJEDA · DALAM PERJALANAN';
       case 'completed':
-        return simMode === 'pickup_only' ? 'DRIVER TELAH TIBA' : 'PERJALANAN SIMULASI SELESAI';
+        return simMode === 'pickup_only' ? 'PARTNER TELAH TIBA' : 'PERJALANAN SIMULASI SELESAI';
     }
   }, [playState, simMode]);
 
@@ -686,7 +686,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
     });
     L.marker([startPt.lat, startPt.lng], { icon: startIcon, zIndexOffset: 200 })
       .addTo(map)
-      .bindTooltip('Posisi Awal Driver', { direction: 'top', offset: [0, -10] });
+      .bindTooltip('Posisi Awal Partner', { direction: 'top', offset: [0, -10] });
 
     // Passenger Pickup Pin
     const pickupPt = pickupWaypoints[pickupWaypoints.length - 1];
@@ -1001,7 +1001,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <div className="space-y-2">
                 <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 text-[11px] font-semibold text-violet-200">
                   <Sparkles className="w-3.5 h-3.5 text-pink-300" />
-                  <span>3D Driver &amp; Route Engine</span>
+                  <span>3D Partner &amp; Route Engine</span>
                 </p>
                 <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight aurora-text">
                   JIVLAY MOBILITY SIMULATOR
@@ -1070,8 +1070,8 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 <div>
                   <p className="text-xs font-bold text-white">
                     {showcaseVehicle === 'motor'
-                      ? 'Motor Listrik 3D + Driver Berhelm'
-                      : 'Mobil Listrik 3D + Driver Kabin'}
+                      ? 'Motor Listrik 3D + Partner Berhelm'
+                      : 'Mobil Listrik 3D + Partner Kabin'}
                   </p>
                   <p className="text-[11px] text-slate-300">
                     Roda berputar, kemiringan belok &amp; rute jalan OpenStreetMap
@@ -1229,7 +1229,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 </div>
                 <div>
                   <p className="text-sm font-bold">MOTOR</p>
-                  <p className="text-[11px] text-slate-300">Driver berhelm 3D</p>
+                  <p className="text-[11px] text-slate-300">Partner berhelm 3D</p>
                 </div>
               </button>
 
@@ -1268,7 +1268,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                     : 'border-white/10 bg-white/[0.04] text-slate-300'
                 }`}
               >
-                <p className="text-xs sm:text-sm font-bold">DRIVER MENJEMPUT</p>
+                <p className="text-xs sm:text-sm font-bold">PARTNER MENJEMPUT</p>
                 <p className="text-[11px] text-slate-300 mt-1">
                   Simulasi driver bergerak menuju titik penjemputan hingga tiba.
                 </p>
@@ -1285,7 +1285,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
               >
                 <p className="text-xs sm:text-sm font-bold">PERJALANAN PENUH</p>
                 <p className="text-[11px] text-slate-300 mt-1">
-                  Driver menjemput penumpang lalu mengantar sampai lokasi tujuan.
+                  Partner menjemput penumpang lalu mengantar sampai lokasi tujuan.
                 </p>
               </button>
             </div>
@@ -1334,7 +1334,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
               </h1>
               <p className="text-[11px] text-slate-200/85 truncate">
                 {vehicleKind === 'motor' ? 'MOTOR 3D' : 'MOBIL 3D'} ·{' '}
-                {simMode === 'full_trip' ? 'PERJALANAN PENUH' : 'DRIVER MENJEMPUT'}
+                {simMode === 'full_trip' ? 'PERJALANAN PENUH' : 'PARTNER MENJEMPUT'}
               </p>
             </div>
           </div>
@@ -1390,7 +1390,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <div className="px-4 py-2.5 rounded-2xl bg-[#065f46]/95 border border-emerald-300/60 shadow-2xl flex items-center gap-2.5 text-white">
                 <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
                 <div className="text-xs sm:text-sm">
-                  <span className="font-bold">DRIVER TELAH TIBA!</span>{' '}
+                  <span className="font-bold">PARTNER TELAH TIBA!</span>{' '}
                   <span className="text-emerald-100">
                     {simMode === 'full_trip'
                       ? 'Bersiap melanjutkan perjalanan menuju tujuan...'
@@ -1448,7 +1448,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-slate-300">
               <span>
-                {isInTripPhase ? 'Progres Menuju Tujuan' : 'Progres Penjemputan Driver'}
+                {isInTripPhase ? 'Progres Menuju Tujuan' : 'Progres Penjemputan Partner'}
               </span>
               <span className="font-mono-num text-violet-300">
                 {playState === 'arrived_pickup_wait' || playState === 'completed'
@@ -1501,7 +1501,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCallOpen(true)}
-                  aria-label="Telepon driver simulasi"
+                  aria-label="Telepon Partner simulasi"
                   className="min-w-[42px] min-h-[42px] rounded-xl bg-white/[0.08] border border-white/12 hover:bg-white/[0.14] flex items-center justify-center text-blue-300"
                 >
                   <Phone className="w-4 h-4" />
@@ -1509,7 +1509,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setChatOpen(true)}
-                  aria-label="Chat driver simulasi"
+                  aria-label="Chat Partner simulasi"
                   className="min-w-[42px] min-h-[42px] rounded-xl bg-white/[0.08] border border-white/12 hover:bg-white/[0.14] flex items-center justify-center text-pink-300"
                 >
                   <MessageCircle className="w-4 h-4" />
@@ -1590,7 +1590,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Kirim pesan simulasi ke driver..."
+              placeholder="Kirim pesan simulasi ke Partner..."
               className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
             />
             <button
@@ -1627,7 +1627,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
       {/* Simulated Call Modal */}
       <ModalSheet
         open={callOpen}
-        title="Panggilan Simulasi Driver"
+        title="Panggilan Simulasi Partner"
         onClose={() => setCallOpen(false)}
       >
         <div className="py-4 flex flex-col items-center text-center space-y-4">

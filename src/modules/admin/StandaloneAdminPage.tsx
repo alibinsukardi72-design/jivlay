@@ -818,7 +818,7 @@ export const StandaloneAdminPage: React.FC = () => {
                     <span>Wallet Admin &amp; Riwayat Komisi Perjalanan</span>
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Komisi otomatis terpotong saat Driver klik Selesaikan Perjalanan dan langsung masuk ke saldo Wallet Admin secara live.
+                    Komisi otomatis terpotong saat Partner klik Selesaikan Perjalanan dan langsung masuk ke saldo Wallet Admin secara live.
                   </p>
                 </div>
                 <div className="text-right">
@@ -855,11 +855,11 @@ export const StandaloneAdminPage: React.FC = () => {
                   <thead className="border-b border-white/10 text-slate-400">
                     <tr>
                       <th className="p-3.5">ID Perjalanan</th>
-                      <th className="p-3.5">Driver</th>
+                      <th className="p-3.5">Partner</th>
                       <th className="p-3.5 text-right">Total Ongkos</th>
                       <th className="p-3.5 text-right">Komisi Terpotong</th>
                       <th className="p-3.5 text-right">Masuk Wallet Admin</th>
-                      <th className="p-3.5 text-right">Masuk Wallet Driver</th>
+                      <th className="p-3.5 text-right">Masuk Wallet Partner</th>
                       <th className="p-3.5 text-right">Waktu</th>
                     </tr>
                   </thead>
@@ -867,7 +867,7 @@ export const StandaloneAdminPage: React.FC = () => {
                     {commissionHistory.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="p-8 text-center text-slate-400">
-                          Belum ada riwayat komisi perjalanan. Saat Driver menyelesaikan perjalanan, data langsung tercatat di sini.
+                          Belum ada riwayat komisi perjalanan. Saat Partner menyelesaikan perjalanan, data langsung tercatat di sini.
                         </td>
                       </tr>
                     ) : (

@@ -20,7 +20,7 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     explanation: {
       id: 'Panduan Komunitas Jivlo menetapkan standar perilaku yang berlaku bagi seluruh pengguna, kreator, pengemudi, penjual, dan pembeli di semua layanan Jivlo secara global. Prinsip utama kami mencakup keselamatan manusia, keaslian interaksi, kebebasan berekspresi yang bertanggung jawab, serta perdagangan yang adil dan transparan.',
-      en: 'The Jivlo Community Guidelines establish behavioral standards applicable to every user, creator, driver, seller, and buyer across all Jivlo services globally. Our core principles prioritize human safety, authentic interaction, responsible expression, and fair, transparent commerce.',
+      en: 'The Jivlo Community Guidelines establish behavioral standards applicable to every user, creator, Partner, seller, and buyer across all Jivlo services globally. Our core principles prioritize human safety, authentic interaction, responsible expression, and fair, transparent commerce.',
     },
     allowedExamples: {
       id: [
@@ -497,11 +497,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     prohibitedExamples: {
       id: [
         'Mengirim tautan login palsu yang menyerupai Jivlo atau meminta pengguna menyerahkan kode OTP dengan alasan hadiah.',
-        'Menjanjikan penggandaan saldo, Star gratis melalui situs luar, atau mengunggah dokumen KTP/SIM palsu untuk mendaftar Driver.',
+        'Menjanjikan penggandaan saldo, Star gratis melalui situs luar, atau mengunggah dokumen KTP/SIM palsu untuk mendaftar Partner.',
       ],
       en: [
         'Sending lookalike Jivlo login links or tricking users into sharing OTP codes for fake prizes.',
-        'Promising balance multipliers, external Star generators, or submitting forged ID/driver documents.',
+        'Promising balance multipliers, external Star generators, or submitting forged ID/Partner documents.',
       ],
     },
     enforcementActions: {
@@ -733,8 +733,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '18. Comments and Direct Messaging Rules',
     },
     explanation: {
-      id: 'Komentar publik dan obrolan pribadi antar pengguna, termasuk chat Driver-Customer Mobility, harus digunakan secara sopan dan relevan. Pengguna dapat mengendalikan siapa yang berhak berkomentar atau mengirim pesan melalui menu Privasi.',
-      en: 'Public comments and direct messages—including Mobility Driver-Customer threads—must remain respectful and relevant. Users can control who may comment or message them via Privacy Settings.',
+      id: 'Komentar publik dan obrolan pribadi antar pengguna, termasuk chat Partner-Customer Mobility, harus digunakan secara sopan dan relevan. Pengguna dapat mengendalikan siapa yang berhak berkomentar atau mengirim pesan melalui menu Privasi.',
+      en: 'Public comments and direct messages—including Mobility Partner-Customer threads—must remain respectful and relevant. Users can control who may comment or message them via Privacy Settings.',
     },
     allowedExamples: {
       id: [
@@ -884,7 +884,7 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     enforcementActions: {
       id: [
-        'Penghapusan seketika iklan atau pembatalan pengiriman, penolakan akses Driver/Customer, dan pemblokiran akun.',
+        'Penghapusan seketika iklan atau pembatalan pengiriman, penolakan akses Partner/Customer, dan pemblokiran akun.',
         'Penyerahan informasi pelanggaran barang terlarang kepada pihak berwenang sesuai ketentuan hukum yang berlaku.',
       ],
       en: [
@@ -901,8 +901,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '22. Privacy Rules and Personal Data Protection',
     },
     explanation: {
-      id: 'Pengguna dilarang membocorkan informasi pribadi orang lain tanpa izin (doxxing), termasuk alamat rumah, nomor KTP/SIM/paspor, nomor telepon pribadi, riwayat medis, atau data keuangan, termasuk data pribadi Customer maupun Driver yang diperoleh selama perjalanan Mobility.',
-      en: 'Users must never expose another person’s private information without consent (doxxing), including home addresses, government ID/license numbers, personal phone numbers, medical records, or financial details—including Customer or Driver data encountered during Mobility trips.',
+      id: 'Pengguna dilarang membocorkan informasi pribadi orang lain tanpa izin (doxxing), termasuk alamat rumah, nomor KTP/SIM/paspor, nomor telepon pribadi, riwayat medis, atau data keuangan, termasuk data pribadi Customer maupun Partner yang diperoleh selama perjalanan Mobility.',
+      en: 'Users must never expose another person’s private information without consent (doxxing), including home addresses, government ID/license numbers, personal phone numbers, medical records, or financial details—including Customer or Partner data encountered during Mobility trips.',
     },
     allowedExamples: {
       id: [
@@ -930,7 +930,7 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
         'Peninjauan prioritas tinggi oleh tim privasi dan moderasi manusia.',
       ],
       en: [
-        'Rapid removal of exposed private data, revocation of driver/user privileges, and permanent bans.',
+        'Rapid removal of exposed private data, revocation of Partner/user privileges, and permanent bans.',
         'High-priority review by privacy and human moderation specialists.',
       ],
     },
@@ -943,8 +943,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '23. Prohibition of System Manipulation and Security Attacks',
     },
     explanation: {
-      id: 'Pengguna dilarang meretas, memodifikasi klien aplikasi, menggunakan pemalsu lokasi GPS (fake GPS) pada layanan Mobility atau Driver, melakukan scraping data massal, atau mengeksploitasi celah perangkat lunak untuk keuntungan tidak sah.',
-      en: 'Users must not hack, tamper with client binaries, deploy GPS spoofers (fake GPS) in Mobility or Driver workflows, scrape platform data at scale, or exploit software bugs for unauthorized gain.',
+      id: 'Pengguna dilarang meretas, memodifikasi klien aplikasi, menggunakan pemalsu lokasi GPS (fake GPS) pada layanan Mobility atau Partner, melakukan scraping data massal, atau mengeksploitasi celah perangkat lunak untuk keuntungan tidak sah.',
+      en: 'Users must not hack, tamper with client binaries, deploy GPS spoofers (fake GPS) in Mobility or Partner workflows, scrape platform data at scale, or exploit software bugs for unauthorized gain.',
     },
     allowedExamples: {
       id: [
@@ -958,11 +958,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     prohibitedExamples: {
       id: [
-        'Memasang aplikasi mock location / fake GPS agar menerima order Driver secara tidak adil atau memanipulasi jarak tarif.',
+        'Memasang aplikasi mock location / fake GPS agar menerima order Partner secara tidak adil atau memanipulasi jarak tarif.',
         'Mengirim permintaan API otomatis untuk membobol OTP, menguji celah tanpa izin, atau menyuntikkan skrip berbahaya.',
       ],
       en: [
-        'Running mock-location / fake GPS apps to unfairly intercept Driver orders or manipulate trip fares.',
+        'Running mock-location / fake GPS apps to unfairly intercept Partner orders or manipulate trip fares.',
         'Sending automated API floods to brute-force OTPs, probe endpoints without authorization, or inject malicious scripts.',
       ],
     },
@@ -1111,8 +1111,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '27. Warnings, Restrictions, Content Removal, Suspensions, and Account Bans',
     },
     explanation: {
-      id: 'Tingkat sanksi di Jivlo bersifat proporsional berdasarkan tingkat keparahan pelanggaran, dampak keselamatan, dan riwayat akun. Tindakan meliputi peringatan resmi, pengurangan visibilitas feed, penghapusan konten, pembatasan fitur (LIVE/komentar/Market/Driver), penangguhan sementara, hingga pemblokiran permanen.',
-      en: 'Enforcement actions on Jivlo are proportionate to violation severity, safety risk, and account history. Measures range from formal warnings and feed-reach reduction to content removal, feature locks (LIVE/comments/Market/Driver), temporary suspensions, and permanent account bans.',
+      id: 'Tingkat sanksi di Jivlo bersifat proporsional berdasarkan tingkat keparahan pelanggaran, dampak keselamatan, dan riwayat akun. Tindakan meliputi peringatan resmi, pengurangan visibilitas feed, penghapusan konten, pembatasan fitur (LIVE/komentar/Market/Partner), penangguhan sementara, hingga pemblokiran permanen.',
+      en: 'Enforcement actions on Jivlo are proportionate to violation severity, safety risk, and account history. Measures range from formal warnings and feed-reach reduction to content removal, feature locks (LIVE/comments/Market/Partner), temporary suspensions, and permanent account bans.',
     },
     allowedExamples: {
       id: [
@@ -1220,11 +1220,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     enforcementActions: {
       id: [
-        'Eskalasi bobot teguran secara bertingkat dan pencabutan akses monetisasi/Star maupun status penjual/Driver terverifikasi.',
+        'Eskalasi bobot teguran secara bertingkat dan pencabutan akses monetisasi/Star maupun status penjual/Partner terverifikasi.',
         'Pemblokiran permanen seluruh akun terhubung bila ambang batas pelanggaran terlampaui.',
       ],
       en: [
-        'Escalating strike penalties and revoking Star monetization or verified Seller/Driver privileges.',
+        'Escalating strike penalties and revoking Star monetization or verified Seller/Partner privileges.',
         'Permanent closure of all linked accounts once repeat-offense thresholds are exceeded.',
       ],
     },

@@ -2592,8 +2592,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl mx-auto">
                 {pickText(
                   lang,
-                  'JIVLAY adalah platform aplikasi modern yang menggabungkan Beranda Sosial, Video Pendek 60 detik, Siaran LIVE, serta layanan JIVLAY Customer & Rider Mobility dalam satu pengalaman yang cepat, aman, dan transparan.',
-                  'JIVLAY is a modern ecosystem uniting Social Home, 60-second Short Video, LIVE broadcasts, and Customer & Rider Mobility in one fast, safety-first experience.',
+                  'JIVLAY adalah platform aplikasi modern yang menggabungkan Beranda Sosial, Video Pendek 60 detik, Siaran LIVE, serta layanan JIVLAY Customer & Partner Mobility dalam satu pengalaman yang cepat, aman, dan transparan.',
+                  'JIVLAY is a modern ecosystem uniting Social Home, 60-second Short Video, LIVE broadcasts, and Customer & Partner Mobility in one fast, safety-first experience.',
                   'JIVLAY هي منصة حديثة تجمع بين الخلاصة الاجتماعية والفيديوهات القصيرة والبث المباشر وخدمات التنقل للعميل والسائق في تجربة واحدة سريعة وآمنة.'
                 )}
               </p>

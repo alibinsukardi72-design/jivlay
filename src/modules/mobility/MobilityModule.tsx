@@ -95,7 +95,7 @@ const PAYMENT_OPTIONS: PaymentOptionConfig[] = [
     id: 'cash',
     method: 'Tunai',
     title: 'Tunai / Cash',
-    subtitle: 'Bayar langsung ke Driver',
+    subtitle: 'Bayar langsung ke Partner',
     ctaSuffix: 'Bayar Tunai',
     image: payCashImg,
   },
@@ -1881,7 +1881,7 @@ const CustomerDriverMonitorMap: React.FC<{
 
     const drvPin = L.divIcon({
       className: 'jivlay-pin-icon-root',
-      html: `<div style="padding:3px 8px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(34,211,238,0.6);">DRIVER</div>`,
+      html: `<div style="padding:3px 8px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#8b5cf6);border:1.5px solid #fff;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(34,211,238,0.6);">PARTNER</div>`,
       iconSize: [58, 22],
       iconAnchor: [29, 11],
     });
@@ -1999,12 +1999,12 @@ export const MobilityRideActiveScreen: React.FC = () => {
                   rtdbDriverLoc ? 'text-emerald-400 animate-pulse' : 'text-cyan-300'
                 }`}
               />
-              <span>Peta &amp; Lokasi Driver</span>
+              <span>Peta &amp; Lokasi Partner</span>
             </div>
             <span className="font-mono-num text-[10px] text-cyan-300">
               {rtdbDriverLoc
-                ? 'Lokasi driver langsung'
-                : 'Menunggu lokasi driver'}
+                ? 'Lokasi Partner langsung'
+                : 'Menunggu lokasi Partner'}
             </span>
           </div>
           <div className="w-full h-56">
@@ -2020,7 +2020,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
         <div className="rounded-2xl crystal-glass p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-sm font-semibold text-white">
-              Informasi Driver
+              Informasi Partner
             </h3>
             {ride.tripPin && (
               <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">
@@ -2063,7 +2063,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => openCustomerDriverChat(ride)}
-              aria-label="Chat Driver"
+              aria-label="Chat Partner"
               className="min-h-[42px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-cyan-400/30 text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5"
             >
               <MessageCircle className="w-4 h-4" />
@@ -2080,7 +2080,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
                     href={driverWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Telepon Driver via WhatsApp"
+                    aria-label="Telepon Partner via WhatsApp"
                     className="min-h-[42px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-200 flex items-center justify-center gap-1.5"
                   >
                     <Phone className="w-4 h-4" />
@@ -2094,11 +2094,11 @@ export const MobilityRideActiveScreen: React.FC = () => {
                   onClick={() =>
                     showToast(
                       ride.driverUid
-                        ? 'Nomor WhatsApp Driver belum tersedia pada orderan ini'
-                        : 'Menunggu driver menerima pesanan terlebih dahulu'
+                        ? 'Nomor WhatsApp Partner belum tersedia pada orderan ini'
+                        : 'Menunggu Partner menerima pesanan terlebih dahulu'
                     )
                   }
-                  aria-label="Telepon Driver via WhatsApp"
+                  aria-label="Telepon Partner via WhatsApp"
                   className="min-h-[42px] rounded-xl bg-white/[0.06] border border-white/15 text-xs font-semibold text-slate-400 flex items-center justify-center gap-1.5"
                 >
                   <Phone className="w-4 h-4" />
@@ -2163,7 +2163,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
               <strong className="font-mono-num text-white">
                 {formatRupiah(ride.estimatedFare)}
               </strong>{' '}
-              langsung ke Driver saat tiba di tujuan.
+              langsung ke Partner saat tiba di tujuan.
             </p>
           )}
 

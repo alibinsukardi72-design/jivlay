@@ -189,13 +189,23 @@ export const OnboardingScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-[100dvh] min-h-full bg-[#f9f8ff] flex flex-col items-center justify-center overflow-hidden px-3 py-2 gap-2">
-      <div className="relative w-full max-w-[calc((100dvh-76px)*9/16)] aspect-[9/16] shrink-0 overflow-hidden select-none">
+      <div className="relative w-full max-w-[calc((100dvh-76px)*9/16)] aspect-[9/16] shrink-0 overflow-hidden select-none [container-type:inline-size]">
         <img
           src="/assets/aistudio/IMG-20261223-WA0088_287f9dab.webp"
           alt="Selamat Datang di JIVLAY"
           draggable={false}
           className="w-full h-full object-contain block pointer-events-none select-none"
         />
+
+        {/* Replace only the baked-in "PARTNER" word with "PARTNER" */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[54%] top-[65.9%] w-[40%] h-[3.9%] flex items-center justify-center bg-[linear-gradient(180deg,rgba(250,247,255,0.88)_0%,#faf9fe_22%,#fcfbff_84%,rgba(252,251,255,0.92)_100%)]"
+        >
+          <span className="font-display font-extrabold text-[#080c44] tracking-[0.02em] leading-none text-[6.3cqw] whitespace-nowrap">
+            PARTNER
+          </span>
+        </div>
 
         {/* Transparent overlay: CUSTOMER card -> Pendaftaran Customer */}
         <button
@@ -205,11 +215,11 @@ export const OnboardingScreen: React.FC = () => {
           className="absolute left-[3.5%] top-[40%] w-[45.1%] h-[43.4%] rounded-[24px] bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/80"
         />
 
-        {/* Transparent overlay: DRIVER card -> Pendaftaran Driver */}
+        {/* Transparent overlay: PARTNER card -> Pendaftaran Partner */}
         <button
           type="button"
           onClick={() => chooseRole('driver')}
-          aria-label="DRIVER — Masuk ke Pendaftaran Driver"
+          aria-label="PARTNER — Masuk ke Pendaftaran Partner"
           className="absolute left-[51.4%] top-[40%] w-[45.1%] h-[43.4%] rounded-[24px] bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/80"
         />
       </div>
@@ -952,7 +962,7 @@ export const AuthScreen: React.FC = () => {
     step === 'login'
       ? 'Masuk Akun'
       : role === 'driver'
-        ? 'Pendaftaran Driver'
+        ? 'Pendaftaran Partner'
         : 'Pendaftaran Customer';
 
   const aiChecklistRows: Array<{ label: string; ok: boolean }> = aiResult?.checks
@@ -1106,7 +1116,7 @@ export const AuthScreen: React.FC = () => {
                   {googleSignedIn
                     ? 'Akun Google berhasil terhubung. Sekarang masukkan nomor WhatsApp aktif Anda.'
                     : role === 'driver'
-                      ? 'Gunakan nomor WhatsApp aktif untuk pendaftaran Mitra Driver JIVLAY.'
+                      ? 'Gunakan nomor WhatsApp aktif untuk pendaftaran Partner JIVLAY.'
                       : 'Gunakan nomor WhatsApp aktif untuk masuk atau daftar cepat sebagai Customer.'}
                 </p>
               </div>
@@ -1667,7 +1677,7 @@ export const AuthScreen: React.FC = () => {
                     onClick={() => resetToRoute({ screen: 'mobility-driver' })}
                     className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold"
                   >
-                    Buka Dashboard Driver Sekarang
+                    Buka Dashboard Partner Sekarang
                   </button>
                 </>
               ) : (
@@ -1681,7 +1691,7 @@ export const AuthScreen: React.FC = () => {
                     </h1>
                     <p className="text-xs sm:text-sm text-rose-100 leading-relaxed">
                       {aiResult?.summary ||
-                        'Dashboard Driver tetap terkunci sampai seluruh dokumen benar dan cocok.'}
+                        'Dashboard Partner tetap terkunci sampai seluruh dokumen benar dan cocok.'}
                     </p>
                   </div>
 

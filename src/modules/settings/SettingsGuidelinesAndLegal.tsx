@@ -626,8 +626,8 @@ export const SettingsHelpScreen: React.FC = () => {
                   <option value="Star & Hadiah Virtual">
                     {pickText(lang, 'Star & Hadiah Virtual', 'Star & Virtual Gifts')}
                   </option>
-                  <option value="Customer & Rider Mobility">
-                    {pickText(lang, 'Customer & Rider Mobility', 'Customer & Rider Mobility', 'العميل والسائق')}
+                  <option value="Customer & Partner Mobility">
+                    {pickText(lang, 'Customer & Partner Mobility', 'Customer & Partner Mobility', 'العميل والشريك')}
                   </option>
                 </select>
               </div>

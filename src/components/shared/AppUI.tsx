@@ -342,7 +342,7 @@ const NAV_ITEMS: {
   { id: 'home', labelId: 'Beranda', labelEn: 'Home', labelAr: 'الرئيسية', icon: AuroraHome3DIcon },
   { id: 'customer', labelId: 'Customer', labelEn: 'Customer', labelAr: 'العميل', icon: AuroraCustomerCrown3DIcon },
   { id: 'video', labelId: 'Video', labelEn: 'Video', labelAr: 'فيديو', icon: AuroraVideo3DIcon },
-  { id: 'rider', labelId: 'Rider', labelEn: 'Rider', labelAr: 'السائق', icon: AuroraHelmet3DIcon },
+  { id: 'rider', labelId: 'Partner', labelEn: 'Partner', labelAr: 'الشريك', icon: AuroraHelmet3DIcon },
   { id: 'profile', labelId: 'Profil', labelEn: 'Profile', labelAr: 'الملف الشخصي', icon: AuroraProfile3DIcon },
 ];
 

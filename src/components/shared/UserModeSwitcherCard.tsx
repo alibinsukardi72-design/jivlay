@@ -32,10 +32,10 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
   const isTripLocked = Boolean(activeDriverOrder);
 
   const verifLabel = {
-    unregistered: 'Belum Terdaftar Driver',
+    unregistered: 'Belum Terdaftar Partner',
     pending: 'Verifikasi Menunggu Admin',
-    approved: driverProfile.isOnline ? 'Driver Terverifikasi · ONLINE' : 'Driver Terverifikasi · OFFLINE',
-    rejected: 'Verifikasi Driver Ditolak',
+    approved: driverProfile.isOnline ? 'Partner Terverifikasi · ONLINE' : 'Partner Terverifikasi · OFFLINE',
+    rejected: 'Verifikasi Partner Ditolak',
   }[verif];
 
   if (compact) {
@@ -45,7 +45,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
           <ArrowRightLeft className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
           <div className="min-w-0">
             <p className="text-[11px] font-bold text-white truncate">
-              {activeUserMode === 'driver' ? 'Mode Driver Aktif' : 'Mode Customer Aktif'}
+              {activeUserMode === 'driver' ? 'Mode Partner Aktif' : 'Mode Customer Aktif'}
             </p>
             {isTripLocked && (
               <p className="text-[10px] text-amber-300 truncate flex items-center gap-1">
@@ -80,7 +80,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            <span>Driver</span>
+            <span>Partner</span>
           </button>
         </div>
       </div>
@@ -89,7 +89,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
 
   return (
     <section
-      aria-label="Pengalih Mode Customer dan Driver JIVLAY"
+      aria-label="Pengalih Mode Customer dan Partner JIVLAY"
       className="rounded-3xl crystal-glass aurora-border-glow p-4 sm:p-5 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -103,7 +103,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
           <p className="font-display text-sm sm:text-base font-bold text-white truncate">
             {currentUser.name}{' '}
             <span className="text-xs font-normal text-slate-300">
-              ({activeUserMode === 'driver' ? 'Sedang di Mode Driver' : 'Sedang di Mode Customer'})
+              ({activeUserMode === 'driver' ? 'Sedang di Mode Partner' : 'Sedang di Mode Customer'})
             </span>
           </p>
         </div>
@@ -167,7 +167,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
           ) : (
             <Bike className="w-4 h-4 shrink-0" />
           )}
-          <span>Mode Driver</span>
+          <span>Mode Partner</span>
         </button>
       </div>
 
@@ -176,7 +176,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
         <div className="rounded-xl bg-amber-500/15 border border-amber-400/35 px-3 py-2 flex items-center gap-2 text-[11px] text-amber-100">
           <ShieldAlert className="w-4 h-4 shrink-0 text-amber-300" />
           <span>
-            Pesanan Driver atas nama <strong>{activeDriverOrder?.customerName}</strong> sedang berjalan. Mode Customer dikunci hingga trip selesai atau dibatalkan secara sah.
+            Pesanan Partner atas nama <strong>{activeDriverOrder?.customerName}</strong> sedang berjalan. Mode Customer dikunci hingga trip selesai atau dibatalkan secara sah.
           </span>
         </div>
       )}
@@ -185,17 +185,17 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] text-slate-300">
           <span>
             {verif === 'unregistered'
-              ? 'Akun belum terdaftar sebagai Mitra Driver. Daftar pakai akun JIVLAY yang sama tanpa buat akun baru.'
+              ? 'Akun belum terdaftar sebagai Partner. Daftar pakai akun JIVLAY yang sama tanpa buat akun baru.'
               : verif === 'pending'
-                ? 'Pendaftaran Driver sedang ditinjau Admin. Mode Driver terbuka otomatis setelah disetujui.'
-                : `Verifikasi ditolak: ${driverProfile.rejectionReason || 'Perbaiki dokumen Driver Anda.'}`}
+                ? 'Pendaftaran Partner sedang ditinjau Admin. Mode Partner terbuka otomatis setelah disetujui.'
+                : `Verifikasi ditolak: ${driverProfile.rejectionReason || 'Perbaiki dokumen Partner Anda.'}`}
           </span>
           <button
             type="button"
             onClick={() => navigate({ screen: 'mobility-driver-register' })}
             className="min-h-[34px] px-3 rounded-lg aurora-cta text-[11px] font-bold text-white shrink-0"
           >
-            {verif === 'pending' ? 'Lihat Status Verifikasi' : 'Daftar / Lengkapi Driver'}
+            {verif === 'pending' ? 'Lihat Status Verifikasi' : 'Daftar / Lengkapi Partner'}
           </button>
         </div>
       )}

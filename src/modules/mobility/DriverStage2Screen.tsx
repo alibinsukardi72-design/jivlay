@@ -98,7 +98,7 @@ const QUIZ_QUESTIONS = [
     answer: 0,
   },
   {
-    q: 'Bagaimana sikap Driver yang sesuai standar pelayanan saat menerima pembayaran?',
+    q: 'Bagaimana sikap Partner yang sesuai standar pelayanan saat menerima pembayaran?',
     options: [
       'Menaikkan tarif sesuka hati saat macet',
       'Menerima pembayaran sesuai tarif resmi di aplikasi',
@@ -107,7 +107,7 @@ const QUIZ_QUESTIONS = [
     answer: 1,
   },
   {
-    q: 'Berapa nilai minimal kelulusan Training Online 10 menit Mitra Driver JIVLAY?',
+    q: 'Berapa nilai minimal kelulusan Training Online 10 menit Partner JIVLAY?',
     options: ['40', '60', '80'],
     answer: 2,
   },
@@ -374,7 +374,7 @@ export const DriverStage2Screen: React.FC<{
   if (compliance.stage2Complete) {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <TopBar title="Dokumen & Kepatuhan Driver" subtitle="Tahap 1 & Tahap 2 Lengkap" />
+        <TopBar title="Dokumen & Kepatuhan Partner" subtitle="Tahap 1 & Tahap 2 Lengkap" />
         <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
           <div className="w-full max-w-xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
             <div className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-2.5">
@@ -383,7 +383,7 @@ export const DriverStage2Screen: React.FC<{
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display text-base font-bold text-white">Akun Mitra Driver Aktif Penuh</p>
+                  <p className="font-display text-base font-bold text-white">Akun Partner Aktif Penuh</p>
                   <p className="text-xs text-emerald-300">
                     Tahap 1, Tahap 2 (PM 118), dan Training Online telah lengkap terverifikasi.
                   </p>
@@ -492,7 +492,7 @@ export const DriverStage2Screen: React.FC<{
               onClick={() => navigate({ screen: 'mobility-driver' })}
               className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white"
             >
-              Buka Dashboard Driver
+              Buka Dashboard Partner
             </button>
           </div>
         </div>
@@ -526,7 +526,7 @@ export const DriverStage2Screen: React.FC<{
             <div className="text-xs leading-relaxed space-y-0.5">
               <p className="font-bold text-sm">
                 {compliance.stage2Locked
-                  ? 'Akun Driver Terkunci Otomatis'
+                  ? 'Akun Partner Terkunci Otomatis'
                   : `Lengkapi Dokumen · Sisa ${compliance.stage2DaysRemaining} Hari`}
               </p>
               <p>

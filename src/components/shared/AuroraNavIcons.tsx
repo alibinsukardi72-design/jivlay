@@ -293,7 +293,7 @@ export const AuroraHelmet3DIcon: React.FC<AuroraIconProps> = ({
 }) => (
   <RolePortraitIcon
     src={DRIVER_ROLE_ICON_URL}
-    alt="Driver"
+    alt="Partner"
     active={active}
     className={className}
   />
@@ -449,7 +449,7 @@ export const AuroraRider3DIcon: React.FC<AuroraIconProps> = ({
 }) => (
   <RolePortraitIcon
     src={DRIVER_ROLE_ICON_URL}
-    alt="Driver"
+    alt="Partner"
     active={active}
     className={className}
   />

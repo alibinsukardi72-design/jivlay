@@ -1085,7 +1085,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'mobility-courier',
       ]);
       if (customerOnlyScreens.has(route.screen) && mobilityRole === 'driver') {
-        showToast('Akun dengan peran Driver-only tidak memiliki akses ke pemesanan Customer');
+        showToast('Akun dengan peran Partner-only tidak memiliki akses ke pemesanan Customer');
         return;
       }
 
@@ -1099,7 +1099,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         approvedDriverOnlyScreens.has(route.screen) &&
         driverProfile.verificationStatus !== 'approved'
       ) {
-        showToast('Selesaikan pendaftaran & verifikasi Driver terlebih dahulu');
+        showToast('Selesaikan pendaftaran & verifikasi Partner terlebih dahulu');
         return;
       }
 
@@ -1150,7 +1150,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             o.status === 'payment_confirmed')
       );
       if (tab === 'customer' && hasLockedDriverOrder) {
-        showToast('Selesaikan atau batalkan pesanan Driver aktif terlebih dahulu sebelum pindah ke Mode Customer.');
+        showToast('Selesaikan atau batalkan pesanan Partner aktif terlebih dahulu sebelum pindah ke Mode Customer.');
         return;
       }
       const execute = () => {
@@ -1300,7 +1300,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Titik jemput terdeteksi: ${label}`);
       return fix;
     } catch {
-      showToast('JIVLAY butuh lokasi Anda supaya driver bisa menemukan Anda');
+      showToast('JIVLAY butuh lokasi Anda supaya Partner bisa menemukan Anda');
       return null;
     }
   }, [showToast]);
@@ -2604,7 +2604,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         surgeBonus: payload.surgeBonus ?? 0,
         distanceKm: payload.distanceKm,
         etaMinutes: payload.etaMinutes,
-        driverName: 'Menunggu Mitra Driver',
+        driverName: 'Menunggu Partner',
         driverUid: undefined,
         driverPhone: undefined,
         customerName: currentUser.name,
@@ -2837,7 +2837,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           estimatedFare: payload.estimatedTotal,
           distanceKm: 2.5,
           etaMinutes: 20,
-          driverName: 'Menunggu Mitra Driver',
+          driverName: 'Menunggu Partner',
           driverPhone: undefined,
           customerName: currentUser.name,
           customerPhone: currentUser.phone || undefined,
@@ -2865,7 +2865,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (role === 'driver' || role === 'customer_driver') &&
         driverProfile.verificationStatus !== 'approved'
       ) {
-        showToast('Peran Driver memerlukan verifikasi Driver yang disetujui terlebih dahulu');
+        showToast('Peran Partner memerlukan verifikasi Partner yang disetujui terlebih dahulu');
         return;
       }
       setMobilityRoleState(role);
@@ -2928,7 +2928,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (firebaseUid) {
         void syncDriverProfileDoc(firebaseUid, updatedProfile);
       }
-      logActivity('Mengajukan pendaftaran & verifikasi Driver JIVLAY', 'Driver Mobility');
+      logActivity('Mengajukan pendaftaran & verifikasi Partner JIVLAY', 'Partner Mobility');
       showToast('Dokumen Anda sedang diverifikasi, mohon tunggu');
     },
     [driverProfile, firebaseUid, logActivity, showToast]
@@ -3129,12 +3129,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveUserModeState('driver');
         setMobilityRoleState('customer_driver');
         showToast('Tahap 1 disetujui! Anda langsung bisa Online. Lengkapi Tahap 2 dalam 14 hari.');
-        logActivity('Verifikasi cepat Tahap 1 Driver JIVLAY berhasil', 'Driver Mobility');
+        logActivity('Verifikasi cepat Tahap 1 Partner JIVLAY berhasil', 'Partner Mobility');
       } else {
         setActiveUserModeState('customer');
         setMobilityRoleState('customer');
         showToast('Verifikasi Tahap 1 ditolak otomatis. Periksa alasan perbaikan.');
-        logActivity('Verifikasi Tahap 1 Driver ditolak — perlu perbaikan', 'Driver Mobility');
+        logActivity('Verifikasi Tahap 1 Partner ditolak — perlu perbaikan', 'Partner Mobility');
       }
 
       if (firebaseUid && isFirebaseReady()) {
@@ -3220,7 +3220,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDriverProfile(nextDriver);
       if (approved) {
         showToast('Selamat! Dokumen Tahap 2 lengkap & terverifikasi otomatis.');
-        logActivity('Dokumen Tahap 2 & Training Online Driver lengkap', 'Driver Mobility');
+        logActivity('Dokumen Tahap 2 & Training Online Partner lengkap', 'Partner Mobility');
       } else {
         showToast('Beberapa dokumen Tahap 2 belum sesuai. Periksa alasan perbaikan.');
       }
@@ -3251,18 +3251,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           {
             id: `notif-drv-${Date.now()}`,
             category: 'mobility',
-            title: 'Verifikasi Driver JIVLAY Disetujui',
-            body: 'Akun Anda kini dapat berpindah antara Mode Customer & Mode Driver.',
+            title: 'Verifikasi Partner JIVLAY Disetujui',
+            body: 'Akun Anda kini dapat berpindah antara Mode Customer & Mode Partner.',
             detailText:
-              'Anda sekarang dapat mengaktifkan Mode Driver & status ONLINE untuk menerima pesanan Customer JIVLAY.',
+              'Anda sekarang dapat mengaktifkan Mode Partner & status ONLINE untuk menerima pesanan Customer JIVLAY.',
             timestamp: 'Baru saja',
             isRead: false,
             targetRoute: { screen: 'mobility-driver' },
           },
           ...prev,
         ]);
-        logActivity('Verifikasi Driver JIVLAY disetujui (customer_driver aktif)', 'Driver Mobility');
-        showToast('Driver disetujui! Anda kini dapat beralih ke Mode Driver.');
+        logActivity('Verifikasi Partner JIVLAY disetujui (customer_driver aktif)', 'Partner Mobility');
+        showToast('Partner disetujui! Anda kini dapat beralih ke Mode Partner.');
       } else {
         const updated: DriverProfileState = {
           ...driverProfile,
@@ -3278,7 +3278,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (firebaseUid) {
           void syncDriverProfileDoc(firebaseUid, updated);
         }
-        showToast('Verifikasi Driver ditolak. Mode Driver tetap dinonaktifkan.');
+        showToast('Verifikasi Partner ditolak. Mode Partner tetap dinonaktifkan.');
       }
     },
     [driverProfile, firebaseUid, logActivity, showToast]
@@ -3293,7 +3293,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isOnline: status === 'approved' ? driverProfile.isOnline : false,
         rejectionReason:
           status === 'rejected'
-            ? 'Simulasi Uji Keamanan: Pengajuan Driver ditolak (dokumen belum sesuai).'
+            ? 'Simulasi Uji Keamanan: Pengajuan Partner ditolak (dokumen belum sesuai).'
             : undefined,
       };
       setDriverProfile(next);
@@ -3303,7 +3303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else {
         setMobilityRoleState('customer_driver');
       }
-      showToast(`Status uji Driver diubah ke: ${status.toUpperCase()}`);
+      showToast(`Status uji Partner diubah ke: ${status.toUpperCase()}`);
     },
     [driverProfile, showToast]
   );
@@ -3353,7 +3353,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return false;
         }
         if (mobilityRole !== 'driver' && mobilityRole !== 'customer_driver') {
-          showToast('Role akun belum memenuhi syarat sebagai Driver');
+          showToast('Role akun belum memenuhi syarat sebagai Partner');
           return false;
         }
         if (!latestDeviceGps) {
@@ -3369,8 +3369,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (firebaseUid) {
           void syncDriverProfileDoc(firebaseUid, updated);
         }
-        logActivity('Driver JIVLAY mengubah status ke ONLINE', 'Driver Mobility');
-        showToast('Status Driver ONLINE · Siap menerima pesanan Customer');
+        logActivity('Partner JIVLAY mengubah status ke ONLINE', 'Partner Mobility');
+        showToast('Status Partner ONLINE · Siap menerima pesanan Customer');
         return true;
       }
       const updatedOffline: DriverProfileState = {
@@ -3385,8 +3385,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!emergencyBeaconActive) {
         void clearDriverLocationFromRtdb(firebaseUid || driverProfile.userId);
       }
-      logActivity('Driver JIVLAY mengubah status ke OFFLINE', 'Driver Mobility');
-      showToast('Status Driver OFFLINE · Pembaruan lokasi layanan dihentikan');
+      logActivity('Partner JIVLAY mengubah status ke OFFLINE', 'Partner Mobility');
+      showToast('Status Partner OFFLINE · Pembaruan lokasi layanan dihentikan');
       return false;
     },
     [
@@ -3409,7 +3409,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (targetMode === 'driver') {
         if (driverProfile.verificationStatus === 'unregistered') {
           const reason =
-            'Akun Anda belum terdaftar sebagai Driver JIVLAY. Lengkapi pendaftaran Driver terlebih dahulu.';
+            'Akun Anda belum terdaftar sebagai Partner JIVLAY. Lengkapi pendaftaran Partner terlebih dahulu.';
           showToast(reason);
           if (shouldNavigate) {
             navigate({ screen: 'mobility-driver-register' });
@@ -3418,13 +3418,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (driverProfile.verificationStatus === 'pending') {
           const reason =
-            'Pengajuan Driver masih menunggu persetujuan. Anda belum dapat mengaktifkan Mode Driver.';
+            'Pengajuan Partner masih menunggu persetujuan. Anda belum dapat mengaktifkan Mode Partner.';
           showToast(reason);
           return { ok: false, reason };
         }
         if (driverProfile.verificationStatus === 'rejected') {
           const reason =
-            'Pengajuan Driver ditolak. Perbaiki dokumen terlebih dahulu sebelum mengaktifkan Mode Driver.';
+            'Pengajuan Partner ditolak. Perbaiki dokumen terlebih dahulu sebelum mengaktifkan Mode Partner.';
           showToast(reason);
           if (shouldNavigate) {
             navigate({ screen: 'mobility-driver-register' });
@@ -3434,8 +3434,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         setActiveUserModeState('driver');
         setMobilityRoleState('customer_driver');
-        logActivity('Berpindah ke Mode Driver JIVLAY', 'Sistem Dua Mode');
-        showToast('Mode Driver JIVLAY aktif');
+        logActivity('Berpindah ke Mode Partner JIVLAY', 'Sistem Dua Mode');
+        showToast('Mode Partner JIVLAY aktif');
         if (shouldNavigate) {
           navigate({ screen: 'mobility-driver' });
         }
@@ -3490,7 +3490,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setEmergencyBeaconActiveState(enabled);
       if (enabled) {
         showToast('Darurat Keamanan Aktif: Lokasi tetap dipancarkan meski OFFLINE');
-        logActivity('Mengaktifkan suar darurat keamanan lokasi Driver', 'Keamanan');
+        logActivity('Mengaktifkan suar darurat keamanan lokasi Partner', 'Keamanan');
       } else {
         if (!driverProfile.isOnline) {
           void clearDriverLocationFromRtdb(firebaseUid || driverProfile.userId);
@@ -3513,7 +3513,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isTransmitting: false,
         blockedReason:
           driverProfile.verificationStatus !== 'approved'
-            ? 'Verifikasi Driver belum disetujui'
+            ? 'Verifikasi Partner belum disetujui'
             : 'Status OFFLINE: pengiriman lokasi dihentikan',
       });
       return;
@@ -3716,7 +3716,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const target = driverOrders.find((o) => o.id === orderId);
       if (!target || target.status !== 'searching' || target.lockedByDriverId) {
-        showToast('Pesanan sudah diterima driver lain atau tidak tersedia');
+        showToast('Pesanan sudah diterima Partner lain atau tidak tersedia');
         return false;
       }
 
@@ -3755,7 +3755,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         {
           id: `notif-acc-${Date.now()}`,
           category: 'mobility',
-          title: 'Driver Anda OTW',
+          title: 'Partner Anda OTW',
           body: `${driverProfile.fullName} sedang menuju titik penjemputan (${target.pickupLabel}).`,
           detailText: `Pesanan ${target.serviceType} diterima.`,
           timestamp: 'Baru saja',
@@ -3765,12 +3765,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
       ]);
       void showJivlaySystemNotification(
-        'Driver Anda OTW',
+        'Partner Anda OTW',
         `${driverProfile.fullName} sedang menuju titik penjemputan Anda.`,
         { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
       );
-      logActivity(`Menerima pesanan ${target.serviceType} (${target.customerName})`, 'Driver Mobility');
-      showToast('Driver Anda OTW · Peta penjemputan terbuka.');
+      logActivity(`Menerima pesanan ${target.serviceType} (${target.customerName})`, 'Partner Mobility');
+      showToast('Partner Anda OTW · Peta penjemputan terbuka.');
       return true;
     },
     [
@@ -3802,7 +3802,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           o.id === orderId && o.status === 'searching' ? { ...o, status: 'declined' } : o
         )
       );
-      showToast('Pesanan ditolak & dikembalikan ke sistem pencarian driver');
+      showToast('Pesanan ditolak & dikembalikan ke sistem pencarian Partner');
     },
     [incomingOrderOfferId, showToast]
   );
@@ -3817,7 +3817,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast('Sertakan alasan pembatalan resmi untuk pesanan yang sedang berjalan');
         return false;
       }
-      const cleanReason = reason.trim() || 'Dibatalkan oleh Driver secara sah';
+      const cleanReason = reason.trim() || 'Dibatalkan oleh Partner secara sah';
       setDriverOrders((prev) =>
         prev.map((o) =>
           o.id === orderId
@@ -3839,7 +3839,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           prev && prev.id === target.customerOrderId ? null : prev
         );
       }
-      logActivity(`Membatalkan pesanan ${target.customerName}: ${cleanReason}`, 'Driver Mobility');
+      logActivity(`Membatalkan pesanan ${target.customerName}: ${cleanReason}`, 'Partner Mobility');
       showToast('Pesanan dibatalkan secara sah. Kunci perpindahan mode telah dibuka.');
       navigate({ screen: 'mobility-driver' });
       return true;
@@ -3875,11 +3875,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       syncCustomerRideStage(target, 'ARRIVED_AT_PICKUP');
       void showJivlaySystemNotification(
-        'Driver Anda sudah sampai',
+        'Partner Anda sudah sampai',
         `${driverProfile.fullName} sudah menunggu di titik jemput Anda.`,
         { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
       );
-      showToast('Driver Anda sudah sampai di lokasi penjemputan');
+      showToast('Partner Anda sudah sampai di lokasi penjemputan');
     },
     [
       driverOrders,
@@ -4017,7 +4017,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const settlement = await completeDriverTripAndSettleCommission({
             tripId: canonicalTripId,
             driverId: firebaseUid,
-            driverName: driverProfile.fullName || currentUser.name || 'Driver JIVLAY',
+            driverName: driverProfile.fullName || currentUser.name || 'Partner JIVLAY',
             customerName: target.customerName,
             serviceType: target.serviceType,
             paymentMethod: target.paymentMethod,
@@ -4091,13 +4091,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
       ]);
       logActivity(
-        `Menyelesaikan perjalanan ${canonicalTripId} (Total Rp ${completedOrder.grossFare.toLocaleString('id-ID')}, Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')}, Bersih Driver Rp ${settledDriverNet.toLocaleString('id-ID')})`,
-        'Perjalanan Driver'
+        `Menyelesaikan perjalanan ${canonicalTripId} (Total Rp ${completedOrder.grossFare.toLocaleString('id-ID')}, Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')}, Bersih Partner Rp ${settledDriverNet.toLocaleString('id-ID')})`,
+        'Perjalanan Partner'
       );
       showToast(
         alreadySettled
           ? 'Perjalanan sudah pernah diselesaikan & komisi telah tercatat.'
-          : `Selesai! Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')} masuk Wallet Admin, bersih Rp ${settledDriverNet.toLocaleString('id-ID')} masuk Wallet Driver.`
+          : `Selesai! Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')} masuk Wallet Admin, bersih Rp ${settledDriverNet.toLocaleString('id-ID')} masuk Wallet Partner.`
       );
       navigate({ screen: 'mobility-driver-complete' });
       return true;
@@ -4124,7 +4124,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDriverOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, incidentNote: clean } : o))
       );
-      logActivity(`Laporan kendala perjalanan: ${clean}`, 'Driver Mobility');
+      logActivity(`Laporan kendala perjalanan: ${clean}`, 'Partner Mobility');
       showToast('Laporan kendala dikirim ke pusat bantuan JIVLAY');
     },
     [logActivity, showToast]
@@ -4198,7 +4198,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : 'Terverifikasi Otomatis · Dokumen lengkap'
           : patch.verificationStatus === 'pending'
             ? 'Belum Terverifikasi · Lengkapi semua dokumen wajib'
-            : 'Pengaturan & profil Driver disimpan'
+            : 'Pengaturan & profil Partner disimpan'
       );
     },
     [currentUser.avatarUrl, firebaseUid, showToast]
@@ -4224,7 +4224,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
         ...prev,
       ]);
-      logActivity(`Mengajukan pencairan saldo Driver Rp ${amount.toLocaleString('id-ID')}`, 'Driver Mobility');
+      logActivity(`Mengajukan pencairan saldo Partner Rp ${amount.toLocaleString('id-ID')}`, 'Partner Mobility');
       showToast('Permintaan pencairan diajukan untuk verifikasi admin');
       return true;
     },
@@ -4236,7 +4236,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const existing = conversations.find(
         (c) =>
           c.participantId === order.customerId &&
-          c.contextLabel?.includes('Driver Mobility')
+          c.contextLabel?.includes('Partner Mobility')
       );
       if (existing) {
         setConversations((prev) =>
@@ -4249,13 +4249,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const newConv: Conversation = {
         id: convId,
         participantId: order.customerId,
-        contextLabel: `Driver Mobility · ${order.serviceType} (${order.pickupLabel})`,
+        contextLabel: `Partner Mobility · ${order.serviceType} (${order.pickupLabel})`,
         unreadCount: 0,
         messages: [
           {
             id: `msg-init-${Date.now()}`,
             senderId: order.customerId,
-            text: `Halo Driver, saya menunggu di titik jemput: ${order.pickupLabel}.`,
+            text: `Halo Partner, saya menunggu di titik jemput: ${order.pickupLabel}.`,
             timestamp: 'Baru saja',
           },
         ],
@@ -4270,13 +4270,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (ride: RideBooking) => {
       const targetId = ride.driverUid || '';
       if (!targetId) {
-        showToast('Menunggu driver menerima pesanan terlebih dahulu');
+        showToast('Menunggu Partner menerima pesanan terlebih dahulu');
         return;
       }
       const existing = conversations.find(
         (c) =>
           c.participantId === targetId &&
-          c.contextLabel?.includes('Driver Mobility')
+          c.contextLabel?.includes('Partner Mobility')
       );
       if (existing) {
         setConversations((prev) =>
@@ -4289,7 +4289,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const newConv: Conversation = {
         id: convId,
         participantId: targetId,
-        contextLabel: `Driver Mobility · ${ride.vehicleLabel} (${ride.pickup})`,
+        contextLabel: `Partner Mobility · ${ride.vehicleLabel} (${ride.pickup})`,
         unreadCount: 0,
         messages: [
           {

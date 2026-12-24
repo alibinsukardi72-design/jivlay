@@ -117,7 +117,7 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
       (target === 'mobility-driver-orders' || target === 'mobility-driver-active') &&
       driverProfile.verificationStatus !== 'approved'
     ) {
-      showToast('Selesaikan dan setujui verifikasi Driver terlebih dahulu');
+      showToast('Selesaikan dan setujui verifikasi Partner terlebih dahulu');
       navigate({ screen: 'mobility-driver-register' });
       return;
     }
@@ -128,7 +128,7 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
     <>
       <DriverIncomingOfferModal />
       <nav
-        aria-label="Navigasi Driver Mobility"
+        aria-label="Navigasi Partner Mobility"
         className="fixed bottom-0 left-0 right-0 z-40 pb-safe pl-safe pr-safe bg-[#090c20]/90 backdrop-blur-xl border-t border-white/10"
       >
         <div className="grid grid-cols-5 items-center h-16 w-full px-1">
@@ -282,7 +282,7 @@ const DriverDashboardOsmMap: React.FC<{
         <button
           type="button"
           onClick={() => mapRef.current?.zoomIn()}
-          aria-label="Perbesar peta Driver"
+          aria-label="Perbesar peta Partner"
           className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
         >
           <Plus className="w-4 h-4" />
@@ -290,7 +290,7 @@ const DriverDashboardOsmMap: React.FC<{
         <button
           type="button"
           onClick={() => mapRef.current?.zoomOut()}
-          aria-label="Perkecil peta Driver"
+          aria-label="Perkecil peta Partner"
           className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
         >
           <Minus className="w-4 h-4" />
@@ -318,7 +318,7 @@ const DRIVER_REQUIRED_STEPS = [
 ];
 
 const DriverStage2LockedGate: React.FC<{ screenTitle?: string }> = ({
-  screenTitle = 'Akun Driver Terkunci Otomatis',
+  screenTitle = 'Akun Partner Terkunci Otomatis',
 }) => {
   const { driverProfile, navigate, resetToRoute } = useApp();
   const compliance = getDriverComplianceStatus(driverProfile);
@@ -383,7 +383,7 @@ const DriverStage2LockedGate: React.FC<{ screenTitle?: string }> = ({
 };
 
 const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
-  screenTitle = 'Dashboard Driver Terkunci',
+  screenTitle = 'Dashboard Partner Terkunci',
 }) => {
   const { driverProfile, navigate, resetToRoute } = useApp();
   const isRejected = driverProfile.verificationStatus === 'rejected';
@@ -419,7 +419,7 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <span className="font-display text-sm font-bold text-white">Mitra Driver JIVLAY</span>
+        <span className="font-display text-sm font-bold text-white">Partner JIVLAY</span>
         <span className="w-11" aria-hidden="true" />
       </header>
 
@@ -437,12 +437,12 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
 
           <div className="space-y-2">
             <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-              {isRejected ? 'Verifikasi Driver Ditolak' : screenTitle}
+              {isRejected ? 'Verifikasi Partner Ditolak' : screenTitle}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {isRejected
                 ? 'Pendaftaran belum lolos pemeriksaan otomatis AI. Perbaiki data yang ditandai di bawah lalu kirim ulang.'
-                : 'Dashboard Driver terkunci sampai seluruh langkah pendaftaran dan verifikasi otomatis AI selesai serta cocok.'}
+                : 'Dashboard Partner terkunci sampai seluruh langkah pendaftaran dan verifikasi otomatis AI selesai serta cocok.'}
             </p>
           </div>
 
@@ -460,7 +460,7 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
           {!isRejected && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left space-y-2.5">
               <p className="text-[11px] font-semibold text-cyan-200 uppercase tracking-wider">
-                Alur Wajib Pendaftaran Driver
+                Alur Wajib Pendaftaran Partner
               </p>
               <ul className="space-y-2">
                 {DRIVER_REQUIRED_STEPS.map((label) => (
@@ -482,7 +482,7 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
               className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98]"
             >
               <FileCheck2 className="w-4 h-4" />
-              <span>Lengkapi Dokumen Driver</span>
+              <span>Lengkapi Dokumen Partner</span>
             </button>
             <button
               type="button"
@@ -491,7 +491,7 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
             >
               <ShieldCheck className="w-4 h-4" />
               <span>
-                {isRejected ? 'Perbaiki Data & Verifikasi Ulang' : 'Mulai Pendaftaran Driver'}
+                {isRejected ? 'Perbaiki Data & Verifikasi Ulang' : 'Mulai Pendaftaran Partner'}
               </span>
             </button>
             <button
@@ -636,7 +636,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               {mainAvatarUrl ? (
                 <img
                   src={mainAvatarUrl}
-                  alt="Foto Profil Driver"
+                  alt="Foto Profil Partner"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -682,7 +682,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
                     Belum Terverifikasi
                   </p>
                   <p className="text-[10px] text-rose-200/85 truncate">
-                    Lengkapi seluruh dokumen wajib Driver untuk mulai Online
+                    Lengkapi seluruh dokumen wajib Partner untuk mulai Online
                   </p>
                 </div>
               </div>
@@ -760,7 +760,7 @@ export const MobilityDriverRegisterScreen: React.FC = () => {
         screenTitle={
           driverProfile.verificationStatus === 'rejected'
             ? 'Verifikasi Tahap 1 Ditolak'
-            : 'Pendaftaran Driver Terkunci'
+            : 'Pendaftaran Partner Terkunci'
         }
       />
     );
@@ -798,7 +798,7 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
   };
 
   if (!isApproved) {
-    return <DriverLockedGate screenTitle="Pesanan Driver Terkunci" />;
+    return <DriverLockedGate screenTitle="Pesanan Partner Terkunci" />;
   }
   if (getDriverComplianceStatus(driverProfile).stage2Locked) {
     return <DriverStage2LockedGate screenTitle="Pesanan Terkunci (Tahap 2)" />;
@@ -821,17 +821,17 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
             <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-amber-300 mx-auto" />
               <h2 className="font-display text-base font-bold text-white">
-                Verifikasi Driver Diperlukan
+                Verifikasi Partner Diperlukan
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Driver yang belum disetujui tidak diizinkan melihat atau menerima permintaan perjalanan Customer.
+                Partner yang belum disetujui tidak diizinkan melihat atau menerima permintaan perjalanan Customer.
               </p>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-register' })}
                 className="min-h-[44px] px-5 rounded-xl aurora-cta text-xs font-semibold text-white"
               >
-                Buka Pendaftaran Driver
+                Buka Pendaftaran Partner
               </button>
             </div>
           ) : !driverProfile.isOnline ? (
@@ -857,7 +857,7 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                 Anda masih memiliki perjalanan aktif dengan {activeDriverOrder.customerName}
               </p>
               <p className="text-xs text-slate-300">
-                Satu Driver hanya dapat menangani satu perjalanan aktif dalam satu waktu.
+                Satu Partner hanya dapat menangani satu perjalanan aktif dalam satu waktu.
               </p>
               <button
                 type="button"
@@ -1050,7 +1050,7 @@ const DriverActiveOsmMap: React.FC<{
     });
     L.marker(driverPt, { icon: driverIcon, zIndexOffset: 950 })
       .addTo(layer)
-      .bindTooltip('Driver (Anda)', { direction: 'top', offset: [0, -14] });
+      .bindTooltip('Partner (Anda)', { direction: 'top', offset: [0, -14] });
 
     // Special Pickup Pin
     const pickupIcon = L.divIcon({
@@ -1131,7 +1131,7 @@ const DriverActiveOsmMap: React.FC<{
 export const MobilityDriverActiveScreen: React.FC = () => {
   const { driverProfile } = useApp();
   if (driverProfile.verificationStatus !== 'approved') {
-    return <DriverLockedGate screenTitle="Perjalanan Driver Terkunci" />;
+    return <DriverLockedGate screenTitle="Perjalanan Partner Terkunci" />;
   }
   if (getDriverComplianceStatus(driverProfile).stage2Locked) {
     return <DriverStage2LockedGate screenTitle="Perjalanan Terkunci (Tahap 2)" />;
@@ -1525,7 +1525,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 {(() => {
                   const customerWaUrl = buildWhatsappUrl(
                     activeDriverOrder.customerPhone,
-                    `Halo ${activeDriverOrder.customerName}, saya driver JIVLAY yang menangani pesanan Anda (${activeDriverOrder.pickupLabel}).`
+                    `Halo ${activeDriverOrder.customerName}, saya Partner JIVLAY yang menangani pesanan Anda (${activeDriverOrder.pickupLabel}).`
                   );
                   if (customerWaUrl) {
                     return (
@@ -1880,7 +1880,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Pendapatan Bersih Driver</span>
+              <span className="text-slate-400">Pendapatan Bersih Partner</span>
               <span className="font-mono-num font-bold text-emerald-300">
                 {formatRupiah(activeDriverOrder.driverNetIncome)}
               </span>
@@ -1952,7 +1952,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
           const customerWaNumber = formatWhatsappNumber(activeDriverOrder.customerPhone);
           const customerWaUrl = buildWhatsappUrl(
             activeDriverOrder.customerPhone,
-            `Halo ${activeDriverOrder.customerName}, saya driver JIVLAY yang menangani pesanan Anda (${activeDriverOrder.pickupLabel}).`
+            `Halo ${activeDriverOrder.customerName}, saya Partner JIVLAY yang menangani pesanan Anda (${activeDriverOrder.pickupLabel}).`
           );
           return (
             <div className="space-y-4 text-center py-2">
@@ -2072,7 +2072,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
 export const MobilityDriverEarningsScreen: React.FC = () => {
   const { driverProfile } = useApp();
   if (driverProfile.verificationStatus !== 'approved') {
-    return <DriverLockedGate screenTitle="Pendapatan Driver Terkunci" />;
+    return <DriverLockedGate screenTitle="Pendapatan Partner Terkunci" />;
   }
   return <MobilityDriverEarningsScreenInner />;
 };
@@ -2163,7 +2163,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
     e.preventDefault();
     setPayoutError(null);
     if (!hasSavedBankAccount) {
-      setPayoutError('Data rekening bank belum lengkap di Profil Driver.');
+      setPayoutError('Data rekening bank belum lengkap di Profil Partner.');
       return;
     }
     if (hasProcessingWithdrawal) {
@@ -2239,7 +2239,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title="Riwayat & Pendapatan Driver"
+        title="Riwayat & Pendapatan Partner"
         subtitle="Komisi, Saldo & Arsip Transaksi"
       />
 
@@ -2249,14 +2249,14 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
           <section className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-xs text-slate-300">Saldo Driver Tersedia</p>
+                <p className="text-xs text-slate-300">Saldo Partner Tersedia</p>
                 <p className="font-mono-num text-2xl sm:text-3xl font-bold aurora-text">
                   {formatRupiah(availableBalance)}
                 </p>
                 <p className="text-[11px] text-slate-400">
                   {hasSavedBankAccount
                     ? `Transfer otomatis ke ${savedBankName} · ${savedBankAccountNumber}`
-                    : 'Lengkapi rekening bank di Profil Driver untuk tarik otomatis'}
+                    : 'Lengkapi rekening bank di Profil Partner untuk tarik otomatis'}
                 </p>
               </div>
               <button
@@ -2461,7 +2461,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
             </div>
             <div className="flex items-center gap-2 text-[11px] text-slate-400">
               <Receipt className="w-3.5 h-3.5" />
-              <span>Tercatat pada ringkasan pendapatan Driver.</span>
+              <span>Tercatat pada ringkasan pendapatan Partner.</span>
             </div>
           </div>
         )}
@@ -2469,7 +2469,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
 
       <ModalSheet
         open={payoutModalOpen}
-        title={payoutStep === 'confirm' ? 'Konfirmasi Penarikan Otomatis' : 'Tarik Saldo Driver'}
+        title={payoutStep === 'confirm' ? 'Konfirmasi Penarikan Otomatis' : 'Tarik Saldo Partner'}
         onClose={() => {
           if (!payoutSubmitting) {
             setPayoutModalOpen(false);
@@ -2482,7 +2482,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
           <div className="space-y-4 text-xs">
             <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-3.5 text-amber-100 leading-relaxed">
               Data rekening bank (Nama Bank, Nomor Rekening, dan Nama Pemilik) belum lengkap.
-              Lengkapi dulu di Profil Driver agar sistem dapat mentransfer saldo secara otomatis.
+              Lengkapi dulu di Profil Partner agar sistem dapat mentransfer saldo secara otomatis.
             </div>
             <button
               type="button"
@@ -2492,7 +2492,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
               }}
               className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white"
             >
-              Lengkapi Rekening di Profil Driver
+              Lengkapi Rekening di Profil Partner
             </button>
           </div>
         ) : payoutStep === 'amount' ? (
@@ -2836,7 +2836,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
 
   const handleLogout = () => {
     openConfirmDialog({
-      title: 'Keluar Akun Driver',
+      title: 'Keluar Akun Partner',
       message: 'Anda akan keluar dari sesi akun JIVLAY dan kembali ke halaman masuk.',
       confirmLabel: 'Keluar Akun',
       onConfirm: () => {
@@ -2849,7 +2849,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title="Profil & Pengaturan Driver"
+        title="Profil & Pengaturan Partner"
         subtitle={`Peran Akun: ${mobilityRole}`}
       />
 
@@ -2868,7 +2868,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 {mainAvatarUrl ? (
                   <img
                     src={mainAvatarUrl}
-                    alt="Foto Profil Utama Driver"
+                    alt="Foto Profil Utama Partner"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
@@ -2903,7 +2903,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
           <form onSubmit={handleSave} className="rounded-2xl crystal-glass p-4 space-y-4">
             <div className="space-y-1">
               <h2 className="font-display text-sm font-semibold text-white">
-                Dokumen Pendaftaran &amp; Kendaraan Driver
+                Dokumen Pendaftaran &amp; Kendaraan Partner
               </h2>
               <p className="text-[11px] text-slate-400">
                 Satu tahap sesuai syarat Grab. Lengkapi semua kolom lalu tekan Simpan.
@@ -3161,7 +3161,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
           <section className="rounded-2xl crystal-glass p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-pink-300" />
-              <h2 className="font-display text-sm font-semibold text-white">Pengaturan Notifikasi Driver</h2>
+              <h2 className="font-display text-sm font-semibold text-white">Pengaturan Notifikasi Partner</h2>
             </div>
             {(
               [
@@ -3217,7 +3217,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
               className="min-h-[48px] rounded-2xl crystal-glass text-xs font-semibold text-white flex items-center justify-center gap-2"
             >
               <HelpCircle className="w-4 h-4 text-cyan-300" />
-              <span>Pusat Bantuan Driver</span>
+              <span>Pusat Bantuan Partner</span>
             </button>
             <button
               type="button"
@@ -3231,7 +3231,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
         </div>
       </div>
 
-      <ModalSheet open={helpOpen} title="Pusat Bantuan Mitra Driver" onClose={() => setHelpOpen(false)}>
+      <ModalSheet open={helpOpen} title="Pusat Bantuan Partner" onClose={() => setHelpOpen(false)}>
         <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
           <div className="p-3 rounded-xl bg-white/[0.04] space-y-1">
             <p className="font-semibold text-white flex items-center gap-1.5">
