@@ -343,8 +343,12 @@ export const DriverStage2Screen: React.FC<{
   if (compliance.stage2Complete) {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <TopBar title="Dokumen & Kepatuhan Partner" subtitle="Tahap 1 & Tahap 2 Lengkap" />
-        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
+        <TopBar
+          title="Dokumen & Kepatuhan Partner"
+          subtitle="Tahap 1 & Tahap 2 Lengkap"
+          variant="floating-pill"
+        />
+        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
           <div className="w-full max-w-xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
             <div className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-2.5">
               <div className="flex items-center gap-3">
@@ -479,9 +483,10 @@ export const DriverStage2Screen: React.FC<{
             ? 'Terkunci Otomatis · Batas 14 Hari Habis'
             : `Sisa ${compliance.stage2DaysRemaining} Hari · Kepatuhan PM 118`
         }
+        variant="floating-pill"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
         <form onSubmit={(e) => void handleSubmitStage2(e)} className="w-full max-w-2xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
           {/* Deadline Warning Banner */}
           <div

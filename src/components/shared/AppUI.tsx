@@ -193,8 +193,41 @@ export const TopBar: React.FC<{
   onBack?: () => void;
   rightSlot?: React.ReactNode;
   transparent?: boolean;
-}> = ({ title, subtitle, onBack, rightSlot }) => {
+  variant?: 'default' | 'floating-pill';
+}> = ({ title, subtitle, onBack, rightSlot, variant = 'default' }) => {
   const { goBack, settings } = useApp();
+
+  if (variant === 'floating-pill') {
+    return (
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2.5 px-3 sm:px-5 pl-safe pr-safe w-full bg-gradient-to-b from-[#080a1c] from-75% via-[#080a1c]/95 to-transparent pointer-events-none">
+        <div className="pointer-events-auto flex items-center justify-between gap-2.5 h-14 px-2.5 sm:px-3.5 w-full rounded-full bg-gradient-to-r from-[#6d28d9] via-[#a21caf] to-[#ec4899] border border-white/25 shadow-[0_10px_28px_-6px_rgba(162,28,175,0.55),0_4px_14px_-2px_rgba(0,0,0,0.45)]">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={onBack ?? goBack}
+              aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
+              className="min-w-[40px] min-h-[40px] rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white transition-all shrink-0"
+            >
+              <ArrowLeft className={`w-5 h-5 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+            <div className="min-w-0">
+              <h1 className="font-display text-sm sm:text-base font-bold text-white truncate leading-tight">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="text-[11px] text-white/90 truncate leading-tight">{subtitle}</p>
+              )}
+            </div>
+          </div>
+          {rightSlot && (
+            <div className="flex items-center gap-2 shrink-0">
+              {rightSlot}
+            </div>
+          )}
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe w-full bg-transparent border-0 shadow-none pointer-events-none">

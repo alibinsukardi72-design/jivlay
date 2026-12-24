@@ -2885,9 +2885,10 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
       <TopBar
         title="Profil & Pengaturan Partner"
         subtitle={`Peran Akun: ${mobilityRole}`}
+        variant="floating-pill"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-6 py-4 space-y-5">
           {/* Foto Profil Utama Synced Card */}
           <div className="rounded-2xl crystal-glass p-4 flex items-center justify-between gap-3">
@@ -3223,7 +3224,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             liveEval.isVerified ||
             driverProfile.ethicsExamPassed ||
             driverProfile.codeOfConductAccepted) && (
-            <div ref={ethicsSectionRef}>
+            <div ref={ethicsSectionRef} className="scroll-mt-24">
               <PartnerCodeOfConductSection />
             </div>
           )}
