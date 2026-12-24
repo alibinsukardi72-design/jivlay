@@ -113,8 +113,8 @@ export const SettingsReportScreen: React.FC<{
               <p className="text-slate-300">
                 {pickText(
                   lang,
-                  'Setiap laporan dipindai oleh Jivlo Shield AI untuk dicocokkan dengan 30 Pasal Panduan Komunitas lalu diperiksa oleh Moderator Manusia beserta hak pengajuan banding.',
-                  'Every report is screened by Jivlo Shield AI against all 30 Community Guidelines sections and reviewed by Human Moderators with formal appeal rights.'
+                  'Setiap laporan dipindai oleh JIVLAY Shield AI untuk dicocokkan dengan 30 Pasal Panduan Komunitas lalu diperiksa oleh Moderator Manusia beserta hak pengajuan banding.',
+                  'Every report is screened by JIVLAY Shield AI against all 30 Community Guidelines sections and reviewed by Human Moderators with formal appeal rights.'
                 )}
               </p>
             </div>
@@ -220,7 +220,7 @@ export const SettingsReportScreen: React.FC<{
             <Send className="w-4 h-4" />
             <span>
               {submitting
-                ? pickText(lang, 'Menganalisis via Jivlo Shield AI...', 'Analyzing with Jivlo Shield AI...')
+                ? pickText(lang, 'Menganalisis via JIVLAY Shield AI...', 'Analyzing with JIVLAY Shield AI...')
                 : pickText(lang, 'Kirim ke Sistem Moderasi', 'Submit to Moderation System')}
             </span>
           </button>

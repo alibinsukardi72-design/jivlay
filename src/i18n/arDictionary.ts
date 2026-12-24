@@ -38,9 +38,9 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Alur Pemeriksaan Otomatis AI → Moderator Manusia': 'فحص تلقائي ثم مراجعة المشرفين',
   'Analisis awal mengklasifikasikan laporan ini ke antrean pemeriksaan Moderator Manusia.':
     'صنّف الفحص الأولي هذا البلاغ ضمن قائمة مراجعة المشرفين.',
-  'Anda akan keluar dari sesi JIVLO dan kembali ke halaman masuk. Lanjutkan?':
+  'Anda akan keluar dari sesi JIVLAY dan kembali ke halaman masuk. Lanjutkan?':
     'سيتم تسجيل خروجك والعودة إلى صفحة الدخول. هل تريد المتابعة؟',
-  'Anda akan kembali ke halaman masuk JIVLO. Pengaturan yang sudah disimpan tetap dipertahankan. Lanjutkan?':
+  'Anda akan kembali ke halaman masuk JIVLAY. Pengaturan yang sudah disimpan tetap dipertahankan. Lanjutkan?':
     'هل تريد العودة إلى صفحة تسجيل الدخول؟ ستبقى إعداداتك المحفوظة كما هي.',
   'Anda telah memblokir akun ini. Buka blokir di Pengaturan Privasi untuk melihat profil.':
     'لقد حظرت هذا الحساب. ألغِ الحظر من إعدادات الخصوصية لعرض الملف الشخصي.',
@@ -129,7 +129,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Hemat Kuota': 'توفير البيانات',
   'Hentikan': 'إنهاء',
   'Hubungi Dukungan / Pusat Bantuan': 'التواصل مع الدعم / مركز المساعدة',
-  'Hubungi Dukungan Jivlo': 'التواصل مع دعم JIVLAY',
+  'Hubungi Dukungan JIVLAY': 'التواصل مع دعم JIVLAY',
   'Hukum dan Kebijakan': 'القانون والسياسات',
   'Hukum, Lisensi & Kebijakan Resmi': 'القانون والتراخيص والسياسات الرسمية',
   'Ikuti': 'متابعة',
@@ -141,7 +141,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Isi subjek dan pesan kendala terlebih dahulu': 'يرجى إدخال الموضوع وتفاصيل المشكلة أولًا',
   'Izinkan atau nonaktifkan tombol penyimpanan video oleh orang lain.':
     'السماح أو منع الآخرين من حفظ نسخة من فيديوهاتك.',
-  'JIVLO · Pengaturan Akun': 'JIVLAY · إعدادات الحساب',
+  'JIVLAY · Pengaturan Akun': 'JIVLAY · إعدادات الحساب',
   'Jeda video': 'إيقاف الفيديو مؤقتًا',
   'Jelaskan alasan mengapa hasil moderasi perlu ditinjau ulang oleh Moderator Manusia Senior.':
     'اشرح سبب طلب إعادة مراجعة القرار من قِبل مشرف مختص.',
@@ -158,7 +158,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Kata Kunci yang Disembunyikan': 'الكلمات المفتاحية المخفية',
   'Kata Sandi Baru (min. 8 karakter)': 'كلمة المرور الجديدة (8 أحرف على الأقل)',
   'Kata Sandi Saat Ini': 'كلمة المرور الحالية',
-  'Kata sandi akun Jivlo Anda baru saja diperbarui.': 'تم تحديث كلمة مرور حسابك للتو.',
+  'Kata sandi akun JIVLAY Anda baru saja diperbarui.': 'تم تحديث كلمة مرور حسابك للتو.',
   'Kata sandi akun berhasil diperbarui di Firebase Auth': 'تم تحديث كلمة المرور بنجاح',
   'Kata sandi baru minimal 8 karakter': 'يجب أن تكون كلمة المرور الجديدة 8 أحرف على الأقل',
   'Kata sandi berhasil diperbarui secara aman': 'تم تحديث كلمة المرور بأمان',
@@ -228,7 +228,7 @@ export const AR_DICTIONARY: Record<string, string> = {
     'فحص البلاغات والمحتوى وفق 30 بندًا من إرشادات المجتمع.',
   'Memperbarui informasi akun & kontak': 'تحديث معلومات الحساب والتواصل',
   'Memproses...': 'جارٍ التنفيذ...',
-  'Menganalisis via Jivlo Shield AI...': 'جارٍ الفحص...',
+  'Menganalisis via JIVLAY Shield AI...': 'جارٍ الفحص...',
   'Mengikuti': 'يتابع',
   'Metode Verifikasi 2FA': 'طريقة التحقق الثنائي',
   'Minimal': 'الحد الأدنى',
@@ -254,7 +254,7 @@ export const AR_DICTIONARY: Record<string, string> = {
     'تحسين استهلاك الذاكرة للأجهزة ذات الذاكرة المحدودة.',
   'Panduan Komunitas': 'إرشادات المجتمع',
   'Panduan Komunitas (30 Pasal)': 'إرشادات المجتمع (30 بندًا)',
-  'Panduan Komunitas Jivlo': 'إرشادات مجتمع JIVLAY',
+  'Panduan Komunitas JIVLAY': 'إرشادات مجتمع JIVLAY',
   'Panduan Lengkap, Diagnostik & Hubungi Dukungan': 'الأدلة الكاملة والتشخيص والتواصل مع الدعم',
   'Pastikan kata sandi saat ini diisi, kata sandi baru minimal 8 karakter, dan konfirmasi cocok':
     'تأكد من إدخال كلمة المرور الحالية، وأن الجديدة 8 أحرف على الأقل ومتطابقة',
@@ -293,7 +293,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Peringatan Login Baru': 'تنبيه تسجيل الدخول الجديد',
   'Perlindungan akun Anda optimal: 2FA, peringatan login, dan pemulihan aktif.':
     'حماية حسابك مثالية: المصادقة الثنائية وتنبيهات الدخول والاسترداد مفعّلة.',
-  'Perubahan bahasa langsung berlaku untuk seluruh antarmuka aplikasi Jivlo dan tersimpan permanen.':
+  'Perubahan bahasa langsung berlaku untuk seluruh antarmuka aplikasi JIVLAY dan tersimpan permanen.':
     'يُطبّق تغيير اللغة فورًا على كامل واجهة التطبيق ويُحفظ تلقائيًا.',
   'Perubahan di bawah langsung menyaring feed Beranda, daftar Video, komentar, serta pesan masuk secara real-time.':
     'التغييرات أدناه تصفّي الخلاصة والفيديوهات والتعليقات والرسائل فورًا.',
@@ -315,8 +315,8 @@ export const AR_DICTIONARY: Record<string, string> = {
     'سيتم إخفاء ملفك الشخصي مؤقتًا حتى تسجيل الدخول مرة أخرى. هل تريد المتابعة؟',
   'Publik': 'عام',
   'Pulihkan': 'استعادة',
-  'Pusat Bantuan Jivlo': 'مركز مساعدة JIVLAY',
-  'Pusat Pengaturan Jivlo': 'إعدادات JIVLAY',
+  'Pusat Bantuan JIVLAY': 'مركز مساعدة JIVLAY',
+  'Pusat Pengaturan JIVLAY': 'إعدادات JIVLAY',
   'Putar Video Otomatis': 'تشغيل الفيديو تلقائيًا',
   'Putar video': 'تشغيل الفيديو',
   'Rincian Penyimpanan & Cache': 'تفاصيل التخزين والذاكرة المؤقتة',
@@ -335,7 +335,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Sesi perangkat dipilih telah dihentikan': 'تم إنهاء جلسة الجهاز المحدد',
   'Sesuaikan bahasa aplikasi secara otomatis dengan pengaturan sistem perangkat Anda.':
     'مواءمة لغة التطبيق تلقائيًا مع لغة جهازك.',
-  'Setiap laporan dipindai oleh Jivlo Shield AI untuk dicocokkan dengan 30 Pasal Panduan Komunitas lalu diperiksa oleh Moderator Manusia beserta hak pengajuan banding.':
+  'Setiap laporan dipindai oleh JIVLAY Shield AI untuk dicocokkan dengan 30 Pasal Panduan Komunitas lalu diperiksa oleh Moderator Manusia beserta hak pengajuan banding.':
     'يُفحص كل بلاغ وفق إرشادات المجتمع ثم يُراجع من فريق المشرفين مع حق الاعتراض.',
   'Setiap pasal dilengkapi penjelasan, contoh yang diperbolehkan, contoh yang dilarang, dan tindakan penegakan resmi yang terhubung langsung dengan Sistem Moderasi 3 Lapis.':
     'يتضمن كل بند توضيحًا وأمثلة مسموحة ومحظورة وإجراءات التطبيق الرسمية.',
@@ -355,7 +355,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Simpan postingan': 'حفظ المنشور',
   'Sistem Moderasi & Pelaporan': 'نظام المراجعة والبلاغات',
   'Standar': 'قياسي',
-  'Standar Global Keamanan Komunitas Jivlo': 'معايير أمان مجتمع JIVLAY',
+  'Standar Global Keamanan Komunitas JIVLAY': 'معايير أمان مجتمع JIVLAY',
   'Star & Hadiah Virtual': 'النجوم والهدايا الافتراضية',
   'Status Laporan & Banding': 'حالة البلاغات والاعتراضات',
   'Status: Dibatasi': 'الحالة: مقيّد',
@@ -374,7 +374,7 @@ export const AR_DICTIONARY: Record<string, string> = {
     'إظهار الترجمة والوصف تلقائيًا للفيديوهات القصيرة.',
   'Tanggal Lahir': 'تاريخ الميلاد',
   'Target Laporan': 'هدف البلاغ',
-  'Tentang Jivlo': 'حول JIVLAY',
+  'Tentang JIVLAY': 'حول JIVLAY',
   'Tentukan jangkauan audiens yang bisa membuka halaman profil Anda.':
     'حدّد من يمكنه فتح صفحة ملفك الشخصي.',
   'Terapkan Tindakan': 'تطبيق الإجراء',
@@ -390,7 +390,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Tidak dapat berkomentar pada akun yang diblokir.': 'لا يمكن التعليق على حساب محظور.',
   'Tidak dapat mengirim pesan ke akun yang diblokir.': 'لا يمكن إرسال رسائل إلى حساب محظور.',
   'Tidak tertarik': 'غير مهتم',
-  'Tiket bantuan berhasil dikirim ke Tim Dukungan Jivlo': 'تم إرسال طلب الدعم بنجاح',
+  'Tiket bantuan berhasil dikirim ke Tim Dukungan JIVLAY': 'تم إرسال طلب الدعم بنجاح',
   'Tim moderator meninjau konteks kasus untuk keputusan penegakan yang proporsional.':
     'يراجع فريق المشرفين تفاصيل الحالة لاتخاذ قرار مناسب.',
   'Tindakan Penegakan': 'إجراءات التطبيق',
@@ -412,7 +412,7 @@ export const AR_DICTIONARY: Record<string, string> = {
   'Unggah video': 'رفع فيديو',
   'Untuk Anda': 'لك',
   'Verifikasi Akun': 'توثيق الحساب',
-  'Verifikasi Akun Resmi Jivlo': 'توثيق حساب JIVLAY الرسمي',
+  'Verifikasi Akun Resmi JIVLAY': 'توثيق حساب JIVLAY الرسمي',
   'Verifikasi dua langkah (2FA) berhasil diaktifkan': 'تم تفعيل المصادقة الثنائية بنجاح',
   'Verifikasi dua langkah (2FA) dinonaktifkan': 'تم تعطيل المصادقة الثنائية',
   'Verifikasi identitas membantu melindungi kreator dan tokoh publik dari peniruan akun.':

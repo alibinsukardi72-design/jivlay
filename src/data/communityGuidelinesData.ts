@@ -15,12 +15,12 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     number: 1,
     category: 'governance',
     title: {
-      id: '1. Tujuan dan Prinsip Komunitas Jivlo',
-      en: '1. Purpose and Core Principles of the Jivlo Community',
+      id: '1. Tujuan dan Prinsip Komunitas JIVLAY',
+      en: '1. Purpose and Core Principles of the JIVLAY Community',
     },
     explanation: {
-      id: 'Panduan Komunitas Jivlo menetapkan standar perilaku yang berlaku bagi seluruh pengguna, kreator, pengemudi, penjual, dan pembeli di semua layanan Jivlo secara global. Prinsip utama kami mencakup keselamatan manusia, keaslian interaksi, kebebasan berekspresi yang bertanggung jawab, serta perdagangan yang adil dan transparan.',
-      en: 'The Jivlo Community Guidelines establish behavioral standards applicable to every user, creator, Partner, seller, and buyer across all Jivlo services globally. Our core principles prioritize human safety, authentic interaction, responsible expression, and fair, transparent commerce.',
+      id: 'Panduan Komunitas JIVLAY menetapkan standar perilaku yang berlaku bagi seluruh pengguna, kreator, pengemudi, penjual, dan pembeli di semua layanan JIVLAY secara global. Prinsip utama kami mencakup keselamatan manusia, keaslian interaksi, kebebasan berekspresi yang bertanggung jawab, serta perdagangan yang adil dan transparan.',
+      en: 'The JIVLAY Community Guidelines establish behavioral standards applicable to every user, creator, Partner, seller, and buyer across all JIVLAY services globally. Our core principles prioritize human safety, authentic interaction, responsible expression, and fair, transparent commerce.',
     },
     allowedExamples: {
       id: [
@@ -34,11 +34,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     prohibitedExamples: {
       id: [
-        'Memanfaatkan ruang publik Jivlo untuk mengintimidasi, menipu, atau membahayakan pengguna lain.',
+        'Memanfaatkan ruang publik JIVLAY untuk mengintimidasi, menipu, atau membahayakan pengguna lain.',
         'Menyalahgunakan fitur siaran langsung, Market, atau Mobility di luar aturan keamanan komunitas.',
       ],
       en: [
-        'Using Jivlo public spaces to intimidate, defraud, or endanger other users.',
+        'Using JIVLAY public spaces to intimidate, defraud, or endanger other users.',
         'Abusing live streaming, Market, or Mobility features outside community safety boundaries.',
       ],
     },
@@ -61,8 +61,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '2. User Safety',
     },
     explanation: {
-      id: 'Keselamatan fisik maupun digital pengguna adalah prioritas tertinggi Jivlo, baik dalam interaksi sosial, pengiriman paket, perjalanan Mobility, maupun transaksi Market. Kami melarang keras konten atau tindakan apa pun yang menciptakan risiko cedera nyata, penguntitan, atau ancaman keamanan.',
-      en: 'Physical and digital user safety is Jivlo’s highest priority across social interactions, courier deliveries, Mobility rides, and Market transactions. We strictly prohibit any content or conduct that creates a risk of real-world harm, stalking, or security threats.',
+      id: 'Keselamatan fisik maupun digital pengguna adalah prioritas tertinggi JIVLAY, baik dalam interaksi sosial, pengiriman paket, perjalanan Mobility, maupun transaksi Market. Kami melarang keras konten atau tindakan apa pun yang menciptakan risiko cedera nyata, penguntitan, atau ancaman keamanan.',
+      en: 'Physical and digital user safety is JIVLAY’s highest priority across social interactions, courier deliveries, Mobility rides, and Market transactions. We strictly prohibit any content or conduct that creates a risk of real-world harm, stalking, or security threats.',
     },
     allowedExamples: {
       id: [
@@ -103,8 +103,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '3. Prohibition of Violence and Threats',
     },
     explanation: {
-      id: 'Jivlo melarang segala bentuk ancaman kekerasan, penghasutan untuk menyerang individu atau kelompok, pemujaan terhadap organisasi teroris atau kriminal berbahaya, serta penyebaran konten kekerasan grafis yang tidak memiliki konteks edukatif atau jurnalistik yang sah.',
-      en: 'Jivlo prohibits all threats of violence, incitement to attack individuals or groups, glorification of violent extremist or criminal organizations, and distribution of graphic violence lacking legitimate educational or journalistic context.',
+      id: 'JIVLAY melarang segala bentuk ancaman kekerasan, penghasutan untuk menyerang individu atau kelompok, pemujaan terhadap organisasi teroris atau kriminal berbahaya, serta penyebaran konten kekerasan grafis yang tidak memiliki konteks edukatif atau jurnalistik yang sah.',
+      en: 'JIVLAY prohibits all threats of violence, incitement to attack individuals or groups, glorification of violent extremist or criminal organizations, and distribution of graphic violence lacking legitimate educational or journalistic context.',
     },
     allowedExamples: {
       id: [
@@ -145,8 +145,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '4. Prohibition of Bullying, Insults, and Harassment',
     },
     explanation: {
-      id: 'Setiap pengguna berhak berinteraksi di Jivlo tanpa mengalami perundungan siber, intimidasi berulang, penghinaan penampilan fisik, pengancaman penyebaran aib, atau serangan terkoordinasi terhadap kreator, penjual, maupun pengemudi.',
-      en: 'Every user deserves to participate on Jivlo free from cyberbullying, repeated intimidation, body-shaming insults, extortionate exposure threats, or coordinated harassment campaigns against creators, sellers, or drivers.',
+      id: 'Setiap pengguna berhak berinteraksi di JIVLAY tanpa mengalami perundungan siber, intimidasi berulang, penghinaan penampilan fisik, pengancaman penyebaran aib, atau serangan terkoordinasi terhadap kreator, penjual, maupun pengemudi.',
+      en: 'Every user deserves to participate on JIVLAY free from cyberbullying, repeated intimidation, body-shaming insults, extortionate exposure threats, or coordinated harassment campaigns against creators, sellers, or drivers.',
     },
     allowedExamples: {
       id: [
@@ -187,8 +187,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '5. Prohibition of Hate Speech and Discrimination',
     },
     explanation: {
-      id: 'Jivlo melarang segala konten yang menyerang, merendahkan, atau menghasut kebencian serta diskriminasi berdasarkan ras, etnis, kebangsaan, agama, kasta, orientasi seksual, identitas gender, usia, maupun disabilitas.',
-      en: 'Jivlo prohibits content that attacks, dehumanizes, or incites hatred or discrimination based on race, ethnicity, nationality, religion, caste, sexual orientation, gender identity, age, or disability.',
+      id: 'JIVLAY melarang segala konten yang menyerang, merendahkan, atau menghasut kebencian serta diskriminasi berdasarkan ras, etnis, kebangsaan, agama, kasta, orientasi seksual, identitas gender, usia, maupun disabilitas.',
+      en: 'JIVLAY prohibits content that attacks, dehumanizes, or incites hatred or discrimination based on race, ethnicity, nationality, religion, caste, sexual orientation, gender identity, age, or disability.',
     },
     allowedExamples: {
       id: [
@@ -229,8 +229,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '6. Child Safety and Protection of Minors',
     },
     explanation: {
-      id: 'Jivlo menerapkan kebijakan nol toleransi terhadap segala bentuk eksploitasi, seksualisasi, penipuan, maupun pembahayaan terhadap anak-anak dan pengguna di bawah umur. Layanan transaksi berisiko serta fitur keuangan hanya dapat digunakan oleh pengguna yang memenuhi syarat usia hukum yang berlaku.',
-      en: 'Jivlo enforces a strict zero-tolerance policy against any exploitation, sexualization, grooming, or endangerment of minors. Financial and high-risk service features are restricted strictly to users meeting applicable legal age thresholds.',
+      id: 'JIVLAY menerapkan kebijakan nol toleransi terhadap segala bentuk eksploitasi, seksualisasi, penipuan, maupun pembahayaan terhadap anak-anak dan pengguna di bawah umur. Layanan transaksi berisiko serta fitur keuangan hanya dapat digunakan oleh pengguna yang memenuhi syarat usia hukum yang berlaku.',
+      en: 'JIVLAY enforces a strict zero-tolerance policy against any exploitation, sexualization, grooming, or endangerment of minors. Financial and high-risk service features are restricted strictly to users meeting applicable legal age thresholds.',
     },
     allowedExamples: {
       id: [
@@ -271,8 +271,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '7. Prohibition of Sexual Exploitation and Harassment',
     },
     explanation: {
-      id: 'Kami melarang keras pemaksaan seksual, pemerasan intim (sextortion), penyebaran gambar intim non-konsensual, permintaan konten seksual tidak diinginkan, maupun perdagangan jasa seksual di seluruh ekosistem Jivlo.',
-      en: 'We strictly prohibit sexual coercion, sextortion, distribution of non-consensual intimate imagery, unsolicited sexual advances, and solicitation or facilitation of sexual services anywhere on Jivlo.',
+      id: 'Kami melarang keras pemaksaan seksual, pemerasan intim (sextortion), penyebaran gambar intim non-konsensual, permintaan konten seksual tidak diinginkan, maupun perdagangan jasa seksual di seluruh ekosistem JIVLAY.',
+      en: 'We strictly prohibit sexual coercion, sextortion, distribution of non-consensual intimate imagery, unsolicited sexual advances, and solicitation or facilitation of sexual services anywhere on JIVLAY.',
     },
     allowedExamples: {
       id: [
@@ -286,11 +286,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     prohibitedExamples: {
       id: [
-        'Mengirim pesan rayuan seksual yang tidak diinginkan atau meminta foto intim melalui obrolan Jivlo.',
+        'Mengirim pesan rayuan seksual yang tidak diinginkan atau meminta foto intim melalui obrolan JIVLAY.',
         'Mengancam akan menyebarkan foto/video pribadi seseorang kecuali tuntutan tertentu dipenuhi.',
       ],
       en: [
-        'Sending unsolicited sexual propositions or demanding intimate photos via Jivlo chat.',
+        'Sending unsolicited sexual propositions or demanding intimate photos via JIVLAY chat.',
         'Threatening to leak private intimate photos or videos unless demands are met.',
       ],
     },
@@ -313,8 +313,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '8. Prohibited Sexual Content and Nudity',
     },
     explanation: {
-      id: 'Jivlo adalah platform lintas usia yang ramah komunitas. Konten pornografi, aktivitas seksual eksplisit, ketelanjangan alat kelamin, maupun materi fetisisme erotis dilarang pada unggahan Beranda, video pendek, siaran LIVE, foto produk Market, serta foto profil.',
-      en: 'Jivlo is an inclusive cross-generational platform. Pornography, explicit sexual acts, genital nudity, and erotic fetish content are prohibited across Home posts, short videos, LIVE broadcasts, Market photos, and profile avatars.',
+      id: 'JIVLAY adalah platform lintas usia yang ramah komunitas. Konten pornografi, aktivitas seksual eksplisit, ketelanjangan alat kelamin, maupun materi fetisisme erotis dilarang pada unggahan Beranda, video pendek, siaran LIVE, foto produk Market, serta foto profil.',
+      en: 'JIVLAY is an inclusive cross-generational platform. Pornography, explicit sexual acts, genital nudity, and erotic fetish content are prohibited across Home posts, short videos, LIVE broadcasts, Market photos, and profile avatars.',
     },
     allowedExamples: {
       id: [
@@ -355,8 +355,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '9. Prohibition of Exploitation, Human Trafficking, and Dangerous Activities',
     },
     explanation: {
-      id: 'Jivlo melarang keras segala bentuk kerja paksa, perdagangan manusia, penyelundupan migran, serta pengorganisasian kejahatan terorganisir. Layanan Mobility dan Market tidak boleh digunakan untuk memfasilitasi pemindahan manusia secara ilegal atau eksploitasi tenaga kerja.',
-      en: 'Jivlo strictly forbids forced labor, human trafficking, migrant smuggling, and organized crime facilitation. Mobility and Market services must never be used to transport exploited individuals or facilitate unlawful labor practices.',
+      id: 'JIVLAY melarang keras segala bentuk kerja paksa, perdagangan manusia, penyelundupan migran, serta pengorganisasian kejahatan terorganisir. Layanan Mobility dan Market tidak boleh digunakan untuk memfasilitasi pemindahan manusia secara ilegal atau eksploitasi tenaga kerja.',
+      en: 'JIVLAY strictly forbids forced labor, human trafficking, migrant smuggling, and organized crime facilitation. Mobility and Market services must never be used to transport exploited individuals or facilitate unlawful labor practices.',
     },
     allowedExamples: {
       id: [
@@ -397,8 +397,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '10. Prohibition of Suicide Promotion and Self-Harm',
     },
     explanation: {
-      id: 'Kami melarang konten yang mendorong, memberi instruksi, memuji, atau meromantisasi bunuh diri dan tindakan menyakiti diri sendiri. Jivlo berupaya menyediakan tautan informasi dukungan kesehatan mental apabila mendeteksi pengguna yang sedang berada dalam krisis.',
-      en: 'We prohibit content that encourages, instructs, glorifies, or romanticizes suicide or self-harm. Jivlo strives to surface mental health support resources whenever users appear to be experiencing a crisis.',
+      id: 'Kami melarang konten yang mendorong, memberi instruksi, memuji, atau meromantisasi bunuh diri dan tindakan menyakiti diri sendiri. JIVLAY berupaya menyediakan tautan informasi dukungan kesehatan mental apabila mendeteksi pengguna yang sedang berada dalam krisis.',
+      en: 'We prohibit content that encourages, instructs, glorifies, or romanticizes suicide or self-harm. JIVLAY strives to surface mental health support resources whenever users appear to be experiencing a crisis.',
     },
     allowedExamples: {
       id: [
@@ -439,8 +439,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '11. Prohibition of Dangerous Stunts and Harmful Challenges',
     },
     explanation: {
-      id: 'Jivlo melarang tantangan viral berbahaya, eksperimen bahan peledak atau kimia beracun di rumah, aksi ugal-ugalan di jalan raya, serta konsumsi zat berbahaya yang berpotensi mengakibatkan cedera serius atau kematian.',
-      en: 'Jivlo prohibits dangerous viral challenges, amateur explosive or toxic chemical experiments, reckless traffic stunts, and consumption of hazardous substances that risk severe injury or death.',
+      id: 'JIVLAY melarang tantangan viral berbahaya, eksperimen bahan peledak atau kimia beracun di rumah, aksi ugal-ugalan di jalan raya, serta konsumsi zat berbahaya yang berpotensi mengakibatkan cedera serius atau kematian.',
+      en: 'JIVLAY prohibits dangerous viral challenges, amateur explosive or toxic chemical experiments, reckless traffic stunts, and consumption of hazardous substances that risk severe injury or death.',
     },
     allowedExamples: {
       id: [
@@ -481,8 +481,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '12. Prohibition of Fraud, Phishing, and Identity Theft',
     },
     explanation: {
-      id: 'Segala bentuk skema penipuan finansial, tautan phishing, pencurian kata sandi atau kode OTP, penipuan hadiah Star atau investasi bodong, serta penyalahgunaan data kartu atau dokumen kependudukan dilarang keras di seluruh layanan Jivlo.',
-      en: 'All financial scams, phishing links, credential or OTP harvesting, fraudulent Star gift or investment schemes, and misuse of payment cards or identity documents are strictly prohibited across Jivlo.',
+      id: 'Segala bentuk skema penipuan finansial, tautan phishing, pencurian kata sandi atau kode OTP, penipuan hadiah Star atau investasi bodong, serta penyalahgunaan data kartu atau dokumen kependudukan dilarang keras di seluruh layanan JIVLAY.',
+      en: 'All financial scams, phishing links, credential or OTP harvesting, fraudulent Star gift or investment schemes, and misuse of payment cards or identity documents are strictly prohibited across JIVLAY.',
     },
     allowedExamples: {
       id: [
@@ -496,11 +496,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     prohibitedExamples: {
       id: [
-        'Mengirim tautan login palsu yang menyerupai Jivlo atau meminta pengguna menyerahkan kode OTP dengan alasan hadiah.',
+        'Mengirim tautan login palsu yang menyerupai JIVLAY atau meminta pengguna menyerahkan kode OTP dengan alasan hadiah.',
         'Menjanjikan penggandaan saldo, Star gratis melalui situs luar, atau mengunggah dokumen KTP/SIM palsu untuk mendaftar Partner.',
       ],
       en: [
-        'Sending lookalike Jivlo login links or tricking users into sharing OTP codes for fake prizes.',
+        'Sending lookalike JIVLAY login links or tricking users into sharing OTP codes for fake prizes.',
         'Promising balance multipliers, external Star generators, or submitting forged ID/Partner documents.',
       ],
     },
@@ -523,16 +523,16 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '13. Prohibition of Spam and Engagement Manipulation',
     },
     explanation: {
-      id: 'Jivlo menjaga keaslian jangkauan konten. Pengguna dilarang menggunakan bot, skrip otomatis, pembelian pengikut/suka/komentar palsu, atau mengunggah ulang pesan promosi massal berulang yang mengganggu pengguna lain.',
-      en: 'Jivlo protects the authenticity of content reach. Users must not deploy bots, automated scripts, paid fake followers/likes/comments, or repetitive bulk promotional spam that degrades user experience.',
+      id: 'JIVLAY menjaga keaslian jangkauan konten. Pengguna dilarang menggunakan bot, skrip otomatis, pembelian pengikut/suka/komentar palsu, atau mengunggah ulang pesan promosi massal berulang yang mengganggu pengguna lain.',
+      en: 'JIVLAY protects the authenticity of content reach. Users must not deploy bots, automated scripts, paid fake followers/likes/comments, or repetitive bulk promotional spam that degrades user experience.',
     },
     allowedExamples: {
       id: [
-        'Mempromosikan produk atau karya secara wajar kepada audiens yang relevan melalui fitur resmi Jivlo.',
+        'Mempromosikan produk atau karya secara wajar kepada audiens yang relevan melalui fitur resmi JIVLAY.',
         'Mengajak penonton berkomentar secara organik dalam diskusi konten yang bermakna.',
       ],
       en: [
-        'Promoting products or creative work reasonably to interested audiences using official Jivlo tools.',
+        'Promoting products or creative work reasonably to interested audiences using official JIVLAY tools.',
         'Inviting organic viewer comments in meaningful content discussions.',
       ],
     },
@@ -565,8 +565,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '14. Prohibition of Fake Accounts and Impersonation',
     },
     explanation: {
-      id: 'Pengguna tidak diperbolehkan berpura-pura menjadi orang lain, tokoh publik, merek dagang, pengemudi resmi, atau staf/moderator Jivlo dengan tujuan menipu atau menyesatkan pengguna lain. Akun parodi harus diberi label jelas di nama atau bio.',
-      en: 'Users must not impersonate other individuals, public figures, brands, official drivers, or Jivlo staff/moderators in a deceptive or misleading manner. Parody or fan accounts must clearly state their status in the account name or bio.',
+      id: 'Pengguna tidak diperbolehkan berpura-pura menjadi orang lain, tokoh publik, merek dagang, pengemudi resmi, atau staf/moderator JIVLAY dengan tujuan menipu atau menyesatkan pengguna lain. Akun parodi harus diberi label jelas di nama atau bio.',
+      en: 'Users must not impersonate other individuals, public figures, brands, official drivers, or JIVLAY staff/moderators in a deceptive or misleading manner. Parody or fan accounts must clearly state their status in the account name or bio.',
     },
     allowedExamples: {
       id: [
@@ -581,11 +581,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     prohibitedExamples: {
       id: [
         'Menggunakan foto, nama, dan username orang lain tanpa izin lalu meminta transfer uang atas nama orang tersebut.',
-        'Mengaku sebagai "Admin Resmi Jivlo" atau "Customer Service" melalui chat untuk meminta data pribadi.',
+        'Mengaku sebagai "Admin Resmi JIVLAY" atau "Customer Service" melalui chat untuk meminta data pribadi.',
       ],
       en: [
         'Copying another person’s photo, name, and handle to solicit money or deceive their contacts.',
-        'Posing as "Official Jivlo Admin" or "Support Staff" in chat to harvest private user credentials.',
+        'Posing as "Official JIVLAY Admin" or "Support Staff" in chat to harvest private user credentials.',
       ],
     },
     enforcementActions: {
@@ -607,8 +607,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '15. Copyright and Intellectual Property Rules',
     },
     explanation: {
-      id: 'Jivlo menghormati hak cipta, merek dagang, paten, dan kekayaan intelektual kreator maupun pemegang hak secara internasional. Mengunggah karya berhak cipta milik pihak lain tanpa izin atau dasar penggunaan wajar yang sah merupakan pelanggaran aturan.',
-      en: 'Jivlo respects copyrights, trademarks, and intellectual property rights of creators and rights holders internationally. Uploading copyrighted material owned by others without authorization or valid legal exception violates our policies.',
+      id: 'JIVLAY menghormati hak cipta, merek dagang, paten, dan kekayaan intelektual kreator maupun pemegang hak secara internasional. Mengunggah karya berhak cipta milik pihak lain tanpa izin atau dasar penggunaan wajar yang sah merupakan pelanggaran aturan.',
+      en: 'JIVLAY respects copyrights, trademarks, and intellectual property rights of creators and rights holders internationally. Uploading copyrighted material owned by others without authorization or valid legal exception violates our policies.',
     },
     allowedExamples: {
       id: [
@@ -691,8 +691,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '17. Live Streaming (LIVE) Rules',
     },
     explanation: {
-      id: 'Siaran langsung (LIVE) di Jivlo memberikan interaksi waktu nyata dengan penonton. Karena sifatnya langsung, penyelenggara LIVE wajib menjaga kesopanan, keselamatan lokasi siaran (misalnya dilarang LIVE saat mengemudi), serta tidak melakukan promosi berbahaya atau eksploitasi hadiah.',
-      en: 'Jivlo LIVE enables real-time interaction with viewers. Because broadcasts occur live, hosts must uphold community safety—including never streaming while operating a moving vehicle—and must avoid hazardous stunts or manipulative gift solicitation.',
+      id: 'Siaran langsung (LIVE) di JIVLAY memberikan interaksi waktu nyata dengan penonton. Karena sifatnya langsung, penyelenggara LIVE wajib menjaga kesopanan, keselamatan lokasi siaran (misalnya dilarang LIVE saat mengemudi), serta tidak melakukan promosi berbahaya atau eksploitasi hadiah.',
+      en: 'JIVLAY LIVE enables real-time interaction with viewers. Because broadcasts occur live, hosts must uphold community safety—including never streaming while operating a moving vehicle—and must avoid hazardous stunts or manipulative gift solicitation.',
     },
     allowedExamples: {
       id: [
@@ -859,8 +859,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '21. Prohibition of Illegal Goods and Services',
     },
     explanation: {
-      id: 'Jivlo melarang keras penjualan, promosi, maupun pengantaran (melalui Jivlo Courier, Pickup, Box, atau Truck) atas narkotika, psikotropika, senjata api, bahan peledak, satwa dilindungi, obat keras tanpa resep, dokumen negara palsu, maupun barang hasil curian.',
-      en: 'Jivlo strictly prohibits selling, promoting, or transporting (via Jivlo Courier, Pickup, Box, or Truck) narcotics, illicit drugs, firearms, explosives, endangered wildlife, unprescribed controlled medications, forged official documents, or stolen property.',
+      id: 'JIVLAY melarang keras penjualan, promosi, maupun pengantaran (melalui JIVLAY Courier, Pickup, Box, atau Truck) atas narkotika, psikotropika, senjata api, bahan peledak, satwa dilindungi, obat keras tanpa resep, dokumen negara palsu, maupun barang hasil curian.',
+      en: 'JIVLAY strictly prohibits selling, promoting, or transporting (via JIVLAY Courier, Pickup, Box, or Truck) narcotics, illicit drugs, firearms, explosives, endangered wildlife, unprescribed controlled medications, forged official documents, or stolen property.',
     },
     allowedExamples: {
       id: [
@@ -907,11 +907,11 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     allowedExamples: {
       id: [
         'Menyamarkan pelat nomor, wajah orang asing, atau alamat rumah dalam tangkapan layar sebelum diunggah.',
-        'Menggunakan kontrol Privasi Jivlo untuk mengatur visibilitas profil, video, pesan, dan lokasi.',
+        'Menggunakan kontrol Privasi JIVLAY untuk mengatur visibilitas profil, video, pesan, dan lokasi.',
       ],
       en: [
         'Blurring license plates, bystanders’ faces, or private street addresses before sharing screenshots publicly.',
-        'Using Jivlo Privacy Controls to restrict profile, video, messaging, and location visibility.',
+        'Using JIVLAY Privacy Controls to restrict profile, video, messaging, and location visibility.',
       ],
     },
     prohibitedExamples: {
@@ -948,12 +948,12 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
     },
     allowedExamples: {
       id: [
-        'Melaporkan temuan kendala teknis atau kerentanan keamanan secara bertanggung jawab melalui menu Dukungan & Keamanan Jivlo.',
-        'Menggunakan GPS perangkat asli dan aplikasi resmi Jivlo versi terbaru.',
+        'Melaporkan temuan kendala teknis atau kerentanan keamanan secara bertanggung jawab melalui menu Dukungan & Keamanan JIVLAY.',
+        'Menggunakan GPS perangkat asli dan aplikasi resmi JIVLAY versi terbaru.',
       ],
       en: [
-        'Responsibly disclosing technical bugs or security vulnerabilities through Jivlo Support & Security channels.',
-        'Operating genuine device GPS on official up-to-date versions of the Jivlo app.',
+        'Responsibly disclosing technical bugs or security vulnerabilities through JIVLAY Support & Security channels.',
+        'Operating genuine device GPS on official up-to-date versions of the JIVLAY app.',
       ],
     },
     prohibitedExamples: {
@@ -1069,8 +1069,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '26. Review and Moderation Process',
     },
     explanation: {
-      id: 'Jivlo menjalankan sistem moderasi tiga lapis: (1) Pemeriksaan otomatis menggunakan AI untuk menyaring risiko tinggi secara cepat, (2) Pemeriksaan moderator manusia terlatih untuk menilai konteks budaya dan kasus kompleks, serta (3) Tindak lanjut laporan langsung dari pengguna komunitas.',
-      en: 'Jivlo operates a three-tier moderation framework: (1) Automated AI screening to detect high-risk signals rapidly, (2) Trained human moderator review to evaluate cultural context and nuanced disputes, and (3) Community user reports triggering prioritized investigation.',
+      id: 'JIVLAY menjalankan sistem moderasi tiga lapis: (1) Pemeriksaan otomatis menggunakan AI untuk menyaring risiko tinggi secara cepat, (2) Pemeriksaan moderator manusia terlatih untuk menilai konteks budaya dan kasus kompleks, serta (3) Tindak lanjut laporan langsung dari pengguna komunitas.',
+      en: 'JIVLAY operates a three-tier moderation framework: (1) Automated AI screening to detect high-risk signals rapidly, (2) Trained human moderator review to evaluate cultural context and nuanced disputes, and (3) Community user reports triggering prioritized investigation.',
     },
     allowedExamples: {
       id: [
@@ -1111,8 +1111,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '27. Warnings, Restrictions, Content Removal, Suspensions, and Account Bans',
     },
     explanation: {
-      id: 'Tingkat sanksi di Jivlo bersifat proporsional berdasarkan tingkat keparahan pelanggaran, dampak keselamatan, dan riwayat akun. Tindakan meliputi peringatan resmi, pengurangan visibilitas feed, penghapusan konten, pembatasan fitur (LIVE/komentar/Market/Partner), penangguhan sementara, hingga pemblokiran permanen.',
-      en: 'Enforcement actions on Jivlo are proportionate to violation severity, safety risk, and account history. Measures range from formal warnings and feed-reach reduction to content removal, feature locks (LIVE/comments/Market/Partner), temporary suspensions, and permanent account bans.',
+      id: 'Tingkat sanksi di JIVLAY bersifat proporsional berdasarkan tingkat keparahan pelanggaran, dampak keselamatan, dan riwayat akun. Tindakan meliputi peringatan resmi, pengurangan visibilitas feed, penghapusan konten, pembatasan fitur (LIVE/komentar/Market/Partner), penangguhan sementara, hingga pemblokiran permanen.',
+      en: 'Enforcement actions on JIVLAY are proportionate to violation severity, safety risk, and account history. Measures range from formal warnings and feed-reach reduction to content removal, feature locks (LIVE/comments/Market/Partner), temporary suspensions, and permanent account bans.',
     },
     allowedExamples: {
       id: [
@@ -1153,8 +1153,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '28. Appeals Mechanism for Disputed Moderation Decisions',
     },
     explanation: {
-      id: 'Jika Anda meyakini konten atau akun Anda dikenai sanksi secara keliru oleh pemeriksaan otomatis maupun moderator, Anda berhak mengajukan banding resmi langsung melalui Pusat Moderasi & Pelaporan Jivlo. Setiap banding akan ditinjau ulang oleh peninjau manusia yang independen.',
-      en: 'If you believe your content or account was mistakenly actioned by automated screening or a moderator, you have the right to submit an official appeal directly through the Jivlo Moderation & Reporting Center. Every appeal is re-evaluated by an independent human reviewer.',
+      id: 'Jika Anda meyakini konten atau akun Anda dikenai sanksi secara keliru oleh pemeriksaan otomatis maupun moderator, Anda berhak mengajukan banding resmi langsung melalui Pusat Moderasi & Pelaporan JIVLAY. Setiap banding akan ditinjau ulang oleh peninjau manusia yang independen.',
+      en: 'If you believe your content or account was mistakenly actioned by automated screening or a moderator, you have the right to submit an official appeal directly through the JIVLAY Moderation & Reporting Center. Every appeal is re-evaluated by an independent human reviewer.',
     },
     allowedExamples: {
       id: [
@@ -1195,8 +1195,8 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '29. Repeat Violation Policy',
     },
     explanation: {
-      id: 'Jivlo menerapkan sistem akumulasi pelanggaran (strike). Pelanggaran ringan yang berulang menunjukkan pengabaian terhadap keselamatan komunitas dan akan memicu eskalasi sanksi otomatis, mulai dari pembatasan unggahan 24 jam, pembatasan fitur selama 7–30 hari, hingga penutupan akun permanen.',
-      en: 'Jivlo enforces a cumulative strike system. Repeated minor violations demonstrate disregard for community safety and trigger automatic penalty escalation—from 24-hour posting cooldowns and 7–30 day feature locks to permanent account termination.',
+      id: 'JIVLAY menerapkan sistem akumulasi pelanggaran (strike). Pelanggaran ringan yang berulang menunjukkan pengabaian terhadap keselamatan komunitas dan akan memicu eskalasi sanksi otomatis, mulai dari pembatasan unggahan 24 jam, pembatasan fitur selama 7–30 hari, hingga penutupan akun permanen.',
+      en: 'JIVLAY enforces a cumulative strike system. Repeated minor violations demonstrate disregard for community safety and trigger automatic penalty escalation—from 24-hour posting cooldowns and 7–30 day feature locks to permanent account termination.',
     },
     allowedExamples: {
       id: [
@@ -1237,27 +1237,27 @@ export const COMMUNITY_GUIDELINES_SECTIONS: CommunityGuidelineSection[] = [
       en: '30. Updates to the Community Guidelines',
     },
     explanation: {
-      id: 'Seiring perkembangan teknologi (termasuk AI dan fitur baru Jivlo) serta standar keselamatan global, Jivlo dapat memperbarui Panduan Komunitas secara berkala. Perubahan material akan diberitahukan melalui Pengumuman Jivlo dan menu Pusat Pengaturan agar seluruh pengguna selalu terinformasi.',
-      en: 'As technology evolves (including AI and new Jivlo features) alongside global safety standards, Jivlo may update these Community Guidelines periodically. Material updates are communicated via Jivlo Announcements and the Settings Center so all users remain informed.',
+      id: 'Seiring perkembangan teknologi (termasuk AI dan fitur baru JIVLAY) serta standar keselamatan global, JIVLAY dapat memperbarui Panduan Komunitas secara berkala. Perubahan material akan diberitahukan melalui Pengumuman JIVLAY dan menu Pusat Pengaturan agar seluruh pengguna selalu terinformasi.',
+      en: 'As technology evolves (including AI and new JIVLAY features) alongside global safety standards, JIVLAY may update these Community Guidelines periodically. Material updates are communicated via JIVLAY Announcements and the Settings Center so all users remain informed.',
     },
     allowedExamples: {
       id: [
         'Memeriksa tanggal pembaruan terbaru di bagian atas Panduan Komunitas dan memberikan masukan melalui Pusat Bantuan.',
-        'Mengaktifkan notifikasi "Pengumuman Jivlo" agar tidak tertinggal informasi kebijakan penting.',
+        'Mengaktifkan notifikasi "Pengumuman JIVLAY" agar tidak tertinggal informasi kebijakan penting.',
       ],
       en: [
         'Checking the latest effective date at the top of Community Guidelines and sharing feedback via Help Center.',
-        'Enabling "Jivlo Announcements" notifications to stay updated on important policy changes.',
+        'Enabling "JIVLAY Announcements" notifications to stay updated on important policy changes.',
       ],
     },
     prohibitedExamples: {
       id: [
         'Menggunakan alasan tidak membaca pembaruan terbaru untuk melanjutkan aktivitas yang membahayakan komunitas.',
-        'Menyebarkan versi palsu atau kutipan aturan yang dimanipulasi atas nama Jivlo.',
+        'Menyebarkan versi palsu atau kutipan aturan yang dimanipulasi atas nama JIVLAY.',
       ],
       en: [
         'Citing unfamiliarity with updated rules to continue harmful or unsafe conduct.',
-        'Distributing forged or altered excerpts of Jivlo rules.',
+        'Distributing forged or altered excerpts of JIVLAY rules.',
       ],
     },
     enforcementActions: {

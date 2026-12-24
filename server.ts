@@ -758,7 +758,7 @@ async function startServer() {
     return res.json({ ok: true, provider: 'fonnte', phone: normalized, message: 'WhatsApp berhasil diverifikasi via Fonnte.' });
   });
 
-  // Layer-1 Automated AI Moderation Screening matched against 30 Jivlo Community Guidelines
+  // Layer-1 Automated AI Moderation Screening matched against 30 JIVLAY Community Guidelines
   app.post('/api/moderation/analyze', (req: Request, res: Response) => {
     const allowedCategories = new Set([
       'dangerous_content',
@@ -846,7 +846,7 @@ async function startServer() {
       confidencePct,
       matchedGuidelineNumbers,
       summary: summaryMap[riskLevel],
-      engine: 'Jivlo Shield AI v2 (Server Rule & Context Engine)',
+      engine: 'JIVLAY Shield AI v2 (Server Rule & Context Engine)',
       checkedAt: new Date().toISOString(),
     });
   });

@@ -293,7 +293,7 @@ export interface AppSettingsState {
   notifLive: boolean;
   notifMentions: boolean;
   notifFriendActivity: boolean;
-  notifJivloAnnouncements: boolean;
+  notifJivlayAnnouncements: boolean;
   notifSecurityAlerts: boolean;
   notifSocial: boolean;
   notifMobility: boolean;
@@ -453,9 +453,7 @@ export type DriverPaymentMethod =
   | 'E-Wallet'
   | 'Saldo JIVPay'
   | 'QRIS / JIVLAY Pay'
-  | 'Saldo JIVLAY'
-  | 'QRIS / JIVLO Pay'
-  | 'Saldo JIVLO';
+  | 'Saldo JIVLAY';
 
 export interface DriverProfileState {
   id: string;

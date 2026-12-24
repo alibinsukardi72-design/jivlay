@@ -69,7 +69,7 @@ export const SettingsGuidelinesScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title={pickText(lang, 'Panduan Komunitas Jivlo', 'Jivlo Community Guidelines')}
+        title={pickText(lang, 'Panduan Komunitas JIVLAY', 'JIVLAY Community Guidelines')}
         subtitle={pickText(
           lang,
           '30 Standar Resmi Keamanan & Etika Platform',
@@ -88,15 +88,15 @@ export const SettingsGuidelinesScreen: React.FC = () => {
               <h2 className="font-display text-sm sm:text-base font-bold text-white">
                 {pickText(
                   lang,
-                  'Standar Global Keamanan Komunitas Jivlo',
-                  'Jivlo Global Community Safety Standards'
+                  'Standar Global Keamanan Komunitas JIVLAY',
+                  'JIVLAY Global Community Safety Standards'
                 )}
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed">
                 {pickText(
                   lang,
                   'Setiap pasal dilengkapi penjelasan, contoh yang diperbolehkan, contoh yang dilarang, dan tindakan penegakan resmi yang terhubung langsung dengan Sistem Moderasi 3 Lapis.',
-                  'Each section includes clear explanations, allowed examples, prohibited conduct, and enforcement actions directly integrated with Jivlo’s 3-Layer Moderation System.'
+                  'Each section includes clear explanations, allowed examples, prohibited conduct, and enforcement actions directly integrated with JIVLAY’s 3-Layer Moderation System.'
                 )}
               </p>
             </div>
@@ -468,7 +468,7 @@ export const SettingsHelpScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title={pickText(lang, 'Pusat Bantuan Jivlo', 'Jivlo Help Center')}
+        title={pickText(lang, 'Pusat Bantuan JIVLAY', 'JIVLAY Help Center')}
         subtitle={pickText(
           lang,
           'Panduan Lengkap, Diagnostik & Hubungi Dukungan',
@@ -595,7 +595,7 @@ export const SettingsHelpScreen: React.FC = () => {
           <div className="flex items-center gap-2">
             <LifeBuoy className="w-4 h-4 text-pink-300" />
             <h2 className="font-display text-sm font-bold text-white">
-              {pickText(lang, 'Hubungi Dukungan Jivlo', 'Contact Jivlo Support')}
+              {pickText(lang, 'Hubungi Dukungan JIVLAY', 'Contact JIVLAY Support')}
             </h2>
           </div>
           <p className="text-xs text-slate-300">

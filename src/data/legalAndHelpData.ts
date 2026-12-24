@@ -29,7 +29,7 @@ export const APP_VERSION_INFO = {
   version: '2.4.0',
   buildNumber: '20261209-JVL',
   releaseChannel: 'Production Candidate · Fullscreen Core',
-  developerName: 'JIVLO Digital Ecosystem Team',
+  developerName: 'JIVLAY Digital Ecosystem Team',
   supportEmail: 'support@jivlay.app',
   safetyEmail: 'safety@jivlay.app',
   legalEmail: 'legal@jivlay.app',
@@ -42,7 +42,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     version: 'v2.4 · 2026',
     effectiveDate: '2026-12-01',
     title: { id: 'Ketentuan Layanan (Terms of Service)', en: 'Terms of Service' },
-    subtitle: { id: 'Aturan penggunaan resmi ekosistem Jivlo', en: 'Official rules governing use of the Jivlo ecosystem' },
+    subtitle: { id: 'Aturan penggunaan resmi ekosistem JIVLAY', en: 'Official rules governing use of the JIVLAY ecosystem' },
     summary: {
       id: 'Ketentuan Layanan ini mengatur hak, kewajiban, dan batasan tanggung jawab Anda saat mengakses Beranda Sosial, Social Video, JIVLAY Customer & Partner Mobility, Hadiah Star, serta fitur akun.',
       en: 'These Terms of Service govern your rights, obligations, and responsibilities when accessing JIVLAY Social Home, Short Video, Customer & Partner Mobility, Star Gifts, and account services.',
@@ -85,11 +85,11 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '4. Community Guidelines Compliance & Enforcement',
-          body: 'All users must abide by the Jivlo Community Guidelines (Sections 1–30). Jivlo reserves the right to perform automated AI screening, human moderator review, content takedowns, feature restrictions, or account termination for severe or repeated breaches.',
+          body: 'All users must abide by the JIVLAY Community Guidelines (Sections 1–30). JIVLAY reserves the right to perform automated AI screening, human moderator review, content takedowns, feature restrictions, or account termination for severe or repeated breaches.',
         },
         {
           heading: '5. Governing Law & Dispute Resolution',
-          body: 'These Terms are governed in accordance with applicable laws in Jivlo’s primary Indonesian operational territory while respecting mandatory local consumer protection provisions where the service is accessed.',
+          body: 'These Terms are governed in accordance with applicable laws in JIVLAY’s primary Indonesian operational territory while respecting mandatory local consumer protection provisions where the service is accessed.',
         },
       ],
     },
@@ -99,10 +99,10 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     version: 'v2.4 · 2026',
     effectiveDate: '2026-12-01',
     title: { id: 'Kebijakan Privasi (Privacy Policy)', en: 'Privacy Policy' },
-    subtitle: { id: 'Bagaimana Jivlo mengumpulkan, melindungi, dan mengelola data Anda', en: 'How Jivlo collects, safeguards, and handles your personal data' },
+    subtitle: { id: 'Bagaimana JIVLAY mengumpulkan, melindungi, dan mengelola data Anda', en: 'How JIVLAY collects, safeguards, and handles your personal data' },
     summary: {
-      id: 'Kebijakan Privasi ini menjelaskan kategori data yang diproses oleh Jivlo, tujuan penggunaannya, kontrol akses privasi yang tersedia di tangan pengguna, serta mekanisme penghapusan atau pengunduhan data pribadi Anda.',
-      en: 'This Privacy Policy explains what categories of data Jivlo processes, why they are processed, the granular privacy controls available to you, and how you can export or permanently delete your account data.',
+      id: 'Kebijakan Privasi ini menjelaskan kategori data yang diproses oleh JIVLAY, tujuan penggunaannya, kontrol akses privasi yang tersedia di tangan pengguna, serta mekanisme penghapusan atau pengunduhan data pribadi Anda.',
+      en: 'This Privacy Policy explains what categories of data JIVLAY processes, why they are processed, the granular privacy controls available to you, and how you can export or permanently delete your account data.',
     },
     sections: {
       id: [
@@ -112,7 +112,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '2. Data Lokasi & Perangkat untuk Layanan Mobility dan Keamanan',
-          body: 'Koordinat GPS perangkat hanya diminta dan digunakan secara aktif saat Anda mengaktifkan fitur lokasi peta Market atau penjemputan/pengantaran Jivlo Mobility. Data identifikasi sesi perangkat digunakan untuk Peringatan Login Baru dan manajemen perangkat aktif.',
+          body: 'Koordinat GPS perangkat hanya diminta dan digunakan secara aktif saat Anda mengaktifkan fitur lokasi peta Market atau penjemputan/pengantaran JIVLAY Mobility. Data identifikasi sesi perangkat digunakan untuk Peringatan Login Baru dan manajemen perangkat aktif.',
         },
         {
           heading: '3. Penegakan Kontrol Privasi Pengguna',
@@ -158,8 +158,8 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     title: { id: 'Kebijakan Cookie & Penyimpanan Lokal', en: 'Cookie & Local Storage Policy' },
     subtitle: { id: 'Penggunaan penyimpanan lokal, sesi autentikasi, dan cache', en: 'Use of local storage, authentication sessions, and media cache' },
     summary: {
-      id: 'Jivlo menggunakan penyimpanan lokal browser (localStorage), penyimpanan sesi, dan cookie teknis minimal untuk menjaga Anda tetap masuk, mengingat bahasa pilihan Anda, dan menghemat penggunaan kuota internet.',
-      en: 'Jivlo relies on browser local storage, session tokens, and minimal technical storage to preserve your sign-in session, remember your chosen language and regional formats, and optimize bandwidth consumption.',
+      id: 'JIVLAY menggunakan penyimpanan lokal browser (localStorage), penyimpanan sesi, dan cookie teknis minimal untuk menjaga Anda tetap masuk, mengingat bahasa pilihan Anda, dan menghemat penggunaan kuota internet.',
+      en: 'JIVLAY relies on browser local storage, session tokens, and minimal technical storage to preserve your sign-in session, remember your chosen language and regional formats, and optimize bandwidth consumption.',
     },
     sections: {
       id: [
@@ -210,11 +210,11 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '2. Pengajuan Laporan Pelanggaran Hak Cipta',
-          body: 'Pemegang hak cipta atau perwakilan resminya dapat mengajukan laporan melalui kategori "Pelanggaran hak cipta" pada Pusat Pelaporan & Moderasi Jivlo dengan menyebutkan tautan/judul konten serta bukti kepemilikan.',
+          body: 'Pemegang hak cipta atau perwakilan resminya dapat mengajukan laporan melalui kategori "Pelanggaran hak cipta" pada Pusat Pelaporan & Moderasi JIVLAY dengan menyebutkan tautan/judul konten serta bukti kepemilikan.',
         },
         {
           heading: '3. Mekanisme Sanggahan & Pemulihan (Counter-Notice)',
-          body: 'Jika pengguna meyakini kontennya diturunkan akibat kekeliruan identifikasi atau memiliki lisensi resmi/penggunaan wajar, pengguna dapat mengajukan banding melalui Sistem Moderasi Jivlo.',
+          body: 'Jika pengguna meyakini kontennya diturunkan akibat kekeliruan identifikasi atau memiliki lisensi resmi/penggunaan wajar, pengguna dapat mengajukan banding melalui Sistem Moderasi JIVLAY.',
         },
       ],
       en: [
@@ -224,7 +224,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '2. Submitting a Copyright Infringement Claim',
-          body: 'Rights holders or authorized agents may submit takedown claims via the "Copyright infringement" category in Jivlo’s Moderation & Reporting Center, identifying the disputed item and ownership basis.',
+          body: 'Rights holders or authorized agents may submit takedown claims via the "Copyright infringement" category in JIVLAY’s Moderation & Reporting Center, identifying the disputed item and ownership basis.',
         },
         {
           heading: '3. Counter-Notice & Restoration Appeals',
@@ -238,7 +238,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     version: 'v2.4 · 2026',
     effectiveDate: '2026-12-01',
     title: { id: 'Kebijakan Konten', en: 'Content Policy' },
-    subtitle: { id: 'Standar kualitas, keaslian, dan filter konten Jivlo', en: 'Quality standards, authenticity, and content filtering on Jivlo' },
+    subtitle: { id: 'Standar kualitas, keaslian, dan filter konten JIVLAY', en: 'Quality standards, authenticity, and content filtering on JIVLAY' },
     summary: {
       id: 'Kebijakan Konten mengatur distribusi konten Beranda dan Video Pendek maksimal 60 detik, pelabelan media AI, serta alat kontrol audiens yang dapat diatur sendiri oleh pengguna.',
       en: 'The Content Policy defines distribution rules for Home posts and 60-second Short Videos, synthetic AI labeling, and user-controlled feed filtering.',
@@ -322,8 +322,8 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     title: { id: 'Kebijakan Star dan Hadiah Virtual', en: 'Star & Virtual Gifts Policy' },
     subtitle: { id: 'Aturan apresiasi kreator, kelayakan hadiah, dan pencegahan penyalahgunaan', en: 'Creator appreciation rules, gift eligibility, and anti-abuse safeguards' },
     summary: {
-      id: 'Kebijakan Star menjelaskan cara kerja hadiah virtual bagi kreator Jivlo, batas kelayakan penerimaan, serta larangan tegas terhadap penipuan undian atau transaksi terlarang.',
-      en: 'The Star Policy defines how virtual gifting supports Jivlo creators, eligibility boundaries, and strict prohibitions against lottery scams or unauthorized transactions.',
+      id: 'Kebijakan Star menjelaskan cara kerja hadiah virtual bagi kreator JIVLAY, batas kelayakan penerimaan, serta larangan tegas terhadap penipuan undian atau transaksi terlarang.',
+      en: 'The Star Policy defines how virtual gifting supports JIVLAY creators, eligibility boundaries, and strict prohibitions against lottery scams or unauthorized transactions.',
     },
     sections: {
       id: [
@@ -337,7 +337,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '3. Peninjauan & Penahanan Kepatuhan',
-          body: 'Jivlo berhak menunda atau membatalkan kredit Star apabila transaksi terbukti berasal dari kartu curian, akun bot, atau pelanggaran Panduan Komunitas.',
+          body: 'JIVLAY berhak menunda atau membatalkan kredit Star apabila transaksi terbukti berasal dari kartu curian, akun bot, atau pelanggaran Panduan Komunitas.',
         },
       ],
       en: [
@@ -351,7 +351,7 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
         },
         {
           heading: '3. Compliance Reviews & Holds',
-          body: 'Jivlo may freeze or reverse Star credits tied to stolen payment methods, bot rings, or Community Guideline violations.',
+          body: 'JIVLAY may freeze or reverse Star credits tied to stolen payment methods, bot rings, or Community Guideline violations.',
         },
       ],
     },
@@ -361,10 +361,10 @@ export const LEGAL_POLICY_DOCUMENTS: Record<LegalPolicyId, LegalPolicyDocument> 
     version: APP_VERSION_INFO.version,
     effectiveDate: '2026-12-09',
     title: { id: 'Informasi Pengembang & Versi Aplikasi', en: 'Developer Information & App Version' },
-    subtitle: { id: 'Identitas resmi rilis Jivlo Super App', en: 'Official release identity of the Jivlo Super App' },
+    subtitle: { id: 'Identitas resmi rilis JIVLAY Super App', en: 'Official release identity of the JIVLAY Super App' },
     summary: {
-      id: 'Informasi teknis, kontak resmi tim pengembang Jivlo, arsitektur pemisahan data operasional, serta rincian versi rilis aktif aplikasi.',
-      en: 'Technical release notes, official Jivlo developer contacts, data-isolation architecture details, and current application build version.',
+      id: 'Informasi teknis, kontak resmi tim pengembang JIVLAY, arsitektur pemisahan data operasional, serta rincian versi rilis aktif aplikasi.',
+      en: 'Technical release notes, official JIVLAY developer contacts, data-isolation architecture details, and current application build version.',
     },
     sections: {
       id: [
@@ -411,8 +411,8 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
     id: 'faq',
     title: { id: 'Pertanyaan Umum (FAQ)', en: 'Frequently Asked Questions (FAQ)' },
     summary: {
-      id: 'Jawaban cepat atas pertanyaan paling sering mengenai akun, privasi, unggahan video, dan perjalanan Jivlo.',
-      en: 'Quick answers to the most common questions about accounts, privacy, video uploads, and Jivlo Mobility.',
+      id: 'Jawaban cepat atas pertanyaan paling sering mengenai akun, privasi, unggahan video, dan perjalanan JIVLAY.',
+      en: 'Quick answers to the most common questions about accounts, privacy, video uploads, and JIVLAY Mobility.',
     },
     steps: {
       id: [
@@ -428,8 +428,8 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
     },
   },
   {
-    id: 'use-jivlo',
-    title: { id: 'Cara Menggunakan Jivlo', en: 'How to Use Jivlo' },
+    id: 'use-jivlay',
+    title: { id: 'Cara Menggunakan JIVLAY', en: 'How to Use JIVLAY' },
     summary: {
       id: 'Panduan lengkap menavigasi 5 tab utama: Beranda, Customer, Video, Partner, dan Profil.',
       en: 'Complete overview for navigating all 5 core tabs: Home, Customer, Video, Partner, and Profile.',
@@ -443,7 +443,7 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
       ],
       en: [
         'Home: Browse social posts, tap "What\'s on your mind?" to compose text/photo/video/camera/location posts, or tap the ☰ icon at top-right for Settings Center.',
-        'Customer: Book motorbike/car rides, Jivlo Food, logistics couriers, plus bus, train, and flight tickets.',
+        'Customer: Book motorbike/car rides, JIVLAY Food, logistics couriers, plus bus, train, and flight tickets.',
         'Video: Swipe vertically through short videos up to 60 seconds or upload your own.',
         'Partner: Access Partner partner operations (Dashboard, Incoming Orders, Active Trip, Earnings) and Ticket booking.',
       ],
@@ -473,8 +473,8 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
     id: 'live-guide',
     title: { id: 'Panduan Siaran Langsung (LIVE)', en: 'LIVE Streaming Guide' },
     summary: {
-      id: 'Persiapan siaran langsung yang lancar, aman, dan patuh terhadap Kebijakan LIVE Jivlo.',
-      en: 'How to prepare a smooth, safe live stream that complies with Jivlo LIVE Policy.',
+      id: 'Persiapan siaran langsung yang lancar, aman, dan patuh terhadap Kebijakan LIVE JIVLAY.',
+      en: 'How to prepare a smooth, safe live stream that complies with JIVLAY LIVE Policy.',
     },
     steps: {
       id: [
@@ -493,8 +493,8 @@ export const HELP_CENTER_GUIDES: HelpGuideItem[] = [
     id: 'star-guide',
     title: { id: 'Panduan Star dan Hadiah Virtual', en: 'Star & Virtual Gifts Guide' },
     summary: {
-      id: 'Cara mengirim dan mengelola notifikasi hadiah Star dengan aman di Jivlo.',
-      en: 'How to send Star gifts and manage Star notifications safely on Jivlo.',
+      id: 'Cara mengirim dan mengelola notifikasi hadiah Star dengan aman di JIVLAY.',
+      en: 'How to send Star gifts and manage Star notifications safely on JIVLAY.',
     },
     steps: {
       id: [

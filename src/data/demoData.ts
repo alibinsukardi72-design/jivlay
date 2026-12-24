@@ -329,7 +329,7 @@ export const INITIAL_SETTINGS: AppSettingsState = {
   notifLive: true,
   notifMentions: true,
   notifFriendActivity: true,
-  notifJivloAnnouncements: true,
+  notifJivlayAnnouncements: true,
   notifSecurityAlerts: true,
   notifSocial: true,
   notifMobility: true,

@@ -169,7 +169,7 @@ export const SettingsScreen: React.FC = () => {
           },
           {
             screen: 'settings-guidelines',
-            label: pickText(lang, 'Panduan Komunitas Jivlo', 'Jivlo Community Guidelines'),
+            label: pickText(lang, 'Panduan Komunitas JIVLAY', 'JIVLAY Community Guidelines'),
             subtitle: pickText(lang, '30 Pasal Standar Etika & Keamanan', '30 Sections · Safety, Integrity & Rules'),
             icon: BookOpen,
           },
@@ -192,8 +192,8 @@ export const SettingsScreen: React.FC = () => {
           },
           {
             screen: 'settings-about',
-            label: pickText(lang, 'Tentang Jivlo', 'About Jivlo'),
-            subtitle: `JIVLO v${APP_VERSION_INFO.version}`,
+            label: pickText(lang, 'Tentang JIVLAY', 'About JIVLAY'),
+            subtitle: `JIVLAY v${APP_VERSION_INFO.version}`,
             icon: Info,
           },
         ],
@@ -234,13 +234,13 @@ export const SettingsScreen: React.FC = () => {
         platformMode === 'LIVE'
           ? pickText(
               lang,
-              'Anda akan keluar dari sesi JIVLO dan kembali ke halaman masuk. Lanjutkan?',
-              'You will sign out of your JIVLO session and return to login. Continue?'
+              'Anda akan keluar dari sesi JIVLAY dan kembali ke halaman masuk. Lanjutkan?',
+              'You will sign out of your JIVLAY session and return to login. Continue?'
             )
           : pickText(
               lang,
-              'Anda akan kembali ke halaman masuk JIVLO. Pengaturan yang sudah disimpan tetap dipertahankan. Lanjutkan?',
-              'Return to the JIVLO sign-in screen? Your saved preferences will remain preserved.'
+              'Anda akan kembali ke halaman masuk JIVLAY. Pengaturan yang sudah disimpan tetap dipertahankan. Lanjutkan?',
+              'Return to the JIVLAY sign-in screen? Your saved preferences will remain preserved.'
             ),
       confirmLabel: pickText(lang, 'Keluar', 'Log Out'),
       onConfirm: () => {
@@ -253,7 +253,7 @@ export const SettingsScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
-        title={pickText(lang, 'Pusat Pengaturan Jivlo', 'Jivlo Settings Center')}
+        title={pickText(lang, 'Pusat Pengaturan JIVLAY', 'Jivlay Settings Center')}
         subtitle={pickText(
           lang,
           'Akun, Privasi, Keamanan, Komunitas & Preferensi Lengkap',
@@ -941,7 +941,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
     'settings-downloads': pickText(lang, 'Penyimpanan & Penggunaan Data', 'Storage & Data Usage'),
     'settings-storage': pickText(lang, 'Penyimpanan & Penggunaan Data', 'Storage & Data Usage'),
     'settings-language': pickText(lang, 'Bahasa dan Wilayah', 'Language & Region'),
-    'settings-about': pickText(lang, 'Tentang Jivlo', 'About Jivlo'),
+    'settings-about': pickText(lang, 'Tentang JIVLAY', 'About JIVLAY'),
   };
 
   const peerUsers = useMemo(
@@ -967,7 +967,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={titleMap[screen] ?? pickText(lang, 'Pengaturan', 'Settings')}
-        subtitle={pickText(lang, 'JIVLO · Pengaturan Akun', 'JIVLO · Account Settings')}
+        subtitle={pickText(lang, 'JIVLAY · Pengaturan Akun', 'JIVLAY · Account Settings')}
       />
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         {/* 1. ACCOUNT SETTINGS */}
@@ -1916,10 +1916,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <ToggleRow
                 label={pickText(lang, 'Pengumuman Resmi JIVLAY', 'JIVLAY Announcements', 'إعلانات JIVLAY')}
                 description={pickText(lang, 'Pembaruan fitur ekosistem dan layanan Mobility', 'Platform feature updates across social and Mobility', 'تحديثات الميزات والخدمات في المنصة')}
-                value={settings.notifJivloAnnouncements}
+                value={settings.notifJivlayAnnouncements}
                 onChange={(v) =>
                   updateSettings({
-                    notifJivloAnnouncements: v,
+                    notifJivlayAnnouncements: v,
                     notifMobility: v,
                   })
                 }
@@ -1950,8 +1950,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <p className="text-[11px] text-slate-300">
                 {pickText(
                   lang,
-                  'Perubahan bahasa langsung berlaku untuk seluruh antarmuka aplikasi Jivlo dan tersimpan permanen.',
-                  'Language changes immediately apply across the entire Jivlo application interface and persist permanently.'
+                  'Perubahan bahasa langsung berlaku untuk seluruh antarmuka aplikasi JIVLAY dan tersimpan permanen.',
+                  'Language changes immediately apply across the entire JIVLAY application interface and persist permanently.'
                 )}
               </p>
             </section>
@@ -2581,13 +2581,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
           </div>
         )}
 
-        {/* 8. ABOUT JIVLO */}
+        {/* 8. ABOUT JIVLAY */}
         {screen === 'settings-about' && (
           <div className="space-y-4">
             <section className="rounded-2xl crystal-glass p-6 text-center space-y-3 border border-violet-400/25">
               <JivlayLogo size="md" />
               <h2 className="font-display text-lg font-bold text-white">
-                JIVLO · v{APP_VERSION_INFO.version}
+                JIVLAY · v{APP_VERSION_INFO.version}
               </h2>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl mx-auto">
                 {pickText(
@@ -2641,7 +2641,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
       {/* Account Verification Modal */}
       <ModalSheet
         open={verifyOpen}
-        title={pickText(lang, 'Verifikasi Akun Resmi Jivlo', 'Jivlo Account Verification')}
+        title={pickText(lang, 'Verifikasi Akun Resmi JIVLAY', 'JIVLAY Account Verification')}
         onClose={() => setVerifyOpen(false)}
         footer={
           <button

@@ -473,7 +473,7 @@ interface AppContextValue {
   settings: AppSettingsState;
   updateSettings: (patch: Partial<AppSettingsState>) => void;
 
-  // Complete Jivlo Settings Center, Account Security, Privacy & Moderation
+  // Complete Jivlay Settings Center, Account Security, Privacy & Moderation
   allPosts: SocialPost[];
   allVideos: ShortVideo[];
   deviceSessions: DeviceSession[];
@@ -816,7 +816,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: 'sess-current',
         deviceName: typeof navigator !== 'undefined' && /Android|iPhone|iPad/i.test(navigator.userAgent)
           ? 'Perangkat Seluler Aktif'
-          : 'Browser Web Jivlo Aktif',
+          : 'Browser Web JIVLAY Aktif',
         platform: typeof navigator !== 'undefined' ? navigator.platform || 'Web' : 'Web',
         location: 'Jakarta, Indonesia',
         lastActive: 'Aktif sekarang',
@@ -824,7 +824,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       {
         id: 'sess-mobile-02',
-        deviceName: 'Jivlo Android App · Pixel / Android',
+        deviceName: 'JIVLAY Android App · Pixel / Android',
         platform: 'Android 15',
         location: 'Bandung, Indonesia',
         lastActive: 'Kemarin · 21:14',
@@ -838,7 +838,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     () => [
       {
         id: 'log-1',
-        deviceName: 'Browser Web Jivlo Aktif',
+        deviceName: 'Browser Web JIVLAY Aktif',
         ipLabel: '103.147.•••.42',
         location: 'Jakarta, Indonesia',
         method: 'Sesi Utama',
@@ -847,7 +847,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       {
         id: 'log-2',
-        deviceName: 'Jivlo Android App',
+        deviceName: 'JIVLAY Android App',
         ipLabel: '114.124.•••.19',
         location: 'Bandung, Indonesia',
         method: 'Email + OTP WhatsApp',
@@ -4559,8 +4559,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             title: pickText(settings.language, 'Kata sandi diubah', 'Password changed'),
             body: pickText(
               settings.language,
-              'Kata sandi akun Jivlo Anda baru saja diperbarui.',
-              'Your Jivlo account password was just updated.'
+              'Kata sandi akun JIVLAY Anda baru saja diperbarui.',
+              'Your JIVLAY account password was just updated.'
             ),
             detailText: pickText(
               settings.language,
@@ -4599,7 +4599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         documentHint: payload.documentHint.trim(),
         submittedAt,
       });
-      logActivity('Mengajukan verifikasi centang resmi akun Jivlo', 'Akun');
+      logActivity('Mengajukan verifikasi centang resmi akun JIVLAY', 'Akun');
       showToast(
         pickText(
           settings.language,
@@ -4614,7 +4614,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const downloadPersonalDataJson = useCallback(() => {
     const exportPayload = {
       exportedAt: new Date().toISOString(),
-      platform: 'JIVLO / JIVLAY',
+      platform: 'JIVLAY',
       appVersion: '2.4.0',
       account: currentUser,
       settings,
@@ -4631,7 +4631,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `jivlo-personal-data-${currentUser.username || 'account'}.json`;
+    a.download = `jivlay-personal-data-${currentUser.username || 'account'}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -4669,7 +4669,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (firebaseUid && isFirebaseReady()) {
       void savePrivateSettingsDoc(firebaseUid, { isDeactivated: true }).catch(() => undefined);
     }
-    logActivity('Menonaktifkan akun Jivlo sementara', 'Akun');
+    logActivity('Menonaktifkan akun JIVLAY sementara', 'Akun');
     showToast(
       pickText(
         settings.language,
@@ -4975,7 +4975,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // ignore cache delete failure
       }
     }
-    logActivity('Membersihkan cache sementara aplikasi Jivlo', 'Penyimpanan');
+    logActivity('Membersihkan cache sementara aplikasi JIVLAY', 'Penyimpanan');
     showToast(
       pickText(
         settings.language,
@@ -5003,7 +5003,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           'Analisis awal mengklasifikasikan laporan ini ke antrean pemeriksaan Moderator Manusia.',
           'Initial screening routed this report to the Human Moderator review queue.'
         ),
-        engine: 'Jivlo Shield AI v2',
+        engine: 'JIVLAY Shield AI v2',
         checkedAt: new Date().toISOString(),
       };
 
@@ -5032,7 +5032,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               confidencePct: body.confidencePct ?? 88,
               matchedGuidelineNumbers: body.matchedGuidelineNumbers ?? [1, 25],
               summary: body.summary,
-              engine: body.engine ?? 'Jivlo Shield AI v2',
+              engine: body.engine ?? 'JIVLAY Shield AI v2',
               checkedAt: body.checkedAt ?? new Date().toISOString(),
             };
           }
@@ -5105,7 +5105,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...r,
             status: decision,
             moderatorReview: {
-              moderatorName: 'Moderator Resmi Jivlo Trust & Safety',
+              moderatorName: 'Moderator Resmi JIVLAY Trust & Safety',
               decision,
               actionApplied:
                 note.trim() ||
@@ -5182,8 +5182,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(
         pickText(
           settings.language,
-          'Tiket bantuan berhasil dikirim ke Tim Dukungan Jivlo',
-          'Support ticket sent to Jivlo Support Team'
+          'Tiket bantuan berhasil dikirim ke Tim Dukungan JIVLAY',
+          'Support ticket sent to JIVLAY Support Team'
         )
       );
       return ticket;
