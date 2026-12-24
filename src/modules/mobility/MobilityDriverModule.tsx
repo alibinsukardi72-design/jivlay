@@ -2763,6 +2763,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
   const [vehicleModel, setVehicleModel] = useState(driverProfile.vehicleModel || '');
   const [plateNumber, setPlateNumber] = useState(driverProfile.plateNumber || '');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [showEthicsSection, setShowEthicsSection] = useState(false);
   const ethicsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const liveDraft: DriverProfileState = useMemo(
@@ -3183,17 +3184,32 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
               <span>Nomor SIM (Terproteksi)</span>
               <span className="font-mono-num">{maskIdentityNumber(simNumber)}</span>
             </div>
-            <div className="flex justify-between text-slate-300">
-              <span>Ujian Kode Etik Partner</span>
-              <span
-                className={`font-semibold ${
-                  liveEval.ethicsExamPassed ? 'text-emerald-300' : 'text-amber-300'
-                }`}
+            <div className="space-y-2 pt-0.5">
+              <div className="flex items-center justify-between gap-2 text-slate-300">
+                <span>Ujian Kode Etik Partner</span>
+                <span
+                  className={`font-semibold ${
+                    liveEval.ethicsExamPassed ? 'text-emerald-300' : 'text-amber-300'
+                  }`}
+                >
+                  {liveEval.ethicsExamPassed
+                    ? `Lulus (${liveEval.ethicsExamScore ?? 8}/10)`
+                    : 'Belum Lulus'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEthicsSection(true);
+                  window.setTimeout(() => {
+                    ethicsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 80);
+                }}
+                className="w-full min-h-[40px] px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/45 text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
               >
-                {liveEval.ethicsExamPassed
-                  ? `Lulus (${liveEval.ethicsExamScore ?? 8}/10)`
-                  : 'Belum Lulus'}
-              </span>
+                <FileCheck2 className="w-4 h-4 shrink-0" />
+                <span>Baca Kode Etik &amp; Ujian</span>
+              </button>
             </div>
             {!liveEval.isVerified && liveEval.missingRequiredDocs.length > 0 && (
               <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 space-y-1 text-[11px] text-rose-100">
@@ -3203,7 +3219,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             )}
           </section>
 
-          {(liveEval.isVerified ||
+          {(showEthicsSection ||
+            liveEval.isVerified ||
             driverProfile.ethicsExamPassed ||
             driverProfile.codeOfConductAccepted) && (
             <div ref={ethicsSectionRef}>
