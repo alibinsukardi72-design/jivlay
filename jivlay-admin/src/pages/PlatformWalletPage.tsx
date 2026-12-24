@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { Landmark, RefreshCw, ShieldCheck } from 'lucide-react';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import {
   EmptyCollectionState,
   ErrorAlertStrip,
@@ -9,13 +10,14 @@ import {
   formatRupiah,
   formatTimestamp,
 } from '../components/AdminUI';
+import { buildFirestoreErrorInfo, db, OperationType } from '../config/firebase';
 import { fetchCollectionSafe, fetchDocSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions, generateIdempotencyKey } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import { PlatformWalletDoc, PlatformWalletTxDoc } from '../types/admin';
 
 export const PlatformWalletPage: React.FC = () => {
-  const { canAccessModule, showToast } = useAdminAuth();
+  const { canAccessModule, firebaseUser, showToast } = useAdminAuth();
   const allowed = canAccessModule('platform_wallet');
 
   const [loading, setLoading] = useState(true);
@@ -23,6 +25,11 @@ export const PlatformWalletPage: React.FC = () => {
   const [txs, setTxs] = useState<PlatformWalletTxDoc[]>([]);
   const [typeFilter, setTypeFilter] = useState('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawBankName, setWithdrawBankName] = useState('');
+  const [withdrawAccountNumber, setWithdrawAccountNumber] = useState('');
+  const [withdrawAccountHolder, setWithdrawAccountHolder] = useState('');
 
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expenseDesc, setExpenseDesc] = useState('');
@@ -72,6 +79,95 @@ export const PlatformWalletPage: React.FC = () => {
     }
   };
 
+  const handlePlatformWithdraw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = Number(withdrawAmount);
+    const bankName = withdrawBankName.trim();
+    const bankAccountNumber = withdrawAccountNumber.trim();
+    const bankAccountHolder = withdrawAccountHolder.trim();
+    const available = Number(wallet?.availableBalance ?? 0);
+
+    if (!withdrawAmount.trim() || !Number.isFinite(amount) || amount <= 0) {
+      showToast('Nominal penarikan harus diisi dan lebih besar dari 0.');
+      return;
+    }
+    if (amount > available) {
+      showToast(`Nominal melebihi Saldo Tersedia Platform (${formatRupiah(available)}).`);
+      return;
+    }
+    if (!bankName || !bankAccountNumber || !bankAccountHolder) {
+      showToast('Nama Bank, Nomor Rekening, dan Nama Pemilik Rekening wajib diisi.');
+      return;
+    }
+    if (!db || !firebaseUser) {
+      showToast('Sesi admin Firebase belum aktif.');
+      return;
+    }
+
+    const txId = `pwd_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const firestore = db;
+    setSubmitting(true);
+    try {
+      await runTransaction(firestore, async (tx) => {
+        const walletRef = doc(firestore, 'platform_wallets', 'main');
+        const ledgerRef = doc(firestore, 'platform_wallet_transactions', txId);
+
+        const walletSnap = await tx.get(walletRef);
+        if (!walletSnap.exists()) {
+          throw new Error('Dokumen platform_wallets/main belum tersedia di Firestore.');
+        }
+        const data = walletSnap.data() as Record<string, unknown>;
+        const currentBalance = Number(data.balance ?? 0);
+        const currentAvailable = Number(data.availableBalance ?? 0);
+        const currentOutflow = Number(data.totalOutflow ?? 0);
+        const currentWithdrawn = Number(data.totalPlatformWithdrawn ?? 0);
+
+        if (amount > currentAvailable || amount > currentBalance) {
+          throw new Error('Saldo Tersedia Platform tidak mencukupi untuk penarikan ini.');
+        }
+
+        tx.update(walletRef, {
+          balance: currentBalance - amount,
+          availableBalance: currentAvailable - amount,
+          totalOutflow: currentOutflow + amount,
+          totalPlatformWithdrawn: currentWithdrawn + amount,
+          lastWithdrawalId: txId,
+          lastWithdrawalAmount: amount,
+          updatedAt: serverTimestamp(),
+        });
+
+        tx.set(ledgerRef, {
+          txId,
+          type: 'platform_withdrawal',
+          description: 'Penarikan Platform',
+          source: 'platform_wallet:main',
+          destination: `${bankName} · ${bankAccountNumber} (${bankAccountHolder})`.slice(0, 220),
+          bankName: bankName.slice(0, 80),
+          bankAccountNumber: bankAccountNumber.slice(0, 40),
+          bankAccountHolder: bankAccountHolder.slice(0, 100),
+          amount,
+          orderRef: txId,
+          status: 'completed',
+          actorUid: firebaseUser.uid,
+          actorEmail: firebaseUser.email || '',
+          createdAt: serverTimestamp(),
+        });
+      });
+
+      setWithdrawAmount('');
+      setWithdrawBankName('');
+      setWithdrawAccountNumber('');
+      setWithdrawAccountHolder('');
+      showToast('Saldo Platform berhasil dicairkan permanen & tercatat di Riwayat Ledger Platform.');
+      await loadWallet();
+    } catch (err) {
+      const info = buildFirestoreErrorInfo(err, OperationType.WRITE, 'platform_wallets/main');
+      showToast(err instanceof Error ? err.message : info.error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleRecordExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(expenseAmount);
@@ -104,6 +200,7 @@ export const PlatformWalletPage: React.FC = () => {
     Number(wallet?.operationalExpenses ?? 0) -
     Number(wallet?.totalRefunds ?? 0);
 
+  const availableBalanceNum = Number(wallet?.availableBalance ?? 0);
   const filteredTxs = typeFilter === 'all' ? txs : txs.filter((t) => t.type === typeFilter);
 
   return (
@@ -155,6 +252,77 @@ export const PlatformWalletPage: React.FC = () => {
         <MetricCard label="Selisih Rekonsiliasi Terakhir" value={formatRupiah(wallet?.lastDiscrepancy)} tone={Number(wallet?.lastDiscrepancy ?? 0) !== 0 ? 'danger' : 'success'} />
       </div>
 
+      {/* Form Baru: Tarik Saldo Platform ke Rekening Admin */}
+      <form onSubmit={handlePlatformWithdraw} className="rounded-2xl crystal-panel p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-white flex items-center gap-2">
+            <Landmark className="w-4 h-4 text-emerald-300" />
+            <span>Tarik Saldo Platform ke Rekening Admin</span>
+          </h2>
+          <span className="text-xs text-slate-400">
+            Saldo Tersedia Platform:{' '}
+            <strong className="font-mono-num text-emerald-300">
+              {formatRupiah(availableBalanceNum)}
+            </strong>
+          </span>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <input
+            type="number"
+            min={1}
+            max={availableBalanceNum > 0 ? availableBalanceNum : undefined}
+            required
+            value={withdrawAmount}
+            onChange={(e) => setWithdrawAmount(e.target.value)}
+            placeholder="Nominal Penarikan (Rp)"
+            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm font-mono-num"
+          />
+          <input
+            type="text"
+            required
+            value={withdrawBankName}
+            onChange={(e) => setWithdrawBankName(e.target.value)}
+            placeholder="Nama Bank (misal: BCA)"
+            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
+          />
+          <input
+            type="text"
+            inputMode="numeric"
+            required
+            value={withdrawAccountNumber}
+            onChange={(e) => setWithdrawAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 32))}
+            placeholder="Nomor Rekening"
+            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm font-mono-num"
+          />
+          <input
+            type="text"
+            required
+            value={withdrawAccountHolder}
+            onChange={(e) => setWithdrawAccountHolder(e.target.value)}
+            placeholder="Nama Pemilik Rekening"
+            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
+          />
+        </div>
+        {Number(withdrawAmount) > availableBalanceNum && Number(withdrawAmount) > 0 && (
+          <p className="text-xs text-rose-300 font-semibold">
+            Nominal penarikan melebihi Saldo Tersedia Platform ({formatRupiah(availableBalanceNum)}).
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={
+            submitting ||
+            availableBalanceNum <= 0 ||
+            !withdrawAmount.trim() ||
+            Number(withdrawAmount) <= 0 ||
+            Number(withdrawAmount) > availableBalanceNum
+          }
+          className="min-h-[42px] px-5 rounded-xl aurora-btn disabled:opacity-50 text-xs font-semibold text-white"
+        >
+          Cairkan Saldo Platform
+        </button>
+      </form>
+
       <form onSubmit={handleRecordExpense} className="rounded-2xl crystal-panel p-5 space-y-4">
         <h2 className="font-display text-sm font-semibold text-white">Catat Pengeluaran Operasional Resmi</h2>
         <div className="grid grid-cols-3 gap-3">
@@ -194,6 +362,7 @@ export const PlatformWalletPage: React.FC = () => {
             className="min-h-[38px] rounded-xl crystal-input px-3 text-xs"
           >
             <option value="all" className="bg-slate-900">Semua Jenis Transaksi</option>
+            <option value="platform_withdrawal" className="bg-slate-900">Penarikan Platform</option>
             <option value="trip_commission" className="bg-slate-900">Komisi Order</option>
             <option value="service_fee" className="bg-slate-900">Biaya Layanan</option>
             <option value="driver_rental" className="bg-slate-900">Sewa Aplikasi Driver</option>
@@ -206,7 +375,7 @@ export const PlatformWalletPage: React.FC = () => {
           <EmptyCollectionState
             collectionName="platform_wallet_transactions"
             title="Belum Ada Transaksi Dompet Platform"
-            description="Setiap settlement perjalanan, biaya layanan, biaya sewa aplikasi driver, refund, dan pengeluaran operasional akan terekam permanen di ledger ini."
+            description="Setiap settlement perjalanan, biaya layanan, biaya sewa aplikasi driver, penarikan platform, refund, dan pengeluaran operasional akan terekam permanen di ledger ini."
           />
         ) : (
           <div className="rounded-2xl crystal-panel overflow-x-auto">
@@ -223,19 +392,34 @@ export const PlatformWalletPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
-                {filteredTxs.map((tx) => (
-                  <tr key={tx.id}>
-                    <td className="p-3.5 font-mono-num text-white">{tx.txId || tx.id}</td>
-                    <td className="p-3.5 text-slate-300">{tx.source || '-'} → {tx.destination || '-'}</td>
-                    <td className="p-3.5 text-violet-300">{tx.type || '-'}</td>
-                    <td className="p-3.5 font-mono-num font-semibold text-white">{formatRupiah(tx.amount)}</td>
-                    <td className="p-3.5 font-mono-num text-slate-400">{tx.orderRef || '-'}</td>
-                    <td className="p-3.5">
-                      <SemanticStatusText status={String(tx.status || 'posted').toUpperCase()} tone="success" />
-                    </td>
-                    <td className="p-3.5 text-slate-400">{formatTimestamp(tx.createdAt)}</td>
-                  </tr>
-                ))}
+                {filteredTxs.map((tx) => {
+                  const isPlatformWd = tx.type === 'platform_withdrawal';
+                  return (
+                    <tr key={tx.id}>
+                      <td className="p-3.5 font-mono-num text-white">{tx.txId || tx.id}</td>
+                      <td className="p-3.5 text-slate-300">
+                        <div>{tx.source || '-'} → {tx.destination || '-'}</div>
+                        {isPlatformWd && (tx.bankName || tx.bankAccountNumber) && (
+                          <div className="text-[11px] text-slate-400 mt-0.5 font-mono-num">
+                            {tx.bankName || '-'} · {tx.bankAccountNumber || '-'}
+                            {tx.bankAccountHolder ? ` (${tx.bankAccountHolder})` : ''}
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3.5 text-violet-300">
+                        {isPlatformWd ? 'Penarikan Platform' : tx.type || '-'}
+                      </td>
+                      <td className={`p-3.5 font-mono-num font-semibold ${isPlatformWd ? 'text-amber-300' : 'text-white'}`}>
+                        {formatRupiah(tx.amount)}
+                      </td>
+                      <td className="p-3.5 font-mono-num text-slate-400">{tx.orderRef || '-'}</td>
+                      <td className="p-3.5">
+                        <SemanticStatusText status={String(tx.status || 'posted').toUpperCase()} tone="success" />
+                      </td>
+                      <td className="p-3.5 text-slate-400">{formatTimestamp(tx.createdAt)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -195,11 +195,14 @@ export interface PlatformWalletDoc extends GenericFirestoreDoc {
   heldBalance?: number;
   totalInflow?: number;
   totalOutflow?: number;
+  totalPlatformWithdrawn?: number;
   tripCommissionRevenue?: number;
   serviceFeeRevenue?: number;
   driverRentalRevenue?: number;
   operationalExpenses?: number;
   totalRefunds?: number;
+  lastWithdrawalId?: string;
+  lastWithdrawalAmount?: number;
   lastDiscrepancy?: number;
   lastReconciledAt?: unknown;
 }
@@ -210,9 +213,35 @@ export interface PlatformWalletTxDoc extends GenericFirestoreDoc {
   destination?: string;
   amount?: number;
   type?: string;
+  description?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
+  actorUid?: string;
+  actorEmail?: string;
   status?: string;
   orderRef?: string;
   createdAt?: unknown;
+}
+
+export interface WithdrawalDoc extends GenericFirestoreDoc {
+  driverId?: string;
+  driverName?: string;
+  driverPhotoUrl?: string;
+  amount?: number;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
+  status?: 'pending' | 'approved' | 'paid' | 'rejected' | string;
+  balanceReserved?: boolean;
+  deductedOnRequest?: boolean;
+  rejectionReason?: string;
+  note?: string;
+  processedBy?: string;
+  processedByEmail?: string;
+  processedAt?: unknown;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface CustomerWalletDoc extends GenericFirestoreDoc {
@@ -241,6 +270,12 @@ export interface WalletTxDoc extends GenericFirestoreDoc {
   txType?: string;
   amount?: number;
   status?: string;
+  description?: string;
+  reason?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
+  processedBy?: string;
   orderRef?: string;
   createdAt?: unknown;
 }

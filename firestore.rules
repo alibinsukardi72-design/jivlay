@@ -744,38 +744,77 @@ service cloud.firestore {
         incoming().totalTripsSettled == 1 &&
         incoming().lastCommissionAmount == incoming().balance &&
         incoming().updatedAt == request.time;
-      allow update: if walletId == 'main' &&
-        isSignedIn() &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'balance', 'availableBalance', 'totalInflow',
-          'tripCommissionRevenue', 'totalTripsSettled',
-          'lastTripId', 'lastCommissionAmount', 'updatedAt'
-        ]) &&
-        isNewCommissionByCaller(incoming().lastTripId) &&
-        incoming().lastCommissionAmount == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.adminWalletCredit &&
-        incoming().lastCommissionAmount >= 0 &&
-        incoming().balance == existing().get('balance', 0) + incoming().lastCommissionAmount &&
-        incoming().availableBalance == existing().get('availableBalance', 0) + incoming().lastCommissionAmount &&
-        incoming().totalInflow == existing().get('totalInflow', 0) + incoming().lastCommissionAmount &&
-        incoming().tripCommissionRevenue == existing().get('tripCommissionRevenue', 0) + incoming().lastCommissionAmount &&
-        incoming().totalTripsSettled == existing().get('totalTripsSettled', 0) + 1 &&
-        incoming().updatedAt == request.time;
+      allow update: if walletId == 'main' && (
+        (
+          isSignedIn() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'balance', 'availableBalance', 'totalInflow',
+            'tripCommissionRevenue', 'totalTripsSettled',
+            'lastTripId', 'lastCommissionAmount', 'updatedAt'
+          ]) &&
+          isNewCommissionByCaller(incoming().lastTripId) &&
+          incoming().lastCommissionAmount == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.adminWalletCredit &&
+          incoming().lastCommissionAmount >= 0 &&
+          incoming().balance == existing().get('balance', 0) + incoming().lastCommissionAmount &&
+          incoming().availableBalance == existing().get('availableBalance', 0) + incoming().lastCommissionAmount &&
+          incoming().totalInflow == existing().get('totalInflow', 0) + incoming().lastCommissionAmount &&
+          incoming().tripCommissionRevenue == existing().get('tripCommissionRevenue', 0) + incoming().lastCommissionAmount &&
+          incoming().totalTripsSettled == existing().get('totalTripsSettled', 0) + 1 &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
+          hasRole(['super_admin', 'finance_admin']) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'balance', 'availableBalance', 'totalOutflow',
+            'totalPlatformWithdrawn', 'lastWithdrawalId', 'lastWithdrawalAmount', 'updatedAt'
+          ]) &&
+          incoming().lastWithdrawalAmount is number &&
+          incoming().lastWithdrawalAmount > 0 &&
+          incoming().lastWithdrawalId is string &&
+          isValidId(incoming().lastWithdrawalId) &&
+          incoming().availableBalance is number &&
+          incoming().availableBalance >= 0 &&
+          incoming().availableBalance == existing().get('availableBalance', 0) - incoming().lastWithdrawalAmount &&
+          incoming().balance is number &&
+          incoming().balance >= 0 &&
+          incoming().balance == existing().get('balance', 0) - incoming().lastWithdrawalAmount &&
+          incoming().totalOutflow == existing().get('totalOutflow', 0) + incoming().lastWithdrawalAmount &&
+          incoming().totalPlatformWithdrawn == existing().get('totalPlatformWithdrawn', 0) + incoming().lastWithdrawalAmount &&
+          incoming().updatedAt == request.time
+        )
+      );
       allow delete: if false;
     }
 
     match /platform_wallet_transactions/{txId} {
       allow get, list: if canReadPlatformWallet();
-      allow create: if isValidId(txId) &&
-        isSignedIn() &&
-        incoming().type == 'trip_commission' &&
-        incoming().destination == 'platform_wallet:main' &&
-        incoming().tripId == txId &&
-        incoming().orderRef == txId &&
-        incoming().driverId == request.auth.uid &&
-        isNewCommissionByCaller(txId) &&
-        incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(txId)).data.adminWalletCredit &&
-        incoming().adminWalletCredit == incoming().amount &&
-        incoming().createdAt == request.time;
+      allow create: if isValidId(txId) && (
+        (
+          isSignedIn() &&
+          incoming().type == 'trip_commission' &&
+          incoming().destination == 'platform_wallet:main' &&
+          incoming().tripId == txId &&
+          incoming().orderRef == txId &&
+          incoming().driverId == request.auth.uid &&
+          isNewCommissionByCaller(txId) &&
+          incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(txId)).data.adminWalletCredit &&
+          incoming().adminWalletCredit == incoming().amount &&
+          incoming().createdAt == request.time
+        ) ||
+        (
+          hasRole(['super_admin', 'finance_admin']) &&
+          incoming().type == 'platform_withdrawal' &&
+          incoming().amount is number &&
+          incoming().amount > 0 &&
+          incoming().status == 'completed' &&
+          incoming().source == 'platform_wallet:main' &&
+          incoming().bankName is string && incoming().bankName.size() >= 1 && incoming().bankName.size() <= 80 &&
+          incoming().bankAccountNumber is string && incoming().bankAccountNumber.size() >= 3 && incoming().bankAccountNumber.size() <= 40 &&
+          incoming().bankAccountHolder is string && incoming().bankAccountHolder.size() >= 1 && incoming().bankAccountHolder.size() <= 100 &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time
+        )
+      );
       allow update, delete: if false;
     }
 
@@ -798,21 +837,37 @@ service cloud.firestore {
         incoming().totalGrossFare == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
         incoming().totalTrips == 1 &&
         incoming().updatedAt == request.time;
-      allow update: if isValidId(driverId) &&
-        isOwner(driverId) &&
-        incoming().driverId == driverId &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'driverId', 'availableBalance', 'totalEarnings',
-          'totalCommissions', 'totalGrossFare', 'totalTrips',
-          'lastTripId', 'updatedAt'
-        ]) &&
-        isNewCommissionByCaller(incoming().lastTripId) &&
-        incoming().availableBalance == existing().get('availableBalance', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
-        incoming().totalEarnings == existing().get('totalEarnings', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
-        incoming().totalCommissions == existing().get('totalCommissions', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.commissionAmount &&
-        incoming().totalGrossFare == existing().get('totalGrossFare', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
-        incoming().totalTrips == existing().get('totalTrips', 0) + 1 &&
-        incoming().updatedAt == request.time;
+      allow update: if isValidId(driverId) && (
+        (
+          isOwner(driverId) &&
+          incoming().driverId == driverId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'driverId', 'availableBalance', 'totalEarnings',
+            'totalCommissions', 'totalGrossFare', 'totalTrips',
+            'lastTripId', 'updatedAt'
+          ]) &&
+          isNewCommissionByCaller(incoming().lastTripId) &&
+          incoming().availableBalance == existing().get('availableBalance', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+          incoming().totalEarnings == existing().get('totalEarnings', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+          incoming().totalCommissions == existing().get('totalCommissions', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.commissionAmount &&
+          incoming().totalGrossFare == existing().get('totalGrossFare', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
+          incoming().totalTrips == existing().get('totalTrips', 0) + 1 &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
+          hasRole(['super_admin', 'finance_admin']) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'availableBalance', 'heldBalance', 'totalWithdrawn', 'updatedAt'
+          ]) &&
+          incoming().get('availableBalance', 0) is number &&
+          incoming().get('availableBalance', 0) >= 0 &&
+          incoming().get('heldBalance', 0) is number &&
+          incoming().get('heldBalance', 0) >= 0 &&
+          incoming().get('totalWithdrawn', 0) is number &&
+          incoming().get('totalWithdrawn', 0) >= existing().get('totalWithdrawn', 0) &&
+          incoming().updatedAt == request.time
+        )
+      );
       allow delete: if false;
     }
 
@@ -823,19 +878,32 @@ service cloud.firestore {
       );
       allow list: if hasRole(['super_admin', 'finance_admin', 'operational_admin']) ||
         (isSignedIn() && existing().ownerId == request.auth.uid);
-      allow create: if isValidId(txId) &&
-        isSignedIn() &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().walletType == 'driver' &&
-        incoming().txType in ['trip_earning', 'commission_deduction'] &&
-        isNewCommissionByCaller(incoming().tripId) &&
+      allow create: if isValidId(txId) && (
         (
-          (incoming().txType == 'trip_earning' &&
-            incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.driverNetAmount) ||
-          (incoming().txType == 'commission_deduction' &&
-            incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.commissionAmount)
-        ) &&
-        incoming().createdAt == request.time;
+          isSignedIn() &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().walletType == 'driver' &&
+          incoming().txType in ['trip_earning', 'commission_deduction'] &&
+          isNewCommissionByCaller(incoming().tripId) &&
+          (
+            (incoming().txType == 'trip_earning' &&
+              incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.driverNetAmount) ||
+            (incoming().txType == 'commission_deduction' &&
+              incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.commissionAmount)
+          ) &&
+          incoming().createdAt == request.time
+        ) ||
+        (
+          hasRole(['super_admin', 'finance_admin']) &&
+          incoming().walletType == 'driver' &&
+          incoming().txType in ['withdrawal', 'withdrawal_refund'] &&
+          incoming().amount is number &&
+          incoming().amount > 0 &&
+          incoming().ownerId is string &&
+          incoming().ownerId.size() >= 1 &&
+          incoming().createdAt == request.time
+        )
+      );
       allow update, delete: if false;
     }
 
@@ -920,7 +988,29 @@ service cloud.firestore {
       );
       allow list: if canReadPlatformWallet() ||
         (isSignedIn() && existing().driverId == request.auth.uid);
-      allow create, update, delete: if false;
+      allow create: if isValidId(withdrawalId) &&
+        isSignedIn() &&
+        incoming().driverId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().amount is number &&
+        incoming().amount > 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(withdrawalId) &&
+        hasRole(['super_admin', 'finance_admin']) &&
+        existing().status == 'pending' &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'rejectionReason', 'note', 'processedBy',
+          'processedByEmail', 'processedAt', 'updatedAt'
+        ]) &&
+        incoming().status in ['approved', 'rejected'] &&
+        (
+          incoming().status == 'approved' ||
+          (incoming().rejectionReason is string && incoming().rejectionReason.size() >= 1 && incoming().rejectionReason.size() <= 500)
+        ) &&
+        incoming().processedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /payouts/{payoutId} {

@@ -1,6 +1,18 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, RefreshCw, User, XCircle } from 'lucide-react';
 import {
+  collection,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  runTransaction,
+  serverTimestamp,
+  where,
+} from 'firebase/firestore';
+import {
+  AdminModal,
   EmptyCollectionState,
   ErrorAlertStrip,
   MetricCard,
@@ -9,25 +21,32 @@ import {
   formatRupiah,
   formatTimestamp,
 } from '../components/AdminUI';
+import { buildFirestoreErrorInfo, db, OperationType } from '../config/firebase';
 import { fetchCollectionSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions, generateIdempotencyKey } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
 import {
   CustomerWalletDoc,
   DriverWalletDoc,
-  GenericFirestoreDoc,
   WalletTxDoc,
+  WithdrawalDoc,
 } from '../types/admin';
 
+interface DriverMeta {
+  fullName?: string;
+  avatarUrl?: string;
+}
+
 export const CustomerDriverWalletsPage: React.FC = () => {
-  const { canAccessModule, showToast } = useAdminAuth();
+  const { canAccessModule, firebaseUser, showToast } = useAdminAuth();
   const allowed = canAccessModule('user_driver_wallets');
 
   const [tab, setTab] = useState<'customer' | 'driver'>('customer');
   const [loading, setLoading] = useState(true);
   const [customerWallets, setCustomerWallets] = useState<CustomerWalletDoc[]>([]);
   const [driverWallets, setDriverWallets] = useState<DriverWalletDoc[]>([]);
-  const [withdrawals, setWithdrawals] = useState<GenericFirestoreDoc[]>([]);
+  const [pendingWithdrawals, setPendingWithdrawals] = useState<WithdrawalDoc[]>([]);
+  const [driverMetaMap, setDriverMetaMap] = useState<Record<string, DriverMeta>>({});
   const [walletTxs, setWalletTxs] = useState<WalletTxDoc[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -39,19 +58,20 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   const [rentalDriverId, setRentalDriverId] = useState('');
   const [rentalAmount, setRentalAmount] = useState('');
 
+  const [rejectTarget, setRejectTarget] = useState<WithdrawalDoc | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+
   const loadData = useCallback(async () => {
     if (!allowed) return;
     setLoading(true);
-    const [cwRes, dwRes, wdRes, wtxRes] = await Promise.all([
+    const [cwRes, dwRes, wtxRes] = await Promise.all([
       fetchCollectionSafe<CustomerWalletDoc>('customer_wallets', { maxLimit: 150 }),
       fetchCollectionSafe<DriverWalletDoc>('driver_wallets', { maxLimit: 150 }),
-      fetchCollectionSafe<GenericFirestoreDoc>('withdrawals', { orderByField: 'createdAt', maxLimit: 100 }),
       fetchCollectionSafe<WalletTxDoc>('wallet_transactions', { orderByField: 'createdAt', maxLimit: 150 }),
     ]);
-    setErrorMsg(cwRes.error || dwRes.error || wdRes.error || wtxRes.error || null);
+    setErrorMsg(cwRes.error || dwRes.error || wtxRes.error || null);
     setCustomerWallets(cwRes.items);
     setDriverWallets(dwRes.items);
-    setWithdrawals(wdRes.items);
     setWalletTxs(wtxRes.items);
     setLoading(false);
   }, [allowed]);
@@ -59,6 +79,100 @@ export const CustomerDriverWalletsPage: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // Real-time pending withdrawals queue from Firestore (/withdrawals where status == 'pending')
+  useEffect(() => {
+    if (!allowed || !db) return;
+    const q = query(
+      collection(db, 'withdrawals'),
+      where('status', '==', 'pending'),
+      limit(100)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const items = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }) as WithdrawalDoc)
+          .sort((a, b) => {
+            const getMs = (val: unknown): number => {
+              if (!val) return 0;
+              if (typeof val === 'number') return val;
+              if (typeof val === 'object' && val !== null && 'toMillis' in val && typeof (val as { toMillis: unknown }).toMillis === 'function') {
+                return (val as { toMillis: () => number }).toMillis();
+              }
+              const parsed = Date.parse(String(val));
+              return Number.isFinite(parsed) ? parsed : 0;
+            };
+            return getMs(b.createdAt) - getMs(a.createdAt);
+          });
+        setPendingWithdrawals(items);
+      },
+      (error) => {
+        const info = buildFirestoreErrorInfo(error, OperationType.LIST, 'withdrawals');
+        setErrorMsg(info.error);
+      }
+    );
+    return () => unsub();
+  }, [allowed]);
+
+  // One-time enrich of missing driver name / profile photo from /drivers/{driverId}
+  useEffect(() => {
+    if (!allowed || !db || pendingWithdrawals.length === 0) return;
+    const missingIds = Array.from(
+      new Set(
+        pendingWithdrawals
+          .map((w) => String(w.driverId || '').trim())
+          .filter((uid) => uid.length > 0 && !(uid in driverMetaMap))
+      )
+    );
+    if (missingIds.length === 0) return;
+    let cancelled = false;
+    const firestore = db;
+    void Promise.all(
+      missingIds.map(async (uid) => {
+        try {
+          const snap = await getDoc(doc(firestore, 'drivers', uid));
+          if (!snap.exists()) return [uid, {}] as const;
+          const d = snap.data() as Record<string, unknown>;
+          return [
+            uid,
+            {
+              fullName: typeof d.fullName === 'string' && d.fullName.trim() ? d.fullName.trim() : undefined,
+              avatarUrl: typeof d.avatarUrl === 'string' && d.avatarUrl.trim() ? d.avatarUrl.trim() : undefined,
+            },
+          ] as const;
+        } catch {
+          return [uid, {}] as const;
+        }
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      setDriverMetaMap((prev) => {
+        const next = { ...prev };
+        for (const [uid, meta] of entries) {
+          next[uid] = meta;
+        }
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed, driverMetaMap, pendingWithdrawals]);
+
+  const enrichedPendingWithdrawals = useMemo(
+    () =>
+      pendingWithdrawals.map((wd) => {
+        const uid = String(wd.driverId || '').trim();
+        const meta = driverMetaMap[uid];
+        return {
+          ...wd,
+          resolvedDriverName: (wd.driverName || meta?.fullName || '-').trim(),
+          resolvedDriverPhoto: (wd.driverPhotoUrl || meta?.avatarUrl || '').trim(),
+        };
+      }),
+    [driverMetaMap, pendingWithdrawals]
+  );
 
   if (!allowed) {
     return (
@@ -132,18 +246,216 @@ export const CustomerDriverWalletsPage: React.FC = () => {
     }
   };
 
-  const handleWithdrawal = async (withdrawalId: string, decision: 'paid' | 'reject') => {
+  const handleApproveWithdrawal = async (wd: WithdrawalDoc) => {
+    if (!db || !firebaseUser) {
+      showToast('Sesi admin Firebase belum aktif.');
+      return;
+    }
+    const driverId = String(wd.driverId || '').trim();
+    const amount = Number(wd.amount ?? 0);
+    if (!driverId || !Number.isFinite(amount) || amount <= 0) {
+      showToast('Data penarikan tidak valid.');
+      return;
+    }
+
+    const safeWdId = wd.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+    const firestore = db;
     setSubmitting(true);
     try {
-      await AdminFunctions.processDriverWithdrawal({
-        withdrawalId,
-        decision,
-        note: decision === 'paid' ? 'Transfer bank terverifikasi Finance Admin' : 'Ditolak oleh Finance Admin',
+      await runTransaction(firestore, async (tx) => {
+        const wdRef = doc(firestore, 'withdrawals', wd.id);
+        const walletRef = doc(firestore, 'driver_wallets', driverId);
+        const ledgerRef = doc(firestore, 'wallet_transactions', `${safeWdId}_withdraw_approved`);
+
+        const wdSnap = await tx.get(wdRef);
+        if (!wdSnap.exists()) {
+          throw new Error('Dokumen penarikan tidak ditemukan di Firestore.');
+        }
+        const wdData = wdSnap.data() as Record<string, unknown>;
+        if (wdData.status !== 'pending') {
+          throw new Error('Permintaan penarikan ini sudah diproses sebelumnya.');
+        }
+
+        const walletSnap = await tx.get(walletRef);
+        if (!walletSnap.exists()) {
+          throw new Error('Dompet driver tidak ditemukan di Firestore.');
+        }
+        const walletData = walletSnap.data() as Record<string, unknown>;
+        const currentAvail = Number(walletData.availableBalance ?? 0);
+        const currentHeld = Number(walletData.heldBalance ?? 0);
+        const currentWithdrawn = Number(walletData.totalWithdrawn ?? 0);
+
+        const isReserved = wdData.balanceReserved === true;
+        const isDeducted = wdData.deductedOnRequest === true;
+
+        let nextAvail = currentAvail;
+        let nextHeld = currentHeld;
+        if (isReserved) {
+          if (currentHeld >= amount) {
+            nextHeld = currentHeld - amount;
+          } else {
+            const remainder = amount - currentHeld;
+            if (currentAvail < remainder) {
+              throw new Error('Saldo driver tidak mencukupi untuk menyetujui penarikan ini.');
+            }
+            nextHeld = 0;
+            nextAvail = currentAvail - remainder;
+          }
+        } else if (!isDeducted) {
+          if (currentAvail < amount) {
+            throw new Error('Saldo tersedia driver tidak mencukupi untuk dicairkan.');
+          }
+          nextAvail = currentAvail - amount;
+        }
+
+        tx.update(walletRef, {
+          availableBalance: nextAvail,
+          heldBalance: nextHeld,
+          totalWithdrawn: currentWithdrawn + amount,
+          updatedAt: serverTimestamp(),
+        });
+
+        tx.update(wdRef, {
+          status: 'approved',
+          note: 'Disetujui & dicairkan Finance Admin',
+          processedBy: firebaseUser.uid,
+          processedByEmail: firebaseUser.email || '',
+          processedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        tx.set(ledgerRef, {
+          walletType: 'driver',
+          ownerId: driverId,
+          txType: 'withdrawal',
+          amount,
+          status: 'approved',
+          orderRef: wd.id,
+          description: `Pencairan saldo driver ke ${String(wdData.bankName || '-')} (${String(wdData.bankAccountNumber || '-')})`,
+          bankName: String(wdData.bankName || ''),
+          bankAccountNumber: String(wdData.bankAccountNumber || ''),
+          bankAccountHolder: String(wdData.bankAccountHolder || ''),
+          processedBy: firebaseUser.uid,
+          createdAt: serverTimestamp(),
+        });
       });
-      showToast(`Penarikan dana driver ditandai ${decision}.`);
+
+      showToast('Pencairan driver disetujui, saldo berkurang permanen & masuk ke Riwayat Ledger.');
       await loadData();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal memproses withdrawal.');
+      const info = buildFirestoreErrorInfo(err, OperationType.WRITE, `withdrawals/${wd.id}`);
+      showToast(err instanceof Error ? err.message : info.error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenRejectModal = (wd: WithdrawalDoc) => {
+    setRejectTarget(wd);
+    setRejectReason('');
+  };
+
+  const handleConfirmRejectWithdrawal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectTarget) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      showToast('Alasan penolakan wajib diisi.');
+      return;
+    }
+    if (!db || !firebaseUser) {
+      showToast('Sesi admin Firebase belum aktif.');
+      return;
+    }
+
+    const wd = rejectTarget;
+    const driverId = String(wd.driverId || '').trim();
+    const amount = Number(wd.amount ?? 0);
+    if (!driverId || !Number.isFinite(amount) || amount <= 0) {
+      showToast('Data penarikan tidak valid.');
+      return;
+    }
+
+    const safeWdId = wd.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+    const firestore = db;
+    setSubmitting(true);
+    try {
+      await runTransaction(firestore, async (tx) => {
+        const wdRef = doc(firestore, 'withdrawals', wd.id);
+        const walletRef = doc(firestore, 'driver_wallets', driverId);
+        const ledgerRef = doc(firestore, 'wallet_transactions', `${safeWdId}_withdraw_rejected`);
+
+        const wdSnap = await tx.get(wdRef);
+        if (!wdSnap.exists()) {
+          throw new Error('Dokumen penarikan tidak ditemukan di Firestore.');
+        }
+        const wdData = wdSnap.data() as Record<string, unknown>;
+        if (wdData.status !== 'pending') {
+          throw new Error('Permintaan penarikan ini sudah diproses sebelumnya.');
+        }
+
+        const walletSnap = await tx.get(walletRef);
+        if (walletSnap.exists()) {
+          const walletData = walletSnap.data() as Record<string, unknown>;
+          const currentAvail = Number(walletData.availableBalance ?? 0);
+          const currentHeld = Number(walletData.heldBalance ?? 0);
+          const currentWithdrawn = Number(walletData.totalWithdrawn ?? 0);
+          const isReserved = wdData.balanceReserved === true;
+          const isDeducted = wdData.deductedOnRequest === true;
+
+          let nextAvail = currentAvail;
+          let nextHeld = currentHeld;
+          if (isReserved || currentHeld >= amount) {
+            const refund = Math.min(currentHeld, amount);
+            nextHeld = currentHeld - refund;
+            nextAvail = currentAvail + (isReserved ? amount : refund);
+          } else if (isDeducted) {
+            nextAvail = currentAvail + amount;
+          }
+
+          if (nextAvail !== currentAvail || nextHeld !== currentHeld) {
+            tx.update(walletRef, {
+              availableBalance: nextAvail,
+              heldBalance: nextHeld,
+              totalWithdrawn: currentWithdrawn,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+
+        tx.update(wdRef, {
+          status: 'rejected',
+          rejectionReason: reason.slice(0, 500),
+          processedBy: firebaseUser.uid,
+          processedByEmail: firebaseUser.email || '',
+          processedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        tx.set(ledgerRef, {
+          walletType: 'driver',
+          ownerId: driverId,
+          txType: 'withdrawal_refund',
+          amount,
+          status: 'rejected',
+          orderRef: wd.id,
+          reason: reason.slice(0, 500),
+          description: `Penarikan ditolak: ${reason.slice(0, 180)}`,
+          bankName: String(wdData.bankName || ''),
+          bankAccountNumber: String(wdData.bankAccountNumber || ''),
+          bankAccountHolder: String(wdData.bankAccountHolder || ''),
+          processedBy: firebaseUser.uid,
+          createdAt: serverTimestamp(),
+        });
+      });
+
+      setRejectTarget(null);
+      setRejectReason('');
+      showToast('Penarikan ditolak, saldo driver dikembalikan & alasan tercatat permanen.');
+      await loadData();
+    } catch (err) {
+      const info = buildFirestoreErrorInfo(err, OperationType.WRITE, `withdrawals/${wd.id}`);
+      showToast(err instanceof Error ? err.message : info.error);
     } finally {
       setSubmitting(false);
     }
@@ -151,7 +463,7 @@ export const CustomerDriverWalletsPage: React.FC = () => {
 
   const totalCustBalance = customerWallets.reduce((s, c) => s + Number(c.balance ?? 0), 0);
   const totalDriverAvail = driverWallets.reduce((s, d) => s + Number(d.availableBalance ?? 0), 0);
-  const pendingWithdrawCount = withdrawals.filter((w) => w.status === 'pending').length;
+  const pendingWithdrawCount = pendingWithdrawals.length;
 
   return (
     <div className="space-y-6">
@@ -311,57 +623,6 @@ export const CustomerDriverWalletsPage: React.FC = () => {
             </div>
           </form>
 
-          {withdrawals.length > 0 && (
-            <div className="rounded-2xl crystal-panel overflow-x-auto">
-              <div className="px-4 py-3 border-b border-white/10 text-xs font-semibold text-white">
-                Permintaan Penarikan Dana Driver (/withdrawals)
-              </div>
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/10 text-slate-400">
-                  <tr>
-                    <th className="p-3.5">ID</th>
-                    <th className="p-3.5">Driver</th>
-                    <th className="p-3.5">Nominal</th>
-                    <th className="p-3.5">Status</th>
-                    <th className="p-3.5 text-right">Aksi Finance</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {withdrawals.map((wd) => (
-                    <tr key={wd.id}>
-                      <td className="p-3.5 font-mono-num text-white">{wd.id}</td>
-                      <td className="p-3.5 font-mono-num text-slate-300">{String(wd.driverId || '-')}</td>
-                      <td className="p-3.5 font-mono-num font-semibold text-white">{formatRupiah(wd.amount)}</td>
-                      <td className="p-3.5">
-                        <SemanticStatusText status={String(wd.status || 'pending').toUpperCase()} tone={wd.status === 'paid' ? 'success' : wd.status === 'rejected' ? 'danger' : 'warning'} />
-                      </td>
-                      <td className="p-3.5 text-right space-x-2">
-                        {wd.status === 'pending' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleWithdrawal(wd.id, 'paid')}
-                              className="min-h-[32px] px-3 rounded-lg bg-emerald-600 text-white font-semibold"
-                            >
-                              Bayar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleWithdrawal(wd.id, 'reject')}
-                              className="min-h-[32px] px-3 rounded-lg bg-rose-600/80 text-white font-semibold"
-                            >
-                              Tolak
-                            </button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
           {driverWallets.length === 0 ? (
             <EmptyCollectionState
               collectionName="driver_wallets"
@@ -396,6 +657,112 @@ export const CustomerDriverWalletsPage: React.FC = () => {
               </table>
             </div>
           )}
+
+          {/* Section Baru: Antrean Penarikan Driver (Firestore /withdrawals status == 'pending') */}
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-semibold text-white">
+                Antrean Penarikan Driver ({pendingWithdrawCount})
+              </h2>
+              <span className="text-xs text-slate-400">
+                Sumber data asli Firestore: /withdrawals (status pending)
+              </span>
+            </div>
+
+            {enrichedPendingWithdrawals.length === 0 ? (
+              <EmptyCollectionState
+                collectionName="withdrawals"
+                title="Belum Ada Antrean Penarikan Driver"
+                description="Semua permintaan penarikan saldo driver dengan status pending akan muncul langsung di daftar ini."
+              />
+            ) : (
+              <div className="rounded-2xl crystal-panel overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 text-slate-400">
+                    <tr>
+                      <th className="p-3.5">Driver</th>
+                      <th className="p-3.5">UID Driver</th>
+                      <th className="p-3.5">Nominal Penarikan</th>
+                      <th className="p-3.5">Bank &amp; Rekening</th>
+                      <th className="p-3.5">Pemilik Rekening</th>
+                      <th className="p-3.5">Tanggal Minta Cair</th>
+                      <th className="p-3.5">Status</th>
+                      <th className="p-3.5 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {enrichedPendingWithdrawals.map((wd) => (
+                      <tr key={wd.id} className="align-middle">
+                        <td className="p-3.5">
+                          <div className="flex items-center gap-2.5 min-w-[160px]">
+                            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-white/15 bg-white/[0.06] flex items-center justify-center text-slate-400">
+                              {wd.resolvedDriverPhoto ? (
+                                <img
+                                  src={wd.resolvedDriverPhoto}
+                                  alt={wd.resolvedDriverName}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <User className="w-4 h-4" />
+                              )}
+                            </div>
+                            <span className="font-semibold text-white truncate">
+                              {wd.resolvedDriverName}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="p-3.5 font-mono-num text-slate-300">
+                          {String(wd.driverId || '-')}
+                        </td>
+                        <td className="p-3.5 font-mono-num font-semibold text-emerald-300">
+                          {formatRupiah(wd.amount)}
+                        </td>
+                        <td className="p-3.5 text-slate-200">
+                          <div className="font-semibold text-white">{String(wd.bankName || '-')}</div>
+                          <div className="font-mono-num text-slate-400">
+                            {String(wd.bankAccountNumber || '-')}
+                          </div>
+                        </td>
+                        <td className="p-3.5 text-slate-200">
+                          {String(wd.bankAccountHolder || '-')}
+                        </td>
+                        <td className="p-3.5 text-slate-400 whitespace-nowrap">
+                          {formatTimestamp(wd.createdAt)}
+                        </td>
+                        <td className="p-3.5">
+                          <SemanticStatusText
+                            status={String(wd.status || 'pending').toUpperCase()}
+                            tone="warning"
+                          />
+                        </td>
+                        <td className="p-3.5 text-right whitespace-nowrap space-x-2">
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => void handleApproveWithdrawal(wd)}
+                            className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Setujui Pencairan</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => handleOpenRejectModal(wd)}
+                            className="min-h-[34px] px-3 rounded-lg bg-rose-600/85 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Tolak</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -407,6 +774,7 @@ export const CustomerDriverWalletsPage: React.FC = () => {
               <div key={tx.id} className="rounded-xl crystal-subtle px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>
                   <span className="font-semibold text-white">{tx.txType || 'tx'}</span> · {tx.walletType} ({tx.ownerId})
+                  {tx.description && <span className="text-slate-400"> · {tx.description}</span>}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-mono-num font-semibold text-white">{formatRupiah(tx.amount)}</span>
@@ -417,6 +785,66 @@ export const CustomerDriverWalletsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <AdminModal
+        open={Boolean(rejectTarget)}
+        title="Tolak Permintaan Penarikan Driver"
+        onClose={() => {
+          if (!submitting) {
+            setRejectTarget(null);
+            setRejectReason('');
+          }
+        }}
+      >
+        {rejectTarget && (
+          <form onSubmit={handleConfirmRejectWithdrawal} className="space-y-4">
+            <div className="rounded-xl crystal-subtle p-3.5 text-xs space-y-1 text-slate-300">
+              <p>
+                Driver: <strong className="text-white">{String(rejectTarget.driverName || driverMetaMap[String(rejectTarget.driverId || '')]?.fullName || rejectTarget.driverId || '-')}</strong>
+              </p>
+              <p>
+                Nominal: <strong className="font-mono-num text-amber-300">{formatRupiah(rejectTarget.amount)}</strong>
+              </p>
+              <p>
+                Tujuan: <strong className="text-white">{String(rejectTarget.bankName || '-')} · {String(rejectTarget.bankAccountNumber || '-')}</strong>
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-200">
+                Alasan Penolakan (Wajib)
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Contoh: Nomor rekening tidak sesuai nama pemilik / data bank tidak valid"
+                className="w-full rounded-xl crystal-input px-3.5 py-2.5 text-sm resize-none"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setRejectTarget(null);
+                  setRejectReason('');
+                }}
+                className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-slate-200"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || !rejectReason.trim()}
+                className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-xs font-semibold text-white"
+              >
+                Konfirmasi Tolak &amp; Kembalikan Saldo
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminModal>
     </div>
   );
 };
