@@ -25,6 +25,7 @@ import {
   isCashPaymentMethod,
   isMidtransPaymentConnected,
 } from '../utils/paymentGateway';
+import { isValidAvatarUrl } from '../utils/imageCompress';
 import {
   AccountVerificationRequest,
   ActiveUserMode,
@@ -233,7 +234,7 @@ interface AppContextValue {
   // Users
   currentUser: UserProfile;
   users: Record<string, UserProfile>;
-  updateCurrentUser: (patch: Partial<UserProfile>) => void;
+  updateCurrentUser: (patch: Partial<UserProfile>) => Promise<void>;
   toggleFollowUser: (userId: string) => void;
 
   // Social Home Feed
@@ -1347,12 +1348,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
         const remoteDriver = await loadDriverProfileDoc(fbUser.uid);
-        const isPermanentHttpUrl = (val?: string) =>
-          Boolean(val && /^https?:\/\//i.test(val.trim()));
+        const isStoredAvatarUrl = (val?: string) => {
+          const trimmed = (val ?? '').trim();
+          return Boolean(trimmed && isValidAvatarUrl(trimmed));
+        };
         const resolvedAvatarUrl =
-          (isPermanentHttpUrl(profile.avatarUrl) ? profile.avatarUrl : '') ||
-          (isPermanentHttpUrl(remoteDriver?.avatarUrl) ? remoteDriver?.avatarUrl : '') ||
-          (isPermanentHttpUrl(fbUser.photoURL ?? undefined) ? fbUser.photoURL ?? '' : '') ||
+          (isStoredAvatarUrl(profile.avatarUrl) ? profile.avatarUrl : '') ||
+          (isStoredAvatarUrl(remoteDriver?.avatarUrl) ? remoteDriver?.avatarUrl : '') ||
+          (isStoredAvatarUrl(fbUser.photoURL ?? undefined) ? fbUser.photoURL ?? '' : '') ||
           undefined;
         try {
           if (typeof window !== 'undefined') {
@@ -1903,17 +1906,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const currentUser = users[currentUserId] ?? users['user-me'] ?? INITIAL_CURRENT_USER;
 
   const updateCurrentUser = useCallback(
-    (patch: Partial<UserProfile>) => {
+    async (patch: Partial<UserProfile>) => {
       const normalizedPatch: Partial<UserProfile> = { ...patch };
       if (normalizedPatch.avatarUrl !== undefined) {
         const trimmed = normalizedPatch.avatarUrl.trim();
-        if (trimmed && !/^https?:\/\//i.test(trimmed)) {
-          // Jangan simpan URL sementara (blob/data) ke state permanen/database.
-          delete normalizedPatch.avatarUrl;
-        } else {
-          normalizedPatch.avatarUrl = trimmed;
+        if (trimmed && !isValidAvatarUrl(trimmed)) {
+          const msg =
+            'Format atau ukuran foto profil tidak valid. Gunakan foto JPG, PNG, atau WebP maksimal 256×256 piksel.';
+          showToast(msg);
+          throw new Error(msg);
+        }
+        normalizedPatch.avatarUrl = trimmed;
+      }
+
+      if (firebaseUid && isFirebaseReady()) {
+        try {
+          await updatePenggunaProfileFields(firebaseUid, normalizedPatch);
+        } catch (err) {
+          let rawMsg = err instanceof Error ? err.message : String(err);
+          try {
+            const parsed = JSON.parse(rawMsg) as { error?: unknown };
+            if (typeof parsed.error === 'string' && parsed.error) {
+              rawMsg = parsed.error;
+            }
+          } catch {
+            // keep rawMsg
+          }
+          const lower = rawMsg.toLowerCase();
+          let friendly = 'Gagal menyimpan perubahan profil ke Firestore. Silakan coba lagi.';
+          if (lower.includes('permission') || lower.includes('insufficient')) {
+            friendly =
+              'Izin menyimpan foto profil ke Firestore ditolak. Pastikan aturan keamanan Firestore (firestore.rules) sudah diperbarui.';
+          } else if (lower.includes('quota') || lower.includes('resource-exhausted')) {
+            friendly = 'Kuota Firestore sedang penuh. Silakan coba lagi nanti.';
+          } else if (
+            lower.includes('maximum allowed size') ||
+            lower.includes('invalid-argument') ||
+            lower.includes('too large')
+          ) {
+            friendly = 'Ukuran foto profil terlalu besar untuk disimpan di Firestore. Pilih foto lain.';
+          } else if (lower.includes('offline') || lower.includes('unavailable') || lower.includes('network')) {
+            friendly = 'Tidak dapat terhubung ke Firestore. Periksa koneksi internet Anda lalu coba lagi.';
+          } else if (rawMsg) {
+            friendly = `Gagal menyimpan profil ke Firestore: ${rawMsg.slice(0, 140)}`;
+          }
+          showToast(friendly);
+          throw new Error(friendly);
         }
       }
+
       setUsers((prev) => ({
         ...prev,
         [currentUserId]: {
@@ -1949,9 +1990,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
       if (firebaseUid && isFirebaseReady()) {
-        void updatePenggunaProfileFields(firebaseUid, normalizedPatch).catch(() => {
-          showToast('Gagal menyimpan perubahan profil');
-        });
         void syncCustomerProfileDoc(firebaseUid, {
           name: normalizedPatch.name,
           username: normalizedPatch.username,

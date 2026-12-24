@@ -77,6 +77,14 @@ service cloud.firestore {
     // =========================================================================
     // VALIDATION HELPERS (JIVLAY APP)
     // =========================================================================
+    function isValidAvatarUrl(val) {
+      return val is string && (
+        val == '' ||
+        (val.size() <= 500 && val.matches('^https?://.*')) ||
+        (val.size() <= 250000 && val.split(',')[0] in ['data:image/jpeg;base64', 'data:image/jpg;base64', 'data:image/png;base64', 'data:image/webp;base64'])
+      );
+    }
+
     function isValidPengguna(data, userId) {
       return data.keys().hasAll(['uid', 'name', 'username', 'initials', 'updatedAt']) &&
         data.keys().hasOnly([
@@ -98,7 +106,7 @@ service cloud.firestore {
         (!('kota_nama' in data) || (data.kota_nama is string && data.kota_nama.size() <= 160)) &&
         (!('kecamatan_id' in data) || data.kecamatan_id == null || data.kecamatan_id is number) &&
         (!('kecamatan_nama' in data) || (data.kecamatan_nama is string && data.kecamatan_nama.size() <= 160)) &&
-        (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+        (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl)) &&
         (!('accentGradient' in data) || (data.accentGradient is string && data.accentGradient.size() <= 100)) &&
         (!('whatsappVerified' in data) || data.whatsappVerified is bool) &&
         (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0)) &&
@@ -133,7 +141,7 @@ service cloud.firestore {
         isValidId(data.authorId) &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
         data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
-        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 500)) &&
+        (!('authorAvatarUrl' in data) || isValidAvatarUrl(data.authorAvatarUrl)) &&
         data.type in ['text', 'photo', 'video'] &&
         data.content is string && data.content.size() <= 2000 &&
         (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
@@ -217,7 +225,7 @@ service cloud.firestore {
         data.uid == driverId &&
         data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
         (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
-        (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+        (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl)) &&
         data.vehicleType in ['motor', 'mobil', 'mobil_l', 'mobil_xl', 'pickup', 'pickup_bak', 'pickup_box', 'box', 'mobil_van', 'engkel', 'van_besar', 'truck'] &&
         (!('vehicleModel' in data) || (data.vehicleModel is string && data.vehicleModel.size() <= 80)) &&
         (!('vehicleColor' in data) || (data.vehicleColor is string && data.vehicleColor.size() <= 40)) &&

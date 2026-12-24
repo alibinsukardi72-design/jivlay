@@ -22,8 +22,7 @@ import {
 } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
-import { compressImageFileToDataUrl } from '../../utils/imageCompress';
-import { uploadProfileAvatarToStorage } from '../../services/firebaseService';
+import { compressProfilePhotoToDataUrl } from '../../utils/imageCompress';
 
 export const ProfileScreen: React.FC = () => {
   const {
@@ -290,79 +289,72 @@ export const EditProfileScreen: React.FC = () => {
   const [username, setUsername] = useState(currentUser.username);
   const [bio, setBio] = useState(currentUser.bio);
   const [avatarUrl, setAvatarUrl] = useState(currentUser.avatarUrl);
-  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [avatarDirty, setAvatarDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [compressing, setCompressing] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!pendingAvatarFile && currentUser.avatarUrl !== avatarUrl) {
+    if (!avatarDirty && currentUser.avatarUrl !== avatarUrl) {
       setAvatarUrl(currentUser.avatarUrl);
     }
-  }, [avatarUrl, currentUser.avatarUrl, pendingAvatarFile]);
+  }, [avatarDirty, avatarUrl, currentUser.avatarUrl]);
 
   useEffect(() => {
     const dirty =
       name !== currentUser.name ||
       username !== currentUser.username ||
       bio !== currentUser.bio ||
-      Boolean(pendingAvatarFile) ||
+      avatarDirty ||
       avatarUrl !== currentUser.avatarUrl;
     setDirtyGuard(dirty);
     return () => setDirtyGuard(false);
-  }, [avatarUrl, bio, currentUser, name, pendingAvatarFile, setDirtyGuard, username]);
+  }, [avatarDirty, avatarUrl, bio, currentUser, name, setDirtyGuard, username]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || compressing) return;
     if (!name.trim() || !username.trim()) {
-      showToast(
-        pickText(
-          lang,
-          'Nama dan username wajib diisi',
-          'Name and username are required',
-          'الاسم واسم المستخدم مطلوبان'
-        )
+      const msg = pickText(
+        lang,
+        'Nama dan username wajib diisi',
+        'Name and username are required',
+        'الاسم واسم المستخدم مطلوبان'
       );
+      setUploadError(msg);
+      showToast(msg);
+      return;
+    }
+
+    if (avatarDirty && !firebaseUid) {
+      const msg = 'Silakan login dengan akun Anda agar foto profil tersimpan di Firestore.';
+      setUploadError(msg);
+      showToast(msg);
       return;
     }
 
     setUploadError('');
-    let finalAvatarUrl = avatarUrl;
-
-    if (pendingAvatarFile) {
-      if (!firebaseUid) {
-        const msg = 'Silakan login dengan akun Anda agar foto profil tersimpan permanen di server.';
-        setUploadError(msg);
-        showToast(msg);
-        return;
-      }
-      setSaving(true);
-      try {
-        finalAvatarUrl = await uploadProfileAvatarToStorage(firebaseUid, pendingAvatarFile);
-        setAvatarUrl(finalAvatarUrl);
-        setPendingAvatarFile(null);
-      } catch (err) {
-        const msg =
-          err instanceof Error && err.message
-            ? err.message
-            : 'Gagal mengunggah foto profil ke penyimpanan permanen.';
-        setUploadError(msg);
-        showToast(msg);
-        setSaving(false);
-        return;
-      }
+    setSaving(true);
+    try {
+      await updateCurrentUser({
+        name: name.trim(),
+        username: username.trim().replace(/^@/, ''),
+        bio: bio.trim(),
+        avatarUrl,
+      });
+      setAvatarDirty(false);
+      setDirtyGuard(false);
+      setSaving(false);
+      goBack();
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal menyimpan foto profil ke Firestore. Silakan coba lagi.';
+      setUploadError(msg);
+      setSaving(false);
     }
-
-    setDirtyGuard(false);
-    updateCurrentUser({
-      name: name.trim(),
-      username: username.trim().replace(/^@/, ''),
-      bio: bio.trim(),
-      avatarUrl: finalAvatarUrl,
-    });
-    setSaving(false);
-    goBack();
   };
 
   return (
@@ -388,27 +380,35 @@ export const EditProfileScreen: React.FC = () => {
                 if (!f) return;
                 setUploadError('');
                 try {
-                  const preview = await compressImageFileToDataUrl(f, 360, 0.75);
-                  setAvatarUrl(preview);
-                  setPendingAvatarFile(f);
-                } catch {
-                  showToast('Gagal memproses foto profil');
+                  setCompressing(true);
+                  const compressedDataUrl = await compressProfilePhotoToDataUrl(f);
+                  setAvatarUrl(compressedDataUrl);
+                  setAvatarDirty(true);
+                } catch (err) {
+                  const msg =
+                    err instanceof Error && err.message
+                      ? err.message
+                      : 'Gagal memproses foto profil. Silakan pilih foto lain.';
+                  setUploadError(msg);
+                  showToast(msg);
+                } finally {
+                  setCompressing(false);
                 }
               }}
               className="hidden"
             />
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || compressing}
               onClick={() => fileRef.current?.click()}
               className="min-h-[42px] px-4 rounded-xl crystal-glass text-xs font-semibold text-white disabled:opacity-60"
             >
               {pickText(lang, 'Ganti Foto Profil', 'Change Profile Photo', 'تغيير صورة الملف')}
             </button>
           </div>
-          {pendingAvatarFile && !uploadError && (
+          {avatarDirty && !uploadError && (
             <p className="text-[11px] text-cyan-200">
-              Tekan Simpan Perubahan untuk mengunggah foto secara permanen ke akun Anda.
+              Tekan Simpan Perubahan untuk menyimpan foto profil ke akun Anda.
             </p>
           )}
           {uploadError && (
@@ -456,12 +456,14 @@ export const EditProfileScreen: React.FC = () => {
 
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || compressing}
           className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold disabled:opacity-60"
         >
           {saving
-            ? pickText(lang, 'Mengunggah & Menyimpan...', 'Uploading & Saving...', 'جارٍ الرفع والحفظ...')
-            : pickText(lang, 'Simpan Perubahan', 'Save Changes', 'حفظ التغييرات')}
+            ? pickText(lang, 'Menyimpan...', 'Saving...', 'جارٍ الحفظ...')
+            : compressing
+              ? pickText(lang, 'Memproses foto...', 'Processing photo...', 'جارٍ معالجة الصورة...')
+              : pickText(lang, 'Simpan Perubahan', 'Save Changes', 'حفظ التغييرات')}
         </button>
       </form>
     </div>

@@ -255,7 +255,21 @@ export const HomeScreen: React.FC = () => {
             {/* Mixed Vertical Social Feed (Bagian 4.D) */}
             <div className="space-y-4">
               {posts.map((post) => {
-                const author = users[post.authorId] ?? currentUser;
+                const rawAuthor = users[post.authorId];
+                const author = rawAuthor
+                  ? {
+                      ...rawAuthor,
+                      avatarUrl: rawAuthor.avatarUrl || post.authorAvatarUrl,
+                    }
+                  : post.authorId === currentUser.id
+                    ? currentUser
+                    : {
+                        ...currentUser,
+                        id: post.authorId,
+                        name: 'Pengguna JIVLAY',
+                        initials: 'JV',
+                        avatarUrl: post.authorAvatarUrl,
+                      };
                 const linkedVideo = post.videoId ? videos.find((v) => v.id === post.videoId) : undefined;
 
                 return (

@@ -115,6 +115,7 @@ export interface SocialPost {
   id: string;
   type: FeedItemType;
   authorId: string;
+  authorAvatarUrl?: string;
   timestamp: string;
   content: string;
   imageUrl?: string;

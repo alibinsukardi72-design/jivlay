@@ -37,9 +37,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage';
-import { auth, db, functions, googleProvider, isFirebaseConfigured, storage } from '../config/firebase';
-import { compressImageFileToBlob } from '../utils/imageCompress';
+import { auth, db, functions, googleProvider, isFirebaseConfigured } from '../config/firebase';
+import { isValidAvatarUrl } from '../utils/imageCompress';
 import {
   AppNotification,
   ChatMessage,
@@ -332,7 +331,7 @@ export async function upsertPenggunaProfile(
         typeof existing?.followingCount === 'number' ? existing.followingCount : 0;
       const postsCount = typeof existing?.postsCount === 'number' ? existing.postsCount : 0;
 
-      const safeAvatarUrl = sanitizeExternalHttpUrl(avatarUrl);
+      const safeAvatarUrl = sanitizeAvatarUrl(avatarUrl);
       if (!snap.exists()) {
         const createPayload: Record<string, unknown> = {
           uid: fbUser.uid,
@@ -471,10 +470,11 @@ export async function updatePenggunaProfileFields(
     if (patch.kecamatan_id !== undefined) cleanPatch.kecamatan_id = patch.kecamatan_id ?? null;
     if (patch.kecamatan_nama !== undefined) cleanPatch.kecamatan_nama = (patch.kecamatan_nama ?? '').slice(0, 160);
     if (patch.avatarUrl !== undefined) {
-      const safeAvatar = sanitizeExternalHttpUrl(patch.avatarUrl);
-      if (safeAvatar || patch.avatarUrl === '') {
-        cleanPatch.avatarUrl = safeAvatar;
+      const trimmed = patch.avatarUrl.trim();
+      if (trimmed && !isValidAvatarUrl(trimmed)) {
+        throw new Error('Format atau ukuran foto profil tidak valid. Silakan pilih foto lain.');
       }
+      cleanPatch.avatarUrl = trimmed;
     }
     if (patch.whatsappVerified !== undefined) cleanPatch.whatsappVerified = patch.whatsappVerified;
     if (Object.keys(cleanPatch).length > 1) {
@@ -566,7 +566,7 @@ export async function createPostinganDoc(payload: {
       authorId: payload.authorId,
       authorName: payload.authorName.slice(0, 80),
       authorInitials: payload.authorInitials.slice(0, 4),
-      authorAvatarUrl: (payload.authorAvatarUrl ?? '').slice(0, 500),
+      authorAvatarUrl: sanitizeAvatarUrl(payload.authorAvatarUrl),
       type: payload.type,
       content: payload.content.slice(0, 2000),
       imageUrl: (payload.imageUrl ?? '').slice(0, 500),
@@ -688,6 +688,10 @@ export function subscribePostinganFeed(
           type:
             d.type === 'photo' || d.type === 'video' || d.type === 'text' ? d.type : 'text',
           authorId: typeof d.authorId === 'string' ? d.authorId : 'user-me',
+          authorAvatarUrl:
+            typeof d.authorAvatarUrl === 'string' && d.authorAvatarUrl
+              ? d.authorAvatarUrl
+              : undefined,
           timestamp: formatFirestoreTime(d.createdAt),
           content: typeof d.content === 'string' ? d.content : '',
           imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
@@ -1160,51 +1164,11 @@ function sanitizeExternalHttpUrl(url?: string): string {
   return trimmed.slice(0, 500);
 }
 
-export async function uploadProfileAvatarToStorage(
-  uid: string,
-  file: File
-): Promise<string> {
-  if (!storage || !auth?.currentUser || auth.currentUser.uid !== uid) {
-    throw new Error('Akun belum masuk ke server. Silakan login kembali lalu unggah foto profil.');
-  }
-  if (!file.type.startsWith('image/')) {
-    throw new Error('File foto profil harus berupa gambar (JPG/PNG/WebP).');
-  }
-  const blob = await compressImageFileToBlob(file, 512, 0.82);
-  if (blob.size > 2 * 1024 * 1024) {
-    throw new Error('Ukuran foto profil terlalu besar (maksimal 2 MB).');
-  }
-  const path = `avatars/${uid}/profile_${Date.now()}.jpg`;
-  try {
-    const fileRef = storageRef(storage, path);
-    await uploadBytes(fileRef, blob, {
-      contentType: 'image/jpeg',
-      cacheControl: 'public, max-age=31536000',
-    });
-    const downloadUrl = await getDownloadURL(fileRef);
-    const safeUrl = sanitizeExternalHttpUrl(downloadUrl);
-    if (!safeUrl) {
-      throw new Error('URL foto profil permanen tidak valid.');
-    }
-    try {
-      await updateProfile(auth.currentUser, { photoURL: safeUrl });
-    } catch {
-      // Non-fatal: Firestore tetap menjadi sumber utama URL foto profil.
-    }
-    return safeUrl;
-  } catch (error) {
-    const code =
-      typeof error === 'object' && error !== null && 'code' in error
-        ? String((error as { code?: unknown }).code)
-        : '';
-    if (code === 'storage/unauthorized') {
-      throw new Error('Izin unggah ke Firebase Storage ditolak. Pastikan storage.rules sudah dipasang.');
-    }
-    if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found') {
-      throw new Error('Firebase Storage belum aktif di proyek Firebase. Aktifkan Storage di Firebase Console.');
-    }
-    throw new Error('Gagal mengunggah foto profil ke penyimpanan permanen. Coba lagi.');
-  }
+function sanitizeAvatarUrl(url?: string): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  return isValidAvatarUrl(trimmed) ? trimmed : '';
 }
 
 export async function syncDriverProfileDoc(
@@ -1235,7 +1199,7 @@ export async function syncDriverProfileDoc(
       uid,
       fullName: (profile.fullName || 'Partner JIVLAY').slice(0, 80),
       city: (profile.city || 'Indonesia').slice(0, 80),
-      avatarUrl: sanitizeExternalHttpUrl(profile.avatarUrl),
+      avatarUrl: sanitizeAvatarUrl(profile.avatarUrl),
       vehicleType: profile.serviceClass || (profile.vehicleType === 'mobil' ? 'mobil' : 'motor'),
       vehicleModel: (profile.vehicleModel || '').slice(0, 80),
       plateNumber: (profile.plateNumber || '').slice(0, 24),
@@ -1413,7 +1377,7 @@ export async function syncCustomerProfileDoc(
     if (profile.kecamatan_nama !== undefined) payload.kecamatan_nama = (profile.kecamatan_nama ?? '').slice(0, 160);
     if (profile.phone !== undefined) payload.phone = profile.phone.slice(0, 24);
     if (profile.avatarUrl !== undefined) {
-      const safeAvatar = sanitizeExternalHttpUrl(profile.avatarUrl);
+      const safeAvatar = sanitizeAvatarUrl(profile.avatarUrl);
       if (safeAvatar || profile.avatarUrl === '') {
         payload.avatarUrl = safeAvatar;
       }
