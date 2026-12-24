@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  Copy,
   Crosshair,
   Layers,
   LocateFixed,
@@ -49,6 +48,11 @@ import {
   type PricingConfig,
   subscribePricingConfig,
 } from '../../services/firebaseService';
+import {
+  NON_CASH_UNAVAILABLE_MESSAGE,
+  isCashPaymentMethod,
+  isMidtransPaymentConnected,
+} from '../../utils/paymentGateway';
 import { calculateSurgePricing } from '../../utils/surgePricing';
 import { reverseGeocodeHumanLabel } from '../../utils/jivlaySound';
 import { buildWhatsappUrl } from '../../utils/whatsapp';
@@ -76,8 +80,6 @@ type FuturisticVehicleId =
   | 'van_besar';
 
 type PaymentOptionId = 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'jivpay';
-type BankCode = 'BCA' | 'BRI' | 'Mandiri' | 'BNI';
-type EwalletCode = 'GoPay' | 'OVO' | 'DANA' | 'ShopeePay';
 
 interface PaymentOptionConfig {
   id: PaymentOptionId;
@@ -130,98 +132,6 @@ const PAYMENT_OPTIONS: PaymentOptionConfig[] = [
     image: payJivpayImg,
   },
 ];
-
-const BANK_CODES: BankCode[] = ['BCA', 'BRI', 'Mandiri', 'BNI'];
-const EWALLET_CODES: EwalletCode[] = ['GoPay', 'OVO', 'DANA', 'ShopeePay'];
-const TOPUP_PRESETS = [25000, 50000, 100000, 200000];
-
-const BANK_VA_PREFIX: Record<BankCode, string> = {
-  BCA: '82770',
-  BRI: '88810',
-  Mandiri: '89508',
-  BNI: '80220',
-};
-
-function generateVirtualAccount(bank: BankCode, seedSource: string): string {
-  const digits = seedSource.replace(/\D/g, '');
-  const tail = (digits.length >= 10 ? digits.slice(-10) : `812${digits}4920371`).slice(0, 10);
-  return `${BANK_VA_PREFIX[bank]}${tail}`;
-}
-
-function formatVaDisplay(va: string): string {
-  return va.replace(/(\d{5})(\d{5})(\d+)/, '$1 $2 $3');
-}
-
-const QrisMatrixSvg: React.FC<{ value: string }> = ({ value }) => {
-  const size = 25;
-  const cells = useMemo(() => {
-    let hash = 2166136261;
-    for (let i = 0; i < value.length; i += 1) {
-      hash ^= value.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const isFinder = (r: number, c: number) => {
-      const topLeft = r < 7 && c < 7;
-      const topRight = r < 7 && c >= size - 7;
-      const bottomLeft = r >= size - 7 && c < 7;
-      return topLeft || topRight || bottomLeft;
-    };
-    const drawFinder = (r: number, c: number, ox: number, oy: number) => {
-      const dr = r - oy;
-      const dc = c - ox;
-      if (dr === 0 || dr === 6 || dc === 0 || dc === 6) return true;
-      if (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4) return true;
-      return false;
-    };
-    const filled: Array<{ r: number; c: number }> = [];
-    for (let r = 0; r < size; r += 1) {
-      for (let c = 0; c < size; c += 1) {
-        let on = false;
-        if (r < 7 && c < 7) {
-          on = drawFinder(r, c, 0, 0);
-        } else if (r < 7 && c >= size - 7) {
-          on = drawFinder(r, c, size - 7, 0);
-        } else if (r >= size - 7 && c < 7) {
-          on = drawFinder(r, c, 0, size - 7);
-        } else if (r === 6 || c === 6) {
-          on = (r + c) % 2 === 0;
-        } else if (r >= 16 && r <= 20 && c >= 16 && c <= 20) {
-          const ar = r - 16;
-          const ac = c - 16;
-          on = ar === 0 || ar === 4 || ac === 0 || ac === 4 || (ar === 2 && ac === 2);
-        } else if (!isFinder(r, c)) {
-          hash ^= (r * 31 + c * 17 + 7);
-          hash = Math.imul(hash, 16777619);
-          on = ((hash >>> 0) % 100) < 48;
-        }
-        if (on) filled.push({ r, c });
-      }
-    }
-    return filled;
-  }, [value]);
-
-  return (
-    <svg
-      viewBox={`0 0 ${size} ${size}`}
-      role="img"
-      aria-label="Kode QR pembayaran QRIS"
-      className="w-44 h-44 mx-auto block"
-      shapeRendering="crispEdges"
-    >
-      <rect width={size} height={size} fill="#ffffff" />
-      {cells.map((cell) => (
-        <rect
-          key={`${cell.r}-${cell.c}`}
-          x={cell.c}
-          y={cell.r}
-          width={1}
-          height={1}
-          fill="#060a18"
-        />
-      ))}
-    </svg>
-  );
-};
 
 interface FuturisticVehicleOption {
   id: FuturisticVehicleId;
@@ -699,16 +609,10 @@ const CustomerGojekBooking: React.FC = () => {
     showToast,
     probeDeviceGps,
     currentUser,
-    jivpayBalance,
-    topUpJivpayBalance,
   } = useApp();
 
   const [selectedVehicleId, setSelectedVehicleId] = useState<FuturisticVehicleId | null>(null);
-  const [selectedPaymentId, setSelectedPaymentId] = useState<PaymentOptionId | null>(null);
-  const [selectedBank, setSelectedBank] = useState<BankCode | null>(null);
-  const [selectedEwallet, setSelectedEwallet] = useState<EwalletCode | null>(null);
-  const [topUpModalOpen, setTopUpModalOpen] = useState(false);
-  const [customTopUp, setCustomTopUp] = useState('');
+  const [selectedPaymentId, setSelectedPaymentId] = useState<PaymentOptionId | null>('cash');
 
   // Both Pickup & Destination ALWAYS start EMPTY (no auto-GPS, no hardcoded address)
   const [pickup, setPickup] = useState('');
@@ -875,51 +779,21 @@ const CustomerGojekBooking: React.FC = () => {
     () => PAYMENT_OPTIONS.find((p) => p.id === selectedPaymentId) ?? null,
     [selectedPaymentId]
   );
-  const previewVaNumber = useMemo(() => {
-    if (!selectedBank) return '';
-    return generateVirtualAccount(selectedBank, currentUser.phone || currentUser.id || '81234567890');
-  }, [currentUser.id, currentUser.phone, selectedBank]);
-  const isJivpayInsufficient = Boolean(
-    selectedPaymentId === 'jivpay' && activeFareInfo && jivpayBalance < activeFareInfo.finalFare
-  );
-  const needsBankPick = selectedPaymentId === 'bank_transfer' && !selectedBank;
-  const needsEwalletPick = selectedPaymentId === 'ewallet' && !selectedEwallet;
   const canSubmitOrder = Boolean(
     selectedVehicle &&
       activeFareInfo &&
       selectedPayment &&
-      !needsBankPick &&
-      !needsEwalletPick &&
-      !isJivpayInsufficient
+      (isMidtransPaymentConnected || selectedPayment.id === 'cash')
   );
 
   const ctaLabel = useMemo(() => {
     if (!selectedVehicle || !activeFareInfo) return 'Pesan Sekarang';
     if (!selectedPayment) return 'Pilih Metode Pembayaran dulu';
-    if (needsBankPick) return 'Pilih Bank Virtual Account dulu';
-    if (needsEwalletPick) return 'Pilih E-Wallet dulu';
-    if (isJivpayInsufficient) return 'Saldo tidak cukup, Top Up dulu';
+    if (!isMidtransPaymentConnected && selectedPayment.id !== 'cash') {
+      return 'Gunakan Pembayaran Tunai';
+    }
     return `Pesan Sekarang · ${selectedPayment.ctaSuffix}`;
-  }, [activeFareInfo, isJivpayInsufficient, needsBankPick, needsEwalletPick, selectedPayment, selectedVehicle]);
-
-  const handleCopyVa = async (vaText: string) => {
-    try {
-      await navigator.clipboard.writeText(vaText);
-      showToast('Nomor Virtual Account disalin');
-    } catch {
-      showToast('Salin nomor VA secara manual');
-    }
-  };
-
-  const handleConfirmTopUp = (amount: number) => {
-    if (!Number.isFinite(amount) || amount < 1000) {
-      showToast('Minimal Top Up Rp 1.000');
-      return;
-    }
-    topUpJivpayBalance(amount);
-    setCustomTopUp('');
-    setTopUpModalOpen(false);
-  };
+  }, [activeFareInfo, selectedPayment, selectedVehicle]);
 
   const geocodeFirstMatch = async (query: string): Promise<PlaceSuggestion | null> => {
     const clean = query.trim();
@@ -1023,17 +897,8 @@ const CustomerGojekBooking: React.FC = () => {
       showToast('Pilih Metode Pembayaran dulu');
       return;
     }
-    if (needsBankPick) {
-      showToast('Pilih bank Virtual Account terlebih dahulu');
-      return;
-    }
-    if (needsEwalletPick) {
-      showToast('Pilih E-Wallet terlebih dahulu');
-      return;
-    }
-    if (isJivpayInsufficient) {
-      showToast('Saldo tidak cukup, Top Up dulu');
-      setTopUpModalOpen(true);
+    if (!isMidtransPaymentConnected && selectedPayment.id !== 'cash') {
+      showToast(NON_CASH_UNAVAILABLE_MESSAGE);
       return;
     }
 
@@ -1076,19 +941,13 @@ const CustomerGojekBooking: React.FC = () => {
       lng: Number((finalPickupCoords.lng + 0.015).toFixed(6)),
     };
 
+    if (!isMidtransPaymentConnected && selectedPayment.id !== 'cash') {
+      showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
     setDirtyGuard(false);
     setPickupConfirmOpen(false);
-
-    const subProvider =
-      selectedPayment.id === 'bank_transfer'
-        ? (selectedBank ?? undefined)
-        : selectedPayment.id === 'ewallet'
-          ? (selectedEwallet ?? undefined)
-          : undefined;
-    const vaNumber =
-      selectedPayment.id === 'bank_transfer' && selectedBank
-        ? generateVirtualAccount(selectedBank, `${currentUser.phone || ''}${Date.now()}`)
-        : undefined;
 
     createDemoRide({
       type: selectedVehicle.rideType,
@@ -1108,10 +967,8 @@ const CustomerGojekBooking: React.FC = () => {
         Number((haversineDistanceKm(finalPickupCoords, finalDestCoords) * 1.25).toFixed(1))
       ),
       etaMinutes: activeFareInfo.etaMinutes,
-      paymentMethod: selectedPayment.method,
-      paymentStatus: selectedPayment.id === 'jivpay' ? 'PAID' : 'PENDING',
-      paymentSubProvider: subProvider,
-      virtualAccountNumber: vaNumber,
+      paymentMethod: 'Tunai',
+      paymentStatus: 'PENDING',
     });
     navigate({ screen: 'mobility-ride-active' });
   };
@@ -1555,12 +1412,12 @@ const CustomerGojekBooking: React.FC = () => {
                   aria-label="Metode Pembayaran"
                 >
                   {PAYMENT_OPTIONS.map((opt) => {
-                    const isSelected = selectedPaymentId === opt.id;
-                    const hasPaymentSelection = selectedPaymentId !== null;
-                    const subtitle =
-                      opt.id === 'jivpay'
-                        ? `Saldo Anda: ${formatRupiah(jivpayBalance)}`
-                        : opt.subtitle;
+                    const isCash = opt.id === 'cash';
+                    const isUnavailable = !isMidtransPaymentConnected && !isCash;
+                    const isSelected = selectedPaymentId === opt.id && !isUnavailable;
+                    const subtitle = isUnavailable
+                      ? 'Belum tersedia · Gunakan Tunai'
+                      : opt.subtitle;
 
                     return (
                       <div key={opt.id} className="space-y-1.5">
@@ -1568,12 +1425,19 @@ const CustomerGojekBooking: React.FC = () => {
                           type="button"
                           role="radio"
                           aria-checked={isSelected}
-                          onClick={() => setSelectedPaymentId(opt.id)}
+                          aria-disabled={isUnavailable}
+                          onClick={() => {
+                            if (isUnavailable) {
+                              showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                              return;
+                            }
+                            setSelectedPaymentId(opt.id);
+                          }}
                           className={`w-full rounded-2xl p-2.5 flex items-center gap-3 text-left transition-all duration-200 ${
                             isSelected
                               ? 'bg-emerald-50 border-2 border-emerald-500 shadow-[0_6px_18px_rgba(16,185,129,0.16)] opacity-100'
-                              : hasPaymentSelection
-                                ? 'bg-white border border-slate-200/80 opacity-70 hover:opacity-100'
+                              : isUnavailable
+                                ? 'bg-slate-50 border border-slate-200/80 opacity-65 hover:opacity-85'
                                 : 'bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
                           }`}
                         >
@@ -1582,18 +1446,28 @@ const CustomerGojekBooking: React.FC = () => {
                               src={opt.image}
                               alt={opt.title}
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
+                              className={`w-full h-full object-cover ${isUnavailable ? 'grayscale' : ''}`}
                             />
                           </div>
                           <div className="min-w-0 flex-1">
                             <p
                               className={`font-display text-[13px] font-bold leading-tight truncate ${
-                                isSelected ? 'text-emerald-800' : 'text-slate-900'
+                                isSelected
+                                  ? 'text-emerald-800'
+                                  : isUnavailable
+                                    ? 'text-slate-500'
+                                    : 'text-slate-900'
                               }`}
                             >
                               {opt.title}
                             </p>
-                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{subtitle}</p>
+                            <p
+                              className={`text-[11px] truncate mt-0.5 ${
+                                isUnavailable ? 'text-amber-700' : 'text-slate-500'
+                              }`}
+                            >
+                              {subtitle}
+                            </p>
                           </div>
                           <div
                             className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
@@ -1605,120 +1479,6 @@ const CustomerGojekBooking: React.FC = () => {
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </div>
                         </button>
-
-                        {/* Transfer Bank / Virtual Account sub-selector */}
-                        {isSelected && opt.id === 'bank_transfer' && (
-                          <div className="ml-2 mr-1 p-3 rounded-xl bg-white border border-emerald-200 shadow-sm space-y-2.5">
-                            <p className="text-[11px] font-semibold text-slate-800">
-                              Pilih Bank Virtual Account
-                            </p>
-                            <div className="grid grid-cols-4 gap-1.5">
-                              {BANK_CODES.map((bank) => {
-                                const active = selectedBank === bank;
-                                return (
-                                  <button
-                                    key={bank}
-                                    type="button"
-                                    onClick={() => setSelectedBank(bank)}
-                                    className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-all ${
-                                      active
-                                        ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
-                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'
-                                    }`}
-                                  >
-                                    {bank}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {selectedBank && previewVaNumber && (
-                              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="text-[10px] text-slate-500">
-                                    No. Virtual Account {selectedBank}
-                                  </p>
-                                  <p className="font-mono-num text-xs font-bold text-slate-900 tracking-wider truncate">
-                                    {formatVaDisplay(previewVaNumber)}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCopyVa(previewVaNumber)}
-                                  className="shrink-0 min-h-[34px] px-3 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-[11px] font-semibold text-emerald-800 flex items-center gap-1"
-                                >
-                                  <Copy className="w-3 h-3" />
-                                  <span>Salin</span>
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* E-Wallet sub-selector */}
-                        {isSelected && opt.id === 'ewallet' && (
-                          <div className="ml-2 mr-1 p-3 rounded-xl bg-white border border-emerald-200 shadow-sm space-y-2">
-                            <p className="text-[11px] font-semibold text-slate-800">
-                              Pilih E-Wallet
-                            </p>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                              {EWALLET_CODES.map((wallet) => {
-                                const active = selectedEwallet === wallet;
-                                return (
-                                  <button
-                                    key={wallet}
-                                    type="button"
-                                    onClick={() => setSelectedEwallet(wallet)}
-                                    className={`min-h-[38px] rounded-xl text-[11px] font-bold border transition-all ${
-                                      active
-                                        ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
-                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400'
-                                    }`}
-                                  >
-                                    {wallet}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {selectedEwallet && (
-                              <p className="text-[11px] text-emerald-700 font-medium">
-                                Terhubung ke {selectedEwallet} untuk pembayaran instan setelah pesan.
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Saldo JIVPay balance warning & Top Up */}
-                        {isSelected && opt.id === 'jivpay' && (
-                          <div
-                            className={`ml-2 mr-1 p-3 rounded-xl border flex items-center justify-between gap-2 ${
-                              isJivpayInsufficient
-                                ? 'bg-rose-50 border-rose-200'
-                                : 'bg-emerald-50 border-emerald-200'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <p
-                                className={`text-[11px] font-semibold ${
-                                  isJivpayInsufficient ? 'text-rose-700' : 'text-emerald-800'
-                                }`}
-                              >
-                                {isJivpayInsufficient
-                                  ? 'Saldo tidak cukup, Top Up dulu'
-                                  : 'Saldo cukup · Terpotong otomatis'}
-                              </p>
-                              <p className="font-mono-num text-[11px] text-slate-600">
-                                Saldo Anda: {formatRupiah(jivpayBalance)}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setTopUpModalOpen(true)}
-                              className="shrink-0 min-h-[36px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
-                            >
-                              Top Up
-                            </button>
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -2049,70 +1809,6 @@ const CustomerGojekBooking: React.FC = () => {
         </div>
       )}
 
-      {/* Inline Top Up JIVPay Modal (Light Theme) */}
-      {topUpModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Top Up Saldo JIVPay"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/50 backdrop-blur-sm"
-        >
-          <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 p-5 space-y-4 shadow-2xl pb-safe sm:pb-5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="font-display text-base font-bold text-slate-900">Top Up Saldo JIVPay</h3>
-                <p className="font-mono-num text-xs text-slate-500">
-                  Saldo saat ini: {formatRupiah(jivpayBalance)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTopUpModalOpen(false)}
-                aria-label="Tutup Top Up"
-                className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {TOPUP_PRESETS.map((amount) => (
-                <button
-                  key={amount}
-                  type="button"
-                  onClick={() => handleConfirmTopUp(amount)}
-                  className="min-h-[46px] rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 font-mono-num text-sm font-bold text-slate-900 transition-all"
-                >
-                  +{formatRupiah(amount)}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-[11px] text-slate-500">Nominal lainnya</label>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  min={1000}
-                  step={1000}
-                  inputMode="numeric"
-                  value={customTopUp}
-                  onChange={(e) => setCustomTopUp(e.target.value)}
-                  placeholder="Contoh: 75000"
-                  className="flex-1 min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 font-mono-num focus:outline-none focus:border-indigo-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleConfirmTopUp(Number(customTopUp))}
-                  className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-                >
-                  Isi
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </form>
   );
 };
@@ -2225,7 +1921,6 @@ export const MobilityRideActiveScreen: React.FC = () => {
     rideHistory,
     advanceRideStatus,
     completeRideWithRating,
-    markRidePaymentPaid,
     openCustomerDriverChat,
     showToast,
     navigate,
@@ -2444,109 +2139,38 @@ export const MobilityRideActiveScreen: React.FC = () => {
             </span>
           </div>
 
-          {/* QRIS Code & Confirmation */}
-          {ride.paymentMethod === 'QRIS' && ride.paymentStatus !== 'PAID' && (
-            <div className="pt-2 space-y-3 border-t border-white/[0.08]">
-              <div className="rounded-2xl bg-white p-3.5 text-center space-y-1.5 shadow-lg">
-                <p className="text-[11px] font-extrabold tracking-widest text-slate-900">
-                  QRIS · JIVLAY
-                </p>
-                <QrisMatrixSvg value={`${ride.id}-${ride.estimatedFare}`} />
-                <p className="font-mono-num text-xs font-bold text-slate-900">
-                  {formatRupiah(ride.estimatedFare)}
-                </p>
-              </div>
-              <p className="text-[11px] text-slate-300 text-center">
-                Scan QR ini dari GoPay, OVO, DANA, ShopeePay, atau mBanking Anda.
-              </p>
-              <button
-                type="button"
-                onClick={() => markRidePaymentPaid(ride.id)}
-                className="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
-              >
-                Saya Sudah Bayar QRIS
-              </button>
-            </div>
-          )}
-
-          {/* Transfer Bank / Virtual Account */}
-          {ride.paymentMethod === 'Transfer Bank' && ride.paymentStatus !== 'PAID' && (
+          {/* Non-cash payments disabled until Midtrans payment gateway + webhook verification is connected */}
+          {!isCashPaymentMethod(ride.paymentMethod) && ride.paymentStatus !== 'PAID' && (
             <div className="pt-2 space-y-2.5 border-t border-white/[0.08]">
-              <div className="rounded-xl bg-black/35 border border-white/10 p-3 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[10px] text-slate-400">
-                    Nomor Virtual Account {ride.paymentSubProvider || 'Bank'}
-                  </p>
-                  <p className="font-mono-num text-sm font-bold text-emerald-300 tracking-wider truncate">
-                    {formatVaDisplay(
-                      ride.virtualAccountNumber ||
-                        generateVirtualAccount('BCA', ride.id)
-                    )}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const va =
-                      ride.virtualAccountNumber || generateVirtualAccount('BCA', ride.id);
-                    navigator.clipboard
-                      ?.writeText(va)
-                      .then(() => showToast('Nomor Virtual Account disalin'))
-                      .catch(() => showToast('Salin nomor VA secara manual'));
-                  }}
-                  className="shrink-0 min-h-[34px] px-3 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 flex items-center gap-1"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Salin</span>
-                </button>
+              <div className="rounded-xl bg-amber-500/15 border border-amber-400/35 p-3 text-[11px] text-amber-100 leading-relaxed">
+                {NON_CASH_UNAVAILABLE_MESSAGE}
               </div>
               <button
                 type="button"
-                onClick={() => markRidePaymentPaid(ride.id)}
-                className="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
+                onClick={() => showToast(NON_CASH_UNAVAILABLE_MESSAGE)}
+                className="w-full min-h-[44px] rounded-xl bg-white/[0.08] border border-white/15 text-slate-200 text-xs font-bold"
               >
-                Saya Sudah Transfer
-              </button>
-            </div>
-          )}
-
-          {/* E-Wallet payment trigger */}
-          {ride.paymentMethod === 'E-Wallet' && ride.paymentStatus !== 'PAID' && (
-            <div className="pt-2 space-y-2.5 border-t border-white/[0.08]">
-              <p className="text-[11px] text-slate-300">
-                Terhubung dengan {ride.paymentSubProvider || 'E-Wallet'}. Tekan tombol di bawah untuk menyelesaikan pembayaran.
-              </p>
-              <button
-                type="button"
-                onClick={() => markRidePaymentPaid(ride.id)}
-                className="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
-              >
-                Bayar dengan {ride.paymentSubProvider || 'E-Wallet'}
+                Pembayaran {ride.paymentMethod} (Belum Tersedia)
               </button>
             </div>
           )}
 
           {/* Tunai / Cash info */}
-          {(!ride.paymentMethod || ride.paymentMethod === 'Tunai') &&
-            ride.paymentStatus !== 'PAID' && (
-              <p className="text-[11px] text-slate-300 pt-1 border-t border-white/[0.08]">
-                Bayar uang tunai sebesar{' '}
-                <strong className="font-mono-num text-white">
-                  {formatRupiah(ride.estimatedFare)}
-                </strong>{' '}
-                langsung ke Driver saat tiba di tujuan.
-              </p>
-            )}
+          {isCashPaymentMethod(ride.paymentMethod) && ride.paymentStatus !== 'PAID' && (
+            <p className="text-[11px] text-slate-300 pt-1 border-t border-white/[0.08]">
+              Bayar uang tunai sebesar{' '}
+              <strong className="font-mono-num text-white">
+                {formatRupiah(ride.estimatedFare)}
+              </strong>{' '}
+              langsung ke Driver saat tiba di tujuan.
+            </p>
+          )}
 
           {/* Paid state message */}
           {ride.paymentStatus === 'PAID' && (
             <div className="pt-1 border-t border-white/[0.08] flex items-center gap-2 text-xs text-emerald-300 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>
-                {ride.paymentMethod === 'Saldo JIVPay'
-                  ? 'Sudah Dibayar · Saldo JIVPay terpotong otomatis'
-                  : 'Pembayaran lunas terkonfirmasi'}
-              </span>
+              <span>Pembayaran lunas terkonfirmasi</span>
             </div>
           )}
         </div>

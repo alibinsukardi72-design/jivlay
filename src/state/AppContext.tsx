@@ -21,6 +21,11 @@ import {
   isPassengerCarServiceClass,
 } from '../utils/driverCompliance';
 import {
+  NON_CASH_UNAVAILABLE_MESSAGE,
+  isCashPaymentMethod,
+  isMidtransPaymentConnected,
+} from '../utils/paymentGateway';
+import {
   AccountVerificationRequest,
   ActiveUserMode,
   ActivityItem,
@@ -442,7 +447,7 @@ interface AppContextValue {
     paymentStatus?: 'PENDING' | 'PAID';
     paymentSubProvider?: string;
     virtualAccountNumber?: string;
-  }) => RideBooking;
+  }) => RideBooking | null;
   advanceRideStatus: (rideId: string) => void;
   completeRideWithRating: (rideId: string, rating: number, review: string) => void;
   createFoodCourierOrder: (
@@ -2474,17 +2479,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const topUpJivpayBalance = useCallback(
-    (amount: number) => {
-      const safeAmount = Math.max(0, Math.round(amount));
+    (_amount: number) => {
+      if (!isMidtransPaymentConnected) {
+        showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+        return;
+      }
+      const safeAmount = Math.max(0, Math.round(_amount));
       if (!safeAmount) return;
-      setJivpayBalance((prev) => prev + safeAmount);
-      showToast(`Top Up Saldo JIVPay berhasil +Rp ${safeAmount.toLocaleString('id-ID')}`);
+      showToast(NON_CASH_UNAVAILABLE_MESSAGE);
     },
     [showToast]
   );
 
   const markRidePaymentPaid = useCallback(
     (rideId: string) => {
+      const matchedRide =
+        (activeRide?.id === rideId ? activeRide : undefined) ??
+        liveRideHistory.find((r) => r.id === rideId) ??
+        demoRideHistory.find((r) => r.id === rideId) ??
+        driverOrders.find((o) => o.customerOrderId === rideId || o.id === rideId);
+
+      if (!isMidtransPaymentConnected && !isCashPaymentMethod(matchedRide?.paymentMethod)) {
+        showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+        return;
+      }
+
       setActiveRide((prev) =>
         prev && prev.id === rideId ? { ...prev, paymentStatus: 'PAID' } : prev
       );
@@ -2508,7 +2527,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       showToast('Pembayaran terkonfirmasi: Sudah Dibayar');
     },
-    [firebaseUid, showToast]
+    [activeRide, demoRideHistory, driverOrders, firebaseUid, liveRideHistory, showToast]
   );
 
   const createDemoRide = useCallback(
@@ -2532,16 +2551,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       paymentSubProvider?: string;
       virtualAccountNumber?: string;
     }) => {
+      const requestedMethod: DriverPaymentMethod = payload.paymentMethod ?? 'Tunai';
+      if (!isMidtransPaymentConnected && !isCashPaymentMethod(requestedMethod)) {
+        showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+        return null;
+      }
       const isOjek = payload.type === 'ojek';
       const bookingId = `ride-${Date.now()}`;
-      const chosenMethod: DriverPaymentMethod = payload.paymentMethod ?? 'Tunai';
-      const isJivpay = chosenMethod === 'Saldo JIVPay';
-      const initialPaymentStatus: 'PENDING' | 'PAID' =
-        payload.paymentStatus ?? (isJivpay ? 'PAID' : 'PENDING');
-
-      if (isJivpay) {
-        setJivpayBalance((prev) => Math.max(0, prev - Math.round(payload.estimatedFare)));
-      }
+      const chosenMethod: DriverPaymentMethod = 'Tunai';
+      const initialPaymentStatus: 'PENDING' | 'PAID' = 'PENDING';
 
       const resolvedPickupCoords =
         payload.pickupCoords ??
@@ -3929,6 +3947,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (orderId: string) => {
       const target = driverOrders.find((o) => o.id === orderId);
       if (!target || target.lockedByDriverId !== driverProfile.id) return;
+      if (!isMidtransPaymentConnected && !isCashPaymentMethod(target.paymentMethod)) {
+        showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+        return;
+      }
       setDriverOrders((prev) =>
         prev.map((o) =>
           o.id === orderId
@@ -3945,11 +3967,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (firebaseUid && isFirebaseReady() && target.customerOrderId) {
         void updateTripPaymentStatusDoc(target.customerOrderId, 'paid').catch(() => {});
       }
-      showToast(
-        target.paymentMethod === 'Tunai'
-          ? 'Pembayaran tunai dikonfirmasi diterima'
-          : 'Pembayaran digital terkonfirmasi lunas'
-      );
+      showToast('Pembayaran tunai dikonfirmasi diterima');
     },
     [driverOrders, driverProfile.id, firebaseUid, showToast, syncCustomerRideStage]
   );

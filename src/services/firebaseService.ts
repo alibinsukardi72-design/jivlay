@@ -1729,7 +1729,7 @@ export async function createPaymentRecordDoc(
     if (m === 'Tunai' || m === 'QRIS' || m === 'Transfer Bank' || m === 'E-Wallet' || m === 'Saldo JIVPay') {
       return m;
     }
-    return 'QRIS';
+    return 'Tunai';
   })();
   try {
     await setDoc(doc(db, 'payments', tripId), {

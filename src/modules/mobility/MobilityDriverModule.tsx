@@ -72,6 +72,11 @@ import {
   formatWhatsappNumber,
 } from '../../utils/whatsapp';
 import {
+  NON_CASH_UNAVAILABLE_MESSAGE,
+  isCashPaymentMethod,
+  isMidtransPaymentConnected,
+} from '../../utils/paymentGateway';
+import {
   requestDriverAutoWithdrawal,
   subscribeDriverWithdrawals,
 } from '../../services/firebaseService';
@@ -1769,22 +1774,40 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
 
                 {activeDriverOrder.paymentStatus !== 'PAID' ? (
                   <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-400/35 space-y-2.5">
-                    <p className="text-xs text-amber-100 leading-relaxed">
-                      {activeDriverOrder.paymentMethod === 'Tunai'
-                        ? `Tagih pembayaran tunai sebesar ${formatRupiah(
-                            activeDriverOrder.grossFare
-                          )} dari Customer sebelum menyelesaikan perjalanan.`
-                        : `Pembayaran digital (${activeDriverOrder.paymentMethod}) sedang menunggu konfirmasi sistem.`}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => confirmDriverPayment(activeDriverOrder.id)}
-                      className="w-full min-h-[44px] rounded-xl bg-emerald-500/30 border border-emerald-400/50 text-xs font-extrabold text-emerald-100"
-                    >
-                      {activeDriverOrder.paymentMethod === 'Tunai'
-                        ? `Konfirmasi Terima Tunai ${formatRupiah(activeDriverOrder.grossFare)}`
-                        : 'Konfirmasi Pembayaran Digital Lunas'}
-                    </button>
+                    {isCashPaymentMethod(activeDriverOrder.paymentMethod) ? (
+                      <>
+                        <p className="text-xs text-amber-100 leading-relaxed">
+                          Tagih pembayaran tunai sebesar{' '}
+                          {formatRupiah(activeDriverOrder.grossFare)} dari Customer sebelum menyelesaikan perjalanan.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => confirmDriverPayment(activeDriverOrder.id)}
+                          className="w-full min-h-[44px] rounded-xl bg-emerald-500/30 border border-emerald-400/50 text-xs font-extrabold text-emerald-100"
+                        >
+                          Konfirmasi Terima Tunai {formatRupiah(activeDriverOrder.grossFare)}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs text-amber-100 leading-relaxed">
+                          {NON_CASH_UNAVAILABLE_MESSAGE}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isMidtransPaymentConnected) {
+                              showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                              return;
+                            }
+                            confirmDriverPayment(activeDriverOrder.id);
+                          }}
+                          className="w-full min-h-[44px] rounded-xl bg-white/[0.08] border border-white/15 text-xs font-bold text-slate-200"
+                        >
+                          Pembayaran {activeDriverOrder.paymentMethod} (Belum Tersedia)
+                        </button>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs font-bold text-emerald-200 text-center">
