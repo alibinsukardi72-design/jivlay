@@ -416,6 +416,11 @@ interface AppContextValue {
   reportDriverIncident: (orderId: string, note: string) => void;
   advanceDriverOrderStage: (orderId: string) => void;
   updateDriverProfileSettings: (patch: Partial<DriverProfileState>) => void;
+  savePartnerEthicsExamResult: (payload: {
+    accepted: boolean;
+    correctCount: number;
+    totalQuestions: number;
+  }) => Promise<void>;
   requestDriverPayout: (amount: number, bankLabel: string) => boolean;
   openDriverCustomerChat: (order: DriverOrderRequest) => void;
   openCustomerDriverChat: (ride: RideBooking) => void;
@@ -3375,6 +3380,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           showToast('Dokumen belum lengkap — Status Belum Terverifikasi');
           return false;
         }
+        if (!verifEval.ethicsExamPassed) {
+          showToast(
+            'Wajib menyetujui Kode Etik Partner JIVLAY dan lulus Ujian Online (minimal 8/10) sebelum mengaktifkan mode Siap Narik.'
+          );
+          return false;
+        }
         const compliance = getDriverComplianceStatus(driverProfile);
         if (verifEval.skckExpired || compliance.stage2Locked) {
           const lockedProfile: DriverProfileState = {
@@ -4216,10 +4227,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateDriverProfileSettings = useCallback(
     (patch: Partial<DriverProfileState>) => {
       setDriverProfile((prev) => {
-        const next: DriverProfileState = {
+        const mergedAvatar =
+          patch.avatarUrl !== undefined ? patch.avatarUrl : (currentUser.avatarUrl || prev.avatarUrl);
+        const merged: DriverProfileState = {
           ...prev,
           ...patch,
-          avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : (currentUser.avatarUrl || prev.avatarUrl),
+          avatarUrl: mergedAvatar,
+        };
+        const evaluated = evaluateDriverVerification(merged, mergedAvatar);
+        const next: DriverProfileState = {
+          ...merged,
+          isOnline: evaluated.canGoOnline ? merged.isOnline : false,
+          operationalStatus: evaluated.canGoOnline
+            ? merged.operationalStatus || 'OFFLINE'
+            : 'OFFLINE',
         };
         if (firebaseUid && isFirebaseReady()) {
           void syncDriverProfileDoc(firebaseUid, next).catch(() => undefined);
@@ -4240,6 +4261,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     },
     [currentUser.avatarUrl, firebaseUid, showToast]
+  );
+
+  const savePartnerEthicsExamResult = useCallback(
+    async (payload: { accepted: boolean; correctCount: number; totalQuestions: number }) => {
+      const total = Math.max(1, Math.min(20, Math.round(payload.totalQuestions)));
+      const correct = Math.max(0, Math.min(total, Math.round(payload.correctCount)));
+      const passed = Boolean(payload.accepted && correct >= 8 && total >= 10);
+      const nowIso = new Date().toISOString();
+      const scorePercent = Math.round((correct / total) * 100);
+      const mergedAvatar = (currentUser.avatarUrl || driverProfile.avatarUrl || '').trim();
+
+      const nextDriver: DriverProfileState = {
+        ...driverProfile,
+        avatarUrl: mergedAvatar,
+        codeOfConductAccepted: Boolean(payload.accepted),
+        codeOfConductAcceptedAt: payload.accepted
+          ? driverProfile.codeOfConductAcceptedAt || nowIso
+          : undefined,
+        ethicsExamPassed: passed,
+        ethicsExamScore: correct,
+        ethicsExamTotal: total,
+        ethicsExamPassedAt: passed ? nowIso : undefined,
+        trainingScore: scorePercent,
+        trainingCompletedAt: passed ? nowIso : driverProfile.trainingCompletedAt,
+        driverTermsAcceptedAt: payload.accepted
+          ? driverProfile.driverTermsAcceptedAt || nowIso
+          : driverProfile.driverTermsAcceptedAt,
+      };
+
+      if (firebaseUid && isFirebaseReady()) {
+        try {
+          await syncDriverProfileDoc(firebaseUid, nextDriver);
+        } catch (err) {
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : 'Gagal menyimpan hasil ujian Kode Etik Partner ke Firestore. Silakan coba lagi.';
+          throw new Error(message);
+        }
+      }
+
+      setDriverProfile(nextDriver);
+      if (passed) {
+        logActivity(
+          `Menyetujui Kode Etik Partner JIVLAY & lulus Ujian Online (${correct}/${total})`,
+          'Partner Mobility'
+        );
+        showToast(
+          `Selamat! Anda lulus Ujian Online (${correct}/${total}). Mode Siap Narik kini dapat diaktifkan.`
+        );
+      }
+    },
+    [currentUser.avatarUrl, driverProfile, firebaseUid, logActivity, showToast]
   );
 
   const requestDriverPayout = useCallback(
@@ -5347,6 +5421,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     reportDriverIncident,
     advanceDriverOrderStage,
     updateDriverProfileSettings,
+    savePartnerEthicsExamResult,
     requestDriverPayout,
     openDriverCustomerChat,
     openCustomerDriverChat,

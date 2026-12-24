@@ -17,6 +17,12 @@ import { useApp } from '../../state/AppContext';
 import { getDriverComplianceStatus } from '../../utils/driverCompliance';
 import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 import { maskIdentityNumber } from '../../utils/maskIdentity';
+import {
+  PARTNER_ETHICS_EXAM_QUESTIONS,
+  PARTNER_ETHICS_PASS_CORRECT,
+  PARTNER_ETHICS_PASS_SCORE,
+  PARTNER_ETHICS_TOTAL_QUESTIONS,
+} from '../../data/partnerCodeOfConduct';
 import { formatIndonesianPhoneInput } from '../../utils/whatsapp';
 
 const BANK_OPTIONS = [
@@ -66,50 +72,6 @@ const TRAINING_MODULES = [
     title: '5. Pembayaran & Transparansi Tarif',
     duration: '2 menit',
     body: 'Terima pembayaran sesuai nominal pada aplikasi (Tunai, QRIS, Transfer, E-Wallet, atau JIVPay). Simpan bukti jika terdapat kendala transaksi.',
-  },
-];
-
-const QUIZ_QUESTIONS = [
-  {
-    q: 'Apa langkah pertama yang wajib dilakukan sebelum memulai perjalanan dengan penumpang?',
-    options: [
-      'Meminta tambahan uang bensin',
-      'Memastikan titik jemput, nama penumpang, dan PIN perjalanan cocok',
-      'Langsung jalan tanpa konfirmasi',
-    ],
-    answer: 1,
-  },
-  {
-    q: 'Berapa batas waktu melengkapi dokumen Tahap 2 (SKCK, KK, Kontak Darurat, Bank & Training)?',
-    options: [
-      'Tidak perlu dilengkapi selamanya',
-      'Maksimal 14 hari sambil sudah narik',
-      'Harus menunggu 2 tahun',
-    ],
-    answer: 1,
-  },
-  {
-    q: 'Apa yang harus dilakukan jika terjadi situasi darurat di jalan?',
-    options: [
-      'Berhenti di tempat aman, hubungi darurat & beri tahu kontak darurat',
-      'Tetap melaju kencang tanpa berhenti',
-      'Mematikan HP dan meninggalkan penumpang',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Bagaimana sikap Partner yang sesuai standar pelayanan saat menerima pembayaran?',
-    options: [
-      'Menaikkan tarif sesuka hati saat macet',
-      'Menerima pembayaran sesuai tarif resmi di aplikasi',
-      'Menolak semua pesanan non-tunai',
-    ],
-    answer: 1,
-  },
-  {
-    q: 'Berapa nilai minimal kelulusan Training Online 10 menit Partner JIVLAY?',
-    options: ['40', '60', '80'],
-    answer: 2,
   },
 ];
 
@@ -233,20 +195,23 @@ export const DriverStage2Screen: React.FC<{
   );
   const [kespPhotoUrl, setKespPhotoUrl] = useState(() => driverProfile.kespPhotoUrl || '');
 
-  // Online Training 10 Menit (nilai >= 80)
+  // Online Training & Kode Etik Partner (minimal 8/10 = nilai >= 80)
   const [modulesRead, setModulesRead] = useState<boolean[]>(() =>
-    driverProfile.trainingScore && driverProfile.trainingScore >= 80
+    driverProfile.trainingScore && driverProfile.trainingScore >= PARTNER_ETHICS_PASS_SCORE
       ? TRAINING_MODULES.map(() => true)
       : TRAINING_MODULES.map(() => false)
   );
   const [quizAnswers, setQuizAnswers] = useState<number[]>(() =>
-    QUIZ_QUESTIONS.map(() => -1)
+    PARTNER_ETHICS_EXAM_QUESTIONS.map(() => -1)
   );
   const [trainingScore, setTrainingScore] = useState<number>(
     () => driverProfile.trainingScore ?? 0
   );
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(
-    () => Boolean(driverProfile.trainingScore && driverProfile.trainingScore >= 80)
+    () =>
+      Boolean(
+        driverProfile.trainingScore && driverProfile.trainingScore >= PARTNER_ETHICS_PASS_SCORE
+      )
   );
 
   const [submitting, setSubmitting] = useState(false);
@@ -255,7 +220,7 @@ export const DriverStage2Screen: React.FC<{
   const [aiResult, setAiResult] = useState<Stage2AiResponse | null>(null);
 
   const allModulesRead = modulesRead.every(Boolean);
-  const trainingPassed = trainingScore >= 80;
+  const trainingPassed = trainingScore >= PARTNER_ETHICS_PASS_SCORE;
 
   const missingStage2 = useMemo(() => {
     const m: string[] = [];
@@ -283,20 +248,24 @@ export const DriverStage2Screen: React.FC<{
 
   const handleGradeQuiz = () => {
     if (quizAnswers.some((a) => a < 0)) {
-      showToast('Jawab semua 5 pertanyaan kuis terlebih dahulu');
+      showToast(`Jawab semua ${PARTNER_ETHICS_TOTAL_QUESTIONS} pertanyaan kuis terlebih dahulu`);
       return;
     }
-    const correct = QUIZ_QUESTIONS.reduce(
+    const correct = PARTNER_ETHICS_EXAM_QUESTIONS.reduce(
       (sum, item, idx) => sum + (quizAnswers[idx] === item.answer ? 1 : 0),
       0
     );
-    const score = Math.round((correct / QUIZ_QUESTIONS.length) * 100);
+    const score = Math.round((correct / PARTNER_ETHICS_TOTAL_QUESTIONS) * 100);
     setTrainingScore(score);
     setQuizSubmitted(true);
-    if (score >= 80) {
-      showToast(`Lulus Training Online! Nilai Anda: ${score}`);
+    if (correct >= PARTNER_ETHICS_PASS_CORRECT) {
+      showToast(
+        `Lulus Ujian Kode Etik Partner! Nilai Anda: ${correct}/${PARTNER_ETHICS_TOTAL_QUESTIONS} (${score})`
+      );
     } else {
-      showToast(`Nilai Anda ${score}. Minimal 80 untuk lulus, silakan ulangi kuis.`);
+      showToast(
+        `Nilai Anda ${correct}/${PARTNER_ETHICS_TOTAL_QUESTIONS} (${score}). Minimal ${PARTNER_ETHICS_PASS_CORRECT}/${PARTNER_ETHICS_TOTAL_QUESTIONS} untuk lulus, silakan ulangi ujian.`
+      );
     }
   };
 
@@ -695,9 +664,12 @@ export const DriverStage2Screen: React.FC<{
             )}
 
             <div className="space-y-3 pt-2 border-t border-white/10">
-              <p className="text-xs font-bold text-white">Kuis Evaluasi (5 Soal · Minimal Nilai 80)</p>
-              {QUIZ_QUESTIONS.map((item, qIdx) => (
-                <div key={item.q} className="space-y-1.5">
+              <p className="text-xs font-bold text-white">
+                Kuis Evaluasi Kode Etik Partner ({PARTNER_ETHICS_TOTAL_QUESTIONS} Soal · Minimal{' '}
+                {PARTNER_ETHICS_PASS_CORRECT}/{PARTNER_ETHICS_TOTAL_QUESTIONS})
+              </p>
+              {PARTNER_ETHICS_EXAM_QUESTIONS.map((item, qIdx) => (
+                <div key={item.id} className="space-y-1.5">
                   <p className="text-xs text-slate-200 font-medium">
                     {qIdx + 1}. {item.q}
                   </p>

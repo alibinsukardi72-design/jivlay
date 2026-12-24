@@ -524,6 +524,12 @@ export interface DriverProfileState {
   email?: string;
   currentAddress?: string;
   driverTermsAcceptedAt?: string;
+  codeOfConductAccepted?: boolean;
+  codeOfConductAcceptedAt?: string;
+  ethicsExamPassed?: boolean;
+  ethicsExamScore?: number;
+  ethicsExamTotal?: number;
+  ethicsExamPassedAt?: string;
   verificationStatus: DriverVerificationStatus;
   operationalStatus?: DriverOperationalStatus;
   rejectionReason?: string;

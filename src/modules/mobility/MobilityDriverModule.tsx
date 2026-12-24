@@ -88,6 +88,7 @@ import {
   DriverWithdrawalRecord,
 } from '../../types/jivlay';
 import { DriverIncomingOfferModal } from './DriverIncomingOfferModal';
+import { PartnerCodeOfConductSection } from './PartnerCodeOfConductSection';
 import { DriverStage2Screen } from './DriverStage2Screen';
 
 /* ============================================================================
@@ -713,6 +714,31 @@ export const MobilityDriverHomeScreen: React.FC = () => {
                 </div>
                 <span className="min-h-[32px] px-3 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
                   Upload
+                </span>
+              </button>
+            )}
+
+          {verificationEval.hasProfilePhoto &&
+            verificationEval.isVerified &&
+            !verificationEval.ethicsExamPassed && (
+              <button
+                type="button"
+                onClick={() => navigate({ screen: 'mobility-driver-profile' })}
+                className="w-full max-w-md mx-auto rounded-2xl bg-[#1a1306]/95 backdrop-blur-xl border border-cyan-400/60 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl text-left active:scale-[0.99]"
+              >
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-cyan-300 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-cyan-100 truncate">
+                      Wajib Kode Etik &amp; Ujian Online Partner
+                    </p>
+                    <p className="text-[10px] text-cyan-200/85 truncate">
+                      Setujui Kode Etik &amp; lulus ujian minimal 8/10 untuk mengaktifkan Siap Narik
+                    </p>
+                  </div>
+                </div>
+                <span className="min-h-[32px] px-3 rounded-xl bg-cyan-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
+                  Mulai
                 </span>
               </button>
             )}
@@ -2737,6 +2763,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
   const [vehicleModel, setVehicleModel] = useState(driverProfile.vehicleModel || '');
   const [plateNumber, setPlateNumber] = useState(driverProfile.plateNumber || '');
   const [helpOpen, setHelpOpen] = useState(false);
+  const ethicsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const liveDraft: DriverProfileState = useMemo(
     () => ({
@@ -2832,6 +2859,12 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
         ? driverProfile.operationalStatus || 'OFFLINE'
         : 'OFFLINE',
     });
+
+    if (evaluated.isVerified && !evaluated.ethicsExamPassed) {
+      window.setTimeout(() => {
+        ethicsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
   };
 
   const handleLogout = () => {
@@ -3150,6 +3183,18 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
               <span>Nomor SIM (Terproteksi)</span>
               <span className="font-mono-num">{maskIdentityNumber(simNumber)}</span>
             </div>
+            <div className="flex justify-between text-slate-300">
+              <span>Ujian Kode Etik Partner</span>
+              <span
+                className={`font-semibold ${
+                  liveEval.ethicsExamPassed ? 'text-emerald-300' : 'text-amber-300'
+                }`}
+              >
+                {liveEval.ethicsExamPassed
+                  ? `Lulus (${liveEval.ethicsExamScore ?? 8}/10)`
+                  : 'Belum Lulus'}
+              </span>
+            </div>
             {!liveEval.isVerified && liveEval.missingRequiredDocs.length > 0 && (
               <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 space-y-1 text-[11px] text-rose-100">
                 <p className="font-bold text-rose-200">Belum Lengkap:</p>
@@ -3157,6 +3202,14 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
               </div>
             )}
           </section>
+
+          {(liveEval.isVerified ||
+            driverProfile.ethicsExamPassed ||
+            driverProfile.codeOfConductAccepted) && (
+            <div ref={ethicsSectionRef}>
+              <PartnerCodeOfConductSection />
+            </div>
+          )}
 
           <section className="rounded-2xl crystal-glass p-4 space-y-3">
             <div className="flex items-center gap-2">

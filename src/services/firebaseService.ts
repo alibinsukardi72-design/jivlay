@@ -1208,8 +1208,17 @@ export async function syncDriverProfileDoc(
         ? profile.verificationStatus
         : isSafeVerificationForCreate,
       operationalStatus:
-        profile.verificationStatus === 'approved' ? operationalStatus : 'OFFLINE',
-      isOnline: profile.verificationStatus === 'approved' ? Boolean(profile.isOnline) : false,
+        profile.verificationStatus === 'approved' &&
+        profile.ethicsExamPassed === true &&
+        profile.codeOfConductAccepted === true
+          ? operationalStatus
+          : 'OFFLINE',
+      isOnline:
+        profile.verificationStatus === 'approved' &&
+        profile.ethicsExamPassed === true &&
+        profile.codeOfConductAccepted === true
+          ? Boolean(profile.isOnline)
+          : false,
       rating: Number(profile.rating || 5),
       totalTrips: Math.max(0, Math.round(profile.totalTrips || 0)),
       aiVerified: Boolean(profile.aiVerified),
@@ -1222,6 +1231,24 @@ export async function syncDriverProfileDoc(
       ...(profile.stage2CompletedAt ? { stage2CompletedAt: profile.stage2CompletedAt.slice(0, 64) } : {}),
       ...(typeof profile.trainingScore === 'number'
         ? { trainingScore: Math.max(0, Math.min(100, Math.round(profile.trainingScore))) }
+        : {}),
+      ...(typeof profile.codeOfConductAccepted === 'boolean'
+        ? { codeOfConductAccepted: profile.codeOfConductAccepted }
+        : {}),
+      ...(profile.codeOfConductAcceptedAt
+        ? { codeOfConductAcceptedAt: profile.codeOfConductAcceptedAt.slice(0, 64) }
+        : {}),
+      ...(typeof profile.ethicsExamPassed === 'boolean'
+        ? { ethicsExamPassed: profile.ethicsExamPassed }
+        : {}),
+      ...(typeof profile.ethicsExamScore === 'number'
+        ? { ethicsExamScore: Math.max(0, Math.min(20, Math.round(profile.ethicsExamScore))) }
+        : {}),
+      ...(typeof profile.ethicsExamTotal === 'number'
+        ? { ethicsExamTotal: Math.max(1, Math.min(20, Math.round(profile.ethicsExamTotal))) }
+        : {}),
+      ...(profile.ethicsExamPassedAt
+        ? { ethicsExamPassedAt: profile.ethicsExamPassedAt.slice(0, 64) }
         : {}),
       ...(typeof profile.kespRequired === 'boolean' ? { kespRequired: profile.kespRequired } : {}),
       ...(profile.kespStatus ? { kespStatus: profile.kespStatus } : {}),
@@ -1469,6 +1496,15 @@ export async function loadDriverProfileDoc(
       stage2DeadlineAt: typeof d.stage2DeadlineAt === 'string' ? d.stage2DeadlineAt : undefined,
       stage2CompletedAt: typeof d.stage2CompletedAt === 'string' ? d.stage2CompletedAt : undefined,
       trainingScore: typeof d.trainingScore === 'number' ? d.trainingScore : undefined,
+      codeOfConductAccepted:
+        typeof d.codeOfConductAccepted === 'boolean' ? d.codeOfConductAccepted : undefined,
+      codeOfConductAcceptedAt:
+        typeof d.codeOfConductAcceptedAt === 'string' ? d.codeOfConductAcceptedAt : undefined,
+      ethicsExamPassed: typeof d.ethicsExamPassed === 'boolean' ? d.ethicsExamPassed : undefined,
+      ethicsExamScore: typeof d.ethicsExamScore === 'number' ? d.ethicsExamScore : undefined,
+      ethicsExamTotal: typeof d.ethicsExamTotal === 'number' ? d.ethicsExamTotal : undefined,
+      ethicsExamPassedAt:
+        typeof d.ethicsExamPassedAt === 'string' ? d.ethicsExamPassedAt : undefined,
       kespRequired: typeof d.kespRequired === 'boolean' ? d.kespRequired : undefined,
       kespStatus:
         d.kespStatus === 'complete' || d.kespStatus === 'pending' || d.kespStatus === 'not_required'

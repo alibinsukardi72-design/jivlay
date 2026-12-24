@@ -216,7 +216,13 @@ service cloud.firestore {
           'uid', 'fullName', 'city', 'avatarUrl',
           'vehicleType', 'vehicleModel', 'vehicleColor', 'plateNumber', 'serviceTypes',
           'verificationStatus', 'operationalStatus', 'isOnline', 'accountStatus',
-          'rating', 'totalTrips', 'lat', 'lng', 'createdAt', 'updatedAt'
+          'rating', 'totalTrips', 'lat', 'lng',
+          'aiVerified', 'aiVerifiedAt', 'aiVerificationSummary',
+          'stage2Status', 'stage2DeadlineAt', 'stage2CompletedAt', 'trainingScore',
+          'codeOfConductAccepted', 'codeOfConductAcceptedAt',
+          'ethicsExamPassed', 'ethicsExamScore', 'ethicsExamTotal', 'ethicsExamPassedAt',
+          'kespRequired', 'kespStatus', 'kespDeadlineAt',
+          'createdAt', 'updatedAt'
         ]) &&
         data.uid == driverId &&
         data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
@@ -232,6 +238,22 @@ service cloud.firestore {
         data.isOnline is bool &&
         (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
         (!('totalTrips' in data) || (data.totalTrips is int && data.totalTrips >= 0)) &&
+        (!('aiVerified' in data) || data.aiVerified is bool) &&
+        (!('aiVerifiedAt' in data) || (data.aiVerifiedAt is string && data.aiVerifiedAt.size() <= 64)) &&
+        (!('aiVerificationSummary' in data) || (data.aiVerificationSummary is string && data.aiVerificationSummary.size() <= 300)) &&
+        (!('stage2Status' in data) || data.stage2Status in ['pending', 'complete', 'locked']) &&
+        (!('stage2DeadlineAt' in data) || (data.stage2DeadlineAt is string && data.stage2DeadlineAt.size() <= 64)) &&
+        (!('stage2CompletedAt' in data) || (data.stage2CompletedAt is string && data.stage2CompletedAt.size() <= 64)) &&
+        (!('trainingScore' in data) || (data.trainingScore is number && data.trainingScore >= 0 && data.trainingScore <= 100)) &&
+        (!('codeOfConductAccepted' in data) || data.codeOfConductAccepted is bool) &&
+        (!('codeOfConductAcceptedAt' in data) || (data.codeOfConductAcceptedAt is string && data.codeOfConductAcceptedAt.size() <= 64)) &&
+        (!('ethicsExamPassed' in data) || data.ethicsExamPassed is bool) &&
+        (!('ethicsExamScore' in data) || (data.ethicsExamScore is int && data.ethicsExamScore >= 0 && data.ethicsExamScore <= 20)) &&
+        (!('ethicsExamTotal' in data) || (data.ethicsExamTotal is int && data.ethicsExamTotal >= 1 && data.ethicsExamTotal <= 20)) &&
+        (!('ethicsExamPassedAt' in data) || (data.ethicsExamPassedAt is string && data.ethicsExamPassedAt.size() <= 64)) &&
+        (!('kespRequired' in data) || data.kespRequired is bool) &&
+        (!('kespStatus' in data) || data.kespStatus in ['not_required', 'pending', 'complete']) &&
+        (!('kespDeadlineAt' in data) || (data.kespDeadlineAt is string && data.kespDeadlineAt.size() <= 64)) &&
         data.updatedAt == request.time;
     }
 
@@ -521,8 +543,18 @@ service cloud.firestore {
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
           (incoming().verificationStatus == existing().verificationStatus || incoming().verificationStatus == 'pending') &&
-          (incoming().isOnline == false || incoming().verificationStatus == 'approved') &&
-          (incoming().operationalStatus == 'OFFLINE' || incoming().verificationStatus == 'approved')
+          (incoming().isOnline == false || (
+            incoming().verificationStatus == 'approved' &&
+            (!('stage2Status' in incoming()) || incoming().stage2Status != 'locked') &&
+            ('ethicsExamPassed' in incoming()) && incoming().ethicsExamPassed == true &&
+            ('codeOfConductAccepted' in incoming()) && incoming().codeOfConductAccepted == true
+          )) &&
+          (incoming().operationalStatus == 'OFFLINE' || (
+            incoming().verificationStatus == 'approved' &&
+            (!('stage2Status' in incoming()) || incoming().stage2Status != 'locked') &&
+            ('ethicsExamPassed' in incoming()) && incoming().ethicsExamPassed == true &&
+            ('codeOfConductAccepted' in incoming()) && incoming().codeOfConductAccepted == true
+          ))
         )
       );
       allow delete: if isValidId(driverId) && (isSuperAdmin() || isOwner(driverId));

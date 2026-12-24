@@ -32,6 +32,9 @@ export interface DriverVerificationEvaluation {
   skckDaysRemaining: number;
   skckDeadlineLabel: string;
   skckExpired: boolean;
+  codeOfConductAccepted: boolean;
+  ethicsExamPassed: boolean;
+  ethicsExamScore?: number;
   statusLabel: 'Terverifikasi Otomatis' | 'Belum Terverifikasi';
   isVerified: boolean;
   canGoOnline: boolean;
@@ -91,8 +94,15 @@ export function evaluateDriverVerification(
   if (!profile.vehicleModel?.trim()) missingRequiredDocs.push('Model / Jenis Kendaraan');
   if (!profile.plateNumber?.trim()) missingRequiredDocs.push('Nomor Polisi');
 
+  const codeOfConductAccepted = Boolean(profile.codeOfConductAccepted);
+  const ethicsExamPassed = Boolean(
+    codeOfConductAccepted &&
+      (profile.ethicsExamPassed ||
+        (typeof profile.ethicsExamScore === 'number' && profile.ethicsExamScore >= 8))
+  );
+
   const isVerified = hasProfilePhoto && missingRequiredDocs.length === 0;
-  const canGoOnline = isVerified && !skckExpired;
+  const canGoOnline = isVerified && !skckExpired && ethicsExamPassed;
 
   return {
     hasProfilePhoto,
@@ -101,6 +111,10 @@ export function evaluateDriverVerification(
     skckDaysRemaining,
     skckDeadlineLabel: formatDeadlineDate(skckDeadlineIso),
     skckExpired,
+    codeOfConductAccepted,
+    ethicsExamPassed,
+    ethicsExamScore:
+      typeof profile.ethicsExamScore === 'number' ? profile.ethicsExamScore : undefined,
     statusLabel: isVerified ? 'Terverifikasi Otomatis' : 'Belum Terverifikasi',
     isVerified,
     canGoOnline,
