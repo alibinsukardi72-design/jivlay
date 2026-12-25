@@ -1547,38 +1547,38 @@ const CustomerGojekBooking: React.FC = () => {
                             </div>
                           </button>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
                             <button
                               type="button"
                               onClick={() => setPreviewPaymentBrand('bca')}
                               aria-label="Lihat detail BCA"
-                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[46px] rounded-xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
                             >
-                              <BcaLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('bri')}
-                              aria-label="Lihat detail BRI"
-                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
-                            >
-                              <BriLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('bni')}
-                              aria-label="Lihat detail BNI"
-                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
-                            >
-                              <BniLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
+                              <BcaLogo size="sm" />
                             </button>
                             <button
                               type="button"
                               onClick={() => setPreviewPaymentBrand('mandiri')}
                               aria-label="Lihat detail Mandiri"
-                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[46px] rounded-xl bg-white hover:bg-amber-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
                             >
-                              <MandiriLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
+                              <MandiriLogo size="sm" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('bri')}
+                              aria-label="Lihat detail BRI"
+                              className="min-h-[46px] rounded-xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <BriLogo size="sm" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('bni')}
+                              aria-label="Lihat detail BNI"
+                              className="min-h-[46px] rounded-xl bg-white hover:bg-teal-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <BniLogo size="sm" />
                             </button>
                           </div>
                         </div>
@@ -2042,30 +2042,30 @@ const CustomerGojekBooking: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('bca')}
-                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                        className="p-3.5 rounded-2xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
                       >
-                        <BcaLogo size="md" className="border-0 bg-transparent px-0 py-0" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewPaymentBrand('bri')}
-                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
-                      >
-                        <BriLogo size="md" className="border-0 bg-transparent px-0 py-0" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewPaymentBrand('bni')}
-                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
-                      >
-                        <BniLogo size="md" className="border-0 bg-transparent px-0 py-0" />
+                        <BcaLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('mandiri')}
-                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                        className="p-3.5 rounded-2xl bg-white hover:bg-amber-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
                       >
-                        <MandiriLogo size="md" className="border-0 bg-transparent px-0 py-0" />
+                        <MandiriLogo size="md" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('bri')}
+                        className="p-3.5 rounded-2xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <BriLogo size="md" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('bni')}
+                        className="p-3.5 rounded-2xl bg-white hover:bg-teal-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <BniLogo size="md" />
                       </button>
                     </div>
                   </div>
@@ -2132,7 +2132,7 @@ const CustomerGojekBooking: React.FC = () => {
               {/* Exact Unavailable Message — No VA numbers, no payment QR codes */}
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-center space-y-1.5">
                 <p className="text-sm font-bold text-amber-900">
-                  Belum dapat di gunakan pembayaran belum bisa digunakan.
+                  Belum terhubung ke Midtrans, pembayaran belum bisa digunakan.
                 </p>
                 <p className="text-xs text-amber-800/80">
                   Saat ini hanya pembayaran <strong>Tunai</strong> yang aktif dan dapat dipakai.

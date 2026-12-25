@@ -226,130 +226,89 @@ export const BankBuildingIcon: React.FC<{ size?: BrandLogoSize; className?: stri
 };
 
 /**
- * BCA: emblem biru khas BCA (#0060AF) + tulisan BCA biru.
+ * BCA: file logo asli dari referensi user, bentuk & warna tidak diubah.
  */
 export const BcaLogo: React.FC<LogoProps> = ({ size = 'sm', className = '' }) => {
-  const markCls = size === 'lg' ? 'w-16 h-16' : size === 'md' ? 'w-9 h-9' : 'w-5 h-5';
-  const textCls = size === 'lg' ? 'text-[50px]' : size === 'md' ? 'text-[26px]' : 'text-[13px]';
+  const imgCls =
+    size === 'lg'
+      ? 'w-full max-w-[260px] h-auto max-h-24 object-contain'
+      : size === 'md'
+        ? 'h-9 w-auto max-w-full object-contain'
+        : 'h-6 sm:h-7 w-auto max-w-full object-contain';
   const wrapCls =
     size === 'lg'
-      ? 'px-8 py-6 rounded-3xl bg-white border-2 border-[#0060AF]/20 shadow-[0_14px_32px_rgba(0,96,175,0.16)] gap-3'
-      : size === 'md'
-        ? 'px-4 py-2.5 rounded-2xl bg-white border border-slate-200 gap-2'
-        : 'px-2 py-1 rounded-lg bg-white border border-slate-200 gap-1';
+      ? 'px-8 py-7 rounded-3xl bg-white border border-slate-200 shadow-[0_14px_32px_rgba(0,48,135,0.12)]'
+      : '';
 
   return (
-    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`} aria-label="Logo BCA">
-      <svg viewBox="0 0 48 48" className={`${markCls} shrink-0`} fill="none" aria-hidden="true">
-        <path d="M24 4C19.5 11.5 19.5 18.5 24 24C28.5 18.5 28.5 11.5 24 4Z" fill="#0060AF" />
-        <path d="M24 44C19.5 36.5 19.5 29.5 24 24C28.5 29.5 28.5 36.5 24 44Z" fill="#0060AF" />
-        <path d="M5 17C11 22 17.5 24.5 24 24C19.5 18 12.5 15.5 5 17Z" fill="#0060AF" />
-        <path d="M43 17C37 22 30.5 24.5 24 24C28.5 18 35.5 15.5 43 17Z" fill="#0060AF" />
-        <path d="M7 35C14 34 20 30 24 24C17.5 24 11 28 7 35Z" fill="#0060AF" />
-        <path d="M41 35C34 34 28 30 24 24C30.5 24 37 28 41 35Z" fill="#0060AF" />
-        <circle cx="24" cy="24" r="3.2" fill="#FFFFFF" />
-      </svg>
-      <span className={`font-display font-black italic text-[#0060AF] tracking-tight leading-none ${textCls}`}>
-        BCA
-      </span>
+    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`}>
+      <img src="/assets/bank-logos/bca.png" alt="Logo BCA" className={imgCls} />
     </div>
   );
 };
 
 /**
- * BRI: kotak biru (#00529C) berlogo BRI putih + tulisan BRI biru.
+ * BRI: file logo asli dari referensi user, bentuk & warna tidak diubah.
  */
 export const BriLogo: React.FC<LogoProps> = ({ size = 'sm', className = '' }) => {
-  const badgeCls =
+  const imgCls =
     size === 'lg'
-      ? 'w-16 h-16 rounded-2xl text-[24px]'
+      ? 'w-full max-w-[250px] h-auto max-h-24 object-contain'
       : size === 'md'
-        ? 'w-9 h-9 rounded-xl text-[13px]'
-        : 'w-5 h-5 rounded text-[8px]';
-  const textCls = size === 'lg' ? 'text-[50px]' : size === 'md' ? 'text-[26px]' : 'text-[13px]';
+        ? 'h-9 w-auto max-w-full object-contain'
+        : 'h-6 sm:h-7 w-auto max-w-full object-contain';
   const wrapCls =
     size === 'lg'
-      ? 'px-8 py-6 rounded-3xl bg-white border-2 border-[#00529C]/20 shadow-[0_14px_32px_rgba(0,82,156,0.16)] gap-3'
-      : size === 'md'
-        ? 'px-4 py-2.5 rounded-2xl bg-white border border-slate-200 gap-2'
-        : 'px-2 py-1 rounded-lg bg-white border border-slate-200 gap-1';
+      ? 'px-8 py-7 rounded-3xl bg-white border border-slate-200 shadow-[0_14px_32px_rgba(0,82,156,0.12)]'
+      : '';
 
   return (
-    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`} aria-label="Logo BRI">
-      <div
-        className={`${badgeCls} bg-[#00529C] flex items-center justify-center shrink-0 font-display font-black text-white tracking-tighter leading-none`}
-      >
-        <svg viewBox="0 0 36 36" className="w-[78%] h-[78%]" fill="none" aria-hidden="true">
-          <path d="M6 6H20C25 6 28 9 28 13C28 15.8 26.5 17.5 24 18.2C27.2 19 29.2 21.3 29.2 24.5C29.2 28.8 25.8 31 20.5 31H6V6Z" stroke="#FFFFFF" strokeWidth="3.2" strokeLinejoin="round" />
-          <line x1="14" y1="6" x2="14" y2="31" stroke="#FFFFFF" strokeWidth="2.8" />
-          <line x1="6" y1="18.2" x2="24" y2="18.2" stroke="#FFFFFF" strokeWidth="2.8" />
-        </svg>
-      </div>
-      <span className={`font-display font-black text-[#00529C] tracking-tight leading-none ${textCls}`}>
-        BRI
-      </span>
+    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`}>
+      <img src="/assets/bank-logos/bri.png" alt="Logo BRI" className={imgCls} />
     </div>
   );
 };
 
 /**
- * BNI: lambang 46 oranye/teal + tulisan BNI teal (#006677).
+ * BNI: file logo asli dari referensi user, bentuk & warna tidak diubah.
  */
 export const BniLogo: React.FC<LogoProps> = ({ size = 'sm', className = '' }) => {
-  const numCls = size === 'lg' ? 'text-[34px] px-2.5 py-1.5 rounded-2xl' : size === 'md' ? 'text-[17px] px-1.5 py-0.5 rounded-lg' : 'text-[9px] px-1 py-0.5 rounded';
-  const textCls = size === 'lg' ? 'text-[50px]' : size === 'md' ? 'text-[26px]' : 'text-[13px]';
+  const imgCls =
+    size === 'lg'
+      ? 'w-full max-w-[250px] h-auto max-h-24 object-contain'
+      : size === 'md'
+        ? 'h-9 w-auto max-w-full object-contain'
+        : 'h-6 sm:h-7 w-auto max-w-full object-contain';
   const wrapCls =
     size === 'lg'
-      ? 'px-8 py-6 rounded-3xl bg-white border-2 border-[#006677]/20 shadow-[0_14px_32px_rgba(0,102,119,0.16)] gap-3'
-      : size === 'md'
-        ? 'px-4 py-2.5 rounded-2xl bg-white border border-slate-200 gap-2'
-        : 'px-2 py-1 rounded-lg bg-white border border-slate-200 gap-1';
+      ? 'px-8 py-7 rounded-3xl bg-white border border-slate-200 shadow-[0_14px_32px_rgba(0,102,119,0.12)]'
+      : '';
 
   return (
-    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`} aria-label="Logo BNI">
-      <span
-        className={`${numCls} bg-[#F15A23] text-white font-display font-black leading-none tracking-tight shrink-0`}
-      >
-        46
-      </span>
-      <span className={`font-display font-black text-[#006677] tracking-tight leading-none ${textCls}`}>
-        BNI
-      </span>
+    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`}>
+      <img src="/assets/bank-logos/bni.png" alt="Logo BNI" className={imgCls} />
     </div>
   );
 };
 
 /**
- * Mandiri: tulisan mandiri biru tua (#003D79) dengan pita emas (#FFB700) di atasnya.
+ * Mandiri: file logo asli dari referensi user, bentuk & warna tidak diubah.
  */
 export const MandiriLogo: React.FC<LogoProps> = ({ size = 'sm', className = '' }) => {
-  const textCls = size === 'lg' ? 'text-[44px]' : size === 'md' ? 'text-[22px]' : 'text-[11px]';
-  const waveCls = size === 'lg' ? 'w-32 h-6 -mb-1' : size === 'md' ? 'w-16 h-3 -mb-0.5' : 'w-9 h-2 -mb-0.5';
+  const imgCls =
+    size === 'lg'
+      ? 'w-full max-w-[260px] h-auto max-h-24 object-contain'
+      : size === 'md'
+        ? 'h-9 w-auto max-w-full object-contain'
+        : 'h-6 sm:h-7 w-auto max-w-full object-contain';
   const wrapCls =
     size === 'lg'
-      ? 'px-8 py-6 rounded-3xl bg-white border-2 border-[#003D79]/20 shadow-[0_14px_32px_rgba(0,61,121,0.16)]'
-      : size === 'md'
-        ? 'px-4 py-2.5 rounded-2xl bg-white border border-slate-200'
-        : 'px-2 py-1 rounded-lg bg-white border border-slate-200';
+      ? 'px-8 py-7 rounded-3xl bg-white border border-slate-200 shadow-[0_14px_32px_rgba(0,61,121,0.12)]'
+      : '';
 
   return (
-    <div
-      className={`inline-flex flex-col items-end justify-center ${wrapCls} ${className}`}
-      aria-label="Logo Mandiri"
-    >
-      <svg viewBox="0 0 120 22" className={waveCls} fill="none" aria-hidden="true">
-        <path
-          d="M4 18C28 2 62 2 116 12C76 9 42 12 4 18Z"
-          fill="#FFB700"
-        />
-        <path
-          d="M44 10C70 4 92 4 116 10C94 8 72 9 44 14Z"
-          fill="#0072CE"
-        />
-      </svg>
-      <span className={`font-display font-black text-[#003D79] tracking-tight leading-none ${textCls}`}>
-        mandiri
-      </span>
+    <div className={`inline-flex items-center justify-center ${wrapCls} ${className}`}>
+      <img src="/assets/bank-logos/mandiri.png" alt="Logo Mandiri" className={imgCls} />
     </div>
   );
 };
