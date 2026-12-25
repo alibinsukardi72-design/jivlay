@@ -182,13 +182,6 @@ const ScreenLoadingFallback: React.FC = () => (
   </div>
 );
 
-const PRIMARY_TAB_SCREENS = new Set<AppScreenId>([
-  'home',
-  'video',
-  'mobility',
-  'profile',
-]);
-
 const FULLSCREEN_DASHBOARD_SCREENS = new Set<AppScreenId>([
   'mobility-customer',
   'mobility-ride',
@@ -206,7 +199,7 @@ const JivlayRouter: React.FC = () => {
     (screen === 'splash' || screen === 'onboarding' || screen === 'auth' || !isAuthenticated);
   const isFullscreenDashboard = FULLSCREEN_DASHBOARD_SCREENS.has(screen);
   const showBottomNav =
-    !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard && PRIMARY_TAB_SCREENS.has(screen);
+    !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard && screen === 'home';
   const showDesktopSidebar = !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard;
   const isVideoFullscreen = !isAuthStage && screen === 'video';
 
