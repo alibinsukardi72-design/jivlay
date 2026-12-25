@@ -5,28 +5,26 @@ export interface JivlaySoundPrefs {
   gender: JivlayVoiceGender;
 }
 
+export const JIVLAY_NOTIFICATION_SOUND_URL = '/assets/aistudio/jivlaey__1__d00e5c73.mp3';
+
 const SOUND_PREFS_FALLBACK: JivlaySoundPrefs = {
   enabled: true,
   gender: 'male',
 };
 
-function selectIndonesianVoice(
-  voices: SpeechSynthesisVoice[],
-  gender: JivlayVoiceGender
-): SpeechSynthesisVoice | null {
-  if (!voices.length) return null;
-  const idVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('id'));
-  const pool = idVoices.length > 0 ? idVoices : voices;
+let cachedNotificationAudio: HTMLAudioElement | null = null;
+let lastPlayAtMs = 0;
 
-  const femaleHints = ['female', 'perempuan', 'wanita', 'gadis', 'damayanti', 'sari', 'putri', 'zira', 'samantha', 'karen'];
-  const maleHints = ['male', 'laki', 'pria', 'ardhika', 'andika', 'budi', 'david', 'daniel', 'mark', 'rishi'];
-  const hints = gender === 'female' ? femaleHints : maleHints;
-
-  const matched = pool.find((v) => {
-    const label = `${v.name} ${v.voiceURI}`.toLowerCase();
-    return hints.some((h) => label.includes(h));
-  });
-  return matched ?? pool[0] ?? null;
+function getNotificationAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  if (!cachedNotificationAudio) {
+    const audio = new Audio(JIVLAY_NOTIFICATION_SOUND_URL);
+    audio.preload = 'auto';
+    audio.volume = 1;
+    audio.playbackRate = 1;
+    cachedNotificationAudio = audio;
+  }
+  return cachedNotificationAudio;
 }
 
 function playSubtleFallbackTone(gender: JivlayVoiceGender): void {
@@ -57,55 +55,48 @@ function playSubtleFallbackTone(gender: JivlayVoiceGender): void {
 }
 
 /**
- * Plays a short, crisp (~1s) single-word voice alert saying "JIVLAY".
- * Respects user preference for polite male or friendly female voice and ON/OFF toggle.
+ * Plays the original uploaded JIVLAY notification audio without altering its sound.
+ * Respects the user's notification sound ON/OFF preference.
  */
-export function playJivlayVoiceAlert(prefs: JivlaySoundPrefs = SOUND_PREFS_FALLBACK): void {
-  if (!prefs.enabled || typeof window === 'undefined') return;
+export function playJivlayNotificationSound(enabled = true): void {
+  if (!enabled || typeof window === 'undefined') return;
 
-  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    playSubtleFallbackTone(prefs.gender);
+  // Prevent overlapping duplicate triggers within a tiny burst window
+  const now = Date.now();
+  if (now - lastPlayAtMs < 250) return;
+  lastPlayAtMs = now;
+
+  const audio = getNotificationAudio();
+  if (!audio) {
+    playSubtleFallbackTone(SOUND_PREFS_FALLBACK.gender);
     return;
   }
 
   try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance('JIVLAY');
-    utter.lang = 'id-ID';
-    utter.volume = 1;
-    // Slight pitch & rate tuning so male sounds polite/calm and female sounds warm/friendly
-    utter.rate = prefs.gender === 'female' ? 1.05 : 0.96;
-    utter.pitch = prefs.gender === 'female' ? 1.15 : 0.85;
-
-    const voices = window.speechSynthesis.getVoices();
-    const chosen = selectIndonesianVoice(voices, prefs.gender);
-    if (chosen) {
-      utter.voice = chosen;
+    audio.pause();
+    audio.currentTime = 0;
+    audio.volume = 1;
+    audio.playbackRate = 1;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Ignore browser autoplay restrictions until first user interaction
+      });
     }
-
-    let settled = false;
-    utter.onerror = () => {
-      if (!settled) {
-        settled = true;
-        playSubtleFallbackTone(prefs.gender);
-      }
-    };
-
-    window.speechSynthesis.speak(utter);
-
-    // Ensure speech alert stays short (~1s max)
-    window.setTimeout(() => {
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
-      }
-    }, 1150);
   } catch {
-    playSubtleFallbackTone(prefs.gender);
+    playSubtleFallbackTone(SOUND_PREFS_FALLBACK.gender);
   }
 }
 
 /**
- * Triggers a device/lock-screen notification when permitted and plays the short "JIVLAY" voice alert.
+ * Plays the JIVLAY notification sound alert for all notifications and sound preview buttons.
+ */
+export function playJivlayVoiceAlert(prefs: JivlaySoundPrefs = SOUND_PREFS_FALLBACK): void {
+  playJivlayNotificationSound(prefs.enabled);
+}
+
+/**
+ * Triggers a device/lock-screen notification when permitted and plays the JIVLAY notification sound.
  */
 export async function showJivlaySystemNotification(
   title: string,
@@ -117,11 +108,12 @@ export async function showJivlaySystemNotification(
   if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
   if (Notification.permission !== 'granted') return;
 
-  const options: NotificationOptions = {
+  const options: NotificationOptions & { sound?: string } = {
     body,
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
     tag: `jivlay-${Date.now()}`,
+    sound: JIVLAY_NOTIFICATION_SOUND_URL,
   };
 
   try {

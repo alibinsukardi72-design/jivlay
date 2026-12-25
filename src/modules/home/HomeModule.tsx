@@ -33,6 +33,117 @@ import {
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, SocialPost } from '../../types/jivlay';
+import {
+  getPostTextBackground,
+  getPostTextColor,
+  getPostTextFont,
+  POST_TEXT_BACKGROUNDS,
+  POST_TEXT_COLORS,
+  POST_TEXT_FONTS,
+  PostTextBgId,
+  PostTextColorId,
+  PostTextFontId,
+} from '../../utils/postTextStyles';
+
+interface TextPostStyleControlsProps {
+  textBg: PostTextBgId;
+  textFont: PostTextFontId;
+  textColor: PostTextColorId;
+  onChangeBg: (bg: PostTextBgId) => void;
+  onChangeFont: (font: PostTextFontId) => void;
+  onChangeColor: (color: PostTextColorId) => void;
+}
+
+const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
+  textBg,
+  textFont,
+  textColor,
+  onChangeBg,
+  onChangeFont,
+  onChangeColor,
+}) => (
+  <div className="space-y-3 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+    <div className="space-y-1.5">
+      <p className="text-[11px] font-medium text-slate-300">Background</p>
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        {POST_TEXT_BACKGROUNDS.map((bg) => {
+          const active = textBg === bg.id;
+          return (
+            <button
+              key={bg.id}
+              type="button"
+              onClick={() => onChangeBg(bg.id)}
+              title={bg.label}
+              aria-label={`Background ${bg.label}`}
+              aria-pressed={active}
+              className={`shrink-0 w-9 h-9 rounded-lg transition-all flex items-center justify-center ${bg.swatchClass} ${
+                active
+                  ? 'ring-2 ring-white ring-offset-2 ring-offset-[#100d26] scale-105'
+                  : 'opacity-85 hover:opacity-100'
+              }`}
+            >
+              {bg.id === 'none' && (
+                <span className="text-[9px] font-semibold text-slate-300 leading-none">
+                  Polos
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div className="space-y-1.5">
+      <p className="text-[11px] font-medium text-slate-300">Gaya Teks</p>
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {POST_TEXT_FONTS.map((font) => {
+          const active = textFont === font.id;
+          return (
+            <button
+              key={font.id}
+              type="button"
+              onClick={() => onChangeFont(font.id)}
+              aria-pressed={active}
+              className={`shrink-0 min-h-[34px] px-3 rounded-lg text-xs whitespace-nowrap transition-colors border ${
+                font.fontClass
+              } ${
+                active
+                  ? 'bg-violet-500/30 border-violet-400 text-white'
+                  : 'bg-white/[0.05] border-white/[0.08] text-slate-200 hover:bg-white/[0.1]'
+              }`}
+            >
+              {font.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div className="space-y-1.5">
+      <p className="text-[11px] font-medium text-slate-300">Warna Teks</p>
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        {POST_TEXT_COLORS.map((color) => {
+          const active = textColor === color.id;
+          return (
+            <button
+              key={color.id}
+              type="button"
+              onClick={() => onChangeColor(color.id)}
+              title={color.label}
+              aria-label={`Warna teks ${color.label}`}
+              aria-pressed={active}
+              className={`shrink-0 w-7 h-7 rounded-full transition-all ${color.swatchClass} ${
+                active
+                  ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#100d26] scale-110'
+                  : 'opacity-85 hover:opacity-100'
+              }`}
+            />
+          );
+        })}
+      </div>
+    </div>
+  </div>
+);
 
 export const HomeScreen: React.FC = () => {
   const {
@@ -68,7 +179,21 @@ export const HomeScreen: React.FC = () => {
   const [composerImage, setComposerImage] = useState<string | undefined>(undefined);
   const [composerVideoId, setComposerVideoId] = useState<string | undefined>(undefined);
   const [composerLocation, setComposerLocation] = useState('');
+  const [composerTextBg, setComposerTextBg] = useState<PostTextBgId>('none');
+  const [composerTextFont, setComposerTextFont] = useState<PostTextFontId>('modern');
+  const [composerTextColor, setComposerTextColor] = useState<PostTextColorId>('white');
   const composerFileRef = useRef<HTMLInputElement | null>(null);
+
+  const isComposerTextOnly = !composerImage && !composerVideoId;
+  const activeComposerBg = getPostTextBackground(composerTextBg);
+  const activeComposerFont = getPostTextFont(composerTextFont) ?? POST_TEXT_FONTS[1];
+  const activeComposerColor = getPostTextColor(composerTextColor) ?? POST_TEXT_COLORS[0];
+
+  const handleSelectComposerBg = (nextBgId: PostTextBgId) => {
+    const nextBg = getPostTextBackground(nextBgId);
+    setComposerTextBg(nextBgId);
+    setComposerTextColor(nextBg.defaultColor);
+  };
 
   const activeCommentPost = useMemo(
     () => posts.find((p) => p.id === commentPostId) ?? null,
@@ -97,6 +222,9 @@ export const HomeScreen: React.FC = () => {
     setComposerVideoId(undefined);
     setComposerLocation('');
     setComposerMode('text');
+    setComposerTextBg('none');
+    setComposerTextFont('modern');
+    setComposerTextColor('white');
   };
 
   const handleSubmitComposerSheet = (e: React.FormEvent) => {
@@ -105,6 +233,7 @@ export const HomeScreen: React.FC = () => {
       showToast('Tulis sesuatu atau pilih media terlebih dahulu');
       return;
     }
+    const postType = composerVideoId ? 'video' : composerImage ? 'photo' : 'text';
     const locSuffix = composerLocation.trim() ? `\n\n📍 ${composerLocation.trim()}` : '';
     const finalContent =
       (composerText.trim() ||
@@ -113,9 +242,12 @@ export const HomeScreen: React.FC = () => {
           : 'Membagikan foto baru')) + locSuffix;
     createPost({
       content: finalContent,
-      type: composerVideoId ? 'video' : composerImage ? 'photo' : 'text',
+      type: postType,
       imageUrl: composerImage,
       videoId: composerVideoId,
+      textBg: postType === 'text' && composerTextBg !== 'none' ? composerTextBg : undefined,
+      textFont: postType === 'text' && composerTextFont !== 'modern' ? composerTextFont : undefined,
+      textColor: postType === 'text' && (composerTextBg !== 'none' || composerTextColor !== 'white') ? composerTextColor : undefined,
     });
     resetComposer();
     setComposerOpen(false);
@@ -235,7 +367,7 @@ export const HomeScreen: React.FC = () => {
                   onClick={() => setComposerOpen(true)}
                   className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
                 >
-                  {pickText(lang, 'Apa yang sedang kamu pikirkan?', "What's on your mind?", 'بماذا تفكر الآن؟')}
+                  {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
                 </button>
               </div>
             </section>
@@ -333,7 +465,7 @@ export const HomeScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Create Post Bottom Sheet (Hanya muncul setelah kolom "Apa yang sedang kamu pikirkan?" diklik) */}
+      {/* Create Post Bottom Sheet (Hanya muncul setelah kolom "Apa kabarmu hari ini?" diklik) */}
       <ModalSheet
         open={composerOpen}
         title="Buat Postingan"
@@ -365,14 +497,48 @@ export const HomeScreen: React.FC = () => {
             </div>
           </div>
 
-          <textarea
-            rows={4}
-            value={composerText}
-            onChange={(e) => setComposerText(e.target.value)}
-            placeholder="Apa yang sedang kamu pikirkan?"
-            autoFocus
-            className="w-full p-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none"
-          />
+          {isComposerTextOnly && activeComposerBg.id !== 'none' ? (
+            <div
+              className={`min-h-[190px] w-full rounded-2xl p-5 flex items-center justify-center shadow-lg transition-all ${activeComposerBg.cardClass}`}
+            >
+              <textarea
+                rows={4}
+                value={composerText}
+                onChange={(e) => setComposerText(e.target.value)}
+                placeholder="Apa kabarmu hari ini?"
+                autoFocus
+                className={`w-full bg-transparent text-center text-base leading-relaxed focus:outline-none resize-none ${
+                  activeComposerFont.fontClass
+                } ${activeComposerColor.textClass} ${
+                  composerTextColor === 'dark'
+                    ? 'placeholder:text-slate-800/55'
+                    : 'placeholder:text-white/65'
+                }`}
+              />
+            </div>
+          ) : (
+            <textarea
+              rows={4}
+              value={composerText}
+              onChange={(e) => setComposerText(e.target.value)}
+              placeholder="Apa kabarmu hari ini?"
+              autoFocus
+              className={`w-full p-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none ${
+                isComposerTextOnly ? activeComposerFont.fontClass : ''
+              } ${isComposerTextOnly ? activeComposerColor.textClass : 'text-white'}`}
+            />
+          )}
+
+          {isComposerTextOnly && (
+            <TextPostStyleControls
+              textBg={composerTextBg}
+              textFont={composerTextFont}
+              textColor={composerTextColor}
+              onChangeBg={handleSelectComposerBg}
+              onChangeFont={setComposerTextFont}
+              onChangeColor={setComposerTextColor}
+            />
+          )}
 
           {composerImage && (
             <div className="relative rounded-xl overflow-hidden border border-white/10">
@@ -682,7 +848,35 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
         </div>
 
         {/* Post Text */}
-        <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">{post.content}</p>
+        {(() => {
+          const textBg = post.type === 'text' ? getPostTextBackground(post.textBg) : undefined;
+          const textFont = post.type === 'text' ? getPostTextFont(post.textFont) : undefined;
+          const textColor = post.type === 'text' ? getPostTextColor(post.textColor) : undefined;
+          if (textBg && textBg.id !== 'none' && !post.imageUrl && !linkedVideo) {
+            return (
+              <div
+                className={`min-h-[180px] w-full rounded-2xl p-6 flex items-center justify-center shadow-md ${textBg.cardClass}`}
+              >
+                <p
+                  className={`text-base leading-relaxed text-center whitespace-pre-line break-words ${
+                    textFont?.fontClass ?? ''
+                  } ${textColor?.textClass ?? 'text-white'}`}
+                >
+                  {post.content}
+                </p>
+              </div>
+            );
+          }
+          return (
+            <p
+              className={`text-sm leading-relaxed whitespace-pre-line break-words ${
+                textFont?.fontClass ?? ''
+              } ${textColor?.textClass ?? 'text-slate-200'}`}
+            >
+              {post.content}
+            </p>
+          );
+        })()}
 
         {/* Photo Attachment */}
         {post.imageUrl && (
@@ -781,7 +975,21 @@ export const CreatePostScreen: React.FC = () => {
   const lang = settings.language;
   const [content, setContent] = useState('');
   const [selectedImage, setSelectedImage] = useState<string | undefined>(undefined);
+  const [textBg, setTextBg] = useState<PostTextBgId>('none');
+  const [textFont, setTextFont] = useState<PostTextFontId>('modern');
+  const [textColor, setTextColor] = useState<PostTextColorId>('white');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isTextOnly = !selectedImage;
+  const activeBg = getPostTextBackground(textBg);
+  const activeFont = getPostTextFont(textFont) ?? POST_TEXT_FONTS[1];
+  const activeColor = getPostTextColor(textColor) ?? POST_TEXT_COLORS[0];
+
+  const handleSelectBg = (nextBgId: PostTextBgId) => {
+    const nextBg = getPostTextBackground(nextBgId);
+    setTextBg(nextBgId);
+    setTextColor(nextBg.defaultColor);
+  };
 
   useEffect(() => {
     const dirty = content.trim().length > 0 || Boolean(selectedImage);
@@ -806,11 +1014,15 @@ export const CreatePostScreen: React.FC = () => {
       showToast(pickText(lang, 'Tulis sesuatu atau tambahkan foto terlebih dahulu', 'Write something or attach a photo first'));
       return;
     }
+    const postType = selectedImage ? 'photo' : 'text';
     setDirtyGuard(false);
     createPost({
       content: content.trim() || pickText(lang, 'Membagikan foto baru', 'Shared a new photo'),
-      type: selectedImage ? 'photo' : 'text',
+      type: postType,
       imageUrl: selectedImage,
+      textBg: postType === 'text' && textBg !== 'none' ? textBg : undefined,
+      textFont: postType === 'text' && textFont !== 'modern' ? textFont : undefined,
+      textColor: postType === 'text' && (textBg !== 'none' || textColor !== 'white') ? textColor : undefined,
     });
     goBack();
   };
@@ -845,13 +1057,46 @@ export const CreatePostScreen: React.FC = () => {
             </div>
           </div>
 
-          <textarea
-            rows={5}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder={pickText(lang, 'Apa yang sedang kamu pikirkan?', "What's on your mind?")}
-            className="w-full p-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none"
-          />
+          {isTextOnly && activeBg.id !== 'none' ? (
+            <div
+              className={`min-h-[200px] w-full rounded-2xl p-6 flex items-center justify-center shadow-lg transition-all ${activeBg.cardClass}`}
+            >
+              <textarea
+                rows={5}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder={pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?')}
+                className={`w-full bg-transparent text-center text-base leading-relaxed focus:outline-none resize-none ${
+                  activeFont.fontClass
+                } ${activeColor.textClass} ${
+                  textColor === 'dark'
+                    ? 'placeholder:text-slate-800/55'
+                    : 'placeholder:text-white/65'
+                }`}
+              />
+            </div>
+          ) : (
+            <textarea
+              rows={5}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder={pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?')}
+              className={`w-full p-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none ${
+                isTextOnly ? activeFont.fontClass : ''
+              } ${isTextOnly ? activeColor.textClass : 'text-white'}`}
+            />
+          )}
+
+          {isTextOnly && (
+            <TextPostStyleControls
+              textBg={textBg}
+              textFont={textFont}
+              textColor={textColor}
+              onChangeBg={handleSelectBg}
+              onChangeFont={setTextFont}
+              onChangeColor={setTextColor}
+            />
+          )}
 
           {selectedImage && (
             <div className="relative rounded-xl overflow-hidden border border-white/10">

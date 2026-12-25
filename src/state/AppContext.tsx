@@ -128,7 +128,11 @@ import {
   clearDriverLocationFromRtdb,
   publishDriverLocationToRtdb,
 } from '../services/gpsNavigationService';
-import { reverseGeocodeHumanLabel, showJivlaySystemNotification } from '../utils/jivlaySound';
+import {
+  playJivlayNotificationSound,
+  reverseGeocodeHumanLabel,
+  showJivlaySystemNotification,
+} from '../utils/jivlaySound';
 
 interface ConfirmDialogState {
   title: string;
@@ -244,6 +248,9 @@ interface AppContextValue {
     type: 'text' | 'photo' | 'video';
     imageUrl?: string;
     videoId?: string;
+    textBg?: string;
+    textFont?: string;
+    textColor?: string;
   }) => void;
   toggleLikePost: (postId: string) => void;
   toggleBookmarkPost: (postId: string) => void;
@@ -879,6 +886,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settings, setSettings] = useState<AppSettingsState>(() =>
     loadPersistedSettings('user-me')
   );
+  const notifSoundEnabledRef = useRef<boolean>(settings.notifVoiceEnabled);
+  useEffect(() => {
+    notifSoundEnabledRef.current = settings.notifVoiceEnabled;
+  }, [settings.notifVoiceEnabled]);
   const [deviceSessions, setDeviceSessions] = useState<DeviceSession[]>(DEFAULT_SESSIONS);
   const [loginHistory, setLoginHistory] = useState<LoginHistoryEntry[]>(DEFAULT_LOGIN_HISTORY);
   const [verificationRequest, setVerificationRequest] = useState<AccountVerificationRequest>({
@@ -1484,7 +1495,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubComments = subscribeRecentKomentar((grouped) => {
       setFirestoreCommentsByPost(grouped);
     });
+    const seenRemoteNotifIds = new Set<string>();
+    let remoteNotifsInitialized = false;
     const unsubNotifs = subscribeUserNotifikasi(firebaseUid, (remoteNotifs) => {
+      if (!remoteNotifsInitialized) {
+        remoteNotifsInitialized = true;
+        remoteNotifs.forEach((n) => seenRemoteNotifIds.add(n.id));
+      } else {
+        const hasNewUnread = remoteNotifs.some(
+          (n) => !n.isRead && !seenRemoteNotifIds.has(n.id)
+        );
+        remoteNotifs.forEach((n) => seenRemoteNotifIds.add(n.id));
+        if (hasNewUnread && notifSoundEnabledRef.current) {
+          playJivlayNotificationSound(true);
+        }
+      }
       setFirestoreNotifications(remoteNotifs);
     });
     const unsubChats = subscribeUserChats(firebaseUid, (remoteChats) => {
@@ -2097,7 +2122,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ]);
 
   const createPost = useCallback(
-    (payload: { content: string; type: 'text' | 'photo' | 'video'; imageUrl?: string; videoId?: string }) => {
+    (payload: {
+      content: string;
+      type: 'text' | 'photo' | 'video';
+      imageUrl?: string;
+      videoId?: string;
+      textBg?: string;
+      textFont?: string;
+      textColor?: string;
+    }) => {
       if (firebaseUid && isFirebaseReady()) {
         const me = users[firebaseUid] ?? currentUser;
         void createPostinganDoc({
@@ -2109,6 +2142,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           content: payload.content,
           imageUrl: payload.imageUrl,
           videoId: payload.videoId,
+          textBg: payload.textBg,
+          textFont: payload.textFont,
+          textColor: payload.textColor,
         })
           .then(() => {
             logActivity('Membuat postingan baru di Beranda', 'Sosial');
@@ -2128,6 +2164,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         content: payload.content,
         imageUrl: payload.imageUrl,
         videoId: payload.videoId,
+        textBg: payload.type === 'text' ? payload.textBg : undefined,
+        textFont: payload.type === 'text' ? payload.textFont : undefined,
+        textColor: payload.type === 'text' ? payload.textColor : undefined,
         likes: 0,
         isLiked: false,
         isBookmarked: false,
@@ -3304,6 +3343,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
           ...prev,
         ]);
+        playJivlayNotificationSound(notifSoundEnabledRef.current);
         logActivity('Verifikasi Partner JIVLAY disetujui (customer_driver aktif)', 'Partner Mobility');
         showToast('Partner disetujui! Anda kini dapat beralih ke Mode Partner.');
       } else {
@@ -3677,11 +3717,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     if (nextSearching) {
       setIncomingOrderOfferId(nextSearching.id);
+      if (driverProfile.notifySoundAlert && notifSoundEnabledRef.current) {
+        playJivlayNotificationSound(true);
+      }
     }
   }, [
     activeDriverOrder,
     driverOrders,
     driverProfile.isOnline,
+    driverProfile.notifySoundAlert,
     driverProfile.verificationStatus,
     incomingOrderOfferId,
   ]);
@@ -4685,6 +4729,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
           ...prev,
         ]);
+        playJivlayNotificationSound(notifSoundEnabledRef.current);
       }
       showToast(
         pickText(
@@ -5187,6 +5232,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
         ...prev,
       ]);
+      playJivlayNotificationSound(notifSoundEnabledRef.current);
       logActivity(`Mengirim laporan moderasi: ${report.targetTitle}`, 'Moderasi');
       showToast(
         pickText(

@@ -136,6 +136,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
           'type', 'content', 'imageUrl', 'videoId',
+          'textBg', 'textFont', 'textColor',
           'likesCount', 'commentsCount', 'sharesCount', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.authorId) &&
@@ -146,6 +147,9 @@ service cloud.firestore {
         data.content is string && data.content.size() <= 2000 &&
         (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
         (!('videoId' in data) || (data.videoId is string && data.videoId.size() <= 128)) &&
+        (!('textBg' in data) || (data.textBg is string && data.textBg.size() <= 32)) &&
+        (!('textFont' in data) || (data.textFont is string && data.textFont.size() <= 32)) &&
+        (!('textColor' in data) || (data.textColor is string && data.textColor.size() <= 32)) &&
         data.likesCount is int && data.likesCount >= 0 &&
         data.commentsCount is int && data.commentsCount >= 0 &&
         data.sharesCount is int && data.sharesCount >= 0 &&

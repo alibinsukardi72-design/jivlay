@@ -558,11 +558,14 @@ export async function createPostinganDoc(payload: {
   content: string;
   imageUrl?: string;
   videoId?: string;
+  textBg?: string;
+  textFont?: string;
+  textColor?: string;
 }): Promise<string | null> {
   if (!db) return null;
   const path = 'postingan';
   try {
-    const ref = await addDoc(collection(db, path), {
+    const docData: Record<string, unknown> = {
       authorId: payload.authorId,
       authorName: payload.authorName.slice(0, 80),
       authorInitials: payload.authorInitials.slice(0, 4),
@@ -576,7 +579,13 @@ export async function createPostinganDoc(payload: {
       sharesCount: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (payload.type === 'text') {
+      if (payload.textBg) docData.textBg = payload.textBg.slice(0, 32);
+      if (payload.textFont) docData.textFont = payload.textFont.slice(0, 32);
+      if (payload.textColor) docData.textColor = payload.textColor.slice(0, 32);
+    }
+    const ref = await addDoc(collection(db, path), docData);
     // Best-effort increment author's postsCount
     try {
       await updateDoc(doc(db, 'pengguna', payload.authorId), {
@@ -696,6 +705,9 @@ export function subscribePostinganFeed(
           content: typeof d.content === 'string' ? d.content : '',
           imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
           videoId: typeof d.videoId === 'string' && d.videoId ? d.videoId : undefined,
+          textBg: typeof d.textBg === 'string' && d.textBg ? d.textBg : undefined,
+          textFont: typeof d.textFont === 'string' && d.textFont ? d.textFont : undefined,
+          textColor: typeof d.textColor === 'string' && d.textColor ? d.textColor : undefined,
           likes: typeof d.likesCount === 'number' ? Math.max(0, d.likesCount) : 0,
           isLiked: false,
           isBookmarked: false,

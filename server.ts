@@ -611,7 +611,10 @@ async function startServer() {
       const form = new URLSearchParams();
       form.set('target', normalized);
       form.set('countryCode', '62');
-      form.set('message', `Kode OTP JIVFly Anda: ${code}, jangan bagikan.`);
+      form.set(
+        'message',
+        `Kode OTP JIVLAY Anda: ${code}. Jangan berikan kode ini kepada siapa pun, termasuk pihak JIVLAY.`
+      );
 
       const fonnteRes = await fetch('https://api.fonnte.com/send', {
         method: 'POST',

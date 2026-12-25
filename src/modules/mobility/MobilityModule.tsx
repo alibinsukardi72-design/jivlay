@@ -22,16 +22,17 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import refMotorWhiteImg from '../../assets/images/ref_motor_white_1797852540879.jpg';
+import refPcxScooterWhiteImg from '../../assets/images/ref_pcx_scooter_white_1798185934487.jpg';
 import refJivFoodWhiteImg from '../../assets/images/ref_jivfood_white_1797852541455.jpg';
-import refJivKurirWhiteImg from '../../assets/images/ref_jivkurir_white_1797852542983.jpg';
+import refJivKurirBoxClosedImg from '../../assets/images/ref_jivkurir_box_closed_1798185934813.jpg';
 import whiteMobilLImg from '../../assets/images/white_mobil_l_1797858015017.jpg';
 import whiteMobilXlImg from '../../assets/images/white_mobil_xl_1797858015065.jpg';
 import whitePickupBakImg from '../../assets/images/white_pickup_bak_1797858016595.jpg';
 import whitePickupBoxImg from '../../assets/images/white_pickup_box_1797858015785.jpg';
-import whiteMobilVanImg from '../../assets/images/white_mobil_van_1797858018205.jpg';
+import refMobilVanGranmaxImg from '../../assets/images/ref_mobil_van_granmax_1798185937387.jpg';
 import whiteEngkelImg from '../../assets/images/white_engkel_1797858018212.jpg';
-import refVanBesarAuroraImg from '../../assets/images/ref_van_besar_aurora_1797852540602.jpg';
+import refElfMinibusSilverImg from '../../assets/images/ref_elf_minibus_silver_1798185937402.jpg';
+import jivlayAuroraServicesBg from '../../assets/images/jivlay_aurora_services_bg_1798185936201.jpg';
 import payCashImg from '../../assets/images/pay_icon_cash_1797844497922.jpg';
 import payQrisImg from '../../assets/images/pay_icon_qris_1797844498651.jpg';
 import payBankImg from '../../assets/images/pay_icon_bank_1797844499764.jpg';
@@ -166,8 +167,9 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'motor',
     label: 'Motor',
     adminLabel: 'JIVLAY Motor',
-    capacity: 'Muat 1 Orang',
-    image: refMotorWhiteImg,
+    capacity: '1 Orang',
+    image: refPcxScooterWhiteImg,
+    imgFilterClass: '-scale-x-100',
     rideType: 'ojek',
     fareMultiplier: 1,
     baseExtra: 0,
@@ -178,7 +180,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'vehicle',
     label: 'Mobil L',
     adminLabel: 'JIVLAY Mobil L',
-    capacity: 'Muat 4 Orang',
+    capacity: '4 Orang',
     image: whiteMobilLImg,
     rideType: 'mobil',
     fareMultiplier: 1.25,
@@ -203,7 +205,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'JIVKurir',
     adminLabel: 'JIVKurir',
     capacity: '',
-    image: refJivKurirWhiteImg,
+    image: refJivKurirBoxClosedImg,
     rideType: 'ojek',
     fareMultiplier: 1.05,
     baseExtra: 5000,
@@ -214,7 +216,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'vehicle',
     label: 'Mobil XL',
     adminLabel: 'JIVLAY Mobil XL',
-    capacity: 'Muat 6 Orang',
+    capacity: '6 Orang',
     image: whiteMobilXlImg,
     rideType: 'mobil',
     fareMultiplier: 1.55,
@@ -226,7 +228,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'vehicle',
     label: 'Pickup Bak',
     adminLabel: 'JIVLAY Pickup Bak Kecil',
-    capacity: 'Kecil',
+    capacity: '800 kg',
     image: whitePickupBakImg,
     rideType: 'mobil',
     fareMultiplier: 1.8,
@@ -238,7 +240,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'vehicle',
     label: 'Pickup Box',
     adminLabel: 'JIVLAY Pickup Box Kecil',
-    capacity: 'Kecil',
+    capacity: '1 Ton',
     image: whitePickupBoxImg,
     rideType: 'mobil',
     fareMultiplier: 1.95,
@@ -250,37 +252,36 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'vehicle',
     label: 'Mobil Van',
     adminLabel: 'JIVLAY Mobil Van',
-    capacity: '',
-    image: whiteMobilVanImg,
+    capacity: 'Gran Max tertutup 600 kg',
+    image: refMobilVanGranmaxImg,
     rideType: 'mobil',
     fareMultiplier: 2.1,
     baseExtra: 30000,
     etaFactor: 3.8,
   },
   {
+    id: 'van_besar',
+    group: 'vehicle',
+    label: 'Elf',
+    adminLabel: 'JIVLAY Elf 12 Orang',
+    capacity: '12 Orang',
+    image: refElfMinibusSilverImg,
+    rideType: 'mobil',
+    fareMultiplier: 2.8,
+    baseExtra: 58000,
+    etaFactor: 4.2,
+  },
+  {
     id: 'engkel',
     group: 'vehicle',
     label: 'Engkel',
     adminLabel: 'JIVLAY Engkel',
-    capacity: '',
+    capacity: '2 Ton',
     image: whiteEngkelImg,
     rideType: 'mobil',
     fareMultiplier: 2.6,
     baseExtra: 48000,
     etaFactor: 4.5,
-  },
-  {
-    id: 'van_besar',
-    group: 'vehicle',
-    label: 'Van Besar',
-    adminLabel: 'JIVLAY Van Besar 12 Orang',
-    capacity: '12 Orang',
-    image: refVanBesarAuroraImg,
-    imgFilterClass: 'grayscale brightness-[1.32] contrast-[1.12]',
-    rideType: 'mobil',
-    fareMultiplier: 2.8,
-    baseExtra: 58000,
-    etaFactor: 4.2,
   },
 ];
 
@@ -1309,88 +1310,109 @@ const CustomerGojekBooking: React.FC = () => {
 
           {/* RIGHT COLUMN (Desktop) / BOTTOM (Mobile): Pilih Layanan (2-col grid) + Metode Pembayaran */}
           <div className="lg:col-span-7 space-y-4">
-            {/* Section Header: Pilih Layanan + Lihat Semua */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <h2 className="font-display text-[17px] sm:text-lg font-extrabold text-slate-900 tracking-tight">
-                  Pilih Layanan
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setAllServicesOpen(true)}
-                  className="min-h-[32px] inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 whitespace-nowrap shrink-0"
-                >
-                  <span>Lihat Semua</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* 2-Column Studio Cards — Exact Reference Grid (NO price inside boxes) */}
+            {/* Section Header + 2-Column Service Grid on JIVLAY Aurora Rainbow Background */}
+            <section className="relative -mx-3.5 sm:mx-0 px-3.5 sm:px-5 pt-4 pb-5 sm:rounded-3xl overflow-hidden shadow-[0_12px_36px_rgba(91,33,182,0.18)]">
+              <img
+                src={jivlayAuroraServicesBg}
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center"
+              />
               <div
-                role="radiogroup"
-                aria-label="Pilih Layanan dan Kendaraan"
-                className="grid grid-cols-2 gap-2.5 sm:gap-3"
-              >
-                {FUTURISTIC_VEHICLES.map((item) => {
-                  const isSelected = selectedVehicleId === item.id;
-                  const hasSelection = selectedVehicleId !== null;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      onClick={() => setSelectedVehicleId(item.id)}
-                      className={`group relative rounded-2xl overflow-hidden text-left bg-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                        isSelected
-                          ? 'border-2 border-emerald-500 shadow-[0_10px_28px_rgba(16,185,129,0.22)] opacity-100 scale-[1.01]'
-                          : hasSelection
-                            ? 'border border-slate-200/80 shadow-[0_4px_14px_rgba(15,23,42,0.04)] opacity-65 hover:opacity-95'
-                            : 'border border-slate-200/80 shadow-[0_4px_16px_rgba(15,23,42,0.05)] opacity-100 hover:border-indigo-300 hover:shadow-[0_8px_22px_rgba(99,102,241,0.10)]'
-                      }`}
-                    >
-                      {isSelected && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-2 right-2 z-20 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm"
-                        >
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        </span>
-                      )}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-fuchsia-500/15"
+              />
 
-                      <div className="relative z-10 p-2.5 sm:p-3 flex flex-col justify-between h-[116px] sm:h-[132px] bg-white">
-                        <div className="flex-1 min-h-0 w-full flex items-center justify-center pb-0.5 bg-white">
-                          <img
-                            src={item.image}
-                            alt={item.label}
-                            referrerPolicy="no-referrer"
-                            className={`max-h-[72px] sm:max-h-[86px] w-auto object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] transition-transform duration-200 ${
-                              item.imgFilterClass ?? ''
-                            } ${isSelected ? 'scale-105' : 'group-hover:scale-105'}`}
-                          />
-                        </div>
-                        <div className="shrink-0">
+              <div className="relative z-10 space-y-3">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <h2 className="font-display text-[18px] sm:text-[19px] font-extrabold text-[#120d36] tracking-tight drop-shadow-[0_1px_6px_rgba(255,255,255,0.65)]">
+                    Pilih Layanan
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setAllServicesOpen(true)}
+                    className="min-h-[32px] inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#3b1d95] hover:text-[#2e1065] drop-shadow-[0_1px_6px_rgba(255,255,255,0.75)] whitespace-nowrap shrink-0"
+                  >
+                    <span>Lihat Semua</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* 2-Column Cards — Exact Reference Grid (10 Services) */}
+                <div
+                  role="radiogroup"
+                  aria-label="Pilih Layanan dan Kendaraan"
+                  className="grid grid-cols-2 gap-3"
+                >
+                  {FUTURISTIC_VEHICLES.map((item, idx) => {
+                    const isSelected = selectedVehicleId === item.id;
+                    const hasSelection = selectedVehicleId !== null;
+                    const surfaceClass = isSelected
+                      ? 'bg-white border-2 border-emerald-500 shadow-[0_10px_28px_rgba(16,185,129,0.3)] opacity-100 scale-[1.01]'
+                      : idx >= 8
+                        ? 'bg-white/70 backdrop-blur-md border border-white/65 shadow-[0_8px_20px_rgba(76,29,149,0.16)]'
+                        : idx >= 6
+                          ? 'bg-white/78 backdrop-blur-md border border-white/70 shadow-[0_8px_20px_rgba(76,29,149,0.15)]'
+                          : 'bg-white/95 backdrop-blur-md border border-white/85 shadow-[0_8px_22px_rgba(67,56,202,0.16)]';
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => setSelectedVehicleId(item.id)}
+                        className={`group relative rounded-[20px] overflow-hidden text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${surfaceClass} ${
+                          !isSelected && hasSelection
+                            ? 'opacity-80 hover:opacity-100'
+                            : !isSelected
+                              ? 'hover:bg-white/95 hover:shadow-[0_10px_26px_rgba(76,29,149,0.22)]'
+                              : ''
+                        }`}
+                      >
+                        {isSelected && (
                           <span
-                            className={`block font-display text-[14px] sm:text-[15px] font-bold leading-tight truncate ${
-                              isSelected ? 'text-emerald-700' : 'text-slate-900'
-                            }`}
+                            aria-hidden="true"
+                            className="absolute top-2.5 right-2.5 z-20 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm"
                           >
-                            {item.label}
+                            <Check className="w-3 h-3 stroke-[3]" />
                           </span>
-                          {item.capacity ? (
-                            <span className="block text-[11px] font-medium text-slate-500 leading-tight mt-0.5 truncate">
-                              {item.capacity}
+                        )}
+
+                        <div className="relative z-10 px-3 pt-2.5 pb-3 flex flex-col justify-between min-h-[132px] sm:min-h-[148px]">
+                          <div className="flex-1 min-h-[76px] sm:min-h-[88px] w-full flex items-center justify-center pb-1">
+                            <img
+                              src={item.image}
+                              alt={item.label}
+                              referrerPolicy="no-referrer"
+                              className={`max-h-[74px] sm:max-h-[88px] w-auto max-w-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] transition-transform duration-200 ${
+                                item.imgFilterClass ?? ''
+                              } ${isSelected ? 'scale-105' : 'group-hover:scale-105'}`}
+                            />
+                          </div>
+                          <div className="shrink-0">
+                            <span
+                              className={`block font-display text-[15px] sm:text-[16px] font-extrabold leading-tight truncate ${
+                                isSelected ? 'text-emerald-700' : 'text-[#0f1742]'
+                              }`}
+                            >
+                              {item.label}
                             </span>
-                          ) : (
-                            <span aria-hidden="true" className="block h-[13px]" />
-                          )}
+                            {item.capacity ? (
+                              <span className="block text-[11px] sm:text-[12px] font-medium text-[#334155] leading-[1.2] mt-0.5 break-words">
+                                {item.capacity}
+                              </span>
+                            ) : (
+                              <span aria-hidden="true" className="block h-[14px]" />
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            </section>
 
             {/* Metode Pembayaran — Appears AFTER selecting a service/vehicle */}
             {selectedVehicle && activeFareInfo && (

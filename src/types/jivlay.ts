@@ -120,6 +120,9 @@ export interface SocialPost {
   content: string;
   imageUrl?: string;
   videoId?: string;
+  textBg?: string;
+  textFont?: string;
+  textColor?: string;
   likes: number;
   isLiked: boolean;
   isBookmarked: boolean;
