@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   X,
@@ -260,6 +261,27 @@ export const TopBar: React.FC<{
   );
 };
 
+let openOverlayCount = 0;
+const overlayListeners = new Set<(hidden: boolean) => void>();
+
+function pushBottomNavOverlay(): () => void {
+  openOverlayCount += 1;
+  overlayListeners.forEach((fn) => fn(true));
+  return () => {
+    openOverlayCount = Math.max(0, openOverlayCount - 1);
+    if (openOverlayCount === 0) {
+      overlayListeners.forEach((fn) => fn(false));
+    }
+  };
+}
+
+export function useHideBottomNav(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    return pushBottomNavOverlay();
+  }, [active]);
+}
+
 export const ModalSheet: React.FC<{
   open: boolean;
   title: string;
@@ -268,13 +290,14 @@ export const ModalSheet: React.FC<{
   footer?: React.ReactNode;
 }> = ({ open, title, onClose, children, footer }) => {
   const { requestLeaveWithDirtyCheck, settings } = useApp();
+  useHideBottomNav(open);
   if (!open) return null;
 
   const handleClose = () => {
     requestLeaveWithDirtyCheck(onClose);
   };
 
-  return (
+  const sheetNode = (
     <div
       className="fixed inset-0 w-full h-full z-50 flex items-end sm:items-center justify-center bg-[#07091b]/65 backdrop-blur-md p-0 sm:p-4"
       role="dialog"
@@ -304,6 +327,8 @@ export const ModalSheet: React.FC<{
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(sheetNode, document.body) : sheetNode;
 };
 
 export const ConfirmDialogOverlay: React.FC = () => {
@@ -384,6 +409,17 @@ const navLabel = (lang: AppLanguage, item: (typeof NAV_ITEMS)[number]) =>
 
 export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
   const { activeMainTab, switchTab, settings } = useApp();
+  const [hiddenByOverlay, setHiddenByOverlay] = useState<boolean>(() => openOverlayCount > 0);
+
+  useEffect(() => {
+    overlayListeners.add(setHiddenByOverlay);
+    setHiddenByOverlay(openOverlayCount > 0);
+    return () => {
+      overlayListeners.delete(setHiddenByOverlay);
+    };
+  }, []);
+
+  if (hiddenByOverlay) return null;
 
   return (
     <nav

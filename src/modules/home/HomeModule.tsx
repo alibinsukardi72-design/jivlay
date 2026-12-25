@@ -25,6 +25,7 @@ import {
   ModalSheet,
   SmartImage,
   TopBar,
+  useHideBottomNav,
 } from '../../components/shared/AppUI';
 import {
   DeviceCameraResult,
@@ -174,6 +175,7 @@ export const HomeScreen: React.FC = () => {
   // Bottom sheet composer state
   const [composerOpen, setComposerOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  useHideBottomNav(cameraOpen);
   const [composerMode, setComposerMode] = useState<'text' | 'photo' | 'video' | 'location'>('text');
   const [composerText, setComposerText] = useState('');
   const [composerImage, setComposerImage] = useState<string | undefined>(undefined);
