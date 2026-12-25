@@ -19,7 +19,8 @@ function getNotificationAudio(): HTMLAudioElement | null {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
   if (!cachedNotificationAudio) {
     const audio = new Audio(JIVLAY_NOTIFICATION_SOUND_URL);
-    audio.preload = 'auto';
+    audio.preload = 'none';
+    audio.loop = false;
     audio.volume = 1;
     audio.playbackRate = 1;
     cachedNotificationAudio = audio;
@@ -27,83 +28,60 @@ function getNotificationAudio(): HTMLAudioElement | null {
   return cachedNotificationAudio;
 }
 
-function playSubtleFallbackTone(gender: JivlayVoiceGender): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(gender === 'female' ? 620 : 420, ctx.currentTime);
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 500);
-  } catch {
-    // Ignore audio context restriction if user has not interacted yet
-  }
-}
-
 /**
- * Plays the original uploaded JIVLAY notification audio without altering its sound.
+ * Plays the original uploaded JIVLAY notification audio exactly once without altering its sound.
  * Respects the user's notification sound ON/OFF preference.
  */
 export function playJivlayNotificationSound(enabled = true): void {
   if (!enabled || typeof window === 'undefined') return;
 
-  // Prevent overlapping duplicate triggers within a tiny burst window
+  // Prevent duplicate or overlapping playback for the same notification burst
   const now = Date.now();
-  if (now - lastPlayAtMs < 250) return;
-  lastPlayAtMs = now;
+  if (now - lastPlayAtMs < 1200) return;
 
   const audio = getNotificationAudio();
-  if (!audio) {
-    playSubtleFallbackTone(SOUND_PREFS_FALLBACK.gender);
-    return;
-  }
+  if (!audio) return;
+
+  if (!audio.paused && !audio.ended) return;
+  lastPlayAtMs = now;
 
   try {
-    audio.pause();
     audio.currentTime = 0;
+    audio.loop = false;
     audio.volume = 1;
     audio.playbackRate = 1;
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        // Ignore browser autoplay restrictions until first user interaction
+        // Ignore browser autoplay restrictions silently (never trigger synthetic beep)
       });
     }
   } catch {
-    playSubtleFallbackTone(SOUND_PREFS_FALLBACK.gender);
+    // Ignore playback errors silently
   }
 }
 
 /**
- * Plays the JIVLAY notification sound alert for all notifications and sound preview buttons.
+ * Plays the JIVLAY notification sound alert when explicitly invoked.
  */
 export function playJivlayVoiceAlert(prefs: JivlaySoundPrefs = SOUND_PREFS_FALLBACK): void {
   playJivlayNotificationSound(prefs.enabled);
 }
 
 /**
- * Triggers a device/lock-screen notification when permitted and plays the JIVLAY notification sound.
+ * Triggers a device/lock-screen notification when permitted.
+ * Silent by default so user button clicks do not trigger notification audio;
+ * pass playSound: true only for genuinely incoming notifications.
  */
 export async function showJivlaySystemNotification(
   title: string,
   body: string,
-  prefs: JivlaySoundPrefs = SOUND_PREFS_FALLBACK
+  prefs: JivlaySoundPrefs & { playSound?: boolean } = SOUND_PREFS_FALLBACK
 ): Promise<void> {
-  playJivlayVoiceAlert(prefs);
+  const shouldPlaySound = Boolean(prefs.playSound) && prefs.enabled;
+  if (shouldPlaySound) {
+    playJivlayNotificationSound(true);
+  }
 
   if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
   if (Notification.permission !== 'granted') return;
@@ -113,7 +91,8 @@ export async function showJivlaySystemNotification(
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
     tag: `jivlay-${Date.now()}`,
-    sound: JIVLAY_NOTIFICATION_SOUND_URL,
+    silent: !shouldPlaySound,
+    ...(shouldPlaySound ? { sound: JIVLAY_NOTIFICATION_SOUND_URL } : {}),
   };
 
   try {

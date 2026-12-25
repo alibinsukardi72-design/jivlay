@@ -1817,7 +1817,6 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       type="button"
                       onClick={() => {
                         updateSettings({ notifVoiceGender: 'male' });
-                        playJivlayVoiceAlert({ enabled: true, gender: 'male' });
                       }}
                       className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                         settings.notifVoiceGender === 'male'
@@ -1831,7 +1830,6 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       type="button"
                       onClick={() => {
                         updateSettings({ notifVoiceGender: 'female' });
-                        playJivlayVoiceAlert({ enabled: true, gender: 'female' });
                       }}
                       className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                         settings.notifVoiceGender === 'female'

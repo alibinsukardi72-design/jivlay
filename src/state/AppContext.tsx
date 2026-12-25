@@ -887,9 +887,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     loadPersistedSettings('user-me')
   );
   const notifSoundEnabledRef = useRef<boolean>(settings.notifVoiceEnabled);
+  const playedNotifIdsRef = useRef<Set<string>>(new Set());
+  const seenDriverOrderIdsRef = useRef<Set<string>>(
+    new Set((persistedDriver?.driverOrders ?? []).map((o) => o.id))
+  );
+  const driverOnlineAlertReadyRef = useRef<boolean>(false);
   useEffect(() => {
     notifSoundEnabledRef.current = settings.notifVoiceEnabled;
   }, [settings.notifVoiceEnabled]);
+  useEffect(() => {
+    driverOnlineAlertReadyRef.current =
+      driverProfile.verificationStatus === 'approved' &&
+      driverProfile.isOnline &&
+      driverProfile.notifySoundAlert;
+  }, [driverProfile.isOnline, driverProfile.notifySoundAlert, driverProfile.verificationStatus]);
   const [deviceSessions, setDeviceSessions] = useState<DeviceSession[]>(DEFAULT_SESSIONS);
   const [loginHistory, setLoginHistory] = useState<LoginHistoryEntry[]>(DEFAULT_LOGIN_HISTORY);
   const [verificationRequest, setVerificationRequest] = useState<AccountVerificationRequest>({
@@ -1495,20 +1506,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubComments = subscribeRecentKomentar((grouped) => {
       setFirestoreCommentsByPost(grouped);
     });
-    const seenRemoteNotifIds = new Set<string>();
-    let remoteNotifsInitialized = false;
-    const unsubNotifs = subscribeUserNotifikasi(firebaseUid, (remoteNotifs) => {
-      if (!remoteNotifsInitialized) {
-        remoteNotifsInitialized = true;
-        remoteNotifs.forEach((n) => seenRemoteNotifIds.add(n.id));
-      } else {
-        const hasNewUnread = remoteNotifs.some(
-          (n) => !n.isRead && !seenRemoteNotifIds.has(n.id)
-        );
-        remoteNotifs.forEach((n) => seenRemoteNotifIds.add(n.id));
-        if (hasNewUnread && notifSoundEnabledRef.current) {
-          playJivlayNotificationSound(true);
-        }
+    const unsubNotifs = subscribeUserNotifikasi(firebaseUid, (remoteNotifs, newlyAddedIds) => {
+      const freshIds = newlyAddedIds.filter((id) => !playedNotifIdsRef.current.has(id));
+      newlyAddedIds.forEach((id) => playedNotifIdsRef.current.add(id));
+      if (freshIds.length > 0 && notifSoundEnabledRef.current) {
+        playJivlayNotificationSound(true);
       }
       setFirestoreNotifications(remoteNotifs);
     });
@@ -1565,7 +1567,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
     });
-    const unsubDriverTrips = subscribeDriverTrips(firebaseUid, (remoteTrips) => {
+    const unsubDriverTrips = subscribeDriverTrips(firebaseUid, (remoteTrips, newlyAddedIds) => {
+      const freshOrderIds = newlyAddedIds.filter((id) => !seenDriverOrderIdsRef.current.has(id));
+      newlyAddedIds.forEach((id) => seenDriverOrderIdsRef.current.add(id));
+      if (
+        freshOrderIds.length > 0 &&
+        driverOnlineAlertReadyRef.current &&
+        notifSoundEnabledRef.current
+      ) {
+        playJivlayNotificationSound(true);
+      }
       if (remoteTrips.length === 0) return;
       setDriverOrders((prev) => {
         const mapped: DriverOrderRequest[] = remoteTrips.map((t) => {
@@ -2752,6 +2763,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: 'Baru saja',
         periodBucket: 'today',
       };
+      seenDriverOrderIdsRef.current.add(linkedOrder.id);
+      seenDriverOrderIdsRef.current.add(booking.id);
       setDriverOrders((prev) => [linkedOrder, ...prev]);
 
       if (firebaseUid && isFirebaseReady()) {
@@ -3343,7 +3356,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
           ...prev,
         ]);
-        playJivlayNotificationSound(notifSoundEnabledRef.current);
         logActivity('Verifikasi Partner JIVLAY disetujui (customer_driver aktif)', 'Partner Mobility');
         showToast('Partner disetujui! Anda kini dapat beralih ke Mode Partner.');
       } else {
@@ -3717,9 +3729,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     if (nextSearching) {
       setIncomingOrderOfferId(nextSearching.id);
-      if (driverProfile.notifySoundAlert && notifSoundEnabledRef.current) {
-        playJivlayNotificationSound(true);
-      }
     }
   }, [
     activeDriverOrder,
@@ -4729,7 +4738,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
           ...prev,
         ]);
-        playJivlayNotificationSound(notifSoundEnabledRef.current);
       }
       showToast(
         pickText(
@@ -5232,7 +5240,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
         ...prev,
       ]);
-      playJivlayNotificationSound(notifSoundEnabledRef.current);
       logActivity(`Mengirim laporan moderasi: ${report.targetTitle}`, 'Moderasi');
       showToast(
         pickText(

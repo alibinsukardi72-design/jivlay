@@ -827,10 +827,12 @@ export async function createNotifikasiDoc(payload: {
 
 export function subscribeUserNotifikasi(
   userId: string,
-  onUpdate: (items: AppNotification[]) => void
+  onUpdate: (items: AppNotification[], newlyAddedIds: string[]) => void
 ): () => void {
   if (!db || !userId) return () => {};
   const path = 'notifikasi';
+  const listenerStartedAtMs = Date.now();
+  let hasServerBaseline = false;
   const q = query(
     collection(db, path),
     where('recipientId', '==', userId),
@@ -856,7 +858,34 @@ export function subscribeUserNotifikasi(
           isRead: Boolean(d.isRead),
         });
       });
-      onUpdate(list);
+
+      const newlyAddedIds: string[] = [];
+      if (!hasServerBaseline) {
+        if (!snapshot.metadata.fromCache) {
+          hasServerBaseline = true;
+        }
+      } else {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          if (change.doc.metadata.hasPendingWrites) return;
+          const d = change.doc.data() as Record<string, unknown>;
+          if (Boolean(d.isRead)) return;
+          const createdAtRaw = d.createdAt;
+          let createdAtMs = 0;
+          if (
+            createdAtRaw &&
+            typeof createdAtRaw === 'object' &&
+            typeof (createdAtRaw as { toMillis?: () => number }).toMillis === 'function'
+          ) {
+            createdAtMs = (createdAtRaw as { toMillis: () => number }).toMillis();
+          }
+          if (createdAtMs >= listenerStartedAtMs - 10_000) {
+            newlyAddedIds.push(change.doc.id);
+          }
+        });
+      }
+
+      onUpdate(list, newlyAddedIds);
     },
     (error) => {
       try {
@@ -2019,9 +2048,11 @@ export function subscribeCustomerTrips(
 
 export function subscribeDriverTrips(
   driverId: string,
-  onUpdate: (orders: RideBooking[]) => void
+  onUpdate: (orders: RideBooking[], newlyAddedIds: string[]) => void
 ): () => void {
   if (!db || !driverId) return () => {};
+  const listenerStartedAtMs = Date.now();
+  let hasServerBaseline = false;
   const q = query(
     collection(db, 'trips'),
     where('driverId', '==', driverId),
@@ -2033,7 +2064,31 @@ export function subscribeDriverTrips(
       const list = snap.docs.map((docSnap) =>
         mapTripDocToRideBooking(docSnap.id, docSnap.data() as Record<string, unknown>)
       );
-      onUpdate(list);
+      const newlyAddedIds: string[] = [];
+      if (!hasServerBaseline) {
+        if (!snap.metadata.fromCache) {
+          hasServerBaseline = true;
+        }
+      } else {
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          if (change.doc.metadata.hasPendingWrites) return;
+          const d = change.doc.data() as Record<string, unknown>;
+          const createdAtRaw = d.createdAt;
+          let createdAtMs = 0;
+          if (
+            createdAtRaw &&
+            typeof createdAtRaw === 'object' &&
+            typeof (createdAtRaw as { toMillis?: () => number }).toMillis === 'function'
+          ) {
+            createdAtMs = (createdAtRaw as { toMillis: () => number }).toMillis();
+          }
+          if (createdAtMs >= listenerStartedAtMs - 10_000) {
+            newlyAddedIds.push(change.doc.id);
+          }
+        });
+      }
+      onUpdate(list, newlyAddedIds);
     },
     (error) => {
       console.warn('Listener trips (driver) error:', error);
