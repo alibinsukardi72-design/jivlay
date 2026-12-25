@@ -34,14 +34,23 @@ import whiteEngkelImg from '../../assets/images/white_engkel_1797858018212.jpg';
 import refElfMinibusSilverImg from '../../assets/images/ref_elf_minibus_silver_1798185937402.jpg';
 import jivlayAuroraServicesBg from '../../assets/images/jivlay_aurora_services_bg_1798185936201.jpg';
 import payCashImg from '../../assets/images/pay_icon_cash_1797844497922.jpg';
-import payQrisImg from '../../assets/images/pay_icon_qris_1797844498651.jpg';
-import payBankImg from '../../assets/images/pay_icon_bank_1797844499764.jpg';
-import payEwalletImg from '../../assets/images/pay_icon_ewallet_1797844499887.jpg';
 import payJivpayImg from '../../assets/images/pay_icon_jivpay_1797844498432.jpg';
 import {
   JivlayLogo,
   TopBar,
 } from '../../components/shared/AppUI';
+import {
+  BankBuildingIcon,
+  BcaLogo,
+  BniLogo,
+  BriLogo,
+  DanaLogo,
+  MandiriLogo,
+  OvoLogo,
+  type PaymentBrandId,
+  QrisLogo,
+  ShopeePayLogo,
+} from '../../components/shared/PaymentBrandLogos';
 import { haversineDistanceKm } from '../../components/shared/JivlayMapEngine';
 import { formatRupiah } from '../../data/demoData';
 import {
@@ -88,7 +97,7 @@ interface PaymentOptionConfig {
   title: string;
   subtitle: string;
   ctaSuffix: string;
-  image: string;
+  image?: string;
 }
 
 const PAYMENT_OPTIONS: PaymentOptionConfig[] = [
@@ -104,35 +113,46 @@ const PAYMENT_OPTIONS: PaymentOptionConfig[] = [
     id: 'qris',
     method: 'QRIS',
     title: 'QRIS',
-    subtitle: 'Scan QR, semua e-wallet bisa',
+    subtitle: 'Lihat logo QRIS',
     ctaSuffix: 'Bayar QRIS',
-    image: payQrisImg,
   },
   {
     id: 'bank_transfer',
     method: 'Transfer Bank',
-    title: 'Transfer Bank / Virtual Account',
-    subtitle: 'BCA, BRI, Mandiri, BNI',
+    title: 'Transfer Bank',
+    subtitle: 'BCA, BRI, BNI, Mandiri',
     ctaSuffix: 'Transfer Bank',
-    image: payBankImg,
   },
   {
     id: 'ewallet',
     method: 'E-Wallet',
     title: 'E-Wallet',
-    subtitle: 'GoPay, OVO, DANA, ShopeePay',
+    subtitle: 'OVO, DANA, ShopeePay',
     ctaSuffix: 'E-Wallet',
-    image: payEwalletImg,
   },
   {
     id: 'jivpay',
     method: 'Saldo JIVPay',
     title: 'Saldo JIVPay',
-    subtitle: 'Potong saldo otomatis',
+    subtitle: 'Belum tersedia · Gunakan Tunai',
     ctaSuffix: 'Saldo JIVPay',
     image: payJivpayImg,
   },
 ];
+
+const PAYMENT_BRAND_LABELS: Record<PaymentBrandId, string> = {
+  qris: 'QRIS',
+  bank_transfer: 'Transfer Bank',
+  bca: 'Bank BCA',
+  bri: 'Bank BRI',
+  bni: 'Bank BNI',
+  mandiri: 'Bank Mandiri',
+  ewallet: 'E-Wallet',
+  ovo: 'OVO',
+  dana: 'DANA',
+  shopeepay: 'ShopeePay',
+  jivpay: 'Saldo JIVPay',
+};
 
 interface FuturisticVehicleOption {
   id: FuturisticVehicleId;
@@ -610,10 +630,12 @@ const CustomerGojekBooking: React.FC = () => {
     showToast,
     probeDeviceGps,
     currentUser,
+    jivpayBalance,
   } = useApp();
 
   const [selectedVehicleId, setSelectedVehicleId] = useState<FuturisticVehicleId | null>(null);
   const [selectedPaymentId, setSelectedPaymentId] = useState<PaymentOptionId | null>('cash');
+  const [previewPaymentBrand, setPreviewPaymentBrand] = useState<PaymentBrandId | null>(null);
 
   // Both Pickup & Destination ALWAYS start EMPTY (no auto-GPS, no hardcoded address)
   const [pickup, setPickup] = useState('');
@@ -1430,38 +1452,26 @@ const CustomerGojekBooking: React.FC = () => {
                 </div>
 
                 <div
-                  className="grid grid-cols-1 gap-2"
+                  className="grid grid-cols-1 gap-2.5"
                   role="radiogroup"
                   aria-label="Metode Pembayaran"
                 >
                   {PAYMENT_OPTIONS.map((opt) => {
                     const isCash = opt.id === 'cash';
-                    const isUnavailable = !isMidtransPaymentConnected && !isCash;
-                    const isSelected = selectedPaymentId === opt.id && !isUnavailable;
-                    const subtitle = isUnavailable
-                      ? 'Belum tersedia · Gunakan Tunai'
-                      : opt.subtitle;
+                    const isSelected = isCash && selectedPaymentId === 'cash';
 
-                    return (
-                      <div key={opt.id} className="space-y-1.5">
+                    if (opt.id === 'cash') {
+                      return (
                         <button
+                          key={opt.id}
                           type="button"
                           role="radio"
                           aria-checked={isSelected}
-                          aria-disabled={isUnavailable}
-                          onClick={() => {
-                            if (isUnavailable) {
-                              showToast(NON_CASH_UNAVAILABLE_MESSAGE);
-                              return;
-                            }
-                            setSelectedPaymentId(opt.id);
-                          }}
+                          onClick={() => setSelectedPaymentId('cash')}
                           className={`w-full rounded-2xl p-2.5 flex items-center gap-3 text-left transition-all duration-200 ${
                             isSelected
-                              ? 'bg-emerald-50 border-2 border-emerald-500 shadow-[0_6px_18px_rgba(16,185,129,0.16)] opacity-100'
-                              : isUnavailable
-                                ? 'bg-slate-50 border border-slate-200/80 opacity-65 hover:opacity-85'
-                                : 'bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
+                              ? 'bg-emerald-50 border-2 border-emerald-500 shadow-[0_6px_18px_rgba(16,185,129,0.16)]'
+                              : 'bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
                           }`}
                         >
                           <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
@@ -1469,27 +1479,15 @@ const CustomerGojekBooking: React.FC = () => {
                               src={opt.image}
                               alt={opt.title}
                               referrerPolicy="no-referrer"
-                              className={`w-full h-full object-cover ${isUnavailable ? 'grayscale' : ''}`}
+                              className="w-full h-full object-cover"
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p
-                              className={`font-display text-[13px] font-bold leading-tight truncate ${
-                                isSelected
-                                  ? 'text-emerald-800'
-                                  : isUnavailable
-                                    ? 'text-slate-500'
-                                    : 'text-slate-900'
-                              }`}
-                            >
+                            <p className="font-display text-[13px] font-bold leading-tight truncate text-emerald-800">
                               {opt.title}
                             </p>
-                            <p
-                              className={`text-[11px] truncate mt-0.5 ${
-                                isUnavailable ? 'text-amber-700' : 'text-slate-500'
-                              }`}
-                            >
-                              {subtitle}
+                            <p className="text-[11px] truncate mt-0.5 text-emerald-700/80">
+                              {opt.subtitle} · Aktif
                             </p>
                           </div>
                           <div
@@ -1502,7 +1500,169 @@ const CustomerGojekBooking: React.FC = () => {
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </div>
                         </button>
-                      </div>
+                      );
+                    }
+
+                    if (opt.id === 'qris') {
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPreviewPaymentBrand('qris')}
+                          className="w-full rounded-2xl p-2.5 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all active:scale-[0.99]"
+                        >
+                          <QrisLogo size="sm" className="shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display text-[13px] font-bold leading-tight truncate text-slate-900">
+                              QRIS
+                            </p>
+                            <p className="text-[11px] truncate mt-0.5 text-amber-700">
+                              Belum dapat digunakan · Ketuk untuk lihat logo
+                            </p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      );
+                    }
+
+                    if (opt.id === 'bank_transfer') {
+                      return (
+                        <div
+                          key={opt.id}
+                          className="w-full rounded-2xl p-3 bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-2.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPaymentBrand('bank_transfer')}
+                            className="w-full flex flex-col items-center text-center gap-1.5 py-1 rounded-xl hover:bg-slate-50 transition-colors"
+                          >
+                            <BankBuildingIcon size="md" />
+                            <div>
+                              <p className="font-display text-[13px] font-bold leading-tight text-slate-900">
+                                Transfer Bank
+                              </p>
+                              <p className="text-[11px] text-amber-700 mt-0.5">
+                                Belum dapat digunakan · Ketuk logo untuk melihat
+                              </p>
+                            </div>
+                          </button>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('bca')}
+                              aria-label="Lihat detail BCA"
+                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <BcaLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('bri')}
+                              aria-label="Lihat detail BRI"
+                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <BriLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('bni')}
+                              aria-label="Lihat detail BNI"
+                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <BniLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('mandiri')}
+                              aria-label="Lihat detail Mandiri"
+                              className="min-h-[48px] rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <MandiriLogo size="sm" className="border-0 bg-transparent px-0 py-0" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (opt.id === 'ewallet') {
+                      return (
+                        <div
+                          key={opt.id}
+                          className="w-full rounded-2xl p-3 bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-2.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPaymentBrand('ewallet')}
+                            className="w-full flex items-center justify-between gap-2 text-left rounded-xl hover:bg-slate-50 p-1 transition-colors"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="font-display text-[13px] font-bold leading-tight text-slate-900">
+                                E-Wallet
+                              </p>
+                              <p className="text-[11px] text-amber-700 mt-0.5">
+                                OVO, DANA, ShopeePay · Ketuk logo untuk melihat
+                              </p>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          </button>
+
+                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('ovo')}
+                              aria-label="Lihat detail OVO"
+                              className="rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 p-2 flex flex-col items-center justify-center gap-1 transition-all active:scale-95"
+                            >
+                              <OvoLogo size="sm" showLabel />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('dana')}
+                              aria-label="Lihat detail DANA"
+                              className="rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 p-2 flex flex-col items-center justify-center gap-1 transition-all active:scale-95"
+                            >
+                              <DanaLogo size="sm" showLabel />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('shopeepay')}
+                              aria-label="Lihat detail ShopeePay"
+                              className="rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 p-2 flex flex-col items-center justify-center gap-1 transition-all active:scale-95"
+                            >
+                              <ShopeePayLogo size="sm" showLabel />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    // Saldo JIVPay (preview only, read-only balance, cannot top up or pay)
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('jivpay')}
+                        className="w-full rounded-2xl p-2.5 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all active:scale-[0.99]"
+                      >
+                        <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                          <img
+                            src={opt.image}
+                            alt={opt.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-[13px] font-bold leading-tight truncate text-slate-900">
+                            {opt.title}
+                          </p>
+                          <p className="text-[11px] truncate mt-0.5 text-amber-700">
+                            Saldo {formatRupiah(jivpayBalance)} · Belum dapat digunakan
+                          </p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      </button>
                     );
                   })}
                 </div>
@@ -1827,6 +1987,188 @@ const CustomerGojekBooking: React.FC = () => {
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Detail Preview Metode Pembayaran Non-Tunai (hanya lihat logo, pembayaran belum aktif) */}
+      {previewPaymentBrand && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Detail ${PAYMENT_BRAND_LABELS[previewPaymentBrand]}`}
+          className="fixed inset-0 z-50 flex flex-col bg-[#f6f8fc] text-slate-900"
+        >
+          <div className="shrink-0 px-4 py-3 pt-safe flex items-center gap-3 bg-white border-b border-slate-200 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setPreviewPaymentBrand(null)}
+              aria-label="Kembali ke Metode Pembayaran"
+              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-base font-bold text-slate-900 truncate">
+                {PAYMENT_BRAND_LABELS[previewPaymentBrand]}
+              </h2>
+              <p className="text-[11px] text-slate-500 truncate">
+                Detail Metode Pembayaran
+              </p>
+            </div>
+          </div>
+
+          <div className="scroll-area flex-1 px-4 py-6">
+            <div className="max-w-md mx-auto space-y-5">
+              {/* Large Brand Logo Showcase */}
+              <div className="rounded-3xl bg-white border border-slate-200 shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-7 flex flex-col items-center justify-center text-center gap-4">
+                {previewPaymentBrand === 'ovo' && <OvoLogo size="lg" showLabel />}
+                {previewPaymentBrand === 'dana' && <DanaLogo size="lg" showLabel />}
+                {previewPaymentBrand === 'shopeepay' && <ShopeePayLogo size="lg" showLabel />}
+                {previewPaymentBrand === 'qris' && <QrisLogo size="lg" />}
+                {previewPaymentBrand === 'bca' && <BcaLogo size="lg" />}
+                {previewPaymentBrand === 'bri' && <BriLogo size="lg" />}
+                {previewPaymentBrand === 'bni' && <BniLogo size="lg" />}
+                {previewPaymentBrand === 'mandiri' && <MandiriLogo size="lg" />}
+
+                {previewPaymentBrand === 'bank_transfer' && (
+                  <div className="w-full flex flex-col items-center gap-4">
+                    <BankBuildingIcon size="lg" />
+                    <p className="font-display text-lg font-bold text-slate-900">
+                      Transfer Bank
+                    </p>
+                    <div className="w-full grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('bca')}
+                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <BcaLogo size="md" className="border-0 bg-transparent px-0 py-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('bri')}
+                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <BriLogo size="md" className="border-0 bg-transparent px-0 py-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('bni')}
+                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <BniLogo size="md" className="border-0 bg-transparent px-0 py-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('mandiri')}
+                        className="p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <MandiriLogo size="md" className="border-0 bg-transparent px-0 py-0" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {previewPaymentBrand === 'ewallet' && (
+                  <div className="w-full flex flex-col items-center gap-4">
+                    <p className="font-display text-lg font-bold text-slate-900">
+                      E-Wallet
+                    </p>
+                    <div className="w-full grid grid-cols-3 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('ovo')}
+                        className="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <OvoLogo size="md" showLabel />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('dana')}
+                        className="p-3 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <DanaLogo size="md" showLabel />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('shopeepay')}
+                        className="p-3 rounded-2xl bg-slate-50 hover:bg-orange-50 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <ShopeePayLogo size="md" showLabel />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {previewPaymentBrand === 'jivpay' && (
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="w-28 h-28 rounded-3xl overflow-hidden border-2 border-slate-200 shadow-lg bg-slate-100">
+                      <img
+                        src={payJivpayImg}
+                        alt="Saldo JIVPay"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <p className="font-display text-lg font-bold text-slate-900">
+                      Saldo JIVPay
+                    </p>
+                    <div className="px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200">
+                      <p className="text-[11px] text-slate-500">Saldo Saat Ini</p>
+                      <p className="font-mono-num text-xl font-bold text-slate-800">
+                        {formatRupiah(jivpayBalance)}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <p className="font-display text-base font-bold text-slate-900">
+                  {PAYMENT_BRAND_LABELS[previewPaymentBrand]}
+                </p>
+              </div>
+
+              {/* Exact Unavailable Message — No VA numbers, no payment QR codes */}
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-center space-y-1.5">
+                <p className="text-sm font-bold text-amber-900">
+                  Belum dapat di gunakan pembayaran belum bisa digunakan.
+                </p>
+                <p className="text-xs text-amber-800/80">
+                  Saat ini hanya pembayaran <strong>Tunai</strong> yang aktif dan dapat dipakai.
+                </p>
+              </div>
+
+              {/* Disabled Gray Action Buttons — Zero balance mutation, zero payment execution */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="min-h-[48px] px-4 rounded-xl bg-slate-200 text-slate-500 text-sm font-bold border border-slate-300 cursor-not-allowed"
+                >
+                  Top Up
+                </button>
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="min-h-[48px] px-4 rounded-xl bg-slate-200 text-slate-500 text-sm font-bold border border-slate-300 cursor-not-allowed"
+                >
+                  Bayar
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewPaymentBrand(null);
+                  setSelectedPaymentId('cash');
+                }}
+                className="w-full min-h-[48px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md transition-colors"
+              >
+                Kembali · Gunakan Tunai
+              </button>
             </div>
           </div>
         </div>
