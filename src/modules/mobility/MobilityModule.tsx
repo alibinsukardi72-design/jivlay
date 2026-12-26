@@ -629,6 +629,11 @@ const CustomerGojekBooking: React.FC = () => {
   const [selectedVehicleId, setSelectedVehicleId] = useState<FuturisticVehicleId | null>(null);
   const [selectedPaymentId, setSelectedPaymentId] = useState<PaymentOptionId | null>('cash');
   const [previewPaymentBrand, setPreviewPaymentBrand] = useState<PaymentBrandId | null>(null);
+  const [midtransNoticeAction, setMidtransNoticeAction] = useState<'bayar' | 'topup' | null>(null);
+
+  useEffect(() => {
+    setMidtransNoticeAction(null);
+  }, [previewPaymentBrand]);
 
   // Both Pickup & Destination ALWAYS start EMPTY (no auto-GPS, no hardcoded address)
   const [pickup, setPickup] = useState('');
@@ -2119,31 +2124,40 @@ const CustomerGojekBooking: React.FC = () => {
                 </p>
               </div>
 
-              {/* Exact Unavailable Message — No VA numbers, no payment QR codes */}
-              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-center space-y-1.5">
-                <p className="text-sm font-bold text-amber-900">
-                  Belum terhubung ke Midtrans, pembayaran belum bisa digunakan.
-                </p>
-                <p className="text-xs text-amber-800/80">
-                  Saat ini hanya pembayaran <strong>Tunai</strong> yang aktif dan dapat dipakai.
-                </p>
-              </div>
+              {/* Midtrans Notice shown after clicking Bayar or Top Up — No VA numbers, no payment QR codes */}
+              {midtransNoticeAction && (
+                <div
+                  role="alert"
+                  className="rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 text-center space-y-1.5 shadow-sm"
+                >
+                  <p className="text-sm font-bold text-amber-900">
+                    {NON_CASH_UNAVAILABLE_MESSAGE}
+                  </p>
+                  <p className="text-xs text-amber-800/90">
+                    Saat ini hanya pembayaran <strong>Tunai</strong> yang dapat dilanjutkan.
+                  </p>
+                </div>
+              )}
 
-              {/* Disabled Gray Action Buttons — Zero balance mutation, zero payment execution */}
+              {/* Active Clickable Buttons — Stop at Midtrans notice, zero balance mutation, zero VA/QR */}
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  className="min-h-[48px] px-4 rounded-xl bg-slate-200 text-slate-500 text-sm font-bold border border-slate-300 cursor-not-allowed"
+                  onClick={() => {
+                    setMidtransNoticeAction('topup');
+                    showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                  }}
+                  className="min-h-[48px] px-4 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] hover:brightness-105 text-white text-sm font-bold shadow-[0_8px_22px_rgba(99,102,241,0.35)] active:scale-[0.98] transition-all cursor-pointer"
                 >
                   Top Up
                 </button>
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  className="min-h-[48px] px-4 rounded-xl bg-slate-200 text-slate-500 text-sm font-bold border border-slate-300 cursor-not-allowed"
+                  onClick={() => {
+                    setMidtransNoticeAction('bayar');
+                    showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                  }}
+                  className="min-h-[48px] px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-105 text-white text-sm font-bold shadow-[0_8px_22px_rgba(16,185,129,0.32)] active:scale-[0.98] transition-all cursor-pointer"
                 >
                   Bayar
                 </button>

@@ -1,5 +1,5 @@
 export const NON_CASH_UNAVAILABLE_MESSAGE =
-  'Mohon maaf, layanan ini belum tersedia. Silakan gunakan pembayaran Tunai.';
+  'Belum terhubung ke Midtrans, pembayaran belum bisa dilanjutkan.';
 
 /**
  * Pembayaran non-tunai (Top Up, Virtual Account, QRIS, E-Wallet, Saldo JIVPay)

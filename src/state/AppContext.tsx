@@ -636,19 +636,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>(['vid-2', 'vid-1']);
 
   const [activeRide, setActiveRide] = useState<RideBooking | null>(null);
-  const [jivpayBalance, setJivpayBalance] = useState<number>(() => {
-    if (typeof window === 'undefined') return 0;
-    try {
-      const raw = window.localStorage.getItem('jivlay_jivpay_balance_v1');
-      const parsed = raw ? Number(raw) : 0;
-      return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [jivpayBalance, setJivpayBalance] = useState<number>(0);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
+      if (!isMidtransPaymentConnected) {
+        window.localStorage.removeItem('jivlay_jivpay_balance_v1');
+        if (jivpayBalance !== 0) {
+          setJivpayBalance(0);
+        }
+        return;
+      }
       window.localStorage.setItem('jivlay_jivpay_balance_v1', String(Math.max(0, Math.round(jivpayBalance))));
     } catch {
       // Ignore storage quota errors
