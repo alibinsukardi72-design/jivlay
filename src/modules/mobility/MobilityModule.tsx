@@ -110,24 +110,17 @@ const PAYMENT_OPTIONS: PaymentOptionConfig[] = [
     image: payCashImg,
   },
   {
-    id: 'qris',
-    method: 'QRIS',
-    title: 'QRIS',
-    subtitle: 'Lihat logo QRIS',
-    ctaSuffix: 'Bayar QRIS',
-  },
-  {
     id: 'bank_transfer',
     method: 'Transfer Bank',
     title: 'Transfer Bank',
-    subtitle: 'BCA, BRI, BNI, Mandiri',
+    subtitle: 'BCA, Mandiri, BRI, BNI',
     ctaSuffix: 'Transfer Bank',
   },
   {
     id: 'ewallet',
     method: 'E-Wallet',
     title: 'E-Wallet',
-    subtitle: 'OVO, DANA, ShopeePay',
+    subtitle: 'QRIS, OVO, ShopeePay, DANA',
     ctaSuffix: 'E-Wallet',
   },
   {
@@ -1504,25 +1497,7 @@ const CustomerGojekBooking: React.FC = () => {
                     }
 
                     if (opt.id === 'qris') {
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setPreviewPaymentBrand('qris')}
-                          className="w-full rounded-2xl p-2.5 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all active:scale-[0.99]"
-                        >
-                          <QrisLogo size="sm" className="shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-display text-[13px] font-bold leading-tight truncate text-slate-900">
-                              QRIS
-                            </p>
-                            <p className="text-[11px] truncate mt-0.5 text-amber-700">
-                              Belum dapat digunakan · Ketuk untuk lihat logo
-                            </p>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                        </button>
-                      );
+                      return null;
                     }
 
                     if (opt.id === 'bank_transfer') {
@@ -1598,39 +1573,47 @@ const CustomerGojekBooking: React.FC = () => {
                           >
                             <div className="min-w-0 flex-1">
                               <p className="font-display text-[13px] font-bold leading-tight text-slate-900">
-                                E-Wallet
+                                E-Wallet &amp; QRIS
                               </p>
                               <p className="text-[11px] text-amber-700 mt-0.5">
-                                OVO, DANA, ShopeePay · Ketuk logo untuk melihat
+                                QRIS, OVO, ShopeePay, DANA · Ketuk logo untuk melihat
                               </p>
                             </div>
                             <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </button>
 
-                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('qris')}
+                              aria-label="Lihat detail QRIS"
+                              className="min-h-[54px] rounded-xl bg-white hover:bg-slate-50 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <QrisLogo size="sm" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => setPreviewPaymentBrand('ovo')}
                               aria-label="Lihat detail OVO"
-                              className="rounded-xl bg-slate-50 hover:bg-purple-50 border border-slate-200 p-2 flex flex-col items-center justify-center gap-1 transition-all active:scale-95"
+                              className="min-h-[54px] rounded-xl bg-white hover:bg-purple-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
                             >
-                              <OvoLogo size="sm" showLabel />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('dana')}
-                              aria-label="Lihat detail DANA"
-                              className="rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 p-2 flex flex-col items-center justify-center gap-1 transition-all active:scale-95"
-                            >
-                              <DanaLogo size="sm" showLabel />
+                              <OvoLogo size="sm" />
                             </button>
                             <button
                               type="button"
                               onClick={() => setPreviewPaymentBrand('shopeepay')}
                               aria-label="Lihat detail ShopeePay"
-                              className="rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 p-2 flex flex-col items-center justify-center gap-1 transition-all active:scale-95"
+                              className="min-h-[54px] rounded-xl bg-white hover:bg-orange-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
                             >
-                              <ShopeePayLogo size="sm" showLabel />
+                              <ShopeePayLogo size="sm" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPaymentBrand('dana')}
+                              aria-label="Lihat detail DANA"
+                              className="min-h-[54px] rounded-xl bg-white hover:bg-sky-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                            >
+                              <DanaLogo size="sm" />
                             </button>
                           </div>
                         </div>
@@ -2074,29 +2057,36 @@ const CustomerGojekBooking: React.FC = () => {
                 {previewPaymentBrand === 'ewallet' && (
                   <div className="w-full flex flex-col items-center gap-4">
                     <p className="font-display text-lg font-bold text-slate-900">
-                      E-Wallet
+                      E-Wallet &amp; QRIS
                     </p>
-                    <div className="w-full grid grid-cols-3 gap-3">
+                    <div className="w-full grid grid-cols-2 gap-3">
                       <button
                         type="button"
-                        onClick={() => setPreviewPaymentBrand('ovo')}
-                        className="p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                        onClick={() => setPreviewPaymentBrand('qris')}
+                        className="p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
                       >
-                        <OvoLogo size="md" showLabel />
+                        <QrisLogo size="md" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPreviewPaymentBrand('dana')}
-                        className="p-3 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                        onClick={() => setPreviewPaymentBrand('ovo')}
+                        className="p-3.5 rounded-2xl bg-white hover:bg-purple-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
                       >
-                        <DanaLogo size="md" showLabel />
+                        <OvoLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('shopeepay')}
-                        className="p-3 rounded-2xl bg-slate-50 hover:bg-orange-50 border border-slate-200 flex items-center justify-center transition-all active:scale-95"
+                        className="p-3.5 rounded-2xl bg-white hover:bg-orange-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
                       >
-                        <ShopeePayLogo size="md" showLabel />
+                        <ShopeePayLogo size="md" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewPaymentBrand('dana')}
+                        className="p-3.5 rounded-2xl bg-white hover:bg-sky-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                      >
+                        <DanaLogo size="md" />
                       </button>
                     </div>
                   </div>
