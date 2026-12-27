@@ -91,85 +91,7 @@ export const INITIAL_USERS: Record<string, UserProfile> = {
   },
 };
 
-export const INITIAL_VIDEOS: ShortVideo[] = [
-  {
-    id: 'vid-1',
-    creatorId: 'user-dimas',
-    title: 'Senja Biru di Sudirman',
-    caption: 'Menangkap transisi lampu kota Jakarta saat senja dari dek lantai 42. Durasi tepat 45 detik.',
-    audioTitle: 'Suara Asli · Aurora City Ambient',
-    durationSec: 45,
-    visualScene: 'city',
-    privacy: 'Publik',
-    likes: 1420,
-    isLiked: false,
-    isSaved: false,
-    shares: 84,
-    views: 18400,
-    createdAt: '2 jam lalu',
-    comments: [
-      {
-        id: 'vc-1',
-        authorId: 'user-nadia',
-        authorName: 'Nadia Kusuma',
-        authorInitials: 'NK',
-        text: 'Warna langit birunya bersih sekali, pakai lensa berapa mm ini?',
-        timestamp: '1 jam lalu',
-      },
-      {
-        id: 'vc-2',
-        authorId: 'user-sinta',
-        authorName: 'Sinta Maharani',
-        authorInitials: 'SM',
-        text: 'Sudut pengambilan gambarnya rapi banget.',
-        timestamp: '42 menit lalu',
-      },
-    ],
-  },
-  {
-    id: 'vid-2',
-    creatorId: 'user-sinta',
-    title: 'Panorama Jalur Pegunungan',
-    caption: 'Catatan singkat suasana pagi di kawasan pegunungan dengan udara sejuk.',
-    audioTitle: 'Morning Horizon · Instrumental',
-    durationSec: 58,
-    visualScene: 'alpine',
-    privacy: 'Publik',
-    likes: 3890,
-    isLiked: true,
-    isSaved: true,
-    shares: 312,
-    views: 42900,
-    createdAt: '5 jam lalu',
-    comments: [
-      {
-        id: 'vc-3',
-        authorId: 'user-bagus',
-        authorName: 'Bagus Santoso',
-        authorInitials: 'BS',
-        text: 'Suasananya tenang sekali, cocok buat inspirasi video berikutnya.',
-        timestamp: '3 jam lalu',
-      },
-    ],
-  },
-  {
-    id: 'vid-4',
-    creatorId: 'user-sinta',
-    title: 'Langit Malam Aurora',
-    caption: 'Eksperimen gradasi warna malam dan cahaya ambient dalam video 52 detik.',
-    audioTitle: 'Northern Lights · Synth Pad',
-    durationSec: 52,
-    visualScene: 'aurora',
-    privacy: 'Publik',
-    likes: 2740,
-    isLiked: false,
-    isSaved: true,
-    shares: 195,
-    views: 29100,
-    createdAt: '2 hari lalu',
-    comments: [],
-  },
-];
+export const INITIAL_VIDEOS: ShortVideo[] = [];
 
 export const INITIAL_POSTS: SocialPost[] = [
   {
@@ -193,20 +115,6 @@ export const INITIAL_POSTS: SocialPost[] = [
         timestamp: '12 menit lalu',
       },
     ],
-  },
-  {
-    id: 'post-2',
-    type: 'video',
-    authorId: 'user-dimas',
-    timestamp: '1 jam lalu',
-    content:
-      'Mengabadikan transisi biru senja Jakarta dalam video vertikal 45 detik. Ketuk untuk menonton dalam layar penuh di JIVLAY Video.',
-    videoId: 'vid-1',
-    likes: 245,
-    isLiked: true,
-    isBookmarked: false,
-    shares: 29,
-    comments: [],
   },
   {
     id: 'post-6',

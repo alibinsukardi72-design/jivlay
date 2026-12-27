@@ -472,7 +472,7 @@ export const VideoFeedScreen: React.FC = () => {
 
   const handleCommentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
+    if (!activeVideo || !commentText.trim()) return;
     addVideoComment(activeVideo.id, commentText);
     setCommentText('');
   };
@@ -564,42 +564,68 @@ export const VideoFeedScreen: React.FC = () => {
           ref={feedContainerRef}
           className="absolute inset-0 w-full h-full overflow-y-auto snap-y snap-mandatory no-scrollbar overscroll-y-contain"
         >
-          {visibleVideos.map((vid) => {
-            const slideCreator = users[vid.creatorId] ?? currentUser;
-            const isActive = activeVideo ? vid.id === activeVideo.id : false;
-            return (
-              <VideoSlide
-                key={vid.id}
-                lang={lang}
-                showCaptions={settings.showVideoCaptions}
-                video={vid}
-                creator={slideCreator}
-                isCurrentUser={slideCreator.id === currentUser.id}
-                isActive={isActive}
-                isPlaying={isActive && isPlaying}
-                onTogglePlay={handleTogglePlay}
-                onOpenCreator={() => navigate({ screen: 'creator-videos', params: { userId: slideCreator.id } })}
-                onToggleLike={() => toggleLikeVideo(vid.id)}
-                onOpenComments={() => {
-                  if (!canViewerCommentOnOwner(vid.creatorId)) {
-                    showToast(pickText(lang, 'Kreator ini membatasi kolom komentar.', 'This creator restricts comments.'));
-                    return;
+          {visibleVideos.length === 0 ? (
+            <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center bg-black">
+              <div className="w-16 h-16 rounded-full bg-white/[0.08] border border-white/10 flex items-center justify-center mb-4">
+                <Upload className="w-7 h-7 text-white/75" />
+              </div>
+              <p className="text-base font-semibold text-white">
+                {pickText(lang, 'Belum ada video', 'No videos yet')}
+              </p>
+              <p className="text-sm text-white/60 mt-1.5 max-w-[260px]">
+                {pickText(
+                  lang,
+                  'Unggah video pertama Anda untuk mulai tampil di feed.',
+                  'Upload your first video to appear in the feed.'
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate({ screen: 'video-upload' })}
+                className="mt-5 min-h-[44px] px-5 rounded-full aurora-cta text-sm font-semibold text-white inline-flex items-center gap-2 active:scale-95 transition-transform"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                {pickText(lang, 'Unggah Video', 'Upload Video')}
+              </button>
+            </div>
+          ) : (
+            visibleVideos.map((vid) => {
+              const slideCreator = users[vid.creatorId] ?? currentUser;
+              const isActive = activeVideo ? vid.id === activeVideo.id : false;
+              return (
+                <VideoSlide
+                  key={vid.id}
+                  lang={lang}
+                  showCaptions={settings.showVideoCaptions}
+                  video={vid}
+                  creator={slideCreator}
+                  isCurrentUser={slideCreator.id === currentUser.id}
+                  isActive={isActive}
+                  isPlaying={isActive && isPlaying}
+                  onTogglePlay={handleTogglePlay}
+                  onOpenCreator={() => navigate({ screen: 'creator-videos', params: { userId: slideCreator.id } })}
+                  onToggleLike={() => toggleLikeVideo(vid.id)}
+                  onOpenComments={() => {
+                    if (!canViewerCommentOnOwner(vid.creatorId)) {
+                      showToast(pickText(lang, 'Kreator ini membatasi kolom komentar.', 'This creator restricts comments.'));
+                      return;
+                    }
+                    setCommentOpen(true);
+                  }}
+                  onToggleSave={() => toggleSaveVideo(vid.id)}
+                  onShare={() => setShareVideoId(vid.id)}
+                  onToggleFollow={() => toggleFollowUser(slideCreator.id)}
+                  onNotInterested={() => markNotInterested(vid.id)}
+                  onReportVideo={() =>
+                    navigate({
+                      screen: 'settings-report',
+                      params: { targetType: 'video', targetId: vid.id, targetTitle: vid.title },
+                    })
                   }
-                  setCommentOpen(true);
-                }}
-                onToggleSave={() => toggleSaveVideo(vid.id)}
-                onShare={() => setShareVideoId(vid.id)}
-                onToggleFollow={() => toggleFollowUser(slideCreator.id)}
-                onNotInterested={() => markNotInterested(vid.id)}
-                onReportVideo={() =>
-                  navigate({
-                    screen: 'settings-report',
-                    params: { targetType: 'video', targetId: vid.id, targetTitle: vid.title },
-                  })
-                }
-              />
-            );
-          })}
+                />
+              );
+            })
+          )}
         </div>
       </div>
 

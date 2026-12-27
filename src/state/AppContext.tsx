@@ -662,8 +662,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const savedSet = new Set(savedVideoIds);
     return INITIAL_VIDEOS.map((v) => ({ ...v, isSaved: v.isSaved || savedSet.has(v.id) }));
   });
-  const [activeVideoId, setActiveVideoId] = useState<string>(INITIAL_VIDEOS[0].id);
-  const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>(['vid-2', 'vid-1']);
+  const [activeVideoId, setActiveVideoId] = useState<string>(INITIAL_VIDEOS[0]?.id ?? '');
+  const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>([]);
 
   const [activeRide, setActiveRide] = useState<RideBooking | null>(null);
   const [jivpayBalance, setJivpayBalance] = useState<number>(0);
@@ -1546,17 +1546,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setFirestoreConversations(remoteChats);
     });
     const unsubVideos = subscribeVideosFeed((remoteVideos) => {
-      if (remoteVideos.length === 0) return;
       const savedSet = savedVideoIdsRef.current;
+      const validRemote = remoteVideos.filter((rv) => Boolean(rv.localVideoUrl && rv.localVideoUrl.trim()));
       setVideos((prev) => {
         const prevMap = new Map(prev.map((p) => [p.id, p]));
-        const hydratedRemote = remoteVideos.map((rv) => ({
+        const hydratedRemote = validRemote.map((rv) => ({
           ...rv,
           isSaved: savedSet.has(rv.id) || Boolean(prevMap.get(rv.id)?.isSaved),
           isLiked: Boolean(prevMap.get(rv.id)?.isLiked),
         }));
         const remoteIds = new Set(hydratedRemote.map((v) => v.id));
-        const localOnly = prev.filter((v) => !remoteIds.has(v.id));
+        // Keep only unsynced in-session local blob uploads; never retain stale/deleted remote or seed items
+        const localOnly = prev.filter(
+          (v) => !remoteIds.has(v.id) && Boolean(v.localVideoUrl && v.localVideoUrl.startsWith('blob:'))
+        );
         return [...hydratedRemote, ...localOnly];
       });
     });
@@ -2129,28 +2132,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [...hydratedRemote, ...localPosts];
   }, [bookmarkedFirestorePostIds, firestoreCommentsByPost, firestoreLikedPostIds, firestorePosts, localPosts]);
 
-  // Enforce Privacy (blocked users) & Content Preferences (hidden keywords, Not Interested) on Feed & Search
-  const posts = useMemo(() => {
-    const blocked = new Set(settings.blockedUserIds);
-    const notInterested = new Set(settings.notInterestedIds);
-    const keywords = settings.hiddenKeywords.map((k) => k.trim().toLowerCase()).filter(Boolean);
-    return rawPosts.filter((p) => {
-      if (blocked.has(p.authorId)) return false;
-      if (notInterested.has(p.id)) return false;
-      if (keywords.length > 0) {
-        const hay = p.content.toLowerCase();
-        if (keywords.some((kw) => hay.includes(kw))) return false;
-      }
-      return true;
-    });
-  }, [rawPosts, settings.blockedUserIds, settings.hiddenKeywords, settings.notInterestedIds]);
-
   const visibleVideos = useMemo(() => {
     const blocked = new Set(settings.blockedUserIds);
     const hiddenCreators = new Set(settings.hiddenVideoUserIds);
     const notInterested = new Set(settings.notInterestedIds);
     const keywords = settings.hiddenKeywords.map((k) => k.trim().toLowerCase()).filter(Boolean);
     return videos.filter((v) => {
+      if (!v.localVideoUrl || !v.localVideoUrl.trim()) return false;
       if (blocked.has(v.creatorId) || hiddenCreators.has(v.creatorId)) return false;
       if (notInterested.has(v.id)) return false;
       if (keywords.length > 0) {
@@ -2166,6 +2154,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings.notInterestedIds,
     videos,
   ]);
+
+  // Enforce Privacy (blocked users), Content Preferences (hidden keywords, Not Interested), and hide empty/deleted video posts
+  const posts = useMemo(() => {
+    const blocked = new Set(settings.blockedUserIds);
+    const notInterested = new Set(settings.notInterestedIds);
+    const keywords = settings.hiddenKeywords.map((k) => k.trim().toLowerCase()).filter(Boolean);
+    const validVideoIds = new Set(
+      videos.filter((v) => Boolean(v.localVideoUrl && v.localVideoUrl.trim())).map((v) => v.id)
+    );
+    return rawPosts.filter((p) => {
+      if (p.type === 'video' || Boolean(p.videoId)) {
+        if (!p.videoId || !validVideoIds.has(p.videoId)) return false;
+      }
+      if (blocked.has(p.authorId)) return false;
+      if (notInterested.has(p.id)) return false;
+      if (keywords.length > 0) {
+        const hay = p.content.toLowerCase();
+        if (keywords.some((kw) => hay.includes(kw))) return false;
+      }
+      return true;
+    });
+  }, [rawPosts, settings.blockedUserIds, settings.hiddenKeywords, settings.notInterestedIds, videos]);
 
   const createPost = useCallback(
     (payload: {
@@ -2601,12 +2611,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
       setVideos((prev) => {
+        const target = prev.find((v) => v.id === videoId);
+        if (target?.localVideoUrl && target.localVideoUrl.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(target.localVideoUrl);
+          } catch {
+            // Ignore revoke error
+          }
+        }
         const next = prev.filter((v) => v.id !== videoId);
         if (activeVideoId === videoId) {
           setActiveVideoId(next[0]?.id ?? '');
         }
         return next;
       });
+      setLocalPosts((prev) => prev.filter((p) => p.videoId !== videoId));
+      setFirestorePosts((prev) => prev.filter((p) => p.videoId !== videoId));
       setVideoHistoryIds((prev) => prev.filter((id) => id !== videoId));
       setSavedVideoIds((prev) => prev.filter((id) => id !== videoId));
       showToast('Video terhapus');

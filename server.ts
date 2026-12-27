@@ -1020,7 +1020,9 @@ async function startServer() {
           creatorId?: { stringValue?: string };
           localVideoUrl?: { stringValue?: string };
           videoUrl?: { stringValue?: string };
+          video_url?: { stringValue?: string };
           storageUrl?: { stringValue?: string };
+          thumbnailUrl?: { stringValue?: string };
         };
       };
       const creatorId = docJson.fields?.creatorId?.stringValue || '';
@@ -1031,6 +1033,26 @@ async function startServer() {
         });
       }
 
+      // Delete media file(s) from storage first (Supabase Storage or Firebase Storage)
+      const mediaUrls = Array.from(
+        new Set(
+          [
+            docJson.fields?.storageUrl?.stringValue,
+            docJson.fields?.videoUrl?.stringValue,
+            docJson.fields?.video_url?.stringValue,
+            docJson.fields?.localVideoUrl?.stringValue,
+            docJson.fields?.thumbnailUrl?.stringValue,
+          ].filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        )
+      );
+      let storageDeleted = false;
+      for (const url of mediaUrls) {
+        const supaOk = await tryDeleteSupabaseVideoObject(url);
+        const fbOk = supaOk ? false : await tryDeleteFirebaseStorageObject(url, authUser.idToken);
+        if (supaOk || fbOk) storageDeleted = true;
+      }
+
+      // Delete Firestore video document
       const delRes = await fetch(docUrl, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authUser.idToken}` },
@@ -1042,20 +1064,52 @@ async function startServer() {
         });
       }
 
-      const mediaUrl =
-        docJson.fields?.storageUrl?.stringValue ||
-        docJson.fields?.videoUrl?.stringValue ||
-        docJson.fields?.localVideoUrl?.stringValue ||
-        '';
-      const storageDeleted =
-        (await tryDeleteSupabaseVideoObject(mediaUrl)) ||
-        (await tryDeleteFirebaseStorageObject(mediaUrl, authUser.idToken));
+      // Best-effort cleanup of linked postingan docs referencing this videoId
+      let linkedPostsDeleted = 0;
+      try {
+        const queryUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents:runQuery`;
+        const qRes = await fetch(queryUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authUser.idToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'postingan' }],
+              where: {
+                fieldFilter: {
+                  field: { fieldPath: 'videoId' },
+                  op: 'EQUAL',
+                  value: { stringValue: videoId },
+                },
+              },
+              limit: 20,
+            },
+          }),
+        });
+        if (qRes.ok) {
+          const rows = (await qRes.json()) as Array<{ document?: { name?: string } }>;
+          for (const row of rows) {
+            const docName = row.document?.name;
+            if (!docName) continue;
+            const pDel = await fetch(`https://firestore.googleapis.com/v1/${docName}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${authUser.idToken}` },
+            });
+            if (pDel.ok) linkedPostsDeleted += 1;
+          }
+        }
+      } catch {
+        // Non-blocking cleanup
+      }
 
       return res.json({
         ok: true,
         deleted: true,
         videoId,
         storageDeleted,
+        linkedPostsDeleted,
         message: 'Video terhapus',
       });
     } catch {

@@ -1619,8 +1619,15 @@ export function subscribeVideosFeed(onUpdate: (videos: ShortVideo[]) => void): (
   return onSnapshot(
     q,
     (snap) => {
-      const items: ShortVideo[] = snap.docs.map((docSnap) => {
+      const items: ShortVideo[] = [];
+      for (const docSnap of snap.docs) {
         const d = docSnap.data() as Record<string, unknown>;
+        const rawVideoUrl = [d.localVideoUrl, d.videoUrl, d.video_url, d.storageUrl]
+          .find((val): val is string => typeof val === 'string' && val.trim().length > 0)
+          ?.trim();
+        if (!rawVideoUrl) {
+          continue;
+        }
         const sceneRaw = d.visualScene;
         const visualScene: ShortVideo['visualScene'] =
           sceneRaw === 'city' ||
@@ -1634,15 +1641,15 @@ export function subscribeVideosFeed(onUpdate: (videos: ShortVideo[]) => void): (
         const privacy: ShortVideo['privacy'] =
           privacyRaw === 'Pengikut' || privacyRaw === 'Pribadi' ? privacyRaw : 'Publik';
 
-        return {
+        items.push({
           id: docSnap.id,
           creatorId: typeof d.creatorId === 'string' ? d.creatorId : 'user-me',
           title: typeof d.title === 'string' ? d.title : 'Video JIVLAY',
           caption: typeof d.caption === 'string' ? d.caption : '',
           audioTitle: typeof d.audioTitle === 'string' ? d.audioTitle : 'Audio Asli · JIVLAY',
           durationSec: typeof d.durationSec === 'number' ? d.durationSec : 15,
-          thumbnailUrl: typeof d.thumbnailUrl === 'string' ? d.thumbnailUrl : undefined,
-          localVideoUrl: typeof d.localVideoUrl === 'string' ? d.localVideoUrl : undefined,
+          thumbnailUrl: typeof d.thumbnailUrl === 'string' && d.thumbnailUrl.trim() ? d.thumbnailUrl.trim() : undefined,
+          localVideoUrl: rawVideoUrl,
           visualScene,
           privacy,
           likes: typeof d.likes === 'number' ? d.likes : 0,
@@ -1652,8 +1659,8 @@ export function subscribeVideosFeed(onUpdate: (videos: ShortVideo[]) => void): (
           views: typeof d.views === 'number' ? d.views : 0,
           comments: [],
           createdAt: formatFirestoreTime(d.createdAt),
-        };
-      });
+        });
+      }
       onUpdate(items);
     },
     () => {
