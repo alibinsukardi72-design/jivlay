@@ -29,7 +29,7 @@ export const DriverTripCompleteScreen: React.FC = () => {
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title="Perjalanan Selesai" />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] flex items-center justify-center p-6">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] flex items-center justify-center p-6">
           <div className="max-w-sm rounded-3xl crystal-glass p-6 text-center space-y-4">
             <p className="text-sm font-semibold text-white">Belum ada ringkasan perjalanan selesai.</p>
             <button
@@ -57,7 +57,7 @@ export const DriverTripCompleteScreen: React.FC = () => {
         subtitle="Ringkasan Perjalanan"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-10 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-10 pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-6 py-4 space-y-5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
           {/* Celebratory Aurora Card */}
           <section className="lg:col-span-5 relative rounded-3xl crystal-glass aurora-border-glow p-6 text-center space-y-4 overflow-hidden">

@@ -29,16 +29,16 @@ export const MobilityPortalScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-full overflow-hidden">
-      {/* Transparent Floating Top Bar */}
-      <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="w-full h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+      {/* Unified Floating Pill Top Bar */}
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+        <div className="w-full min-h-[48px] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 max-w-full pointer-events-auto jivlay-pill px-3.5 py-1.5">
             <AuroraHelmet3DIcon active className="w-7 h-7 shrink-0" />
             <div className="min-w-0">
-              <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
+              <h1 className="font-display text-sm sm:text-base font-bold text-white truncate leading-tight">
                 JIVLAY Partner
               </h1>
-              <p className="text-[11px] text-slate-200/85 truncate">
+              <p className="text-[11px] text-violet-100/75 truncate leading-tight">
                 {pickText(lang, 'Portal Partner', 'Partner Portal', 'بوابة الشركاء')}
               </p>
             </div>
@@ -46,7 +46,7 @@ export const MobilityPortalScreen: React.FC = () => {
         </div>
       </header>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 lg:pb-10 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] lg:pb-10 pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-6 py-4 space-y-6">
           {/* Editorial Intro */}
           <div className="space-y-1.5">

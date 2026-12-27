@@ -48,41 +48,43 @@ export const ProfileScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-full overflow-hidden">
-      <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="w-full h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <h1 className="font-display text-base sm:text-lg font-bold text-white truncate pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
-            @{currentUser.username}
-          </h1>
-          <div className="flex items-center gap-1.5 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+        <div className="w-full max-w-full min-w-0 min-h-[48px] flex items-center justify-between gap-2">
+          <div className="jivlay-pill px-3.5 min-h-[42px] flex items-center min-w-0 max-w-[58%] pointer-events-auto">
+            <h1 className="font-display text-sm sm:text-base font-bold text-white truncate">
+              @{currentUser.username}
+            </h1>
+          </div>
+          <div className="flex items-center gap-0.5 p-1 jivlay-pill shrink-0 pointer-events-auto">
             <button
               type="button"
               onClick={() => navigate({ screen: 'profile-activity' })}
               aria-label={pickText(lang, 'Riwayat aktivitas', 'Activity history', 'سجل النشاط')}
-              className="min-w-[42px] min-h-[42px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <History className="w-5 h-5" />
+              <History className="w-[18px] h-[18px] shrink-0" />
             </button>
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-privacy' })}
               aria-label={pickText(lang, 'Pengaturan privasi', 'Privacy settings', 'إعدادات الخصوصية')}
-              className="min-w-[42px] min-h-[42px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <Lock className="w-5 h-5" />
+              <Lock className="w-[18px] h-[18px] shrink-0" />
             </button>
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings' })}
               aria-label={pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}
-              className="min-w-[42px] min-h-[42px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <Settings className="w-5 h-5" />
+              <Settings className="w-[18px] h-[18px] shrink-0" />
             </button>
           </div>
         </div>
       </header>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.5rem)] pb-24 lg:pb-10 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] lg:pb-10 pl-safe pr-safe">
         <div className="w-full px-3 sm:px-5 py-4 space-y-5">
           {/* Profile Header Card */}
           <section className="rounded-3xl crystal-glass p-5 sm:p-6 space-y-4">
@@ -365,7 +367,7 @@ export const EditProfileScreen: React.FC = () => {
       />
       <form
         onSubmit={handleSave}
-        className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4"
+        className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4"
       >
         <div className="space-y-2">
           <div className="flex items-center gap-4">
@@ -497,7 +499,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title={pickText(lang, 'Profil Pengguna', 'User Profile', 'ملف المستخدم')} />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-6 text-center text-sm text-slate-400">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">
           {pickText(lang, 'Pengguna tidak ditemukan.', 'User not found.', 'لم يتم العثور على المستخدم.')}
         </div>
       </div>
@@ -578,7 +580,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
           </button>
         }
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-20">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-[calc(var(--safe-bottom,0px)+2rem)]">
         <div className="rounded-3xl crystal-glass p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -776,7 +778,7 @@ export const ActivityHistoryScreen: React.FC = () => {
         title={pickText(lang, 'Riwayat Aktivitas', 'Activity History', 'سجل النشاط')}
         subtitle={pickText(lang, 'Catatan aktivitas akun Anda', 'Your account activity log', 'سجل نشاط حسابك')}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-3">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] p-4 sm:p-6 pl-safe pr-safe space-y-3">
         {activities.length === 0 ? (
           <div className="rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
             {pickText(lang, 'Belum ada aktivitas tercatat.', 'No activity recorded yet.', 'لا يوجد نشاط مسجل بعد.')}

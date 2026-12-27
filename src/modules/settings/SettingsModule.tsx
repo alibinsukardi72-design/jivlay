@@ -261,7 +261,7 @@ export const SettingsScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -392,7 +392,7 @@ export const SettingsOperationalModeScreen: React.FC = () => {
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title="Akses Terbatas" subtitle="Halaman tidak tersedia" />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] flex items-center justify-center p-6">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] flex items-center justify-center p-6">
           <div className="max-w-sm rounded-2xl crystal-glass p-6 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6 text-rose-300" />
@@ -498,7 +498,7 @@ export const SettingsOperationalModeScreen: React.FC = () => {
         subtitle="Kontrol Transisi DEMO ↔ LIVE Production"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         {/* Current Operational Banner */}
         <section
           className={`rounded-2xl p-4 border space-y-2.5 ${
@@ -969,7 +969,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
         title={titleMap[screen] ?? pickText(lang, 'Pengaturan', 'Settings')}
         subtitle={pickText(lang, 'JIVLAY · Pengaturan Akun', 'JIVLAY · Account Settings')}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         {/* 1. ACCOUNT SETTINGS */}
         {screen === 'settings-account' && (
           <div className="space-y-5">

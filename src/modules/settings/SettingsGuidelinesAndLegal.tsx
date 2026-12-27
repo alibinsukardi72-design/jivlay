@@ -77,7 +77,7 @@ export const SettingsGuidelinesScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
         {/* Intro Banner */}
         <section className="rounded-2xl crystal-glass p-4 space-y-3 border border-violet-400/25">
           <div className="flex items-start gap-3">
@@ -279,7 +279,7 @@ export const SettingsLegalHubScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
         <div className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
           {docIds.map((docId) => {
             const doc = LEGAL_POLICY_DOCUMENTS[docId];
@@ -324,7 +324,7 @@ export const SettingsLegalDocScreen: React.FC<{ screen: LegalPolicyId }> = ({ sc
         subtitle={`${doc.version} · ${pickText(lang, 'Berlaku', 'Effective')} ${doc.effectiveDate}`}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
         <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-2 border border-blue-400/20">
           <p className="text-xs font-semibold text-blue-200 uppercase tracking-wider">
             {pickPolicyText(doc.subtitle, lang)}
@@ -476,7 +476,7 @@ export const SettingsHelpScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
         {/* Search */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

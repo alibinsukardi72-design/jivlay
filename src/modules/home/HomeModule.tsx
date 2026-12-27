@@ -287,43 +287,43 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-full overflow-hidden">
-      {/* Transparent Floating Top Bar */}
-      <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="w-full h-14 px-3.5 sm:px-6 flex items-center justify-between gap-3">
+      {/* Unified Floating Pill Top Bar */}
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+        <div className="w-full max-w-full min-w-0 min-h-[48px] flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => switchTab('profile')}
             aria-label={pickText(lang, 'Buka profil saya', 'Open my profile', 'فتح ملفي الشخصي')}
-            className="min-h-[44px] flex items-center gap-2.5 pe-2 bg-transparent hover:opacity-85 active:scale-95 transition-all pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]"
+            className="min-h-[44px] min-w-0 max-w-[56%] flex items-center gap-2 p-1 sm:pe-3.5 jivlay-pill-interactive active:scale-95 pointer-events-auto"
           >
             <Avatar user={currentUser} size="sm" />
-            <div className="text-start hidden sm:block">
-              <p className="text-sm font-semibold text-white leading-tight">{currentUser.name}</p>
-              <p className="text-[11px] text-slate-200/85">
+            <div className="text-start hidden sm:block min-w-0">
+              <p className="text-sm font-semibold text-white leading-tight truncate">{currentUser.name}</p>
+              <p className="text-[11px] text-violet-100/75 truncate">
                 {pickText(lang, 'Beranda JIVLAY', 'JIVLAY Home', 'الرئيسية · JIVLAY')}
               </p>
             </div>
           </button>
 
-          <div className="flex items-center gap-1 sm:gap-2 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+          <div className="flex items-center gap-0.5 sm:gap-1 p-1 jivlay-pill shrink-0 pointer-events-auto">
             <button
               type="button"
               onClick={() => navigate({ screen: 'search' })}
               aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-[18px] h-[18px] shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => navigate({ screen: 'notifications' })}
               aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
-              className="relative min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="relative w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-[18px] h-[18px] shrink-0" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-2 end-2 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
+                <span className="absolute top-1.5 end-1.5 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
                   {unreadNotificationsCount}
                 </span>
               )}
@@ -333,11 +333,11 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={() => navigate({ screen: 'messages' })}
               aria-label={pickText(lang, 'Pesan', 'Messages', 'الرسائل')}
-              className="relative min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="relative w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <MessageCircle className="w-5 h-5" />
+              <MessageCircle className="w-[18px] h-[18px] shrink-0" />
               {unreadMessagesCount > 0 && (
-                <span className="absolute top-2 end-2 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
+                <span className="absolute top-1.5 end-1.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
                   {unreadMessagesCount}
                 </span>
               )}
@@ -347,17 +347,17 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={() => navigate({ screen: 'settings' })}
               aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-[18px] h-[18px] shrink-0" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full pt-[calc(var(--safe-top,0px)+3.5rem)] pb-24 lg:pb-10 pl-safe pr-safe">
-        <div className="w-full max-w-full px-3 sm:px-5 py-3.5 lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+6.5rem)] lg:pb-10 pl-safe pr-safe">
+        <div className="w-full max-w-full px-3 sm:px-5 py-2.5 lg:py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full space-y-4">
             {/* Post Composer Trigger */}
@@ -906,16 +906,16 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-14 h-14 rounded-full crystal-glass aurora-border-glow flex items-center justify-center text-white">
-                  <Play className="w-6 h-6 fill-white ml-0.5" />
+                <div className="w-14 h-14 jivlay-pill-interactive flex items-center justify-center text-white">
+                  <Play className="w-6 h-6 fill-white ml-0.5 shrink-0" />
                 </div>
               </div>
-              <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
-                <div className="min-w-0">
+              <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2">
+                <div className="min-w-0 max-w-full jivlay-caption-pill px-3 py-2">
                   <p className="font-display text-sm font-semibold text-white truncate">
                     {linkedVideo.title}
                   </p>
-                  <p className="text-xs text-slate-300 truncate">
+                  <p className="text-[11px] text-violet-100/80 truncate">
                     Video Pendek · {linkedVideo.durationSec} detik · Ketuk untuk layar penuh
                   </p>
                 </div>
@@ -1036,7 +1036,7 @@ export const CreatePostScreen: React.FC = () => {
         subtitle={pickText(lang, 'Beranda Sosial', 'Social Feed')}
       />
 
-      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
+      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4">
         {showDemoUiToCurrentUser && (
           <DemoNoticeBanner
             compact
@@ -1192,7 +1192,7 @@ export const GlobalSearchScreen: React.FC = () => {
         subtitle={pickText(lang, 'Pengguna, Video, dan Postingan', 'Users, Videos, and Posts', 'المستخدمون والفيديوهات والمنشورات')}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-5">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -1249,9 +1249,9 @@ export const GlobalSearchScreen: React.FC = () => {
                 <div className="aspect-[9/12] relative">
                   <SmartImage src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                  <div className="absolute bottom-2 left-2 right-2">
+                  <div className="absolute bottom-2 left-2 right-2 jivlay-caption-pill p-2">
                     <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
-                    <p className="font-mono-num text-[10px] text-slate-300 mt-0.5">{v.durationSec}d</p>
+                    <p className="font-mono-num text-[10px] text-violet-200 mt-0.5">{v.durationSec}d</p>
                   </div>
                 </div>
               </button>

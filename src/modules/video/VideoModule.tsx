@@ -18,6 +18,8 @@ import {
   Upload,
   UserCheck,
   UserPlus,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   Avatar,
@@ -69,6 +71,7 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
   onReportVideo,
 }) => {
   const [elapsedSec, setElapsedSec] = useState<number>(0);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const maxDuration = Math.min(60, video.durationSec);
   const activePlaying = isActive && isPlaying;
@@ -79,6 +82,13 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
       setElapsedSec(0);
     }
   }, [isActive]);
+
+  // Keep DOM video element mute state synced
+  useEffect(() => {
+    const el = videoElRef.current;
+    if (!el) return;
+    el.muted = isMuted;
+  }, [isMuted]);
 
   // Lightweight playback timer for simulated local demo clips (auto-plays when active, pauses when inactive)
   useEffect(() => {
@@ -95,9 +105,11 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
     const el = videoElRef.current;
     if (!el || !video.localVideoUrl) return;
     if (activePlaying) {
+      el.muted = isMuted;
       el.play().catch(() => {
         // Fallback to muted playback if browser autoplay policy blocks unmuted play
         el.muted = true;
+        setIsMuted(true);
         el.play().catch(() => undefined);
       });
     } else {
@@ -106,7 +118,7 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
         el.currentTime = 0;
       }
     }
-  }, [activePlaying, isActive, video.localVideoUrl]);
+  }, [activePlaying, isActive, isMuted, video.localVideoUrl]);
 
   const progressPct = Math.min(100, (elapsedSec / Math.max(1, maxDuration)) * 100);
 
@@ -115,14 +127,15 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
       data-video-id={video.id}
       className="relative w-full h-full min-h-full shrink-0 snap-start snap-always overflow-hidden bg-black flex items-center justify-center"
     >
-      {/* Fullscreen Media Surface */}
+      {/* Fullscreen Media Surface (z-0 lowest layer) */}
       {video.localVideoUrl ? (
         <video
           ref={videoElRef}
           src={video.localVideoUrl}
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 w-full h-full object-cover object-center z-0"
           loop
           playsInline
+          muted={isMuted}
           onClick={onTogglePlay}
           onTimeUpdate={(e) => {
             if (!isActive) return;
@@ -131,49 +144,58 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
           }}
         />
       ) : (
-        <div className="absolute inset-0 w-full h-full cursor-pointer" onClick={onTogglePlay}>
+        <div className="absolute inset-0 w-full h-full cursor-pointer z-0" onClick={onTogglePlay}>
           <SmartImage
             src={video.thumbnailUrl}
             alt={video.title}
             eager
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#080a1d]/85 via-transparent to-[#080a1d]/55" />
         </div>
       )}
 
-      {/* Center Play/Pause Visual Feedback */}
+      {/* Measured Contrast Scrims (z-[5]) for readable text on bright and dark videos */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#090418]/75 via-[#090418]/25 to-transparent pointer-events-none z-[5]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-[#090418]/92 via-[#090418]/45 to-transparent pointer-events-none z-[5]"
+      />
+
+      {/* Center Play/Pause Visual Feedback (z-10) */}
       {isActive && !isPlaying && (
         <button
           type="button"
           onClick={onTogglePlay}
           aria-label="Putar video"
-          className="absolute inset-0 m-auto w-16 h-16 rounded-full crystal-glass aurora-border-glow flex items-center justify-center text-white z-10"
+          className="absolute inset-0 m-auto w-16 h-16 jivlay-pill-interactive flex items-center justify-center text-white z-10"
         >
-          <Play className="w-7 h-7 fill-white ml-0.5" />
+          <Play className="w-7 h-7 fill-white ml-0.5 shrink-0" />
         </button>
       )}
 
-      {/* Right Vertical Action Rail (safe inset from right edge on phones) */}
-      <div className="absolute right-[calc(var(--safe-right,0px)+0.875rem)] sm:right-[calc(var(--safe-right,0px)+1rem)] bottom-[calc(5.25rem+var(--safe-bottom,0px))] lg:bottom-8 z-20 flex flex-col items-center gap-3.5 max-w-[56px] shrink-0">
+      {/* Right Vertical Action Rail (z-20, safe inset from right edge, never overlaps caption) */}
+      <div className="absolute right-[calc(var(--safe-right,0px)+0.75rem)] sm:right-[calc(var(--safe-right,0px)+1rem)] bottom-[calc(1.25rem+var(--safe-bottom,0px))] lg:bottom-6 z-20 flex flex-col items-center gap-2.5 max-w-[58px] max-h-[calc(100%-6.25rem)] overflow-y-auto no-scrollbar shrink-0">
         <button
           type="button"
           onClick={onOpenCreator}
           aria-label={`Profil kreator ${creator.name}`}
-          className="relative shrink-0"
+          className="relative shrink-0 rounded-full ring-2 ring-violet-300/60 shadow-lg"
         >
-          <Avatar user={creator} size="md" className="ring-2 ring-white/50" />
+          <Avatar user={creator} size="md" className="ring-0" />
         </button>
 
         <button
           type="button"
           onClick={onToggleLike}
-          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0"
+          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0 active:scale-95 transition-transform"
         >
-          <div className="w-11 h-11 rounded-full crystal-surface flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 jivlay-pill-interactive flex items-center justify-center shrink-0">
             <Heart className={`w-5 h-5 shrink-0 ${video.isLiked ? 'fill-pink-500 text-pink-500' : 'text-white'}`} />
           </div>
-          <span className="font-mono-num text-[11px] font-semibold text-white max-w-full truncate">
+          <span className="font-mono-num text-[10px] font-semibold text-white max-w-full truncate jivlay-pill px-2 py-0.5 leading-none">
             {video.likes}
           </span>
         </button>
@@ -181,12 +203,12 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
         <button
           type="button"
           onClick={onOpenComments}
-          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0"
+          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0 active:scale-95 transition-transform"
         >
-          <div className="w-11 h-11 rounded-full crystal-surface flex items-center justify-center text-white shrink-0">
+          <div className="w-11 h-11 jivlay-pill-interactive flex items-center justify-center text-white shrink-0">
             <MessageCircle className="w-5 h-5 shrink-0" />
           </div>
-          <span className="font-mono-num text-[11px] font-semibold text-white max-w-full truncate">
+          <span className="font-mono-num text-[10px] font-semibold text-white max-w-full truncate jivlay-pill px-2 py-0.5 leading-none">
             {video.comments.length}
           </span>
         </button>
@@ -194,23 +216,25 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
         <button
           type="button"
           onClick={onToggleSave}
-          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0"
+          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0 active:scale-95 transition-transform"
         >
-          <div className="w-11 h-11 rounded-full crystal-surface flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 jivlay-pill-interactive flex items-center justify-center shrink-0">
             <Bookmark className={`w-5 h-5 shrink-0 ${video.isSaved ? 'fill-violet-400 text-violet-400' : 'text-white'}`} />
           </div>
-          <span className="text-[11px] font-medium text-white max-w-full truncate">{pickText(lang, 'Simpan', 'Save')}</span>
+          <span className="text-[10px] font-semibold text-white max-w-full truncate jivlay-pill px-1.5 py-0.5 leading-none">
+            {pickText(lang, 'Simpan', 'Save')}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={onShare}
-          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0"
+          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0 active:scale-95 transition-transform"
         >
-          <div className="w-11 h-11 rounded-full crystal-surface flex items-center justify-center text-white shrink-0">
+          <div className="w-11 h-11 jivlay-pill-interactive flex items-center justify-center text-white shrink-0">
             <Share2 className="w-5 h-5 shrink-0" />
           </div>
-          <span className="font-mono-num text-[11px] font-semibold text-white max-w-full truncate">
+          <span className="font-mono-num text-[10px] font-semibold text-white max-w-full truncate jivlay-pill px-2 py-0.5 leading-none">
             {video.shares}
           </span>
         </button>
@@ -219,9 +243,9 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
           type="button"
           onClick={onNotInterested}
           aria-label={pickText(lang, 'Tidak tertarik', 'Not interested')}
-          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0"
+          className="flex flex-col items-center min-w-[40px] max-w-full shrink-0 active:scale-95 transition-transform"
         >
-          <div className="w-10 h-10 rounded-full crystal-surface flex items-center justify-center text-slate-200 hover:text-white shrink-0">
+          <div className="w-9 h-9 jivlay-pill-interactive flex items-center justify-center text-violet-100 hover:text-white shrink-0">
             <EyeOff className="w-4 h-4 shrink-0" />
           </div>
         </button>
@@ -230,81 +254,91 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
           type="button"
           onClick={onReportVideo}
           aria-label={pickText(lang, 'Laporkan video', 'Report video')}
-          className="flex flex-col items-center gap-1 min-w-[44px] max-w-full shrink-0"
+          className="flex flex-col items-center min-w-[40px] max-w-full shrink-0 active:scale-95 transition-transform"
         >
-          <div className="w-10 h-10 rounded-full crystal-surface flex items-center justify-center text-rose-200 hover:text-rose-100 shrink-0">
+          <div className="w-9 h-9 jivlay-pill-interactive flex items-center justify-center text-rose-200 hover:text-rose-100 shrink-0">
             <Flag className="w-4 h-4 shrink-0" />
           </div>
         </button>
       </div>
 
-      {/* Bottom Caption, Music & Progress Scrubber */}
-      <div className="absolute left-[var(--safe-left,0px)] right-[calc(4.75rem+var(--safe-right,0px))] sm:right-[calc(5.25rem+var(--safe-right,0px))] bottom-[calc(4.5rem+var(--safe-bottom,0px))] lg:bottom-4 z-20 px-3 sm:px-4 space-y-2 pointer-events-auto min-w-0 max-w-full">
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={onOpenCreator}
-            className="font-display text-sm font-bold text-white hover:underline"
-          >
-            @{creator.username}
-          </button>
-          {!isCurrentUser && (
+      {/* Bottom Caption, Music, Sound Toggle & Progress Scrubber (z-20, safely clear of right action rail) */}
+      <div className="absolute left-[calc(var(--safe-left,0px)+0.75rem)] right-[calc(5rem+var(--safe-right,0px))] sm:right-[calc(5.75rem+var(--safe-right,0px))] bottom-[calc(1.25rem+var(--safe-bottom,0px))] lg:bottom-6 z-20 pointer-events-auto min-w-0 max-w-full">
+        <div className="jivlay-caption-pill p-3 space-y-2 min-w-0 max-w-full">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
             <button
               type="button"
-              onClick={onToggleFollow}
-              className={`min-h-[30px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
-                creator.isFollowed
-                  ? 'bg-white/15 text-slate-200'
-                  : 'bg-violet-500 text-white'
-              }`}
+              onClick={onOpenCreator}
+              className="font-display text-sm font-bold text-white hover:underline truncate max-w-full"
             >
-              {creator.isFollowed ? (
-                <>
-                  <UserCheck className="w-3.5 h-3.5" />
-                  <span>{pickText(lang, 'Mengikuti', 'Following')}</span>
-                </>
-              ) : (
-                <>
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>{pickText(lang, 'Ikuti', 'Follow')}</span>
-                </>
-              )}
+              @{creator.username}
             </button>
-          )}
-        </div>
-
-        <p className="text-sm font-semibold text-white">{video.title}</p>
-        {showCaptions && (
-          <p className="text-xs text-slate-200 line-clamp-2 leading-relaxed">{video.caption}</p>
-        )}
-
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          <Music2 className="w-3.5 h-3.5 text-pink-300 shrink-0" />
-          <span className="truncate">{video.audioTitle}</span>
-        </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            aria-label={activePlaying ? pickText(lang, 'Jeda video', 'Pause video') : pickText(lang, 'Putar video', 'Play video')}
-            className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-white shrink-0"
-          >
-            {activePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          </button>
-          <div className="flex-1 h-1.5 rounded-full bg-white/20 overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-blue-400 via-violet-400 to-pink-400 transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
+            {!isCurrentUser && (
+              <button
+                type="button"
+                onClick={onToggleFollow}
+                className={`min-h-[28px] px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors shrink-0 ${
+                  creator.isFollowed
+                    ? 'bg-white/15 border border-violet-300/30 text-violet-100'
+                    : 'bg-violet-500 border border-violet-300/40 text-white'
+                }`}
+              >
+                {creator.isFollowed ? (
+                  <>
+                    <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>{pickText(lang, 'Mengikuti', 'Following')}</span>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                    <span>{pickText(lang, 'Ikuti', 'Follow')}</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
-          <span className="font-mono-num text-[11px] text-slate-200 shrink-0">
-            0:{String(elapsedSec).padStart(2, '0')} / 0:{String(maxDuration).padStart(2, '0')}
-          </span>
+
+          <p className="text-sm font-semibold text-white leading-snug line-clamp-2 break-words">{video.title}</p>
+          {showCaptions && video.caption && (
+            <p className="text-xs text-violet-50/90 line-clamp-2 leading-relaxed break-words">{video.caption}</p>
+          )}
+
+          <div className="flex items-center gap-1.5 text-[11px] text-violet-100/85 min-w-0">
+            <Music2 className="w-3.5 h-3.5 text-pink-300 shrink-0" />
+            <span className="truncate min-w-0">{video.audioTitle}</span>
+          </div>
+
+          <div className="flex items-center gap-2 pt-0.5 min-w-0">
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              aria-label={activePlaying ? pickText(lang, 'Jeda video', 'Pause video') : pickText(lang, 'Putar video', 'Play video')}
+              className="w-8 h-8 jivlay-pill-interactive flex items-center justify-center text-white shrink-0"
+            >
+              {activePlaying ? <Pause className="w-3.5 h-3.5 shrink-0" /> : <Play className="w-3.5 h-3.5 shrink-0" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMuted((m) => !m)}
+              aria-label={isMuted ? pickText(lang, 'Nyalakan suara', 'Unmute video') : pickText(lang, 'Bisukan suara', 'Mute video')}
+              className="w-8 h-8 jivlay-pill-interactive flex items-center justify-center text-white shrink-0"
+            >
+              {isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-200 shrink-0" /> : <Volume2 className="w-3.5 h-3.5 shrink-0" />}
+            </button>
+            <div className="flex-1 min-w-[32px] h-1.5 rounded-full bg-white/25 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-blue-400 via-violet-400 to-pink-400 transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <span className="font-mono-num text-[10px] sm:text-[11px] text-violet-100 shrink-0 whitespace-nowrap">
+              0:{String(elapsedSec).padStart(2, '0')} / 0:{String(maxDuration).padStart(2, '0')}
+            </span>
+          </div>
+          <p className="text-[10.5px] text-violet-200/75 truncate">
+            {pickText(lang, 'Maksimal 60 detik', 'Max 60s')} · {video.privacy}
+          </p>
         </div>
-        <p className="text-[11px] text-slate-400">
-          {pickText(lang, 'Maksimal 60 detik', 'Max 60s')} · {video.privacy}
-        </p>
       </div>
     </section>
   );
@@ -481,28 +515,28 @@ export const VideoFeedScreen: React.FC = () => {
     <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col lg:flex-row items-stretch justify-center overflow-hidden bg-black">
       {/* Fullscreen Vertical Swipe/Scroll Video Player Container */}
       <div className="relative w-full h-full min-w-0 min-h-0 flex-1 overflow-hidden bg-black">
-        {/* Transparent Floating Top Overlay Navigation (Back + Tabs + Saved/History/Upload) */}
+        {/* Unified Floating Pill Top Overlay Navigation (z-30, Back + Tabs + Queue/Saved/History/Upload) */}
         <div className="absolute top-0 left-0 right-0 max-w-full z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pl-[calc(var(--safe-left,0px)+0.5rem)] pr-[calc(var(--safe-right,0px)+0.5rem)] sm:pl-[calc(var(--safe-left,0px)+0.75rem)] sm:pr-[calc(var(--safe-right,0px)+0.75rem)] flex items-center justify-between gap-1 sm:gap-2 bg-transparent border-0 shadow-none pointer-events-none">
           <button
             type="button"
             onClick={() => (canGoBack ? goBack() : switchTab('home'))}
             aria-label="Kembali"
-            className="min-w-[36px] sm:min-w-[44px] min-h-[40px] sm:min-h-[44px] shrink-0 flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.8))]"
+            className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center jivlay-pill-interactive text-white active:scale-95 pointer-events-auto"
           >
-            <ArrowLeft className="w-5 h-5 shrink-0" />
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
           </button>
 
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.8))]">
+          <div className="flex items-center gap-0.5 p-1 jivlay-pill min-w-0 shrink pointer-events-auto">
             <button
               type="button"
               onClick={() => {
                 didInitialSyncRef.current = false;
                 setTab('foryou');
               }}
-              className={`min-h-[36px] px-1 text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-all bg-transparent ${
+              className={`min-h-[30px] sm:min-h-[32px] px-2.5 sm:px-3.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
                 tab === 'foryou'
-                  ? 'text-white border-b-2 border-white'
-                  : 'text-white/70 hover:text-white'
+                  ? 'bg-violet-500/45 text-white ring-1 ring-violet-300/40'
+                  : 'bg-transparent text-violet-100/80 hover:text-white'
               }`}
             >
               {pickText(lang, 'Untuk Anda', 'For You')}
@@ -513,48 +547,48 @@ export const VideoFeedScreen: React.FC = () => {
                 didInitialSyncRef.current = false;
                 setTab('following');
               }}
-              className={`min-h-[36px] px-1 text-[13px] sm:text-sm font-semibold whitespace-nowrap transition-all bg-transparent ${
+              className={`min-h-[30px] sm:min-h-[32px] px-2.5 sm:px-3.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
                 tab === 'following'
-                  ? 'text-white border-b-2 border-white'
-                  : 'text-white/70 hover:text-white'
+                  ? 'bg-violet-500/45 text-white ring-1 ring-violet-300/40'
+                  : 'bg-transparent text-violet-100/80 hover:text-white'
               }`}
             >
               {pickText(lang, 'Mengikuti', 'Following')}
             </button>
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.8))]">
+          <div className="flex items-center gap-0.5 p-1 jivlay-pill shrink-0 pointer-events-auto">
             <button
               type="button"
               onClick={() => setQueueOpen(true)}
               aria-label={pickText(lang, 'Antrean video', 'Video queue')}
-              className="min-w-[34px] sm:min-w-[40px] min-h-[40px] shrink-0 flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-7 h-7 sm:w-9 sm:h-9 rounded-full shrink-0 flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all"
             >
-              <ListVideo className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+              <ListVideo className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
             </button>
             <button
               type="button"
               onClick={() => navigate({ screen: 'video-saved' })}
               aria-label={pickText(lang, 'Video tersimpan', 'Saved videos')}
-              className="min-w-[34px] sm:min-w-[40px] min-h-[40px] shrink-0 flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-7 h-7 sm:w-9 sm:h-9 rounded-full shrink-0 flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all"
             >
-              <Bookmark className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+              <Bookmark className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
             </button>
             <button
               type="button"
               onClick={() => navigate({ screen: 'video-history' })}
               aria-label={pickText(lang, 'Riwayat tontonan', 'Watch history')}
-              className="min-w-[34px] sm:min-w-[40px] min-h-[40px] shrink-0 flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-7 h-7 sm:w-9 sm:h-9 rounded-full shrink-0 flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all"
             >
-              <History className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+              <History className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
             </button>
             <button
               type="button"
               onClick={() => navigate({ screen: 'video-upload' })}
               aria-label={pickText(lang, 'Unggah video', 'Upload video')}
-              className="min-w-[34px] sm:min-w-[40px] min-h-[40px] shrink-0 flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all"
+              className="w-7 h-7 sm:w-9 sm:h-9 rounded-full shrink-0 flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all"
             >
-              <Plus className="w-[18px] h-[18px] sm:w-5 sm:h-5 shrink-0" />
+              <Plus className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
             </button>
           </div>
         </div>
@@ -852,7 +886,7 @@ export const UploadVideoScreen: React.FC<{
         }
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-4">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-4">
         {previewMode ? (
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="w-full lg:col-span-5 aspect-[9/16] rounded-3xl overflow-hidden crystal-glass aurora-border-glow relative">
@@ -861,12 +895,12 @@ export const UploadVideoScreen: React.FC<{
               ) : (
                 <SmartImage src={thumbnailUrl} alt={title || 'Pratinjau'} className="w-full h-full object-cover" />
               )}
-              <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none">
-                <p className="text-sm font-bold text-white">{title || 'Judul Video Anda'}</p>
-                <p className="text-xs text-slate-200 mt-1 line-clamp-2">
+              <div className="absolute inset-x-3 bottom-3 jivlay-caption-pill p-3 pointer-events-none">
+                <p className="text-sm font-bold text-white truncate">{title || 'Judul Video Anda'}</p>
+                <p className="text-xs text-violet-50/90 mt-1 line-clamp-2">
                   {caption || 'Caption video akan tampil di sini.'}
                 </p>
-                <p className="font-mono-num text-[11px] text-violet-300 mt-1">
+                <p className="font-mono-num text-[11px] text-violet-200 mt-1">
                   Durasi: {detectedDuration} detik · Privasi: {privacy}
                 </p>
               </div>
@@ -1060,7 +1094,7 @@ export const SavedVideosScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar title="Video Tersimpan" subtitle={`${saved.length} video dalam daftar lokal`} />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6">
         {saved.length === 0 ? (
           <div className="rounded-2xl crystal-glass p-8 text-center text-sm text-slate-400">
             Belum ada video yang disimpan. Ketuk ikon Simpan pada video untuk menambahkannya.
@@ -1079,10 +1113,10 @@ export const SavedVideosScreen: React.FC = () => {
               >
                 <div className="aspect-[9/14] relative">
                   <SmartImage src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                  <div className="absolute bottom-2 left-2 right-2 jivlay-caption-pill p-2">
                     <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
-                    <p className="font-mono-num text-[11px] text-violet-300 mt-1">{v.durationSec} detik</p>
+                    <p className="font-mono-num text-[11px] text-violet-200 mt-0.5">{v.durationSec} detik</p>
                   </div>
                 </div>
               </button>
@@ -1107,7 +1141,7 @@ export const VideoHistoryScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar title="Riwayat Interaksi Video" subtitle="Tontonan & aktivitas lokal" />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-3">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-3">
         {historyList.map((v) => (
           <button
             key={v.id}
@@ -1145,7 +1179,7 @@ export const CreatorVideosScreen: React.FC<{ userId: string }> = ({ userId }) =>
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar title={`Kreator · ${creator.name}`} subtitle={`@${creator.username}`} />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-5">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] pl-[calc(var(--safe-left,0px)+1rem)] pr-[calc(var(--safe-right,0px)+1rem)] sm:px-6 space-y-5">
         <div className="rounded-2xl crystal-glass p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <Avatar user={creator} size="lg" />
@@ -1198,9 +1232,9 @@ export const CreatorVideosScreen: React.FC<{ userId: string }> = ({ userId }) =>
                 <div className="aspect-[9/14] relative">
                   <SmartImage src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                  <div className="absolute bottom-2 left-2 right-2 jivlay-caption-pill p-2">
                     <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
-                    <p className="font-mono-num text-[11px] text-violet-300 mt-0.5">{v.durationSec} detik</p>
+                    <p className="font-mono-num text-[11px] text-violet-200 mt-0.5">{v.durationSec} detik</p>
                   </div>
                 </div>
               </button>

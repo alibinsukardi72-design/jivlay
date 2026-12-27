@@ -2313,7 +2313,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title="Status Perjalanan" />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-6 text-center text-sm text-slate-400">Belum ada perjalanan aktif.</div>
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">Belum ada perjalanan aktif.</div>
       </div>
     );
   }
@@ -2334,7 +2334,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       <TopBar title="Status Perjalanan" subtitle={ride.vehicleLabel} />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
         {/* Status Stepper */}
         <div className="rounded-2xl crystal-glass p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -2654,7 +2654,7 @@ export const MobilityFoodScreen: React.FC = () => {
         title="JIVLAY Food"
         subtitle="Pesan & Antar Kuliner"
       />
-      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
+      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
 
         <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-emerald-100 space-y-0.5">
@@ -2832,7 +2832,7 @@ export const MobilityCourierScreen: React.FC<{
         title={spec.brandTitle}
         subtitle={spec.capacityLabel}
       />
-      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
+      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
 
         {/* Armada Switcher: Courier Motor, Pickup, Box, Truck */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2969,7 +2969,7 @@ export const MobilityHistoryScreen: React.FC = () => {
         title="Riwayat Perjalanan"
         subtitle="Daftar perjalanan dan pesanan Anda"
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-5">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-5">
         <section className="space-y-2.5">
           <h2 className="font-display text-sm font-semibold text-slate-300">Ojek &amp; Mobil</h2>
           {liveRideHistory.length === 0 ? (

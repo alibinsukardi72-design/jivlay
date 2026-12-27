@@ -47,7 +47,7 @@ export const InboxScreen: React.FC = () => {
         title={pickText(lang, 'Kotak Masuk', 'Inbox', 'صندوق الوارد')}
         subtitle={pickText(lang, 'Percakapan Sosial & Layanan', 'Social & Service Messages', 'الرسائل الاجتماعية والخدمات')}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -226,7 +226,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title={pickText(lang, 'Ruang Percakapan', 'Chat Room', 'غرفة المحادثة')} />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-6 text-center text-sm text-slate-400">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">
           {pickText(lang, 'Percakapan tidak ditemukan.', 'Conversation not found.', 'لم يتم العثور على المحادثة.')}
         </div>
       </div>
@@ -409,7 +409,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
         </div>
       )}
 
-      <div className="scroll-area flex-1 pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe w-full space-y-3">
+      <div className="scroll-area flex-1 pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe w-full space-y-3">
         {displayedMessages.length === 0 ? (
           <p className="text-center text-xs text-slate-400 py-8">
             {pickText(

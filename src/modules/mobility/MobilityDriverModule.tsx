@@ -130,9 +130,9 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
       <DriverIncomingOfferModal />
       <nav
         aria-label="Navigasi Partner Mobility"
-        className="fixed bottom-0 left-0 right-0 z-40 pb-safe pl-safe pr-safe bg-[#090c20]/90 backdrop-blur-xl border-t border-white/10"
+        className="fixed bottom-0 left-0 right-0 z-40 pb-[calc(var(--safe-bottom,0px)+0.75rem)] pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] pointer-events-none"
       >
-        <div className="grid grid-cols-5 items-center h-16 w-full px-1">
+        <div className="pointer-events-auto mx-auto w-full max-w-[520px] jivlay-pill px-1.5 py-1.5 grid grid-cols-5 items-center gap-0.5">
           {DRIVER_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeScreen === item.screen;
@@ -141,16 +141,18 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
                 key={item.screen}
                 type="button"
                 onClick={() => handleNav(item.screen)}
-                className="relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-transform active:scale-95"
+                className={`relative min-w-0 min-h-[50px] px-0.5 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                  isActive ? 'bg-violet-500/25 ring-1 ring-violet-300/35' : 'hover:bg-white/[0.06]'
+                }`}
               >
                 <div className="relative">
                   <Icon
-                    className={`w-5 h-5 ${
-                      isActive ? 'text-pink-400' : 'text-slate-300'
+                    className={`w-5 h-5 shrink-0 ${
+                      isActive ? 'text-white' : 'text-violet-100/80'
                     }`}
                   />
                   {item.screen === 'mobility-driver-orders' && incomingCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
                       {incomingCount}
                     </span>
                   )}
@@ -159,8 +161,8 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
                   )}
                 </div>
                 <span
-                  className={`text-[10px] whitespace-nowrap ${
-                    isActive ? 'font-bold aurora-text' : 'font-medium text-slate-400'
+                  className={`text-[10px] whitespace-nowrap truncate max-w-full ${
+                    isActive ? 'font-bold text-white' : 'font-medium text-violet-100/75'
                   }`}
                 >
                   {item.label}
@@ -598,9 +600,9 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
               aria-label="Kembali ke Halaman Utama"
-              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#070c1e]/90 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white active:scale-95 shrink-0 shadow-lg"
+              className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white active:scale-95 shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
 
             <button
@@ -608,12 +610,12 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               onClick={handleToggleSiapNarik}
               disabled={toggling || !verificationEval.canGoOnline || !isApproved}
               aria-pressed={driverProfile.isOnline}
-              className={`min-h-[48px] flex-1 max-w-xs px-5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2.5 shadow-xl transition-all active:scale-[0.98] ${
+              className={`min-h-[46px] flex-1 max-w-xs px-5 rounded-full text-sm font-bold flex items-center justify-center gap-2 shadow-xl transition-all active:scale-[0.98] ${
                 !verificationEval.canGoOnline || !isApproved
-                  ? 'bg-[#070c1e]/92 border border-white/15 text-slate-400 cursor-not-allowed'
+                  ? 'jivlay-pill text-slate-300/70 cursor-not-allowed'
                   : driverProfile.isOnline
-                    ? 'bg-emerald-500 text-slate-950 shadow-[0_0_26px_rgba(16,185,129,0.5)]'
-                    : 'bg-[#070c1e]/92 border border-white/20 text-white'
+                    ? 'bg-emerald-500 border border-emerald-200/50 text-slate-950 shadow-[0_0_26px_rgba(16,185,129,0.5)]'
+                    : 'jivlay-pill-interactive text-white'
               }`}
             >
               <Power className="w-4 h-4 shrink-0" />
@@ -630,8 +632,8 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               type="button"
               onClick={() => navigate({ screen: 'profile' })}
               aria-label="Buka Profil Utama"
-              className={`w-10 h-10 rounded-full bg-[#070c1e]/90 backdrop-blur-xl border shadow-lg flex items-center justify-center active:scale-95 transition-all shrink-0 overflow-hidden ${
-                mainAvatarUrl ? 'border-white/25 text-white' : 'border-rose-400/70 text-rose-300'
+              className={`w-11 h-11 jivlay-pill-interactive flex items-center justify-center active:scale-95 transition-all shrink-0 overflow-hidden ${
+                mainAvatarUrl ? 'text-white' : 'border-rose-400/70 text-rose-200'
               }`}
             >
               {mainAvatarUrl ? (
@@ -841,7 +843,7 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
         }
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-6 py-4 space-y-4">
           {!isApproved ? (
             <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
@@ -1346,7 +1348,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
           title="Perjalanan Aktif"
           subtitle="Navigasi & Status"
         />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 flex items-center justify-center p-6">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 flex items-center justify-center p-6">
           <div className="max-w-sm rounded-3xl crystal-glass p-6 text-center space-y-3">
             <Navigation className="w-8 h-8 text-cyan-300 mx-auto" />
             <h2 className="font-display text-base font-bold text-white">
@@ -1432,12 +1434,12 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'mobility-driver' }))}
               aria-label="Kembali ke halaman sebelumnya"
-              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/88 backdrop-blur-md border border-white/15 flex items-center justify-center text-white shrink-0"
+              className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
 
-            <div className="flex-1 min-w-0 px-3.5 py-2 rounded-2xl bg-[#0b0e24]/88 backdrop-blur-md border border-white/15">
+            <div className="flex-1 min-w-0 px-3.5 py-2 jivlay-caption-pill">
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                 <span className="text-cyan-300 truncate">
                   {isDestinationLeg ? 'Menuju Tujuan' : 'Menuju Jemput'}
@@ -1449,7 +1451,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               <p className="text-xs font-semibold text-white truncate mt-0.5">
                 {currentInstruction?.instruction ?? 'Ikuti rute pada peta'}
               </p>
-              <p className="text-[10px] text-slate-400 truncate">
+              <p className="text-[10px] text-violet-100/75 truncate">
                 Jalan: {currentInstruction?.streetName ?? activeDriverOrder.pickupLabel} ·{' '}
                 {activeRoute.source === 'OSRM_ROAD' ? 'Rute Jalan OSM' : 'Koridor Jalan Lokal'}
               </p>
@@ -1460,9 +1462,9 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               onClick={handleRefreshGps}
               disabled={gpsPending}
               aria-label="Pusatkan GPS Saya"
-              className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0b0e24]/88 backdrop-blur-md border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0"
+              className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-cyan-200 shrink-0"
             >
-              <Crosshair className={`w-5 h-5 ${gpsPending ? 'animate-spin' : ''}`} />
+              <Crosshair className={`w-5 h-5 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
@@ -2269,7 +2271,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
         subtitle="Komisi, Saldo & Arsip Transaksi"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-24 pl-safe pr-safe">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
         <div className="w-full px-3.5 sm:px-6 py-4 space-y-5">
           {/* Balance Card */}
           <section className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-3">

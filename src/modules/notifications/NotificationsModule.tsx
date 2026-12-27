@@ -56,7 +56,7 @@ export const NotificationsScreen: React.FC = () => {
         }
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {[
             { id: 'semua' as const, label: pickText(lang, 'Semua', 'All', 'الكل') },
@@ -135,7 +135,7 @@ export const NotificationDetailScreen: React.FC<{ notificationId: string }> = ({
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title={pickText(lang, 'Detail Notifikasi', 'Notification Details', 'تفاصيل الإشعار')} />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-6 text-center text-sm text-slate-400">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">
           {pickText(lang, 'Notifikasi tidak ditemukan.', 'Notification not found.', 'لم يتم العثور على الإشعار.')}
         </div>
       </div>
@@ -148,7 +148,7 @@ export const NotificationDetailScreen: React.FC<{ notificationId: string }> = ({
         title={pickText(lang, 'Detail Notifikasi', 'Notification Details', 'تفاصيل الإشعار')}
         subtitle={notif.timestamp}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
         <div className="rounded-2xl crystal-glass p-5 space-y-3">
           <div className="w-11 h-11 rounded-2xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center">
             <Bell className="w-5 h-5 text-violet-300" />

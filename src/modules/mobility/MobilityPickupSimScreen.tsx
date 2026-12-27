@@ -934,22 +934,22 @@ export const MobilityPickupSimScreen: React.FC = () => {
   if (!canAccessSimulation) {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-          <div className="h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+          <div className="min-h-[48px] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[40px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80 flex items-center gap-1.5 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]"
+              className="min-h-[40px] px-3.5 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 pointer-events-auto shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>KEMBALI</span>
             </button>
-            <span className="text-xs font-semibold text-slate-200 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+            <span className="text-xs font-semibold text-violet-100 jivlay-pill px-3.5 py-2 pointer-events-auto truncate">
               Akses Terbatas
             </span>
           </div>
         </header>
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] flex items-center justify-center p-6 text-center">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] flex items-center justify-center p-6 text-center">
           <div className="max-w-sm rounded-2xl crystal-glass p-6 space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center mx-auto">
               <ShieldAlert className="w-6 h-6 text-rose-300" />
@@ -979,23 +979,23 @@ export const MobilityPickupSimScreen: React.FC = () => {
   if (stage === 'landing') {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-          <div className="h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+          <div className="min-h-[48px] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[40px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80 flex items-center gap-1.5 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]"
+              className="min-h-[40px] px-3.5 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 pointer-events-auto shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>KEMBALI</span>
             </button>
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-pink-300 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-pink-200 jivlay-pill px-3.5 py-2 pointer-events-auto truncate">
               Mode Pengujian 3D
             </span>
           </div>
         </header>
 
-        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pl-safe pr-safe pb-safe flex flex-col justify-between px-3.5 sm:px-6 py-5 gap-5">
+        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pl-safe pr-safe pb-safe flex flex-col justify-between px-3.5 sm:px-6 py-5 gap-5">
           <div className="w-full flex-1 flex flex-col lg:grid lg:grid-cols-12 items-center justify-center text-center lg:text-left gap-6">
             <div className="lg:col-span-5 space-y-4 w-full">
               <div className="space-y-2">
@@ -1107,26 +1107,26 @@ export const MobilityPickupSimScreen: React.FC = () => {
   if (stage === 'form') {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-          <div className="h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+          <div className="min-h-[48px] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setStage('landing')}
-              className="min-h-[40px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80 flex items-center gap-1.5 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]"
+              className="min-h-[40px] px-3.5 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 pointer-events-auto shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>KEMBALI</span>
             </button>
-            <h1 className="font-display text-sm sm:text-base font-bold text-white truncate pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+            <h1 className="font-display text-xs sm:text-sm font-bold text-white truncate pointer-events-auto jivlay-pill px-3.5 py-2 min-w-0">
               Pengaturan Simulasi Penjemputan
             </h1>
-            <div className="w-16" />
+            <div className="hidden sm:block w-16 shrink-0" />
           </div>
         </header>
 
         <form
           onSubmit={handleConfirmForm}
-          className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pl-safe pr-safe pb-safe px-3.5 sm:px-6 py-5 space-y-4"
+          className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pl-safe pr-safe pb-safe px-3.5 sm:px-6 py-5 space-y-4"
         >
           <DemoNoticeBanner
             compact
@@ -1313,26 +1313,26 @@ export const MobilityPickupSimScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden">
-      {/* Transparent Floating Top Bar over Fullscreen Map + 3D Canvas */}
-      <header className="absolute top-0 left-0 right-0 z-[460] pt-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="h-14 px-3.5 sm:px-6 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.85))]">
+      {/* Unified Floating Pill Top Bar over Fullscreen Map + 3D Canvas */}
+      <header className="absolute top-0 left-0 right-0 z-[460] pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+        <div className="min-h-[48px] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 max-w-full pointer-events-auto jivlay-pill pl-1 pr-3.5 py-1">
             <button
               type="button"
               onClick={() => {
                 handleReset();
                 setStage('form');
               }}
-              className="min-h-[38px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80 flex items-center gap-1.5 shrink-0"
+              className="min-h-[36px] px-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-xs font-semibold text-white flex items-center gap-1.5 shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>KEMBALI</span>
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">KEMBALI</span>
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xs sm:text-sm font-bold text-white truncate">
+              <h1 className="font-display text-xs sm:text-sm font-bold text-white truncate leading-tight">
                 JIVLAY 3D Pickup Simulator
               </h1>
-              <p className="text-[11px] text-slate-200/85 truncate">
+              <p className="text-[11px] text-violet-100/80 truncate leading-tight">
                 {vehicleKind === 'motor' ? 'MOTOR 3D' : 'MOBIL 3D'} ·{' '}
                 {simMode === 'full_trip' ? 'PERJALANAN PENUH' : 'PARTNER MENJEMPUT'}
               </p>
@@ -1343,9 +1343,9 @@ export const MobilityPickupSimScreen: React.FC = () => {
             type="button"
             onClick={handleRecenter}
             aria-label="Pusatkan rute"
-            className="min-h-[38px] px-2 bg-transparent text-xs font-semibold text-white hover:opacity-80 flex items-center gap-1.5 shrink-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.85))]"
+            className="min-h-[40px] px-3 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 shrink-0 pointer-events-auto"
           >
-            <LocateFixed className="w-4 h-4 text-violet-200" />
+            <LocateFixed className="w-4 h-4 text-violet-200 shrink-0" />
             <span className="hidden sm:inline">Pusatkan</span>
           </button>
         </div>

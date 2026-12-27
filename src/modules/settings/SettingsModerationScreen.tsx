@@ -98,7 +98,7 @@ export const SettingsReportScreen: React.FC<{
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
         <section className="rounded-2xl crystal-glass p-4 space-y-2 border border-amber-400/25">
           <div className="flex items-start gap-3">
             <ShieldAlert className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
@@ -264,7 +264,7 @@ export const SettingsModerationScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
         {/* 3-Layer Overview */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="rounded-2xl crystal-glass p-3.5 border border-blue-400/25 space-y-1">

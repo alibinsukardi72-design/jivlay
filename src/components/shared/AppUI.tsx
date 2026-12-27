@@ -200,28 +200,28 @@ export const TopBar: React.FC<{
 
   if (variant === 'floating-pill') {
     return (
-      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2.5 px-3 sm:px-5 pl-safe pr-safe w-full bg-gradient-to-b from-[#080a1c] from-75% via-[#080a1c]/95 to-transparent pointer-events-none">
-        <div className="pointer-events-auto flex items-center justify-between gap-2.5 h-14 px-2.5 sm:px-3.5 w-full rounded-full bg-gradient-to-r from-[#6d28d9] via-[#a21caf] to-[#ec4899] border border-white/25 shadow-[0_10px_28px_-6px_rgba(162,28,175,0.55),0_4px_14px_-2px_rgba(0,0,0,0.45)]">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 px-3 sm:px-5 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] w-full pointer-events-none">
+        <div className="pointer-events-auto flex items-center justify-between gap-2.5 min-h-[48px] px-2 sm:px-3 py-1 w-full jivlay-pill">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               type="button"
               onClick={onBack ?? goBack}
               aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-              className="min-w-[40px] min-h-[40px] rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white transition-all shrink-0"
+              className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 flex items-center justify-center text-white transition-all shrink-0"
             >
-              <ArrowLeft className={`w-5 h-5 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+              <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="font-display text-sm sm:text-base font-bold text-white truncate leading-tight">
                 {title}
               </h1>
               {subtitle && (
-                <p className="text-[11px] text-white/90 truncate leading-tight">{subtitle}</p>
+                <p className="text-[11px] text-violet-100/80 truncate leading-tight">{subtitle}</p>
               )}
             </div>
           </div>
           {rightSlot && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {rightSlot}
             </div>
           )}
@@ -231,28 +231,28 @@ export const TopBar: React.FC<{
   }
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-30 pt-safe pl-safe pr-safe w-full bg-transparent border-0 shadow-none pointer-events-none">
-      <div className="flex items-center justify-between gap-3 h-14 px-3.5 sm:px-6 w-full">
-        <div className="flex items-center gap-2 min-w-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+    <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 w-full bg-transparent border-0 shadow-none pointer-events-none">
+      <div className="flex items-center justify-between gap-2 min-h-[48px] w-full max-w-full min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 max-w-full pointer-events-auto jivlay-pill pl-1 pr-3.5 py-1">
           <button
             type="button"
             onClick={onBack ?? goBack}
             aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-transparent text-white hover:opacity-80 active:scale-95 transition-all shrink-0"
+            className="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 flex items-center justify-center text-white transition-all shrink-0"
           >
-            <ArrowLeft className={`w-5 h-5 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowLeft className={`w-4.5 h-4.5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0">
-            <h1 className="font-display text-base sm:text-lg font-semibold text-white truncate">
+            <h1 className="font-display text-sm sm:text-base font-semibold text-white truncate leading-tight">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-xs text-slate-200/85 truncate">{subtitle}</p>
+              <p className="text-[11px] text-violet-100/75 truncate leading-tight">{subtitle}</p>
             )}
           </div>
         </div>
         {rightSlot && (
-          <div className="flex items-center gap-2 shrink-0 pointer-events-auto [filter:drop-shadow(0_2px_8px_rgba(0,0,0,0.75))]">
+          <div className="flex items-center gap-1.5 shrink-0 pointer-events-auto jivlay-pill px-2 py-1 min-h-[44px]">
             {rightSlot}
           </div>
         )}
@@ -424,9 +424,9 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
   return (
     <nav
       aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation', 'التنقل الرئيسي')}
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe pl-safe pr-safe bg-transparent border-0 shadow-none pointer-events-none"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 pb-[calc(var(--safe-bottom,0px)+0.75rem)] pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] pointer-events-none"
     >
-      <div className="grid grid-cols-5 items-center h-16 w-full px-1 bg-transparent border-0 shadow-none pointer-events-none">
+      <div className="pointer-events-auto mx-auto w-full max-w-[520px] jivlay-pill px-1.5 py-1.5 grid grid-cols-5 items-center gap-0.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeMainTab === item.id;
@@ -436,19 +436,23 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
               type="button"
               onClick={() => switchTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className="pointer-events-auto min-h-[48px] flex flex-col items-center justify-center gap-0.5 bg-transparent border-0 shadow-none select-none touch-manipulation transition-transform duration-150 ease-out active:scale-90 focus-visible:outline-none"
+              className={`min-w-0 min-h-[50px] px-0.5 rounded-full flex flex-col items-center justify-center gap-0.5 border-0 shadow-none select-none touch-manipulation transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none ${
+                active
+                  ? 'bg-violet-500/25 ring-1 ring-violet-300/35'
+                  : 'bg-transparent hover:bg-white/[0.06]'
+              }`}
             >
               <Icon
                 active={active}
                 className={`${
-                  item.id === 'customer' || item.id === 'rider' ? 'w-8 h-8' : 'w-7 h-7'
-                } transition-transform duration-150 ease-out ${
-                  active ? 'scale-110' : 'opacity-90'
+                  item.id === 'customer' || item.id === 'rider' ? 'w-7 h-7' : 'w-6 h-6'
+                } shrink-0 transition-transform duration-150 ease-out ${
+                  active ? 'scale-105' : 'opacity-90'
                 }`}
               />
               <span
-                className={`text-[10.5px] leading-tight whitespace-nowrap ${
-                  active ? 'font-bold aurora-text' : 'font-medium text-white/85'
+                className={`text-[10px] leading-tight whitespace-nowrap truncate max-w-full ${
+                  active ? 'font-bold text-white' : 'font-medium text-violet-100/80'
                 }`}
               >
                 {navLabel(settings.language, item)}
