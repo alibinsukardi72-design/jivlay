@@ -356,10 +356,10 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+3.5rem)] pb-24 lg:pb-10 pl-safe pr-safe">
-        <div className="w-full px-3 sm:px-5 py-3.5 lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full pt-[calc(var(--safe-top,0px)+3.5rem)] pb-24 lg:pb-10 pl-safe pr-safe">
+        <div className="w-full max-w-full px-3 sm:px-5 py-3.5 lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Social Feed Column */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 min-w-0 max-w-full space-y-4">
             {/* Post Composer Trigger */}
             <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
@@ -801,8 +801,8 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
   }[post.type];
 
   return (
-    <article className="rounded-2xl crystal-glass overflow-hidden">
-      <div className="p-4 space-y-3">
+    <article className="w-full max-w-full min-w-0 rounded-2xl crystal-glass overflow-hidden">
+      <div className="px-3 py-3.5 sm:p-4 space-y-3 min-w-0 max-w-full">
         {/* Post Header */}
         <div className="flex items-center justify-between gap-3">
           <button
@@ -925,37 +925,37 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
         )}
 
         {/* Action Footer */}
-        <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between gap-2">
+        <div className="pt-2 border-t border-white/[0.07] w-full max-w-full min-w-0 flex items-center justify-between gap-1 sm:gap-2">
           <button
             type="button"
             onClick={onToggleLike}
-            className={`min-h-[42px] px-3 rounded-xl flex items-center gap-1.5 text-xs font-medium transition-colors ${
+            className={`flex-auto min-w-0 min-h-[40px] sm:min-h-[42px] px-1 sm:px-3 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-medium whitespace-nowrap overflow-hidden transition-colors ${
               post.isLiked ? 'text-pink-400 bg-pink-500/10' : 'text-slate-300 hover:bg-white/[0.06]'
             }`}
           >
-            <Heart className={`w-4 h-4 ${post.isLiked ? 'fill-pink-400' : ''}`} />
-            <span className="font-mono-num">{post.likes}</span>
-            <span>{pickText(lang, 'Suka', 'Like')}</span>
+            <Heart className={`w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0 ${post.isLiked ? 'fill-pink-400' : ''}`} />
+            <span className="font-mono-num shrink-0">{post.likes}</span>
+            <span className="truncate min-w-0">{pickText(lang, 'Suka', 'Like')}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenComments}
-            className="min-h-[42px] px-3 rounded-xl flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.06] transition-colors"
+            className="flex-auto min-w-0 min-h-[40px] sm:min-h-[42px] px-1 sm:px-3 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.06] whitespace-nowrap overflow-hidden transition-colors"
           >
-            <MessageSquare className="w-4 h-4" />
-            <span className="font-mono-num">{post.comments.length}</span>
-            <span>{pickText(lang, 'Komentar', 'Comment')}</span>
+            <MessageSquare className="w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0" />
+            <span className="font-mono-num shrink-0">{post.comments.length}</span>
+            <span className="truncate min-w-0">{pickText(lang, 'Komentar', 'Comment')}</span>
           </button>
 
           <button
             type="button"
             onClick={onShare}
-            className="min-h-[42px] px-3 rounded-xl flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:bg-white/[0.06] transition-colors"
+            className="flex-auto min-w-0 min-h-[40px] sm:min-h-[42px] px-1 sm:px-3 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.06] whitespace-nowrap overflow-hidden transition-colors"
           >
-            <Share2 className="w-4 h-4" />
-            <span className="font-mono-num">{post.shares}</span>
-            <span>{pickText(lang, 'Bagikan', 'Share')}</span>
+            <Share2 className={`w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0`} />
+            <span className="font-mono-num shrink-0">{post.shares}</span>
+            <span className="truncate min-w-0">{pickText(lang, 'Bagikan', 'Share')}</span>
           </button>
         </div>
       </div>
