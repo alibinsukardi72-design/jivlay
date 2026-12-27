@@ -2602,14 +2602,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       setVideos((prev) => {
         const next = prev.filter((v) => v.id !== videoId);
-        if (activeVideoId === videoId && next.length > 0) {
-          setActiveVideoId(next[0].id);
+        if (activeVideoId === videoId) {
+          setActiveVideoId(next[0]?.id ?? '');
         }
         return next;
       });
       setVideoHistoryIds((prev) => prev.filter((id) => id !== videoId));
       setSavedVideoIds((prev) => prev.filter((id) => id !== videoId));
-      showToast('Video berhasil dihapus');
+      showToast('Video terhapus');
       return { ok: true };
     },
     [activeVideoId, firebaseUid, showToast]

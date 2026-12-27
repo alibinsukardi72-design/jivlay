@@ -27,6 +27,7 @@ import {
 } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
+import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { AppLanguage, ShortVideo } from '../../types/jivlay';
 import { VideoShareSheet } from './VideoShareSheet';
 
@@ -329,6 +330,7 @@ export const VideoFeedScreen: React.FC = () => {
     blockUser,
     markNotInterested,
     canViewerCommentOnOwner,
+    firebaseUid,
     goBack,
     canGoBack,
     switchTab,
@@ -342,7 +344,22 @@ export const VideoFeedScreen: React.FC = () => {
   const [commentOpen, setCommentOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [shareVideoId, setShareVideoId] = useState<string | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState(false);
   const [commentText, setCommentText] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (!firebaseUid) {
+      setIsAdminUser(false);
+      return;
+    }
+    void checkIsCurrentUserAdmin().then((adminFlag) => {
+      if (active) setIsAdminUser(adminFlag);
+    });
+    return () => {
+      active = false;
+    };
+  }, [firebaseUid]);
   const feedContainerRef = useRef<HTMLDivElement | null>(null);
   const didInitialSyncRef = useRef<boolean>(false);
   const jumpTargetIdRef = useRef<string | null>(null);
@@ -688,6 +705,7 @@ export const VideoFeedScreen: React.FC = () => {
             video={shareTarget}
             creator={shareCreator}
             isOwner={isOwner}
+            isAdmin={isAdminUser}
             onClose={() => setShareVideoId(null)}
             onRecordShare={(vidId, channel, silentToast) =>
               shareVideo(vidId, { channel, silentToast })

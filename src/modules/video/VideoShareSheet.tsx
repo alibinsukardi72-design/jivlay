@@ -492,7 +492,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
 
             {/* Row 2: Action Buttons (Gray Circles + Outline Icons) */}
             <div className="flex items-start gap-4 overflow-x-auto no-scrollbar px-5 pt-4 pb-1">
-              {canDeleteOrEdit ? (
+              {isOwner ? (
                 <>
                   <button
                     type="button"
@@ -507,19 +507,6 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                     </span>
                     <span className="text-[11px] leading-tight text-white/85 text-center">
                       Edit
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setView('delete')}
-                    className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 active:scale-95 transition-transform"
-                  >
-                    <span className="w-[52px] h-[52px] rounded-full bg-[#2a2a33] hover:bg-rose-500/25 flex items-center justify-center text-rose-400 transition-colors">
-                      <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.9} />
-                    </span>
-                    <span className="text-[11px] leading-tight text-white/85 text-center">
-                      Hapus
                     </span>
                   </button>
 
@@ -626,6 +613,22 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                   </button>
                 </>
               )}
+
+              {/* Hapus button strictly AFTER Kode QR — visible only to video owner or admin */}
+              {canDeleteOrEdit && (
+                <button
+                  type="button"
+                  onClick={() => setView('delete')}
+                  className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 active:scale-95 transition-transform"
+                >
+                  <span className="w-[52px] h-[52px] rounded-full bg-[#2a2a33] hover:bg-red-500/20 flex items-center justify-center text-red-500 transition-colors">
+                    <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.9} />
+                  </span>
+                  <span className="text-[11px] leading-tight text-red-400 text-center">
+                    Hapus
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -675,9 +678,8 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <p className="text-sm font-bold text-white">Hapus video ini?</p>
-              <p className="text-xs text-white/65 leading-relaxed">
-                Video <span className="text-white font-semibold">&ldquo;{video.title}&rdquo;</span> akan dihapus permanen dari feed dan database.
+              <p className="text-sm font-bold text-white">
+                Hapus video ini? Video akan terhapus permanen.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3">

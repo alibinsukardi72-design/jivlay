@@ -956,6 +956,29 @@ async function startServer() {
     }
   }
 
+  async function tryDeleteFirebaseStorageObject(rawUrl: string, idToken: string): Promise<boolean> {
+    if (!rawUrl || !rawUrl.startsWith('http')) return false;
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.hostname !== 'firebasestorage.googleapis.com') return false;
+      const match = /^\/v0\/b\/([^/]+)\/o\/(.+)$/.exec(parsed.pathname);
+      if (!match) return false;
+      const bucket = match[1];
+      const encodedPath = match[2];
+      const delRes = await fetch(
+        `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodedPath}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${idToken}` },
+          signal: AbortSignal.timeout(10_000),
+        }
+      );
+      return delRes.ok;
+    } catch {
+      return false;
+    }
+  }
+
   // DELETE /api/videos/:videoId — strictly owner or admin only
   app.delete('/api/videos/:videoId', async (req: Request, res: Response) => {
     const videoId = String(req.params.videoId || '').trim();
@@ -983,7 +1006,7 @@ async function startServer() {
           videoId,
           storageDeleted: false,
           source: 'not_found',
-          message: 'Video tidak ada di server atau sudah dihapus.',
+          message: 'Video terhapus',
         });
       }
       if (!getRes.ok) {
@@ -1024,14 +1047,16 @@ async function startServer() {
         docJson.fields?.videoUrl?.stringValue ||
         docJson.fields?.localVideoUrl?.stringValue ||
         '';
-      const storageDeleted = await tryDeleteSupabaseVideoObject(mediaUrl);
+      const storageDeleted =
+        (await tryDeleteSupabaseVideoObject(mediaUrl)) ||
+        (await tryDeleteFirebaseStorageObject(mediaUrl, authUser.idToken));
 
       return res.json({
         ok: true,
         deleted: true,
         videoId,
         storageDeleted,
-        message: 'Video berhasil dihapus.',
+        message: 'Video terhapus',
       });
     } catch {
       return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat menghapus video.' });

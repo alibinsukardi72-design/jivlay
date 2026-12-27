@@ -1712,6 +1712,23 @@ export async function getCurrentUserIdToken(): Promise<string | null> {
   }
 }
 
+const OWNER_ADMIN_EMAIL = 'alibinsukardi72@gmail.com';
+
+export async function checkIsCurrentUserAdmin(): Promise<boolean> {
+  const user = auth?.currentUser;
+  if (!user) return false;
+  if (user.emailVerified && user.email?.toLowerCase() === OWNER_ADMIN_EMAIL) {
+    return true;
+  }
+  if (!db) return false;
+  try {
+    const snap = await getDoc(doc(db, 'admin_users', user.uid));
+    return snap.exists() && snap.data()?.status === 'active';
+  } catch {
+    return false;
+  }
+}
+
 export async function recordShareEventDoc(
   targetType: 'post' | 'video',
   targetId: string,
