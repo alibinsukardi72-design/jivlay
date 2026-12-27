@@ -1703,6 +1703,15 @@ export async function updateVideoEngagementDoc(
   }
 }
 
+export async function getCurrentUserIdToken(): Promise<string | null> {
+  if (!auth?.currentUser) return null;
+  try {
+    return await auth.currentUser.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
 export async function recordShareEventDoc(
   targetType: 'post' | 'video',
   targetId: string,
@@ -1719,6 +1728,109 @@ export async function recordShareEventDoc(
     });
   } catch {
     // Non-blocking telemetry fallback
+  }
+}
+
+export async function deleteVideoViaApi(
+  videoId: string
+): Promise<{ ok: boolean; status: number; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk menghapus video.' };
+  }
+  try {
+    const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal menghapus video.',
+      };
+    }
+    return { ok: true, status: res.status, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
+  }
+}
+
+export async function editVideoCaptionViaApi(
+  videoId: string,
+  caption: string,
+  title?: string
+): Promise<{ ok: boolean; status: number; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk mengedit video.' };
+  }
+  try {
+    const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ caption, title }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal menyimpan caption video.',
+      };
+    }
+    return { ok: true, status: res.status, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
+  }
+}
+
+export async function reportVideoViaApi(payload: {
+  videoId: string;
+  reason: string;
+  details?: string;
+  videoTitle?: string;
+  creatorId?: string;
+}): Promise<{ ok: boolean; status: number; reportId?: string; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk mengirim laporan.' };
+  }
+  try {
+    const res = await fetch(`/api/videos/${encodeURIComponent(payload.videoId)}/report`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        reason: payload.reason,
+        details: payload.details ?? '',
+        videoTitle: payload.videoTitle ?? '',
+        creatorId: payload.creatorId ?? '',
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      reportId?: string;
+      message?: string;
+    };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal mengirim laporan video.',
+      };
+    }
+    return { ok: true, status: res.status, reportId: data.reportId, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
   }
 }
 

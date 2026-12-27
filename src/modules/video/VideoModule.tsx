@@ -28,6 +28,7 @@ import {
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, ShortVideo } from '../../types/jivlay';
+import { VideoShareSheet } from './VideoShareSheet';
 
 interface VideoSlideProps {
   lang: AppLanguage;
@@ -322,6 +323,10 @@ export const VideoFeedScreen: React.FC = () => {
     toggleFollowUser,
     addVideoComment,
     shareVideo,
+    deleteVideo,
+    editVideoCaption,
+    reportVideo,
+    blockUser,
     markNotInterested,
     canViewerCommentOnOwner,
     goBack,
@@ -336,6 +341,7 @@ export const VideoFeedScreen: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState<boolean>(settings.autoplayVideo);
   const [commentOpen, setCommentOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [shareVideoId, setShareVideoId] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
   const feedContainerRef = useRef<HTMLDivElement | null>(null);
   const didInitialSyncRef = useRef<boolean>(false);
@@ -565,7 +571,7 @@ export const VideoFeedScreen: React.FC = () => {
                   setCommentOpen(true);
                 }}
                 onToggleSave={() => toggleSaveVideo(vid.id)}
-                onShare={() => shareVideo(vid.id)}
+                onShare={() => setShareVideoId(vid.id)}
                 onToggleFollow={() => toggleFollowUser(slideCreator.id)}
                 onNotInterested={() => markNotInterested(vid.id)}
                 onReportVideo={() =>
@@ -668,6 +674,34 @@ export const VideoFeedScreen: React.FC = () => {
           </div>
         </ModalSheet>
       )}
+
+      {/* TikTok-style Video Share Bottom Sheet */}
+      {(() => {
+        const shareTarget = shareVideoId ? videos.find((v) => v.id === shareVideoId) ?? null : null;
+        const shareCreator = shareTarget ? users[shareTarget.creatorId] ?? currentUser : null;
+        const isOwner = Boolean(
+          shareTarget && (shareTarget.creatorId === currentUser.id || shareTarget.creatorId === 'user-me')
+        );
+        return (
+          <VideoShareSheet
+            open={Boolean(shareTarget)}
+            video={shareTarget}
+            creator={shareCreator}
+            isOwner={isOwner}
+            onClose={() => setShareVideoId(null)}
+            onRecordShare={(vidId, channel, silentToast) =>
+              shareVideo(vidId, { channel, silentToast })
+            }
+            onToggleSave={toggleSaveVideo}
+            onNotInterested={markNotInterested}
+            onBlockUser={blockUser}
+            onDeleteVideo={deleteVideo}
+            onEditCaption={editVideoCaption}
+            onReportVideo={reportVideo}
+            showToast={showToast}
+          />
+        );
+      })()}
     </div>
   );
 };

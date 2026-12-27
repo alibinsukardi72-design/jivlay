@@ -854,6 +854,345 @@ async function startServer() {
     });
   });
 
+  // --- Video Actions API (Owner/Admin DELETE, Owner/Admin Edit Caption, Report Video) ---
+  const VIDEO_REPORT_REASONS = new Set([
+    'Spam',
+    'Kekerasan',
+    'Konten seksual',
+    'Ujaran kebencian',
+    'Penipuan',
+    'Pelanggaran hak cipta',
+    'Lainnya',
+  ]);
+
+  async function verifyFirebaseUserBearer(req: Request): Promise<
+    | { ok: true; uid: string; email: string; emailVerified: boolean; idToken: string; isAdmin: boolean }
+    | { ok: false; status: number; message: string }
+  > {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk melakukan tindakan ini.' };
+    }
+    const idToken = authHeader.slice(7).trim();
+    if (!idToken) {
+      return { ok: false, status: 401, message: 'Token autentikasi tidak ditemukan.' };
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.apiKey) {
+      return { ok: false, status: 503, message: 'Konfigurasi Firebase Auth server belum lengkap.' };
+    }
+    try {
+      const lookupRes = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbCfg.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+      if (!lookupRes.ok) {
+        return { ok: false, status: 401, message: 'Sesi login tidak valid atau sudah kedaluwarsa.' };
+      }
+      const lookupData = (await lookupRes.json()) as {
+        users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+      };
+      const user = lookupData.users?.[0];
+      if (!user?.localId) {
+        return { ok: false, status: 401, message: 'Akun pengguna tidak dikenali.' };
+      }
+      const email = user.email || '';
+      const emailVerified = Boolean(user.emailVerified);
+      let isAdmin = emailVerified && email.toLowerCase() === OWNER_ADMIN_EMAIL;
+      if (!isAdmin && fbCfg.projectId) {
+        try {
+          const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/admin_users/${encodeURIComponent(user.localId)}`;
+          const adminRes = await fetch(adminDocUrl, {
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
+          if (adminRes.ok) {
+            const adminJson = (await adminRes.json()) as {
+              fields?: { status?: { stringValue?: string } };
+            };
+            isAdmin = adminJson.fields?.status?.stringValue === 'active';
+          }
+        } catch {
+          // Non-admin fallback
+        }
+      }
+      return { ok: true, uid: user.localId, email, emailVerified, idToken, isAdmin };
+    } catch {
+      return { ok: false, status: 500, message: 'Gagal memverifikasi sesi pengguna.' };
+    }
+  }
+
+  async function tryDeleteSupabaseVideoObject(rawUrl: string): Promise<boolean> {
+    const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    if (!supabaseUrl || !serviceRoleKey || !rawUrl || !rawUrl.startsWith('http')) {
+      return false;
+    }
+    try {
+      const parsed = new URL(rawUrl);
+      const match = /^\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/.exec(
+        parsed.pathname
+      );
+      if (!match) return false;
+      const bucket = decodeURIComponent(match[1]);
+      const objectPath = match[2];
+      const delRes = await fetch(
+        `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${serviceRoleKey}`,
+            apikey: serviceRoleKey,
+          },
+          signal: AbortSignal.timeout(10_000),
+        }
+      );
+      return delRes.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // DELETE /api/videos/:videoId — strictly owner or admin only
+  app.delete('/api/videos/:videoId', async (req: Request, res: Response) => {
+    const videoId = String(req.params.videoId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(videoId)) {
+      return res.status(400).json({ ok: false, message: 'ID video tidak valid.' });
+    }
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/videos/${encodeURIComponent(videoId)}`;
+
+    try {
+      const getRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (getRes.status === 404) {
+        return res.json({
+          ok: true,
+          deleted: true,
+          videoId,
+          storageDeleted: false,
+          source: 'not_found',
+          message: 'Video tidak ada di server atau sudah dihapus.',
+        });
+      }
+      if (!getRes.ok) {
+        return res.status(getRes.status).json({
+          ok: false,
+          message: 'Gagal memeriksa kepemilikan video di database.',
+        });
+      }
+      const docJson = (await getRes.json()) as {
+        fields?: {
+          creatorId?: { stringValue?: string };
+          localVideoUrl?: { stringValue?: string };
+          videoUrl?: { stringValue?: string };
+          storageUrl?: { stringValue?: string };
+        };
+      };
+      const creatorId = docJson.fields?.creatorId?.stringValue || '';
+      if (creatorId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Hanya pemilik video atau admin yang boleh menghapus video ini.',
+        });
+      }
+
+      const delRes = await fetch(docUrl, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (!delRes.ok) {
+        return res.status(delRes.status).json({
+          ok: false,
+          message: 'Gagal menghapus video dari database.',
+        });
+      }
+
+      const mediaUrl =
+        docJson.fields?.storageUrl?.stringValue ||
+        docJson.fields?.videoUrl?.stringValue ||
+        docJson.fields?.localVideoUrl?.stringValue ||
+        '';
+      const storageDeleted = await tryDeleteSupabaseVideoObject(mediaUrl);
+
+      return res.json({
+        ok: true,
+        deleted: true,
+        videoId,
+        storageDeleted,
+        message: 'Video berhasil dihapus.',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat menghapus video.' });
+    }
+  });
+
+  // PATCH /api/videos/:videoId — edit video caption (strictly owner or admin only)
+  app.patch('/api/videos/:videoId', async (req: Request, res: Response) => {
+    const videoId = String(req.params.videoId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(videoId)) {
+      return res.status(400).json({ ok: false, message: 'ID video tidak valid.' });
+    }
+    const rawCaption = typeof req.body?.caption === 'string' ? req.body.caption.trim() : null;
+    if (rawCaption === null) {
+      return res.status(400).json({ ok: false, message: 'Caption video wajib diisi.' });
+    }
+    const caption = rawCaption.slice(0, 500);
+    const title =
+      typeof req.body?.title === 'string' && req.body.title.trim()
+        ? req.body.title.trim().slice(0, 120)
+        : undefined;
+
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/videos/${encodeURIComponent(videoId)}`;
+
+    try {
+      const getRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (getRes.status === 404) {
+        return res.json({ ok: true, videoId, caption, title, source: 'local_only' });
+      }
+      if (!getRes.ok) {
+        return res.status(getRes.status).json({
+          ok: false,
+          message: 'Gagal memeriksa kepemilikan video di database.',
+        });
+      }
+      const docJson = (await getRes.json()) as {
+        fields?: { creatorId?: { stringValue?: string } };
+      };
+      const creatorId = docJson.fields?.creatorId?.stringValue || '';
+      if (creatorId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Hanya pemilik video atau admin yang boleh mengedit video ini.',
+        });
+      }
+
+      const maskParams = ['caption', 'updatedAt'];
+      const fields: Record<string, unknown> = {
+        caption: { stringValue: caption },
+        updatedAt: { timestampValue: new Date().toISOString() },
+      };
+      if (title) {
+        maskParams.push('title');
+        fields.title = { stringValue: title };
+      }
+      const queryMask = maskParams.map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
+      const patchRes = await fetch(`${docUrl}?${queryMask}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${authUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ fields }),
+      });
+      if (!patchRes.ok) {
+        return res.status(patchRes.status).json({
+          ok: false,
+          message: 'Gagal menyimpan perubahan caption video.',
+        });
+      }
+      return res.json({
+        ok: true,
+        videoId,
+        caption,
+        title,
+        message: 'Caption video berhasil diperbarui.',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat mengedit video.' });
+    }
+  });
+
+  // POST /api/videos/:videoId/report — save video report to /video_reports for Admin review
+  app.post('/api/videos/:videoId/report', async (req: Request, res: Response) => {
+    const videoId = String(req.params.videoId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(videoId)) {
+      return res.status(400).json({ ok: false, message: 'ID video tidak valid.' });
+    }
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!VIDEO_REPORT_REASONS.has(reason)) {
+      return res.status(400).json({
+        ok: false,
+        message: 'Pilih alasan laporan yang valid.',
+      });
+    }
+    const details = typeof req.body?.details === 'string' ? req.body.details.trim().slice(0, 1000) : '';
+    const videoTitle = typeof req.body?.videoTitle === 'string' ? req.body.videoTitle.trim().slice(0, 160) : '';
+    const creatorId = typeof req.body?.creatorId === 'string' ? req.body.creatorId.trim().slice(0, 128) : '';
+
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+    const reportId = `vr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const reportUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/video_reports/${encodeURIComponent(reportId)}`;
+
+    try {
+      const writeRes = await fetch(reportUrl, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${authUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            id: { stringValue: reportId },
+            videoId: { stringValue: videoId },
+            videoTitle: { stringValue: videoTitle },
+            creatorId: { stringValue: creatorId },
+            reporterId: { stringValue: authUser.uid },
+            reporterEmail: { stringValue: authUser.email.slice(0, 160) },
+            reason: { stringValue: reason },
+            details: { stringValue: details },
+            status: { stringValue: 'pending' },
+            createdAt: { timestampValue: new Date().toISOString() },
+          },
+        }),
+      });
+      if (!writeRes.ok) {
+        return res.status(writeRes.status).json({
+          ok: false,
+          message: 'Gagal menyimpan laporan video ke server.',
+        });
+      }
+      return res.status(201).json({
+        ok: true,
+        reportId,
+        videoId,
+        reason,
+        status: 'pending',
+        message: 'Laporan berhasil dikirim untuk ditinjau admin.',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat mengirim laporan.' });
+    }
+  });
+
   // Stage 1 Automated AI Driver Verification (Fast 5-Minute PM 118 Onboarding)
   // Required immediately: KTP + NIK, Selfie (face match vs KTP), SIM photo, STNK photo,
   // separated vehicleModel & plateNumber, side vehicle photo.

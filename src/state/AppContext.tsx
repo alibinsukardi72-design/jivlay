@@ -83,6 +83,8 @@ import {
   createPostinganDoc,
   createTripOrderDoc,
   createVideoDoc,
+  deleteVideoViaApi,
+  editVideoCaptionViaApi,
   firebaseChangePassword,
   firebaseDeleteAccountAndProfile,
   firebaseRegisterEmail,
@@ -98,6 +100,7 @@ import {
   markNotifikasiReadDoc,
   openOrCreateChatDoc,
   recordShareEventDoc,
+  reportVideoViaApi,
   saveLaporanDoc,
   savePrivateSettingsDoc,
   saveUserSettingsDoc,
@@ -266,7 +269,10 @@ interface AppContextValue {
   toggleLikeVideo: (videoId: string) => void;
   toggleSaveVideo: (videoId: string) => void;
   addVideoComment: (videoId: string, text: string) => void;
-  shareVideo: (videoId: string) => void;
+  shareVideo: (videoId: string, options?: { channel?: string; silentToast?: boolean }) => void;
+  deleteVideo: (videoId: string) => Promise<{ ok: boolean; message?: string }>;
+  editVideoCaption: (videoId: string, caption: string, title?: string) => Promise<{ ok: boolean; message?: string }>;
+  reportVideo: (videoId: string, reason: string, details?: string) => Promise<{ ok: boolean; message?: string }>;
   publishShortVideo: (video: Omit<ShortVideo, 'id' | 'creatorId' | 'likes' | 'isLiked' | 'isSaved' | 'shares' | 'views' | 'comments' | 'createdAt'>) => string;
 
   // Mobility, Dual-Mode Customer/Driver (strictly partitioned DEMO vs LIVE)
@@ -631,7 +637,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [firestoreLikedPostIds, setFirestoreLikedPostIds] = useState<Set<string>>(new Set());
   const [firestoreCommentsByPost, setFirestoreCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [bookmarkedFirestorePostIds, setBookmarkedFirestorePostIds] = useState<Set<string>>(new Set());
-  const [videos, setVideos] = useState<ShortVideo[]>(INITIAL_VIDEOS);
+  const [savedVideoIds, setSavedVideoIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem('jivlay_saved_video_ids_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as unknown;
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const savedVideoIdsRef = useRef<Set<string>>(new Set(savedVideoIds));
+  savedVideoIdsRef.current = new Set(savedVideoIds);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('jivlay_saved_video_ids_v1', JSON.stringify(savedVideoIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [savedVideoIds]);
+  const [videos, setVideos] = useState<ShortVideo[]>(() => {
+    const savedSet = new Set(savedVideoIds);
+    return INITIAL_VIDEOS.map((v) => ({ ...v, isSaved: v.isSaved || savedSet.has(v.id) }));
+  });
   const [activeVideoId, setActiveVideoId] = useState<string>(INITIAL_VIDEOS[0].id);
   const [videoHistoryIds, setVideoHistoryIds] = useState<string[]>(['vid-2', 'vid-1']);
 
@@ -1517,10 +1547,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     const unsubVideos = subscribeVideosFeed((remoteVideos) => {
       if (remoteVideos.length === 0) return;
+      const savedSet = savedVideoIdsRef.current;
       setVideos((prev) => {
-        const remoteIds = new Set(remoteVideos.map((v) => v.id));
+        const prevMap = new Map(prev.map((p) => [p.id, p]));
+        const hydratedRemote = remoteVideos.map((rv) => ({
+          ...rv,
+          isSaved: savedSet.has(rv.id) || Boolean(prevMap.get(rv.id)?.isSaved),
+          isLiked: Boolean(prevMap.get(rv.id)?.isLiked),
+        }));
+        const remoteIds = new Set(hydratedRemote.map((v) => v.id));
         const localOnly = prev.filter((v) => !remoteIds.has(v.id));
-        return [...remoteVideos, ...localOnly];
+        return [...hydratedRemote, ...localOnly];
       });
     });
     const unsubDriverVerif = subscribeDriverVerificationStatus(
@@ -2467,7 +2504,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         prev.map((v) => {
           if (v.id !== videoId) return v;
           const next = !v.isSaved;
-          showToast(next ? 'Video disimpan ke daftar lokal' : 'Video dihapus dari simpanan');
+          setSavedVideoIds((ids) =>
+            next
+              ? ids.includes(videoId)
+                ? ids
+                : [videoId, ...ids]
+              : ids.filter((id) => id !== videoId)
+          );
+          showToast(next ? 'Video disimpan' : 'Video dihapus dari simpanan');
           return { ...v, isSaved: next };
         })
       );
@@ -2533,15 +2577,102 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const shareVideo = useCallback(
-    (videoId: string) => {
+    (videoId: string, options?: { channel?: string; silentToast?: boolean }) => {
+      const channel = options?.channel ?? 'link';
       if (firebaseUid && isFirebaseReady()) {
-        void recordShareEventDoc('video', videoId);
+        void recordShareEventDoc('video', videoId, channel);
         void updateVideoEngagementDoc(videoId, { shares: 1 });
       }
       setVideos((prev) => prev.map((v) => (v.id === videoId ? { ...v, shares: v.shares + 1 } : v)));
-      showToast('Tautan video disalin');
+      if (!options?.silentToast) {
+        showToast('Tautan disalin');
+      }
     },
     [firebaseUid, showToast]
+  );
+
+  const deleteVideo = useCallback(
+    async (videoId: string): Promise<{ ok: boolean; message?: string }> => {
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await deleteVideoViaApi(videoId);
+        if (!res.ok) {
+          showToast(res.message || 'Gagal menghapus video');
+          return { ok: false, message: res.message };
+        }
+      }
+      setVideos((prev) => {
+        const next = prev.filter((v) => v.id !== videoId);
+        if (activeVideoId === videoId && next.length > 0) {
+          setActiveVideoId(next[0].id);
+        }
+        return next;
+      });
+      setVideoHistoryIds((prev) => prev.filter((id) => id !== videoId));
+      setSavedVideoIds((prev) => prev.filter((id) => id !== videoId));
+      showToast('Video berhasil dihapus');
+      return { ok: true };
+    },
+    [activeVideoId, firebaseUid, showToast]
+  );
+
+  const editVideoCaption = useCallback(
+    async (
+      videoId: string,
+      caption: string,
+      title?: string
+    ): Promise<{ ok: boolean; message?: string }> => {
+      const cleanCaption = caption.trim().slice(0, 500);
+      const cleanTitle = title?.trim().slice(0, 120);
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await editVideoCaptionViaApi(videoId, cleanCaption, cleanTitle);
+        if (!res.ok) {
+          showToast(res.message || 'Gagal memperbarui caption video');
+          return { ok: false, message: res.message };
+        }
+      }
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.id === videoId
+            ? {
+                ...v,
+                caption: cleanCaption,
+                ...(cleanTitle ? { title: cleanTitle } : {}),
+              }
+            : v
+        )
+      );
+      showToast('Caption video berhasil disimpan');
+      return { ok: true };
+    },
+    [firebaseUid, showToast]
+  );
+
+  const reportVideo = useCallback(
+    async (
+      videoId: string,
+      reason: string,
+      details?: string
+    ): Promise<{ ok: boolean; message?: string }> => {
+      const target = videos.find((v) => v.id === videoId);
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await reportVideoViaApi({
+          videoId,
+          reason,
+          details,
+          videoTitle: target?.title ?? '',
+          creatorId: target?.creatorId ?? '',
+        });
+        if (!res.ok) {
+          showToast(res.message || 'Gagal mengirim laporan video');
+          return { ok: false, message: res.message };
+        }
+        showToast('Laporan terkirim ke admin');
+        return { ok: true, message: res.message };
+      }
+      showToast('Silakan masuk terlebih dahulu untuk mengirim laporan.');
+      return { ok: false, message: 'Silakan masuk terlebih dahulu untuk mengirim laporan.' };
+    },
+    [firebaseUid, showToast, videos]
   );
 
   const publishShortVideo = useCallback(
@@ -5431,6 +5562,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleSaveVideo,
     addVideoComment,
     shareVideo,
+    deleteVideo,
+    editVideoCaption,
+    reportVideo,
     publishShortVideo,
     activeRide,
     activeUserMode,
