@@ -86,13 +86,6 @@ const RankingAvatar: React.FC<{
   );
 };
 
-function shortDisplayName(name: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) return 'Pengguna';
-  const first = trimmed.split(/\s+/)[0];
-  return first || trimmed;
-}
-
 function getRankNumberClass(rank: number): string {
   if (rank === 1) return 'text-amber-300';
   if (rank === 2) return 'text-slate-200';
@@ -155,69 +148,29 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
     ];
 
     return (
-      <div className="grid grid-cols-3 gap-1 sm:gap-2 pt-3 items-end">
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-1">
         {slots.map((entry, idx) => {
           const slotRank = idx + 1;
           if (!entry) {
             return (
               <div
                 key={`empty-${slotRank}`}
-                className="min-w-0 flex flex-col items-center text-center"
+                className="w-8 h-8 rounded-full bg-slate-700/75 shrink-0 flex items-center justify-center"
               >
-                <div className="relative flex flex-col items-center">
-                  {slotRank === 1 && (
-                    <Crown
-                      aria-hidden="true"
-                      className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500/80 absolute -top-3 left-1/2 -translate-x-1/2"
-                    />
-                  )}
-                  <div
-                    className={`${
-                      slotRank === 1
-                        ? 'w-10 h-10 sm:w-12 sm:h-12'
-                        : 'w-8 h-8 sm:w-10 sm:h-10'
-                    } rounded-full bg-slate-700/70 ring-1 ring-white/10 shrink-0 flex items-center justify-center`}
-                  >
-                    <span className="text-[10px] font-semibold text-slate-400 select-none">
-                      {slotRank}
-                    </span>
-                  </div>
-                </div>
-                <p className="mt-1.5 text-[10px] sm:text-[11px] font-medium text-slate-400 truncate max-w-full leading-tight">
-                  Belum ada
-                </p>
-                <p className="text-[9px] sm:text-[10px] text-slate-500 font-mono-num tabular-nums truncate max-w-full leading-tight mt-0.5">
-                  0 poin
-                </p>
+                <span className="text-[11px] font-semibold text-slate-300 select-none font-mono-num tabular-nums">
+                  {slotRank}
+                </span>
               </div>
             );
           }
 
           return (
-            <div key={entry.uid} className="min-w-0 flex flex-col items-center text-center">
-              <div className="relative flex flex-col items-center">
-                {entry.rank === 1 && (
-                  <Crown
-                    aria-label="Peringkat 1"
-                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 fill-amber-300/90 absolute -top-3 left-1/2 -translate-x-1/2 drop-shadow"
-                  />
-                )}
-                <RankingAvatar
-                  entry={entry}
-                  sizeClass={
-                    entry.rank === 1
-                      ? 'w-10 h-10 sm:w-12 sm:h-12'
-                      : 'w-8 h-8 sm:w-10 sm:h-10'
-                  }
-                  ringClass={getAvatarRingClass(entry.rank)}
-                />
-              </div>
-              <p className="mt-1.5 text-[10px] sm:text-[11px] font-medium text-white truncate max-w-full leading-tight">
-                {shortDisplayName(entry.name)}
-              </p>
-              <p className="text-[9px] sm:text-[10px] text-amber-200/90 font-mono-num tabular-nums truncate max-w-full leading-tight mt-0.5">
-                {formatLeaderboardPoints(entry.points)} poin
-              </p>
+            <div key={entry.uid} className="shrink-0">
+              <RankingAvatar
+                entry={entry}
+                sizeClass="w-8 h-8"
+                ringClass={getAvatarRingClass(entry.rank)}
+              />
             </div>
           );
         })}
@@ -232,37 +185,37 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
       onClick={onOpenFullLeaderboard}
       onKeyDown={handleKeyDown}
       aria-label="Buka halaman peringkat populer lengkap"
-      className="relative w-full max-w-full min-w-0 rounded-2xl crystal-glass overflow-hidden cursor-pointer active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+      className="relative w-full max-w-full min-w-0 rounded-full crystal-glass overflow-hidden cursor-pointer active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
     >
       {/* Close X button — hides card until next calendar day */}
       <button
         type="button"
         onClick={handleDismiss}
         aria-label="Tutup kartu peringkat populer"
-        className="absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/15 active:scale-95 transition-colors cursor-pointer"
+        className="absolute top-1/2 -translate-y-1/2 right-1.5 z-10 w-6 h-6 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/15 active:scale-95 transition-colors cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>
 
       {/* Two strictly side-by-side columns */}
       <div className="grid grid-cols-2 divide-x divide-white/10">
-        {/* Left: Customer Populer */}
-        <div className="min-w-0 px-2 sm:px-3.5 pt-3 pb-3">
-          <div className="flex items-center gap-1 min-w-0">
-            <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <h2 className="text-[11px] sm:text-xs font-semibold text-white truncate">
-              Customer Populer
+        {/* Left: customer populer */}
+        <div className="min-w-0 pl-3 pr-2 sm:px-4 py-1.5 flex flex-col items-center">
+          <div className="flex items-center justify-center gap-1 min-w-0 max-w-full">
+            <Trophy className="w-3 h-3 text-amber-300 shrink-0" />
+            <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">
+              customer populer
             </h2>
           </div>
           {renderTopThree(customers)}
         </div>
 
-        {/* Right: Partner Populer */}
-        <div className="min-w-0 px-2 sm:px-3.5 pr-7 sm:pr-8 pt-3 pb-3">
-          <div className="flex items-center gap-1 min-w-0">
-            <Trophy className="w-3.5 h-3.5 text-violet-300 shrink-0" />
-            <h2 className="text-[11px] sm:text-xs font-semibold text-white truncate">
-              Partner Populer
+        {/* Right: partner populer */}
+        <div className="min-w-0 pl-2 pr-7 sm:pl-4 sm:pr-9 py-1.5 flex flex-col items-center">
+          <div className="flex items-center justify-center gap-1 min-w-0 max-w-full">
+            <Trophy className="w-3 h-3 text-violet-300 shrink-0" />
+            <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">
+              partner populer
             </h2>
           </div>
           {renderTopThree(partners)}
@@ -335,7 +288,7 @@ export const LeaderboardScreen: React.FC = () => {
     }
 
     return (
-      <div className="divide-y divide-white/[0.06]">
+      <div className="pt-2.5 space-y-1">
         {entries.map((entry) => {
           const isMe =
             entry.uid === currentUser.id || Boolean(firebaseUid && entry.uid === firebaseUid);
@@ -344,14 +297,10 @@ export const LeaderboardScreen: React.FC = () => {
               key={entry.uid}
               type="button"
               onClick={() => handleOpenProfile(entry)}
-              className={`w-full min-w-0 min-h-[56px] px-1.5 sm:px-3 py-2 flex items-center gap-1.5 sm:gap-2.5 text-left transition-colors cursor-pointer ${
-                isMe
-                  ? 'bg-violet-500/20 ring-1 ring-inset ring-violet-400/55 hover:bg-violet-500/25'
-                  : 'hover:bg-white/[0.05] active:bg-white/[0.08]'
-              }`}
+              className="w-full min-w-0 min-h-[60px] px-1.5 sm:px-3 py-2 flex items-center gap-1.5 sm:gap-2.5 text-left bg-transparent border-0 shadow-none active:opacity-75 transition-opacity cursor-pointer"
             >
               <span
-                className={`w-5 sm:w-7 text-center text-[11px] sm:text-sm font-bold font-mono-num tabular-nums shrink-0 ${getRankNumberClass(entry.rank)}`}
+                className={`w-[18px] sm:w-6 text-center text-[11px] sm:text-sm font-bold font-mono-num tabular-nums shrink-0 ${getRankNumberClass(entry.rank)}`}
               >
                 {entry.rank}
               </span>
@@ -360,12 +309,12 @@ export const LeaderboardScreen: React.FC = () => {
                 {entry.rank === 1 && (
                   <Crown
                     aria-hidden="true"
-                    className="w-3 h-3 text-amber-300 fill-amber-300/90 absolute -top-2.5 left-1/2 -translate-x-1/2"
+                    className="w-3.5 h-3.5 text-amber-300 fill-amber-300/90 absolute -top-2.5 left-1/2 -translate-x-1/2"
                   />
                 )}
                 <RankingAvatar
                   entry={entry}
-                  sizeClass="w-8 h-8 sm:w-9 sm:h-9"
+                  sizeClass="w-12 h-12"
                   ringClass={getAvatarRingClass(entry.rank)}
                 />
               </div>
@@ -376,8 +325,8 @@ export const LeaderboardScreen: React.FC = () => {
                     {entry.name}
                   </p>
                   {isMe && (
-                    <span className="text-[9px] sm:text-[10px] font-semibold text-violet-200 shrink-0">
-                      · Anda
+                    <span className="text-[10px] font-medium text-violet-300 shrink-0">
+                      Anda
                     </span>
                   )}
                 </div>
@@ -441,36 +390,28 @@ export const LeaderboardScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* Pinned plain dual-column headers (no background bar, no border-y) */}
+      <div className="shrink-0 w-full max-w-6xl mx-auto">
+        <div className="grid grid-cols-2 divide-x divide-white/10">
+          <div className="min-w-0 px-2 sm:px-3.5 py-2 flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+            <h2 className="text-[11px] sm:text-sm font-semibold text-white truncate">
+              Customer Populer
+            </h2>
+          </div>
+
+          <div className="min-w-0 px-2 sm:px-3.5 py-2 flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-violet-300 shrink-0" />
+            <h2 className="text-[11px] sm:text-sm font-semibold text-white truncate">
+              Partner Populer
+            </h2>
+          </div>
+        </div>
+      </div>
+
       {/* Single shared vertical scroll container so both columns scroll together */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[calc(var(--safe-bottom,0px)+2rem)]">
         <div className="w-full max-w-6xl mx-auto">
-          {/* Sticky dual-column headers pinned while scrolling */}
-          <div className="sticky top-0 z-20 grid grid-cols-2 divide-x divide-white/10 bg-[#0e0a24]/95 backdrop-blur-md border-y border-white/10">
-            <div className="min-w-0 px-2 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
-                <h2 className="text-[11px] sm:text-sm font-semibold text-white truncate">
-                  Customer Populer
-                </h2>
-              </div>
-              <span className="text-[10px] sm:text-xs text-slate-400 font-mono-num tabular-nums shrink-0">
-                {customers.length}
-              </span>
-            </div>
-
-            <div className="min-w-0 px-2 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-violet-300 shrink-0" />
-                <h2 className="text-[11px] sm:text-sm font-semibold text-white truncate">
-                  Partner Populer
-                </h2>
-              </div>
-              <span className="text-[10px] sm:text-xs text-slate-400 font-mono-num tabular-nums shrink-0">
-                {partners.length}
-              </span>
-            </div>
-          </div>
-
           {/* Two side-by-side ranking lists (ranks 1 - 100) */}
           <div className="grid grid-cols-2 divide-x divide-white/10 items-start">
             <section aria-label="Daftar Customer Populer" className="min-w-0">
