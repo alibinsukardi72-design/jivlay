@@ -386,7 +386,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
     <>
       <ModalSheet
         open={open}
-        title={`${title} (${comments.length})`}
+        title={title}
         onClose={onClose}
         footer={
           <form onSubmit={handleSubmit} className="space-y-2">
