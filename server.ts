@@ -1564,6 +1564,238 @@ async function startServer() {
     }
   });
 
+  // --- Comment Actions API (Owner Edit PATCH, Owner/Post-Owner/Admin DELETE) ---
+  // PATCH /api/comments/:commentId — strictly comment owner only
+  app.patch('/api/comments/:commentId', async (req: Request, res: Response) => {
+    const commentId = String(req.params.commentId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(commentId)) {
+      return res.status(400).json({ ok: false, message: 'ID komentar tidak valid.' });
+    }
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!rawText) {
+      return res.status(400).json({ ok: false, message: 'Isi komentar tidak boleh kosong.' });
+    }
+    const text = rawText.slice(0, 800);
+
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/komentar/${encodeURIComponent(commentId)}`;
+
+    try {
+      const getRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (getRes.status === 404) {
+        return res.json({
+          ok: true,
+          commentId,
+          text,
+          isEdited: true,
+          source: 'local_only',
+          message: 'Komentar diperbarui',
+        });
+      }
+      if (!getRes.ok) {
+        return res.status(getRes.status).json({
+          ok: false,
+          message: 'Gagal memeriksa kepemilikan komentar di database.',
+        });
+      }
+      const docJson = (await getRes.json()) as {
+        fields?: { authorId?: { stringValue?: string } };
+      };
+      const authorId = docJson.fields?.authorId?.stringValue || '';
+      if (authorId !== authUser.uid) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Hanya pemilik komentar yang boleh mengedit komentar ini.',
+        });
+      }
+
+      const nowIso = new Date().toISOString();
+      const queryMask = ['text', 'isEdited', 'editedAt', 'updatedAt']
+        .map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`)
+        .join('&');
+      const patchRes = await fetch(`${docUrl}?${queryMask}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${authUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            text: { stringValue: text },
+            isEdited: { booleanValue: true },
+            editedAt: { timestampValue: nowIso },
+            updatedAt: { timestampValue: nowIso },
+          },
+        }),
+      });
+      if (!patchRes.ok) {
+        return res.status(patchRes.status).json({
+          ok: false,
+          message: 'Gagal menyimpan perubahan komentar.',
+        });
+      }
+      return res.json({
+        ok: true,
+        commentId,
+        text,
+        isEdited: true,
+        editedAt: nowIso,
+        message: 'Komentar diperbarui',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat mengedit komentar.' });
+    }
+  });
+
+  // DELETE /api/comments/:commentId — strictly comment owner, post/video owner, or admin
+  app.delete('/api/comments/:commentId', async (req: Request, res: Response) => {
+    const commentId = String(req.params.commentId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(commentId)) {
+      return res.status(400).json({ ok: false, message: 'ID komentar tidak valid.' });
+    }
+
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/komentar/${encodeURIComponent(commentId)}`;
+
+    try {
+      const getRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (getRes.status === 404) {
+        return res.json({
+          ok: true,
+          deleted: true,
+          commentId,
+          deletedReplyIds: [],
+          source: 'not_found',
+          message: 'Komentar terhapus',
+        });
+      }
+      if (!getRes.ok) {
+        return res.status(getRes.status).json({
+          ok: false,
+          message: 'Gagal memeriksa komentar di database.',
+        });
+      }
+      const docJson = (await getRes.json()) as {
+        fields?: {
+          authorId?: { stringValue?: string };
+          postId?: { stringValue?: string };
+        };
+      };
+      const authorId = docJson.fields?.authorId?.stringValue || '';
+      const postId = docJson.fields?.postId?.stringValue || '';
+
+      let allowed = authorId === authUser.uid || authUser.isAdmin;
+      if (!allowed && postId && /^[a-zA-Z0-9_-]{1,128}$/.test(postId)) {
+        // Allow post owner or video owner to delete comments on their own post/video
+        const foundPost = await findPostDoc(fbCfg, postId, authUser.idToken);
+        if (foundPost.ok && foundPost.fields.authorId?.stringValue === authUser.uid) {
+          allowed = true;
+        }
+        if (!allowed) {
+          const videoUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/videos/${encodeURIComponent(postId)}`;
+          const vGet = await fetch(videoUrl, {
+            headers: { Authorization: `Bearer ${authUser.idToken}` },
+          });
+          if (vGet.ok) {
+            const vJson = (await vGet.json()) as { fields?: { creatorId?: { stringValue?: string } } };
+            if (vJson.fields?.creatorId?.stringValue === authUser.uid) {
+              allowed = true;
+            }
+          }
+        }
+      }
+
+      if (!allowed) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Hanya pemilik komentar, pemilik postingan, atau admin yang boleh menghapus komentar ini.',
+        });
+      }
+
+      // Best-effort cleanup of nested replies under this comment
+      const deletedReplyIds: string[] = [];
+      try {
+        const queryUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents:runQuery`;
+        const qRes = await fetch(queryUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authUser.idToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'komentar' }],
+              where: {
+                fieldFilter: {
+                  field: { fieldPath: 'parentId' },
+                  op: 'EQUAL',
+                  value: { stringValue: commentId },
+                },
+              },
+              limit: 50,
+            },
+          }),
+        });
+        if (qRes.ok) {
+          const rows = (await qRes.json()) as Array<{ document?: { name?: string } }>;
+          for (const row of rows) {
+            const replyName = row.document?.name;
+            if (!replyName) continue;
+            const rDel = await fetch(`https://firestore.googleapis.com/v1/${replyName}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${authUser.idToken}` },
+            });
+            if (rDel.ok) {
+              const idPart = replyName.split('/').pop();
+              if (idPart) deletedReplyIds.push(idPart);
+            }
+          }
+        }
+      } catch {
+        // Non-blocking reply cleanup
+      }
+
+      const delRes = await fetch(docUrl, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (!delRes.ok) {
+        return res.status(delRes.status).json({
+          ok: false,
+          message: 'Gagal menghapus komentar dari database.',
+        });
+      }
+
+      return res.json({
+        ok: true,
+        deleted: true,
+        commentId,
+        deletedReplyIds,
+        message: 'Komentar terhapus',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat menghapus komentar.' });
+    }
+  });
+
   // Stage 1 Automated AI Driver Verification (Fast 5-Minute PM 118 Onboarding)
   // Required immediately: KTP + NIK, Selfie (face match vs KTP), SIM photo, STNK photo,
   // separated vehicleModel & plateNumber, side vehicle photo.

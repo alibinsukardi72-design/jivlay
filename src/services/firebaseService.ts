@@ -640,31 +640,191 @@ export async function toggleLikePostinganDoc(
 
 export async function addKomentarDoc(payload: {
   postId: string;
+  targetType?: 'post' | 'video';
+  parentId?: string;
+  replyToName?: string;
   authorId: string;
   authorName: string;
   authorInitials: string;
+  authorAvatarUrl?: string;
   text: string;
-}): Promise<void> {
-  if (!db) return;
+}): Promise<string | null> {
+  if (!db) return null;
   const path = 'komentar';
+  const targetType = payload.targetType ?? 'post';
   try {
-    const batch = writeBatch(db);
     const commentRef = doc(collection(db, path));
-    batch.set(commentRef, {
+    const docData: Record<string, unknown> = {
       postId: payload.postId,
+      targetType,
       authorId: payload.authorId,
       authorName: payload.authorName.slice(0, 80),
       authorInitials: payload.authorInitials.slice(0, 4),
       text: payload.text.slice(0, 800),
+      likesCount: 0,
+      isEdited: false,
       createdAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'postingan', payload.postId), {
-      commentsCount: increment(1),
       updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
+    };
+    if (payload.parentId && payload.parentId.trim()) {
+      docData.parentId = payload.parentId.trim().slice(0, 128);
+    }
+    if (payload.replyToName && payload.replyToName.trim()) {
+      docData.replyToName = payload.replyToName.trim().slice(0, 80);
+    }
+    const safeAvatar = sanitizeAvatarUrl(payload.authorAvatarUrl);
+    if (safeAvatar) {
+      docData.authorAvatarUrl = safeAvatar;
+    }
+
+    if (targetType === 'post') {
+      const batch = writeBatch(db);
+      batch.set(commentRef, docData);
+      batch.update(doc(db, 'postingan', payload.postId), {
+        commentsCount: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    } else {
+      await setDoc(commentRef, docData);
+    }
+    return commentRef.id;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+    return null;
+  }
+}
+
+export async function toggleLikeKomentarDoc(
+  commentId: string,
+  userId: string,
+  currentlyLiked: boolean
+): Promise<void> {
+  if (!db) return;
+  const likeDocId = `${commentId}_${userId}`;
+  const likePath = `comment_likes/${likeDocId}`;
+  try {
+    const batch = writeBatch(db);
+    const likeRef = doc(db, 'comment_likes', likeDocId);
+    const commentRef = doc(db, 'komentar', commentId);
+
+    if (currentlyLiked) {
+      batch.delete(likeRef);
+      batch.update(commentRef, {
+        likesCount: increment(-1),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(likeRef, {
+        commentId,
+        userId,
+        createdAt: serverTimestamp(),
+      });
+      batch.update(commentRef, {
+        likesCount: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, likePath);
+  }
+}
+
+export function subscribeUserCommentLikes(
+  userId: string,
+  onUpdate: (likedCommentIds: Set<string>) => void
+): () => void {
+  if (!db || !userId) return () => {};
+  const path = 'comment_likes';
+  const q = query(collection(db, path), where('userId', '==', userId), limit(300));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const liked = new Set<string>();
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        if (typeof d.commentId === 'string' && d.commentId) {
+          liked.add(d.commentId);
+        }
+      });
+      onUpdate(liked);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged
+      }
+    }
+  );
+}
+
+export async function editCommentViaApi(
+  commentId: string,
+  text: string
+): Promise<{ ok: boolean; status: number; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk mengedit komentar.' };
+  }
+  try {
+    const res = await fetch(`/api/comments/${encodeURIComponent(commentId)}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ text }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal menyimpan perubahan komentar.',
+      };
+    }
+    return { ok: true, status: res.status, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
+  }
+}
+
+export async function deleteCommentViaApi(
+  commentId: string
+): Promise<{ ok: boolean; status: number; deletedReplyIds?: string[]; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk menghapus komentar.' };
+  }
+  try {
+    const res = await fetch(`/api/comments/${encodeURIComponent(commentId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      deletedReplyIds?: string[];
+      message?: string;
+    };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal menghapus komentar.',
+      };
+    }
+    return {
+      ok: true,
+      status: res.status,
+      deletedReplyIds: Array.isArray(data.deletedReplyIds) ? data.deletedReplyIds : [],
+      message: data.message,
+    };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
   }
 }
 
@@ -762,7 +922,7 @@ export function subscribeRecentKomentar(
 ): () => void {
   if (!db) return () => {};
   const path = 'komentar';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(120));
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -773,11 +933,23 @@ export function subscribeRecentKomentar(
         if (!postId) return;
         const item: PostComment = {
           id: docSnap.id,
+          postId,
+          targetType: d.targetType === 'video' ? 'video' : 'post',
+          parentId: typeof d.parentId === 'string' && d.parentId ? d.parentId : undefined,
+          replyToName: typeof d.replyToName === 'string' && d.replyToName ? d.replyToName : undefined,
           authorId: typeof d.authorId === 'string' ? d.authorId : 'user-me',
           authorName: typeof d.authorName === 'string' ? d.authorName : 'Pengguna JIVLAY',
           authorInitials: typeof d.authorInitials === 'string' ? d.authorInitials : 'JV',
+          authorAvatarUrl:
+            typeof d.authorAvatarUrl === 'string' && d.authorAvatarUrl
+              ? d.authorAvatarUrl
+              : undefined,
           text: typeof d.text === 'string' ? d.text : '',
           timestamp: formatFirestoreTime(d.createdAt),
+          likesCount: typeof d.likesCount === 'number' ? Math.max(0, d.likesCount) : 0,
+          isLiked: false,
+          isEdited: Boolean(d.isEdited),
+          editedAt: d.editedAt ? formatFirestoreTime(d.editedAt) : undefined,
         };
         if (!grouped[postId]) grouped[postId] = [];
         grouped[postId].unshift(item);

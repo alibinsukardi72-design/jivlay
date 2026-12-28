@@ -83,8 +83,10 @@ import {
   createPostinganDoc,
   createTripOrderDoc,
   createVideoDoc,
+  deleteCommentViaApi,
   deletePostViaApi,
   deleteVideoViaApi,
+  editCommentViaApi,
   editPostContentViaApi,
   editVideoCaptionViaApi,
   firebaseChangePassword,
@@ -117,12 +119,14 @@ import {
   subscribePricingConfig,
   subscribeRecentKomentar,
   subscribeUserChats,
+  subscribeUserCommentLikes,
   subscribeUserLikes,
   subscribeUserNotifikasi,
   subscribeVideosFeed,
   syncCustomerProfileDoc,
   syncDriverProfileDoc,
   toggleFollowerDoc,
+  toggleLikeKomentarDoc,
   toggleLikePostinganDoc,
   updatePenggunaProfileFields,
   updateTripOrderStatusDoc,
@@ -260,11 +264,32 @@ interface AppContextValue {
   }) => void;
   toggleLikePost: (postId: string) => void;
   toggleBookmarkPost: (postId: string) => void;
-  addPostComment: (postId: string, text: string) => void;
+  addPostComment: (postId: string, text: string, reply?: { parentId: string; replyToName: string }) => void;
   sharePost: (postId: string, options?: { channel?: string; silentToast?: boolean }) => void;
   deletePost: (postId: string) => Promise<{ ok: boolean; message?: string }>;
   editPostContent: (postId: string, content: string) => Promise<{ ok: boolean; message?: string }>;
   reportPost: (postId: string, reason: string, details?: string) => Promise<{ ok: boolean; message?: string }>;
+
+  // Comments (posts & videos)
+  toggleLikeComment: (commentId: string, targetId: string, targetType: 'post' | 'video') => void;
+  editComment: (
+    commentId: string,
+    text: string,
+    targetId: string,
+    targetType: 'post' | 'video'
+  ) => Promise<{ ok: boolean; message?: string }>;
+  deleteComment: (
+    commentId: string,
+    targetId: string,
+    targetType: 'post' | 'video'
+  ) => Promise<{ ok: boolean; message?: string }>;
+  reportComment: (
+    commentId: string,
+    reason: string,
+    details?: string,
+    targetTitle?: string,
+    targetAuthorId?: string
+  ) => Promise<{ ok: boolean; message?: string }>;
 
   // Social Video
   videos: ShortVideo[];
@@ -274,7 +299,7 @@ interface AppContextValue {
   recordVideoWatch: (videoId: string) => void;
   toggleLikeVideo: (videoId: string) => void;
   toggleSaveVideo: (videoId: string) => void;
-  addVideoComment: (videoId: string, text: string) => void;
+  addVideoComment: (videoId: string, text: string, reply?: { parentId: string; replyToName: string }) => void;
   shareVideo: (videoId: string, options?: { channel?: string; silentToast?: boolean }) => void;
   deleteVideo: (videoId: string) => Promise<{ ok: boolean; message?: string }>;
   editVideoCaption: (videoId: string, caption: string, title?: string) => Promise<{ ok: boolean; message?: string }>;
@@ -641,6 +666,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [localPosts, setLocalPosts] = useState<SocialPost[]>(INITIAL_POSTS);
   const [firestorePosts, setFirestorePosts] = useState<SocialPost[]>([]);
   const [firestoreLikedPostIds, setFirestoreLikedPostIds] = useState<Set<string>>(new Set());
+  const [firestoreLikedCommentIds, setFirestoreLikedCommentIds] = useState<Set<string>>(new Set());
   const [firestoreCommentsByPost, setFirestoreCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [bookmarkedFirestorePostIds, setBookmarkedFirestorePostIds] = useState<Set<string>>(() => {
     try {
@@ -1549,6 +1575,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubComments = subscribeRecentKomentar((grouped) => {
       setFirestoreCommentsByPost(grouped);
     });
+    const unsubCommentLikes = subscribeUserCommentLikes(firebaseUid, (likedIds) => {
+      setFirestoreLikedCommentIds(likedIds);
+    });
     const unsubNotifs = subscribeUserNotifikasi(firebaseUid, (remoteNotifs, newlyAddedIds) => {
       const freshIds = newlyAddedIds.filter((id) => !playedNotifIdsRef.current.has(id));
       newlyAddedIds.forEach((id) => playedNotifIdsRef.current.add(id));
@@ -1696,6 +1725,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubPosts();
       unsubLikes();
       unsubComments();
+      unsubCommentLikes();
       unsubNotifs();
       unsubChats();
       unsubVideos();
@@ -2139,21 +2169,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const rawPosts = useMemo(() => {
+    const hydrateComments = (list: PostComment[]) =>
+      list.map((c) => ({
+        ...c,
+        isLiked: firestoreLikedCommentIds.has(c.id) || Boolean(c.isLiked),
+      }));
     const hydratedRemote = firestorePosts.map((p) => ({
       ...p,
       isLiked: firestoreLikedPostIds.has(p.id),
       isBookmarked: bookmarkedFirestorePostIds.has(p.id),
-      comments: firestoreCommentsByPost[p.id] ?? p.comments,
+      comments: hydrateComments(firestoreCommentsByPost[p.id] ?? p.comments),
     }));
-    return [...hydratedRemote, ...localPosts];
-  }, [bookmarkedFirestorePostIds, firestoreCommentsByPost, firestoreLikedPostIds, firestorePosts, localPosts]);
+    const hydratedLocal = localPosts.map((p) => ({
+      ...p,
+      comments: hydrateComments(p.comments),
+    }));
+    return [...hydratedRemote, ...hydratedLocal];
+  }, [
+    bookmarkedFirestorePostIds,
+    firestoreCommentsByPost,
+    firestoreLikedCommentIds,
+    firestoreLikedPostIds,
+    firestorePosts,
+    localPosts,
+  ]);
+
+  const hydratedVideos = useMemo(() => {
+    return videos.map((v) => {
+      const remoteComments = firestoreCommentsByPost[v.id];
+      const baseComments = remoteComments ?? v.comments;
+      return {
+        ...v,
+        comments: baseComments.map((c) => ({
+          ...c,
+          isLiked: firestoreLikedCommentIds.has(c.id) || Boolean(c.isLiked),
+        })),
+      };
+    });
+  }, [firestoreCommentsByPost, firestoreLikedCommentIds, videos]);
 
   const visibleVideos = useMemo(() => {
     const blocked = new Set(settings.blockedUserIds);
     const hiddenCreators = new Set(settings.hiddenVideoUserIds);
     const notInterested = new Set(settings.notInterestedIds);
     const keywords = settings.hiddenKeywords.map((k) => k.trim().toLowerCase()).filter(Boolean);
-    return videos.filter((v) => {
+    return hydratedVideos.filter((v) => {
       if (!v.localVideoUrl || !v.localVideoUrl.trim()) return false;
       if (blocked.has(v.creatorId) || hiddenCreators.has(v.creatorId)) return false;
       if (notInterested.has(v.id)) return false;
@@ -2164,11 +2224,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return true;
     });
   }, [
+    hydratedVideos,
     settings.blockedUserIds,
     settings.hiddenKeywords,
     settings.hiddenVideoUserIds,
     settings.notInterestedIds,
-    videos,
   ]);
 
   // Enforce Privacy (blocked users), Content Preferences (hidden keywords, Not Interested), and hide empty/deleted video posts
@@ -2405,7 +2465,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addPostComment = useCallback(
-    (postId: string, text: string) => {
+    (postId: string, text: string, reply?: { parentId: string; replyToName: string }) => {
       const clean = text.trim();
       if (!clean) return;
       const targetPost = rawPosts.find((p) => p.id === postId);
@@ -2433,9 +2493,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const target = firestorePosts.find((p) => p.id === postId);
         void addKomentarDoc({
           postId,
+          targetType: 'post',
+          parentId: reply?.parentId,
+          replyToName: reply?.replyToName,
           authorId: firebaseUid,
           authorName: me.name,
           authorInitials: me.initials,
+          authorAvatarUrl: me.avatarUrl,
           text: clean,
         }).then(() => {
           if (target && target.authorId !== firebaseUid) {
@@ -2443,7 +2507,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               recipientId: target.authorId,
               actorId: firebaseUid,
               category: 'sosial',
-              title: `${me.name} mengomentari postingan Anda`,
+              title: reply
+                ? `${me.name} membalas komentar di postingan Anda`
+                : `${me.name} mengomentari postingan Anda`,
               body: clean.slice(0, 140),
               detailText: `${me.name} berkomentar: "${clean}"`,
               postId,
@@ -2462,11 +2528,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   ...post.comments,
                   {
                     id: `pc-${Date.now()}`,
+                    postId,
+                    targetType: 'post',
+                    parentId: reply?.parentId,
+                    replyToName: reply?.replyToName,
                     authorId: me.id,
                     authorName: me.name,
                     authorInitials: me.initials,
+                    authorAvatarUrl: me.avatarUrl,
                     text: clean,
                     timestamp: 'Baru saja',
+                    likesCount: 0,
+                    isLiked: false,
+                    isEdited: false,
                   },
                 ],
               }
@@ -2645,7 +2719,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const addVideoComment = useCallback(
-    (videoId: string, text: string) => {
+    (videoId: string, text: string, reply?: { parentId: string; replyToName: string }) => {
       const clean = text.trim();
       if (!clean) return;
       const targetVideo = videos.find((v) => v.id === videoId);
@@ -2668,6 +2742,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
       const me = users[currentUserId] ?? currentUser;
+
+      if (firebaseUid && isFirebaseReady() && !videoId.startsWith('vid-local-')) {
+        void addKomentarDoc({
+          postId: videoId,
+          targetType: 'video',
+          parentId: reply?.parentId,
+          replyToName: reply?.replyToName,
+          authorId: firebaseUid,
+          authorName: me.name,
+          authorInitials: me.initials,
+          authorAvatarUrl: me.avatarUrl,
+          text: clean,
+        });
+        return;
+      }
+
       setVideos((prev) =>
         prev.map((v) =>
           v.id === videoId
@@ -2677,11 +2767,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   ...v.comments,
                   {
                     id: `vc-${Date.now()}`,
+                    postId: videoId,
+                    targetType: 'video',
+                    parentId: reply?.parentId,
+                    replyToName: reply?.replyToName,
                     authorId: me.id,
                     authorName: me.name,
                     authorInitials: me.initials,
+                    authorAvatarUrl: me.avatarUrl,
                     text: clean,
                     timestamp: 'Baru saja',
+                    likesCount: 0,
+                    isLiked: false,
+                    isEdited: false,
                   },
                 ],
               }
@@ -2693,12 +2791,257 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       canViewerCommentOnOwner,
       currentUser,
       currentUserId,
+      firebaseUid,
       settings.hiddenKeywords,
       settings.language,
       showToast,
       users,
       videos,
     ]
+  );
+
+  const toggleLikeComment = useCallback(
+    (commentId: string, targetId: string, targetType: 'post' | 'video') => {
+      const isRemoteComment = Boolean(firestoreCommentsByPost[targetId]?.some((c) => c.id === commentId));
+      const currentlyLiked =
+        firestoreLikedCommentIds.has(commentId) ||
+        Boolean(
+          (targetType === 'post'
+            ? rawPosts.find((p) => p.id === targetId)?.comments
+            : hydratedVideos.find((v) => v.id === targetId)?.comments
+          )?.find((c) => c.id === commentId)?.isLiked
+        );
+      const delta = currentlyLiked ? -1 : 1;
+
+      if (isRemoteComment && firebaseUid && isFirebaseReady()) {
+        // Optimistic UI update
+        setFirestoreLikedCommentIds((prev) => {
+          const next = new Set(prev);
+          if (currentlyLiked) next.delete(commentId);
+          else next.add(commentId);
+          return next;
+        });
+        setFirestoreCommentsByPost((prev) => ({
+          ...prev,
+          [targetId]: (prev[targetId] ?? []).map((c) =>
+            c.id === commentId
+              ? { ...c, likesCount: Math.max(0, (c.likesCount ?? 0) + delta) }
+              : c
+          ),
+        }));
+        void toggleLikeKomentarDoc(commentId, firebaseUid, currentlyLiked).catch(() => {
+          // Rollback on failure
+          setFirestoreLikedCommentIds((prev) => {
+            const next = new Set(prev);
+            if (currentlyLiked) next.add(commentId);
+            else next.delete(commentId);
+            return next;
+          });
+          setFirestoreCommentsByPost((prev) => ({
+            ...prev,
+            [targetId]: (prev[targetId] ?? []).map((c) =>
+              c.id === commentId
+                ? { ...c, likesCount: Math.max(0, (c.likesCount ?? 0) - delta) }
+                : c
+            ),
+          }));
+          showToast('Gagal menyimpan suka komentar');
+        });
+        return;
+      }
+
+      if (targetType === 'post') {
+        setLocalPosts((prev) =>
+          prev.map((p) =>
+            p.id === targetId
+              ? {
+                  ...p,
+                  comments: p.comments.map((c) =>
+                    c.id === commentId
+                      ? {
+                          ...c,
+                          isLiked: !currentlyLiked,
+                          likesCount: Math.max(0, (c.likesCount ?? 0) + delta),
+                        }
+                      : c
+                  ),
+                }
+              : p
+          )
+        );
+      } else {
+        setVideos((prev) =>
+          prev.map((v) =>
+            v.id === targetId
+              ? {
+                  ...v,
+                  comments: v.comments.map((c) =>
+                    c.id === commentId
+                      ? {
+                          ...c,
+                          isLiked: !currentlyLiked,
+                          likesCount: Math.max(0, (c.likesCount ?? 0) + delta),
+                        }
+                      : c
+                  ),
+                }
+              : v
+          )
+        );
+      }
+    },
+    [
+      firebaseUid,
+      firestoreCommentsByPost,
+      firestoreLikedCommentIds,
+      hydratedVideos,
+      rawPosts,
+      showToast,
+    ]
+  );
+
+  const editComment = useCallback(
+    async (
+      commentId: string,
+      text: string,
+      targetId: string,
+      targetType: 'post' | 'video'
+    ): Promise<{ ok: boolean; message?: string }> => {
+      const clean = text.trim().slice(0, 800);
+      if (!clean) {
+        showToast('Isi komentar tidak boleh kosong');
+        return { ok: false, message: 'Isi komentar tidak boleh kosong' };
+      }
+      const isRemoteComment = Boolean(firestoreCommentsByPost[targetId]?.some((c) => c.id === commentId));
+      if (isRemoteComment && firebaseUid && isFirebaseReady()) {
+        const res = await editCommentViaApi(commentId, clean);
+        if (!res.ok) {
+          showToast(res.message || 'Gagal mengedit komentar');
+          return { ok: false, message: res.message };
+        }
+        setFirestoreCommentsByPost((prev) => ({
+          ...prev,
+          [targetId]: (prev[targetId] ?? []).map((c) =>
+            c.id === commentId ? { ...c, text: clean, isEdited: true, editedAt: 'Baru saja' } : c
+          ),
+        }));
+        showToast('Komentar diperbarui');
+        return { ok: true };
+      }
+      if (targetType === 'post') {
+        setLocalPosts((prev) =>
+          prev.map((p) =>
+            p.id === targetId
+              ? {
+                  ...p,
+                  comments: p.comments.map((c) =>
+                    c.id === commentId ? { ...c, text: clean, isEdited: true, editedAt: 'Baru saja' } : c
+                  ),
+                }
+              : p
+          )
+        );
+      } else {
+        setVideos((prev) =>
+          prev.map((v) =>
+            v.id === targetId
+              ? {
+                  ...v,
+                  comments: v.comments.map((c) =>
+                    c.id === commentId ? { ...c, text: clean, isEdited: true, editedAt: 'Baru saja' } : c
+                  ),
+                }
+              : v
+          )
+        );
+      }
+      showToast('Komentar diperbarui');
+      return { ok: true };
+    },
+    [firebaseUid, firestoreCommentsByPost, showToast]
+  );
+
+  const deleteComment = useCallback(
+    async (
+      commentId: string,
+      targetId: string,
+      targetType: 'post' | 'video'
+    ): Promise<{ ok: boolean; message?: string }> => {
+      const isRemoteComment = Boolean(firestoreCommentsByPost[targetId]?.some((c) => c.id === commentId));
+      let deletedIds = new Set<string>([commentId]);
+      if (isRemoteComment && firebaseUid && isFirebaseReady()) {
+        const res = await deleteCommentViaApi(commentId);
+        if (!res.ok) {
+          showToast(res.message || 'Gagal menghapus komentar');
+          return { ok: false, message: res.message };
+        }
+        (res.deletedReplyIds ?? []).forEach((rid) => deletedIds.add(rid));
+        setFirestoreCommentsByPost((prev) => ({
+          ...prev,
+          [targetId]: (prev[targetId] ?? []).filter(
+            (c) => !deletedIds.has(c.id) && c.parentId !== commentId
+          ),
+        }));
+        showToast('Komentar terhapus');
+        return { ok: true };
+      }
+      if (targetType === 'post') {
+        setLocalPosts((prev) =>
+          prev.map((p) =>
+            p.id === targetId
+              ? {
+                  ...p,
+                  comments: p.comments.filter((c) => c.id !== commentId && c.parentId !== commentId),
+                }
+              : p
+          )
+        );
+      } else {
+        setVideos((prev) =>
+          prev.map((v) =>
+            v.id === targetId
+              ? {
+                  ...v,
+                  comments: v.comments.filter((c) => c.id !== commentId && c.parentId !== commentId),
+                }
+              : v
+          )
+        );
+      }
+      showToast('Komentar terhapus');
+      return { ok: true };
+    },
+    [firebaseUid, firestoreCommentsByPost, showToast]
+  );
+
+  const reportComment = useCallback(
+    async (
+      commentId: string,
+      reason: string,
+      details?: string,
+      targetTitle?: string,
+      targetAuthorId?: string
+    ): Promise<{ ok: boolean; message?: string }> => {
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await reportContentViaApi({
+          targetType: 'comment',
+          targetId: commentId,
+          reason,
+          details,
+          targetTitle,
+          targetAuthorId,
+        });
+        if (!res.ok) {
+          showToast(res.message || 'Gagal mengirim laporan komentar');
+          return { ok: false, message: res.message };
+        }
+        showToast('Laporan komentar terkirim ke admin');
+        return { ok: true, message: res.message };
+      }
+      showToast('Silakan masuk terlebih dahulu untuk mengirim laporan.');
+      return { ok: false, message: 'Silakan masuk terlebih dahulu untuk mengirim laporan.' };
+    },
+    [firebaseUid, showToast]
   );
 
   const shareVideo = useCallback(
@@ -5685,8 +6028,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deletePost,
     editPostContent,
     reportPost,
+    toggleLikeComment,
+    editComment,
+    deleteComment,
+    reportComment,
     videos: visibleVideos,
-    allVideos: videos,
+    allVideos: hydratedVideos,
     activeVideoId,
     setActiveVideoId,
     videoHistoryIds,

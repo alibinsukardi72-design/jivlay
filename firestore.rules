@@ -158,12 +158,30 @@ service cloud.firestore {
 
     function isValidKomentar(data) {
       return data.keys().hasAll(['postId', 'authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
-        data.keys().hasOnly(['postId', 'authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
+        data.keys().hasOnly([
+          'postId', 'targetType', 'parentId', 'replyToName',
+          'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
+          'text', 'likesCount', 'isEdited', 'editedAt', 'updatedAt', 'createdAt'
+        ]) &&
         isValidId(data.postId) &&
+        (!('targetType' in data) || data.targetType in ['post', 'video']) &&
+        (!('parentId' in data) || data.parentId == '' || isValidId(data.parentId)) &&
+        (!('replyToName' in data) || (data.replyToName is string && data.replyToName.size() <= 80)) &&
         data.authorId == request.auth.uid &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
         data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
+        (!('authorAvatarUrl' in data) || isValidAvatarUrl(data.authorAvatarUrl)) &&
         data.text is string && data.text.size() >= 1 && data.text.size() <= 800 &&
+        (!('likesCount' in data) || (data.likesCount is int && data.likesCount >= 0)) &&
+        (!('isEdited' in data) || data.isEdited is bool) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidCommentLike(data) {
+      return data.keys().hasAll(['commentId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['commentId', 'userId', 'createdAt']) &&
+        isValidId(data.commentId) &&
+        data.userId == request.auth.uid &&
         data.createdAt == request.time;
     }
 
@@ -467,11 +485,60 @@ service cloud.firestore {
       allow list: if isSignedIn() || isActiveAdmin();
       allow create: if isValidId(commentId) && isSignedIn() &&
         isValidKomentar(incoming()) &&
-        exists(/databases/$(database)/documents/postingan/$(incoming().postId));
+        (
+          exists(/databases/$(database)/documents/postingan/$(incoming().postId)) ||
+          exists(/databases/$(database)/documents/videos/$(incoming().postId))
+        );
+      allow update: if isValidId(commentId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (
+          isSignedIn() &&
+          incoming().authorId == existing().authorId &&
+          incoming().postId == existing().postId &&
+          incoming().createdAt == existing().createdAt && (
+            (
+              existing().authorId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['text', 'isEdited', 'editedAt', 'updatedAt']) &&
+              incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 800
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+              incoming().likesCount is int && incoming().likesCount >= 0 &&
+              (
+                (!('likesCount' in existing()) && incoming().likesCount == 1) ||
+                ('likesCount' in existing() && (
+                  incoming().likesCount == existing().likesCount + 1 ||
+                  incoming().likesCount == existing().likesCount - 1
+                ))
+              )
+            )
+          )
+        )
+      );
       allow delete: if isValidId(commentId) && (
         hasRole(['super_admin', 'security_admin', 'moderator']) ||
-        (isSignedIn() && existing().authorId == request.auth.uid)
+        (isSignedIn() && existing().authorId == request.auth.uid) ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/postingan/$(existing().postId)) &&
+          get(/databases/$(database)/documents/postingan/$(existing().postId)).data.authorId == request.auth.uid
+        ) ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/videos/$(existing().postId)) &&
+          get(/databases/$(database)/documents/videos/$(existing().postId)).data.creatorId == request.auth.uid
+        )
       );
+    }
+
+    match /comment_likes/{likeId} {
+      allow get: if isValidId(likeId) && (isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(likeId) && isSignedIn() &&
+        likeId == (incoming().commentId + '_' + request.auth.uid) &&
+        isValidCommentLike(incoming()) &&
+        exists(/databases/$(database)/documents/komentar/$(incoming().commentId));
+      allow delete: if isValidId(likeId) && isSignedIn() && existing().userId == request.auth.uid;
     }
 
     match /comments/{commentId} {

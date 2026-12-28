@@ -102,11 +102,20 @@ export interface UserProfile {
 
 export interface PostComment {
   id: string;
+  postId?: string;
+  targetType?: 'post' | 'video';
+  parentId?: string;
+  replyToName?: string;
   authorId: string;
   authorName: string;
   authorInitials: string;
+  authorAvatarUrl?: string;
   text: string;
   timestamp: string;
+  likesCount?: number;
+  isLiked?: boolean;
+  isEdited?: boolean;
+  editedAt?: string;
 }
 
 export type FeedItemType = 'text' | 'photo' | 'video' | 'activity';

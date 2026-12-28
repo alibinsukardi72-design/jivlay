@@ -13,7 +13,6 @@ import {
   Pause,
   Play,
   Plus,
-  Send,
   Share2,
   Upload,
   UserCheck,
@@ -31,6 +30,7 @@ import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { AppLanguage, ShortVideo } from '../../types/jivlay';
+import { CommentsSheet } from '../../components/shared/CommentsSheet';
 import { VideoShareSheet } from './VideoShareSheet';
 
 interface VideoSlideProps {
@@ -357,6 +357,10 @@ export const VideoFeedScreen: React.FC = () => {
     toggleSaveVideo,
     toggleFollowUser,
     addVideoComment,
+    toggleLikeComment,
+    editComment,
+    deleteComment,
+    reportComment,
     shareVideo,
     deleteVideo,
     editVideoCaption,
@@ -379,7 +383,6 @@ export const VideoFeedScreen: React.FC = () => {
   const [queueOpen, setQueueOpen] = useState(false);
   const [shareVideoId, setShareVideoId] = useState<string | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
-  const [commentText, setCommentText] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -502,13 +505,6 @@ export const VideoFeedScreen: React.FC = () => {
 
   const handleTogglePlay = () => {
     setIsPlaying((p) => !p);
-  };
-
-  const handleCommentSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeVideo || !commentText.trim()) return;
-    addVideoComment(activeVideo.id, commentText);
-    setCommentText('');
   };
 
   return (
@@ -705,51 +701,34 @@ export const VideoFeedScreen: React.FC = () => {
 
       {/* Video Comments Sheet */}
       {activeVideo && (
-        <ModalSheet
+        <CommentsSheet
           open={commentOpen}
           title={`${pickText(lang, 'Komentar Video', 'Video Comments')} (${activeVideo.comments.length})`}
+          placeholder={pickText(lang, 'Tambahkan komentar video...', 'Add a comment...')}
+          emptyText={pickText(
+            lang,
+            'Belum ada komentar untuk video ini.',
+            'No comments on this video yet.'
+          )}
+          targetId={activeVideo.id}
+          targetType="video"
+          postOwnerId={activeVideo.creatorId}
+          comments={activeVideo.comments}
+          users={users}
+          currentUserId={currentUser.id}
+          isAdmin={isAdminUser}
           onClose={() => setCommentOpen(false)}
-          footer={
-            <form onSubmit={handleCommentSubmit} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder={pickText(lang, 'Tambahkan komentar video...', 'Add a comment...')}
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
-              />
-              <button
-                type="submit"
-                aria-label={pickText(lang, 'Kirim komentar', 'Post comment')}
-                className="min-w-[44px] min-h-[44px] rounded-xl aurora-cta text-white flex items-center justify-center"
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
+          onAddComment={(text, reply) => addVideoComment(activeVideo.id, text, reply)}
+          onToggleLike={(commentId) => toggleLikeComment(commentId, activeVideo.id, 'video')}
+          onEditComment={(commentId, text) =>
+            editComment(commentId, text, activeVideo.id, 'video')
           }
-        >
-          <div className="space-y-3">
-            {activeVideo.comments.length ? (
-              activeVideo.comments.map((c) => (
-                <div key={c.id} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.04]">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center text-[11px] font-semibold text-white shrink-0">
-                    {c.authorInitials}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-slate-400">
-                      <span className="font-semibold text-white">{c.authorName}</span> · {c.timestamp}
-                    </p>
-                    <p className="text-sm text-slate-200 mt-1">{c.text}</p>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="text-sm text-slate-400 text-center py-6">
-                {pickText(lang, 'Belum ada komentar untuk video ini.', 'No comments on this video yet.')}
-              </p>
-            )}
-          </div>
-        </ModalSheet>
+          onDeleteComment={(commentId) => deleteComment(commentId, activeVideo.id, 'video')}
+          onReportComment={(commentId, reason, details, targetTitle, targetAuthorId) =>
+            reportComment(commentId, reason, details, targetTitle, targetAuthorId)
+          }
+          showToast={showToast}
+        />
       )}
 
       {/* TikTok-style Video Share Bottom Sheet */}

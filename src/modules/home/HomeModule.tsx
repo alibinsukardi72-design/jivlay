@@ -14,7 +14,6 @@ import {
   MessageSquare,
   Play,
   Search,
-  Send,
   Share2,
   Video,
   X,
@@ -35,6 +34,7 @@ import { pickText } from '../../i18n/translations';
 import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, SocialPost } from '../../types/jivlay';
+import { CommentsSheet } from '../../components/shared/CommentsSheet';
 import { PostShareSheet } from './PostShareSheet';
 import {
   getPostTextBackground,
@@ -161,6 +161,10 @@ export const HomeScreen: React.FC = () => {
     toggleLikePost,
     toggleBookmarkPost,
     addPostComment,
+    toggleLikeComment,
+    editComment,
+    deleteComment,
+    reportComment,
     sharePost,
     deletePost,
     editPostContent,
@@ -177,7 +181,6 @@ export const HomeScreen: React.FC = () => {
   const lang = settings.language;
 
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
-  const [commentDraft, setCommentDraft] = useState('');
   const [sharePostId, setSharePostId] = useState<string | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
 
@@ -299,13 +302,6 @@ export const HomeScreen: React.FC = () => {
   const handleOpenVideoFromFeed = (videoId: string) => {
     setActiveVideoId(videoId);
     navigate({ screen: 'video', params: { videoId } });
-  };
-
-  const handleSendComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeCommentPost || !commentDraft.trim()) return;
-    addPostComment(activeCommentPost.id, commentDraft);
-    setCommentDraft('');
   };
 
   return (
@@ -730,52 +726,32 @@ export const HomeScreen: React.FC = () => {
       </ModalSheet>
 
       {/* Comments Modal Sheet */}
-      <ModalSheet
-        open={Boolean(activeCommentPost)}
-        title={`Komentar (${activeCommentPost?.comments.length ?? 0})`}
-        onClose={() => setCommentPostId(null)}
-        footer={
-          <form onSubmit={handleSendComment} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={commentDraft}
-              onChange={(e) => setCommentDraft(e.target.value)}
-              placeholder="Tulis komentar..."
-              className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
-            />
-            <button
-              type="submit"
-              aria-label="Kirim komentar"
-              className="min-w-[44px] min-h-[44px] rounded-xl aurora-cta text-white flex items-center justify-center"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
-        }
-      >
-        <div className="space-y-3">
-          {activeCommentPost?.comments.length ? (
-            activeCommentPost.comments.map((c) => (
-              <div key={c.id} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.04]">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-violet-500 flex items-center justify-center text-[11px] font-semibold text-white shrink-0">
-                  {c.authorInitials}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-white">{c.authorName}</span>
-                    <span className="text-slate-500">· {c.timestamp}</span>
-                  </div>
-                  <p className="text-sm text-slate-200 mt-1">{c.text}</p>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="text-sm text-slate-400 text-center py-6">
-              Belum ada komentar. Jadilah yang pertama berkomentar.
-            </p>
-          )}
-        </div>
-      </ModalSheet>
+      {activeCommentPost && (
+        <CommentsSheet
+          open={Boolean(activeCommentPost)}
+          title={`Komentar (${activeCommentPost.comments.length})`}
+          placeholder="Tulis komentar..."
+          emptyText="Belum ada komentar. Jadilah yang pertama berkomentar."
+          targetId={activeCommentPost.id}
+          targetType="post"
+          postOwnerId={activeCommentPost.authorId}
+          comments={activeCommentPost.comments}
+          users={users}
+          currentUserId={currentUser.id}
+          isAdmin={isAdminUser}
+          onClose={() => setCommentPostId(null)}
+          onAddComment={(text, reply) => addPostComment(activeCommentPost.id, text, reply)}
+          onToggleLike={(commentId) => toggleLikeComment(commentId, activeCommentPost.id, 'post')}
+          onEditComment={(commentId, text) =>
+            editComment(commentId, text, activeCommentPost.id, 'post')
+          }
+          onDeleteComment={(commentId) => deleteComment(commentId, activeCommentPost.id, 'post')}
+          onReportComment={(commentId, reason, details, targetTitle, targetAuthorId) =>
+            reportComment(commentId, reason, details, targetTitle, targetAuthorId)
+          }
+          showToast={showToast}
+        />
+      )}
 
       {/* Simple Native Device Camera Overlay */}
       <SimpleDeviceCameraModal
