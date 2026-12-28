@@ -10,11 +10,11 @@ import {
   Image as ImageIcon,
   MapPin,
   Menu,
-  MessageCircle,
   MessageSquare,
   Play,
   Search,
   Share2,
+  Trophy,
   Video,
   X,
 } from 'lucide-react';
@@ -35,7 +35,6 @@ import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, SocialPost } from '../../types/jivlay';
 import { CommentsSheet } from '../../components/shared/CommentsSheet';
-import { PopularRankingCard } from '../leaderboard/PopularRanking';
 import { PostShareSheet } from './PostShareSheet';
 import {
   getPostTextBackground,
@@ -155,7 +154,6 @@ export const HomeScreen: React.FC = () => {
     users,
     posts,
     videos,
-    unreadMessagesCount,
     unreadNotificationsCount,
     navigate,
     switchTab,
@@ -306,15 +304,15 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full max-w-full h-full overflow-hidden">
       {/* Unified Floating Pill Top Bar */}
       <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.25rem)] pb-0 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="w-full max-w-full min-w-0 min-h-[48px] flex items-center justify-between gap-2">
+        <div className="w-full max-w-full min-w-0 min-h-[50px] flex items-center gap-0">
           <button
             type="button"
             onClick={() => switchTab('profile')}
             aria-label={pickText(lang, 'Buka profil saya', 'Open my profile', 'فتح ملفي الشخصي')}
-            className="min-h-[44px] min-w-0 max-w-[56%] flex items-center gap-2 p-1 sm:pe-3.5 jivlay-pill-interactive active:scale-95 pointer-events-auto"
+            className="relative z-10 min-h-[44px] min-w-0 max-w-[40%] shrink-0 flex items-center gap-2 p-1 sm:pe-3.5 jivlay-pill-interactive active:scale-95 pointer-events-auto"
           >
             <Avatar user={currentUser} size="sm" />
             <div className="text-start hidden sm:block min-w-0">
@@ -325,68 +323,59 @@ export const HomeScreen: React.FC = () => {
             </div>
           </button>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 p-1 jivlay-pill shrink-0 pointer-events-auto">
+          <div className="flex-1 min-w-0 h-[50px] p-1 pl-2 sm:pl-3 jivlay-pill flex items-center justify-between gap-0.5 sm:gap-1 pointer-events-auto overflow-hidden">
             <button
               type="button"
-              onClick={() => navigate({ screen: 'search' })}
-              aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+              onClick={() => navigate({ screen: 'leaderboard' })}
+              aria-label={pickText(lang, 'Buka halaman Peringkat Populer', 'Open Popular Rankings', 'فتح صفحة التصنيف الشائع')}
+              className="min-w-0 min-h-[40px] px-1 sm:px-2.5 rounded-full flex items-center gap-1 sm:gap-1.5 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer"
             >
-              <Search className="w-[18px] h-[18px] shrink-0" />
+              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap">
+                Pengguna Populer
+              </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'notifications' })}
-              aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
-              className="relative w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-            >
-              <Bell className="w-[18px] h-[18px] shrink-0" />
-              {unreadNotificationsCount > 0 && (
-                <span className="absolute top-1.5 end-1.5 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
-                  {unreadNotificationsCount}
-                </span>
-              )}
-            </button>
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate({ screen: 'search' })}
+                aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
+                className="w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+              >
+                <Search className="w-[18px] h-[18px] shrink-0" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'messages' })}
-              aria-label={pickText(lang, 'Pesan', 'Messages', 'الرسائل')}
-              className="relative w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-            >
-              <MessageCircle className="w-[18px] h-[18px] shrink-0" />
-              {unreadMessagesCount > 0 && (
-                <span className="absolute top-1.5 end-1.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
-                  {unreadMessagesCount}
-                </span>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => navigate({ screen: 'notifications' })}
+                aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
+                className="relative w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+              >
+                <Bell className="w-[18px] h-[18px] shrink-0" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 rounded-full bg-violet-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
+                    {unreadNotificationsCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'settings' })}
-              aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-            >
-              <Menu className="w-[18px] h-[18px] shrink-0" />
-            </button>
+              <button
+                type="button"
+                onClick={() => navigate({ screen: 'settings' })}
+                aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
+                className="w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+              >
+                <Menu className="w-[18px] h-[18px] shrink-0" />
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Floating Popular Ranking Pill — pinned tightly beneath topbar, never scrolls away */}
-      <div className="absolute top-[calc(var(--safe-top,0px)+3.375rem)] left-0 right-0 z-20 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 pointer-events-none">
-        <PopularRankingCard
-          users={users}
-          firebaseUid={firebaseUid}
-          onOpenFullLeaderboard={() => navigate({ screen: 'leaderboard' })}
-        />
-      </div>
-
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full pt-[calc(var(--safe-top,0px)+6.75rem)] pb-[calc(var(--safe-bottom,0px)+6.5rem)] lg:pb-10 pl-safe pr-safe">
-        <div className="w-full max-w-full px-3 sm:px-5 pt-1 pb-2.5 lg:pt-1.5 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.625rem)] pb-[calc(var(--safe-bottom,0px)+6.5rem)] lg:pb-10 pl-safe pr-safe">
+        <div className="w-full max-w-full px-3 sm:px-5 pt-0.5 pb-2.5 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full space-y-4">
             {/* Post Composer Trigger */}
