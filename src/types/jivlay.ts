@@ -7,6 +7,7 @@ export type AppScreenId =
   | 'onboarding'
   | 'auth'
   | 'home'
+  | 'leaderboard'
   | 'search'
   | 'create-post'
   | 'notifications'
@@ -96,6 +97,10 @@ export interface UserProfile {
   followersCount: number;
   followingCount: number;
   postsCount: number;
+  points?: number;
+  dailyPoints?: number;
+  weeklyPoints?: number;
+  createdAtMs?: number;
   isFollowed?: boolean;
   joinedLabel: string;
 }

@@ -616,7 +616,7 @@ service cloud.firestore {
       allow list: if isActiveAdmin() || (
         isSignedIn() && (
           request.auth.uid == driverId ||
-          (existing().verificationStatus == 'approved' && existing().isOnline == true)
+          existing().verificationStatus == 'approved'
         )
       );
       allow create: if isValidId(driverId) && isOwner(driverId) &&
@@ -708,6 +708,45 @@ service cloud.firestore {
         (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
       );
       allow delete: if false;
+    }
+
+    function isValidPointEvent(data, eventId) {
+      return data.keys().hasAll(['tripId', 'userId', 'role', 'points', 'completedAt']) &&
+        data.keys().hasOnly(['tripId', 'userId', 'role', 'points', 'completedAt', 'dateKey']) &&
+        isValidId(data.tripId) &&
+        isValidId(data.userId) &&
+        data.role in ['customer', 'partner'] &&
+        eventId == data.tripId + '_' + data.role &&
+        data.points == 1 &&
+        data.completedAt is timestamp &&
+        (!('dateKey' in data) || (data.dateKey is string && data.dateKey.size() <= 16));
+    }
+
+    match /point_events/{eventId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(eventId) && isValidPointEvent(incoming(), eventId) && (
+        (
+          isActiveAdmin() &&
+          getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.status == 'completed' &&
+          (
+            (incoming().role == 'customer' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.customerId) ||
+            (incoming().role == 'partner' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.driverId)
+          )
+        ) || (
+          isSignedIn() &&
+          incoming().completedAt == request.time &&
+          getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.status == 'completed' &&
+          (
+            getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.driverId == request.auth.uid ||
+            getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.customerId == request.auth.uid
+          ) &&
+          (
+            (incoming().role == 'customer' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.customerId) ||
+            (incoming().role == 'partner' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.driverId)
+          )
+        )
+      );
+      allow update, delete: if false;
     }
 
     match /orders/{orderId} {

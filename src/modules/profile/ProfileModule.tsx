@@ -22,11 +22,37 @@ import {
 } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
+import { subscribePointEvents, type PointEventRecord } from '../../services/firebaseService';
+import { aggregatePointsByUser, formatLeaderboardPoints } from '../../utils/leaderboard';
 import { compressProfilePhotoToDataUrl } from '../../utils/imageCompress';
+
+function useLiveUserPoints(firebaseUid: string | null, targetUserId: string): number {
+  const [events, setEvents] = useState<PointEventRecord[]>([]);
+
+  useEffect(() => {
+    if (!firebaseUid) {
+      setEvents([]);
+      return;
+    }
+    const unsub = subscribePointEvents(
+      (next) => setEvents(next),
+      () => {
+        // Keep last valid snapshot
+      }
+    );
+    return () => unsub();
+  }, [firebaseUid]);
+
+  return useMemo(() => {
+    const map = aggregatePointsByUser(events);
+    return map[targetUserId]?.all ?? 0;
+  }, [events, targetUserId]);
+}
 
 export const ProfileScreen: React.FC = () => {
   const {
     currentUser,
+    firebaseUid,
     posts,
     videos,
     navigate,
@@ -36,6 +62,7 @@ export const ProfileScreen: React.FC = () => {
   const lang = settings.language;
 
   const [activeTab, setActiveTab] = useState<'posts' | 'videos'>('posts');
+  const myPoints = useLiveUserPoints(firebaseUid, firebaseUid || currentUser.id);
 
   const myPosts = useMemo(
     () => posts.filter((p) => p.authorId === currentUser.id),
@@ -131,29 +158,37 @@ export const ProfileScreen: React.FC = () => {
             <p className="text-sm text-slate-300 leading-relaxed">{currentUser.bio}</p>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.08] text-center">
-              <div className="p-2 rounded-xl bg-white/[0.03]">
-                <p className="font-mono-num text-lg font-bold text-white">
+            <div className="grid grid-cols-4 gap-1.5 sm:gap-2 pt-3 border-t border-white/[0.08] text-center">
+              <div className="p-2 rounded-xl bg-white/[0.03] min-w-0">
+                <p className="font-mono-num text-base sm:text-lg font-bold text-white">
                   {currentUser.followersCount}
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                   {pickText(lang, 'Pengikut', 'Followers', 'المتابعون')}
                 </p>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.03]">
-                <p className="font-mono-num text-lg font-bold text-white">
+              <div className="p-2 rounded-xl bg-white/[0.03] min-w-0">
+                <p className="font-mono-num text-base sm:text-lg font-bold text-white">
                   {currentUser.followingCount}
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                   {pickText(lang, 'Mengikuti', 'Following', 'يتابع')}
                 </p>
               </div>
-              <div className="p-2 rounded-xl bg-white/[0.03]">
-                <p className="font-mono-num text-lg font-bold text-white">
+              <div className="p-2 rounded-xl bg-white/[0.03] min-w-0">
+                <p className="font-mono-num text-base sm:text-lg font-bold text-white">
                   {currentUser.postsCount}
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                   {pickText(lang, 'Postingan', 'Posts', 'المنشورات')}
+                </p>
+              </div>
+              <div className="p-2 rounded-xl bg-amber-500/10 ring-1 ring-inset ring-amber-400/20 min-w-0">
+                <p className="font-mono-num text-base sm:text-lg font-bold text-amber-300">
+                  {formatLeaderboardPoints(myPoints)}
+                </p>
+                <p className="text-[11px] sm:text-xs text-amber-200/80 truncate">
+                  {pickText(lang, 'Poin', 'Points', 'النقاط')}
                 </p>
               </div>
             </div>
@@ -475,6 +510,7 @@ export const EditProfileScreen: React.FC = () => {
 export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId }) => {
   const {
     users,
+    firebaseUid,
     posts,
     videos,
     settings,
@@ -494,6 +530,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
 
   const user = users[userId];
   const [tab, setTab] = useState<'posts' | 'videos'>('posts');
+  const otherPoints = useLiveUserPoints(firebaseUid, userId);
 
   if (!user) {
     return (
@@ -666,23 +703,31 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
 
           <p className="text-sm text-slate-300 leading-relaxed">{user.bio}</p>
 
-          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.08] text-center">
-            <div>
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 pt-3 border-t border-white/[0.08] text-center">
+            <div className="min-w-0">
               <p className="font-mono-num text-base font-bold text-white">{user.followersCount}</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                 {pickText(lang, 'Pengikut', 'Followers', 'المتابعون')}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="font-mono-num text-base font-bold text-white">{user.followingCount}</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                 {pickText(lang, 'Mengikuti', 'Following', 'يتابع')}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="font-mono-num text-base font-bold text-white">{user.postsCount}</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                 {pickText(lang, 'Postingan', 'Posts', 'المنشورات')}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="font-mono-num text-base font-bold text-amber-300">
+                {formatLeaderboardPoints(otherPoints)}
+              </p>
+              <p className="text-[11px] sm:text-xs text-amber-200/80 truncate">
+                {pickText(lang, 'Poin', 'Points', 'النقاط')}
               </p>
             </div>
           </div>

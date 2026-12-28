@@ -495,13 +495,164 @@ export async function updatePenggunaProfileFields(
   }
 }
 
+function readOptionalPoints(d: Record<string, unknown>, keys: string[]): number | undefined {
+  for (const key of keys) {
+    const val = d[key];
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return Math.max(0, Math.floor(val));
+    }
+  }
+  return undefined;
+}
+
+export function firestoreTimestampToMs(val: unknown): number | undefined {
+  if (!val) return undefined;
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const parsed = Date.parse(val);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  if (typeof val === 'object' && val !== null) {
+    const maybe = val as { toMillis?: () => number; seconds?: number };
+    if (typeof maybe.toMillis === 'function') {
+      const ms = maybe.toMillis();
+      return Number.isFinite(ms) ? ms : undefined;
+    }
+    if (typeof maybe.seconds === 'number' && Number.isFinite(maybe.seconds)) {
+      return maybe.seconds * 1000;
+    }
+  }
+  return undefined;
+}
+
+function makeLocalDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export interface PointEventRecord {
+  id: string;
+  tripId: string;
+  userId: string;
+  role: 'customer' | 'partner';
+  points: number;
+  completedAtMs: number;
+  dateKey?: string;
+}
+
+export function subscribePointEvents(
+  onUpdate: (events: PointEventRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  if (!db) return () => {};
+  const path = 'point_events';
+  const q = query(collection(db, path), orderBy('completedAt', 'desc'), limit(2000));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: PointEventRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const userId = typeof d.userId === 'string' ? d.userId.trim() : '';
+        const tripId = typeof d.tripId === 'string' ? d.tripId.trim() : '';
+        if (!userId || !tripId) return;
+        const completedAtMs = firestoreTimestampToMs(d.completedAt) ?? Date.now();
+        const role: 'customer' | 'partner' = d.role === 'partner' ? 'partner' : 'customer';
+        const pts = typeof d.points === 'number' && Number.isFinite(d.points) ? Math.max(0, Math.floor(d.points)) : 1;
+        items.push({
+          id: docSnap.id,
+          tripId,
+          userId,
+          role,
+          points: pts,
+          completedAtMs,
+          dateKey: typeof d.dateKey === 'string' ? d.dateKey : undefined,
+        });
+      });
+      onUpdate(items);
+    },
+    (error) => {
+      if (onError) onError(error);
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged by handleFirestoreError
+      }
+    }
+  );
+}
+
+export interface VerifiedPartnerRecord {
+  uid: string;
+  fullName: string;
+  avatarUrl?: string;
+  initials: string;
+  rating?: number;
+  totalTrips: number;
+  points?: number;
+  dailyPoints?: number;
+  weeklyPoints?: number;
+  createdAtMs?: number;
+  isOnline?: boolean;
+}
+
+export function subscribeVerifiedPartnersForLeaderboard(
+  onUpdate: (partners: Record<string, VerifiedPartnerRecord>) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  if (!db) return () => {};
+  const path = 'drivers';
+  const q = query(
+    collection(db, path),
+    where('verificationStatus', '==', 'approved'),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const mapped: Record<string, VerifiedPartnerRecord> = {};
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data() as Record<string, unknown>;
+        const fullName =
+          typeof d.fullName === 'string' && d.fullName.trim()
+            ? d.fullName.trim()
+            : 'Partner JIVLAY';
+        mapped[docSnap.id] = {
+          uid: docSnap.id,
+          fullName,
+          avatarUrl: typeof d.avatarUrl === 'string' && d.avatarUrl.trim() ? d.avatarUrl.trim() : undefined,
+          initials: makeInitials(fullName),
+          rating: typeof d.rating === 'number' && Number.isFinite(d.rating) ? d.rating : undefined,
+          totalTrips: typeof d.totalTrips === 'number' && Number.isFinite(d.totalTrips) ? Math.max(0, Math.floor(d.totalTrips)) : 0,
+          points: readOptionalPoints(d, ['points', 'poin', 'totalPoints', 'rewardPoints']),
+          dailyPoints: readOptionalPoints(d, ['dailyPoints', 'pointsDaily', 'poinHarian']),
+          weeklyPoints: readOptionalPoints(d, ['weeklyPoints', 'pointsWeekly', 'poinMingguan']),
+          createdAtMs: firestoreTimestampToMs(d.createdAt) ?? firestoreTimestampToMs(d.updatedAt),
+          isOnline: Boolean(d.isOnline),
+        };
+      });
+      onUpdate(mapped);
+    },
+    (error) => {
+      if (onError) onError(error);
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // Logged by handleFirestoreError
+      }
+    }
+  );
+}
+
 export function subscribePenggunaDirectory(
   onUpdate: (profiles: Record<string, UserProfile>) => void,
   onError?: (err: unknown) => void
 ): () => void {
   if (!db) return () => {};
   const path = 'pengguna';
-  const q = query(collection(db, path), limit(50));
+  const q = query(collection(db, path), limit(200));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -530,6 +681,10 @@ export function subscribePenggunaDirectory(
           followersCount: typeof d.followersCount === 'number' ? d.followersCount : 0,
           followingCount: typeof d.followingCount === 'number' ? d.followingCount : 0,
           postsCount: typeof d.postsCount === 'number' ? d.postsCount : 0,
+          points: readOptionalPoints(d, ['points', 'poin', 'totalPoints', 'rewardPoints']),
+          dailyPoints: readOptionalPoints(d, ['dailyPoints', 'pointsDaily', 'poinHarian']),
+          weeklyPoints: readOptionalPoints(d, ['weeklyPoints', 'pointsWeekly', 'poinMingguan']),
+          createdAtMs: firestoreTimestampToMs(d.createdAt) ?? firestoreTimestampToMs(d.updatedAt),
           joinedLabel: typeof d.joinedLabel === 'string' ? d.joinedLabel : 'Pengguna JIVLAY',
         };
       });
@@ -2791,18 +2946,22 @@ export async function completeDriverTripAndSettleCommission(
   const driverEarnTxRef = doc(firestore, 'wallet_transactions', `${tripId}_earning`);
   const driverCommTxRef = doc(firestore, 'wallet_transactions', `${tripId}_commission`);
   const tripRef = doc(firestore, 'trips', tripId);
+  const custPointRef = doc(firestore, 'point_events', `${tripId}_customer`);
+  const partnerPointRef = doc(firestore, 'point_events', `${tripId}_partner`);
 
   try {
     return await runTransaction(firestore, async (tx) => {
       // 1. ALL reads must precede ANY writes in a Firestore transaction
       // Note: Do NOT read platform_wallets/main so Admin Wallet balance stays private; use increment() instead.
-      const [commSnap, primaryPriceSnap, fallbackPriceSnap, driverWalletSnap, tripSnap] =
+      const [commSnap, primaryPriceSnap, fallbackPriceSnap, driverWalletSnap, tripSnap, custPointSnap, partnerPointSnap] =
         await Promise.all([
           tx.get(commRef),
           tx.get(primaryPricingRef),
           tx.get(fallbackPricingRef),
           tx.get(driverWalletRef),
           tx.get(tripRef),
+          tx.get(custPointRef),
+          tx.get(partnerPointRef),
         ]);
 
       // Idempotency: prevent double commission deduction
@@ -2950,8 +3109,17 @@ export async function completeDriverTripAndSettleCommission(
 
       if (tripSnap.exists()) {
         const tripData = tripSnap.data() as Record<string, unknown>;
+        const tripCustomerId =
+          typeof tripData.customerId === 'string' && tripData.customerId.trim()
+            ? tripData.customerId.trim()
+            : '';
+        const tripDriverId =
+          typeof tripData.driverId === 'string' && tripData.driverId.trim()
+            ? tripData.driverId.trim()
+            : driverUid;
         if (tripData.driverId === driverUid || tripData.customerId === driverUid) {
-          tx.update(tripRef, {
+          const dateKey = makeLocalDateKey();
+          const tripUpdate: Record<string, unknown> = {
             status: 'completed',
             paymentStatus: 'paid',
             commissionPercent,
@@ -2960,7 +3128,35 @@ export async function completeDriverTripAndSettleCommission(
             driverNetAmount,
             settledAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          });
+          };
+          if (!tripData.pointsAwarded) {
+            tripUpdate.pointsAwarded = true;
+            tripUpdate.pointsAwardedAt = serverTimestamp();
+            tripUpdate.completedAt = tripData.completedAt ?? serverTimestamp();
+          }
+          tx.update(tripRef, tripUpdate);
+
+          // Idempotent 1 point for Customer + 1 point for Partner per completed trip
+          if (!tripData.pointsAwarded && tripCustomerId && !custPointSnap.exists()) {
+            tx.set(custPointRef, {
+              tripId,
+              userId: tripCustomerId,
+              role: 'customer',
+              points: 1,
+              completedAt: serverTimestamp(),
+              dateKey,
+            });
+          }
+          if (!tripData.pointsAwarded && tripDriverId && !partnerPointSnap.exists()) {
+            tx.set(partnerPointRef, {
+              tripId,
+              userId: tripDriverId,
+              role: 'partner',
+              points: 1,
+              completedAt: serverTimestamp(),
+              dateKey,
+            });
+          }
         }
       }
 

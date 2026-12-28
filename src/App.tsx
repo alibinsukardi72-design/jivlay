@@ -30,6 +30,9 @@ function isAdminPathname(): boolean {
 const VideoFeedScreen = lazy(() =>
   import('./modules/video/VideoModule').then((m) => ({ default: m.VideoFeedScreen }))
 );
+const LeaderboardScreen = lazy(() =>
+  import('./modules/leaderboard/PopularRanking').then((m) => ({ default: m.LeaderboardScreen }))
+);
 const UploadVideoScreen = lazy(() =>
   import('./modules/video/VideoModule').then((m) => ({ default: m.UploadVideoScreen }))
 );
@@ -207,6 +210,8 @@ const JivlayRouter: React.FC = () => {
     switch (screen) {
       case 'home':
         return <HomeScreen />;
+      case 'leaderboard':
+        return <LeaderboardScreen />;
       case 'search':
         return <GlobalSearchScreen />;
       case 'create-post':

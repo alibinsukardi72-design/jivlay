@@ -35,6 +35,7 @@ import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, SocialPost } from '../../types/jivlay';
 import { CommentsSheet } from '../../components/shared/CommentsSheet';
+import { PopularRankingCard } from '../leaderboard/PopularRanking';
 import { PostShareSheet } from './PostShareSheet';
 import {
   getPostTextBackground,
@@ -379,6 +380,13 @@ export const HomeScreen: React.FC = () => {
         <div className="w-full max-w-full px-3 sm:px-5 py-2.5 lg:py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full space-y-4">
+            {/* Popular Ranking Card (Customer & Partner Populer Top 3) */}
+            <PopularRankingCard
+              users={users}
+              firebaseUid={firebaseUid}
+              onOpenFullLeaderboard={() => navigate({ screen: 'leaderboard' })}
+            />
+
             {/* Post Composer Trigger */}
             <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
