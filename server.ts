@@ -933,6 +933,8 @@ async function startServer() {
     }
     try {
       const parsed = new URL(rawUrl);
+      const supaOrigin = new URL(supabaseUrl).origin;
+      if (parsed.origin !== supaOrigin) return false;
       const match = /^\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/.exec(
         parsed.pathname
       );
@@ -1263,6 +1265,296 @@ async function startServer() {
         ok: true,
         reportId,
         videoId,
+        reason,
+        status: 'pending',
+        message: 'Laporan berhasil dikirim untuk ditinjau admin.',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat mengirim laporan.' });
+    }
+  });
+
+  // --- Post Actions API (Owner/Admin DELETE, Owner/Admin Edit Content, Report POST) ---
+  const REPORT_TARGET_TYPES = new Set(['post', 'video', 'user', 'comment']);
+
+  async function findPostDoc(
+    fbCfg: { projectId: string; databaseId: string },
+    postId: string,
+    idToken: string
+  ): Promise<
+    | { ok: true; collection: 'postingan' | 'posts'; docUrl: string; fields: Record<string, { stringValue?: string }> }
+    | { ok: false; status: number; notFound?: boolean }
+  > {
+    for (const col of ['postingan', 'posts'] as const) {
+      const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/${col}/${encodeURIComponent(postId)}`;
+      const getRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (getRes.ok) {
+        const json = (await getRes.json()) as { fields?: Record<string, { stringValue?: string }> };
+        return { ok: true, collection: col, docUrl, fields: json.fields || {} };
+      }
+      if (getRes.status !== 404) {
+        return { ok: false, status: getRes.status };
+      }
+    }
+    return { ok: false, status: 404, notFound: true };
+  }
+
+  // DELETE /api/posts/:postId — strictly owner or admin only; removes DB doc + Supabase/Firebase media
+  app.delete('/api/posts/:postId', async (req: Request, res: Response) => {
+    const postId = String(req.params.postId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(postId)) {
+      return res.status(400).json({ ok: false, message: 'ID postingan tidak valid.' });
+    }
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+
+    try {
+      const found = await findPostDoc(fbCfg, postId, authUser.idToken);
+      if (!found.ok) {
+        if (found.notFound) {
+          return res.json({
+            ok: true,
+            deleted: true,
+            postId,
+            storageDeleted: false,
+            source: 'not_found',
+            message: 'Postingan terhapus',
+          });
+        }
+        return res.status(found.status).json({
+          ok: false,
+          message: 'Gagal memeriksa kepemilikan postingan di database.',
+        });
+      }
+
+      const authorId = found.fields.authorId?.stringValue || '';
+      if (authorId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Hanya pemilik postingan atau admin yang boleh menghapus postingan ini.',
+        });
+      }
+
+      const mediaUrls = new Set<string>();
+      for (const key of ['imageUrl', 'videoUrl', 'video_url', 'storageUrl', 'localVideoUrl', 'thumbnailUrl']) {
+        const val = found.fields[key]?.stringValue;
+        if (typeof val === 'string' && val.trim().length > 0) {
+          mediaUrls.add(val.trim());
+        }
+      }
+
+      // Best-effort cleanup of linked video doc & its storage media if present and owned/admin
+      const linkedVideoId = found.fields.videoId?.stringValue?.trim() || '';
+      let linkedVideoDeleted = false;
+      if (linkedVideoId && /^[a-zA-Z0-9_-]{1,128}$/.test(linkedVideoId)) {
+        try {
+          const videoUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/videos/${encodeURIComponent(linkedVideoId)}`;
+          const vGet = await fetch(videoUrl, {
+            headers: { Authorization: `Bearer ${authUser.idToken}` },
+          });
+          if (vGet.ok) {
+            const vJson = (await vGet.json()) as {
+              fields?: Record<string, { stringValue?: string }>;
+            };
+            const vCreator = vJson.fields?.creatorId?.stringValue || '';
+            if (vCreator === authUser.uid || authUser.isAdmin) {
+              for (const key of ['storageUrl', 'videoUrl', 'video_url', 'localVideoUrl', 'thumbnailUrl']) {
+                const val = vJson.fields?.[key]?.stringValue;
+                if (typeof val === 'string' && val.trim().length > 0) {
+                  mediaUrls.add(val.trim());
+                }
+              }
+              const vDel = await fetch(videoUrl, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${authUser.idToken}` },
+              });
+              linkedVideoDeleted = vDel.ok;
+            }
+          }
+        } catch {
+          // Non-blocking linked video cleanup
+        }
+      }
+
+      let storageDeleted = false;
+      for (const url of mediaUrls) {
+        const supaOk = await tryDeleteSupabaseVideoObject(url);
+        const fbOk = supaOk ? false : await tryDeleteFirebaseStorageObject(url, authUser.idToken);
+        if (supaOk || fbOk) storageDeleted = true;
+      }
+
+      const delRes = await fetch(found.docUrl, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${authUser.idToken}` },
+      });
+      if (!delRes.ok) {
+        return res.status(delRes.status).json({
+          ok: false,
+          message: 'Gagal menghapus postingan dari database.',
+        });
+      }
+
+      return res.json({
+        ok: true,
+        deleted: true,
+        postId,
+        storageDeleted,
+        linkedVideoDeleted,
+        message: 'Postingan terhapus',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat menghapus postingan.' });
+    }
+  });
+
+  // PATCH /api/posts/:postId — edit post content/caption (strictly owner or admin only)
+  app.patch('/api/posts/:postId', async (req: Request, res: Response) => {
+    const postId = String(req.params.postId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(postId)) {
+      return res.status(400).json({ ok: false, message: 'ID postingan tidak valid.' });
+    }
+    const rawContent = typeof req.body?.content === 'string' ? req.body.content.trim() : null;
+    if (!rawContent) {
+      return res.status(400).json({ ok: false, message: 'Isi postingan tidak boleh kosong.' });
+    }
+    const content = rawContent.slice(0, 2000);
+
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+
+    try {
+      const found = await findPostDoc(fbCfg, postId, authUser.idToken);
+      if (!found.ok) {
+        if (found.notFound) {
+          return res.json({ ok: true, postId, content, source: 'local_only' });
+        }
+        return res.status(found.status).json({
+          ok: false,
+          message: 'Gagal memeriksa kepemilikan postingan di database.',
+        });
+      }
+
+      const authorId = found.fields.authorId?.stringValue || '';
+      if (authorId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({
+          ok: false,
+          message: 'Hanya pemilik postingan atau admin yang boleh mengedit postingan ini.',
+        });
+      }
+
+      const queryMask = ['content', 'updatedAt']
+        .map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`)
+        .join('&');
+      const patchRes = await fetch(`${found.docUrl}?${queryMask}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${authUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            content: { stringValue: content },
+            updatedAt: { timestampValue: new Date().toISOString() },
+          },
+        }),
+      });
+      if (!patchRes.ok) {
+        return res.status(patchRes.status).json({
+          ok: false,
+          message: 'Gagal menyimpan perubahan postingan.',
+        });
+      }
+
+      return res.json({
+        ok: true,
+        postId,
+        content,
+        message: 'Postingan berhasil diperbarui.',
+      });
+    } catch {
+      return res.status(500).json({ ok: false, message: 'Terjadi kesalahan saat mengedit postingan.' });
+    }
+  });
+
+  // POST /api/reports — save post/video/user/comment report to /user_reports for Admin review
+  app.post('/api/reports', async (req: Request, res: Response) => {
+    const targetType = typeof req.body?.targetType === 'string' ? req.body.targetType.trim().toLowerCase() : 'post';
+    if (!REPORT_TARGET_TYPES.has(targetType)) {
+      return res.status(400).json({ ok: false, message: 'Jenis target laporan tidak valid.' });
+    }
+    const targetId = typeof req.body?.targetId === 'string' ? req.body.targetId.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(targetId)) {
+      return res.status(400).json({ ok: false, message: 'ID konten laporan tidak valid.' });
+    }
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!VIDEO_REPORT_REASONS.has(reason)) {
+      return res.status(400).json({ ok: false, message: 'Pilih alasan laporan yang valid.' });
+    }
+    const details = typeof req.body?.details === 'string' ? req.body.details.trim().slice(0, 1000) : '';
+    const targetTitle = typeof req.body?.targetTitle === 'string' ? req.body.targetTitle.trim().slice(0, 160) : '';
+    const targetAuthorId = typeof req.body?.targetAuthorId === 'string' ? req.body.targetAuthorId.trim().slice(0, 128) : '';
+
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi Firestore server belum lengkap.' });
+    }
+
+    const reportId = `rp_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const reportUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents/user_reports/${encodeURIComponent(reportId)}`;
+
+    try {
+      const writeRes = await fetch(reportUrl, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${authUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            id: { stringValue: reportId },
+            targetType: { stringValue: targetType },
+            targetId: { stringValue: targetId },
+            targetTitle: { stringValue: targetTitle },
+            targetAuthorId: { stringValue: targetAuthorId },
+            reporterId: { stringValue: authUser.uid },
+            reporterEmail: { stringValue: authUser.email.slice(0, 160) },
+            category: { stringValue: reason },
+            reason: { stringValue: reason },
+            details: { stringValue: details },
+            status: { stringValue: 'pending' },
+            createdAt: { timestampValue: new Date().toISOString() },
+          },
+        }),
+      });
+      if (!writeRes.ok) {
+        return res.status(writeRes.status).json({
+          ok: false,
+          message: 'Gagal menyimpan laporan ke server.',
+        });
+      }
+      return res.status(201).json({
+        ok: true,
+        reportId,
+        targetType,
+        targetId,
         reason,
         status: 'pending',
         message: 'Laporan berhasil dikirim untuk ditinjau admin.',

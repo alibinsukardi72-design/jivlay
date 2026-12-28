@@ -32,8 +32,10 @@ import {
   SimpleDeviceCameraModal,
 } from '../../components/shared/SimpleDeviceCameraModal';
 import { pickText } from '../../i18n/translations';
+import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
 import { AppLanguage, SocialPost } from '../../types/jivlay';
+import { PostShareSheet } from './PostShareSheet';
 import {
   getPostTextBackground,
   getPostTextColor,
@@ -160,17 +162,38 @@ export const HomeScreen: React.FC = () => {
     toggleBookmarkPost,
     addPostComment,
     sharePost,
+    deletePost,
+    editPostContent,
+    reportPost,
+    blockUser,
     createPost,
     showToast,
     setActiveVideoId,
     showDemoUiToCurrentUser,
     settings,
     markNotInterested,
+    firebaseUid,
   } = useApp();
   const lang = settings.language;
 
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState('');
+  const [sharePostId, setSharePostId] = useState<string | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!firebaseUid) {
+      setIsAdminUser(false);
+      return;
+    }
+    void checkIsCurrentUserAdmin().then((adminFlag) => {
+      if (active) setIsAdminUser(adminFlag);
+    });
+    return () => {
+      active = false;
+    };
+  }, [firebaseUid]);
 
   // Bottom sheet composer state
   const [composerOpen, setComposerOpen] = useState(false);
@@ -421,7 +444,7 @@ export const HomeScreen: React.FC = () => {
                     onToggleLike={() => toggleLikePost(post.id)}
                     onToggleBookmark={() => toggleBookmarkPost(post.id)}
                     onOpenComments={() => setCommentPostId(post.id)}
-                    onShare={() => sharePost(post.id)}
+                    onShare={() => setSharePostId(post.id)}
                     onNotInterested={() => markNotInterested(post.id)}
                     onReport={() =>
                       navigate({
@@ -760,6 +783,57 @@ export const HomeScreen: React.FC = () => {
         onClose={() => setCameraOpen(false)}
         onUseCapture={handleUseCameraCapture}
       />
+
+      {/* TikTok-style Post Share Bottom Sheet (text, photo, & video posts) */}
+      {(() => {
+        const shareTarget = sharePostId ? posts.find((p) => p.id === sharePostId) ?? null : null;
+        const rawAuthor = shareTarget ? users[shareTarget.authorId] : undefined;
+        const shareAuthor = shareTarget
+          ? rawAuthor
+            ? {
+                ...rawAuthor,
+                avatarUrl: rawAuthor.avatarUrl || shareTarget.authorAvatarUrl,
+              }
+            : shareTarget.authorId === currentUser.id || shareTarget.authorId === 'user-me'
+              ? currentUser
+              : {
+                  ...currentUser,
+                  id: shareTarget.authorId,
+                  name: 'Pengguna JIVLAY',
+                  username: 'pengguna',
+                  initials: 'JV',
+                  avatarUrl: shareTarget.authorAvatarUrl,
+                }
+          : null;
+        const shareLinkedVideo = shareTarget?.videoId
+          ? videos.find((v) => v.id === shareTarget.videoId)
+          : undefined;
+        const isOwner = Boolean(
+          shareTarget &&
+            (shareTarget.authorId === currentUser.id || shareTarget.authorId === 'user-me')
+        );
+        return (
+          <PostShareSheet
+            open={Boolean(shareTarget)}
+            post={shareTarget}
+            author={shareAuthor}
+            linkedVideo={shareLinkedVideo}
+            isOwner={isOwner}
+            isAdmin={isAdminUser}
+            onClose={() => setSharePostId(null)}
+            onRecordShare={(postId, channel, silentToast) =>
+              sharePost(postId, { channel, silentToast })
+            }
+            onToggleSave={toggleBookmarkPost}
+            onNotInterested={markNotInterested}
+            onBlockUser={blockUser}
+            onDeletePost={deletePost}
+            onEditPost={editPostContent}
+            onReportPost={reportPost}
+            showToast={showToast}
+          />
+        );
+      })()}
     </div>
   );
 };

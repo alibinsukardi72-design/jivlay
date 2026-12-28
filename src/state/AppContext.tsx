@@ -83,7 +83,9 @@ import {
   createPostinganDoc,
   createTripOrderDoc,
   createVideoDoc,
+  deletePostViaApi,
   deleteVideoViaApi,
+  editPostContentViaApi,
   editVideoCaptionViaApi,
   firebaseChangePassword,
   firebaseDeleteAccountAndProfile,
@@ -100,6 +102,7 @@ import {
   markNotifikasiReadDoc,
   openOrCreateChatDoc,
   recordShareEventDoc,
+  reportContentViaApi,
   reportVideoViaApi,
   saveLaporanDoc,
   savePrivateSettingsDoc,
@@ -258,7 +261,10 @@ interface AppContextValue {
   toggleLikePost: (postId: string) => void;
   toggleBookmarkPost: (postId: string) => void;
   addPostComment: (postId: string, text: string) => void;
-  sharePost: (postId: string) => void;
+  sharePost: (postId: string, options?: { channel?: string; silentToast?: boolean }) => void;
+  deletePost: (postId: string) => Promise<{ ok: boolean; message?: string }>;
+  editPostContent: (postId: string, content: string) => Promise<{ ok: boolean; message?: string }>;
+  reportPost: (postId: string, reason: string, details?: string) => Promise<{ ok: boolean; message?: string }>;
 
   // Social Video
   videos: ShortVideo[];
@@ -636,7 +642,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [firestorePosts, setFirestorePosts] = useState<SocialPost[]>([]);
   const [firestoreLikedPostIds, setFirestoreLikedPostIds] = useState<Set<string>>(new Set());
   const [firestoreCommentsByPost, setFirestoreCommentsByPost] = useState<Record<string, PostComment[]>>({});
-  const [bookmarkedFirestorePostIds, setBookmarkedFirestorePostIds] = useState<Set<string>>(new Set());
+  const [bookmarkedFirestorePostIds, setBookmarkedFirestorePostIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('jivlay_saved_post_ids_v1');
+      if (!raw) return new Set();
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? new Set(parsed.filter((x): x is string => typeof x === 'string')) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
   const [savedVideoIds, setSavedVideoIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -2293,6 +2308,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             next.add(postId);
             showToast('Postingan disimpan ke favorit');
           }
+          try {
+            localStorage.setItem('jivlay_saved_post_ids_v1', JSON.stringify(Array.from(next)));
+          } catch {
+            // Ignore storage quota errors
+          }
           return next;
         });
         return;
@@ -2470,19 +2490,113 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const sharePost = useCallback(
-    (postId: string) => {
+    (postId: string, options?: { channel?: string; silentToast?: boolean }) => {
+      const channel = options?.channel ?? 'link';
       if (firebaseUid && isFirebaseReady()) {
-        void recordShareEventDoc('post', postId);
+        void recordShareEventDoc('post', postId, channel);
         if (firestorePostIds.has(postId)) {
           void incrementSharePostinganDoc(postId);
-          showToast('Tautan postingan disalin');
+          if (!options?.silentToast) showToast('Tautan disalin');
           return;
         }
       }
       setLocalPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, shares: p.shares + 1 } : p)));
-      showToast('Tautan postingan disalin');
+      if (!options?.silentToast) showToast('Tautan disalin');
     },
     [firebaseUid, firestorePostIds, showToast]
+  );
+
+  const deletePost = useCallback(
+    async (postId: string): Promise<{ ok: boolean; message?: string }> => {
+      const target = rawPosts.find((p) => p.id === postId);
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await deletePostViaApi(postId);
+        if (!res.ok) {
+          showToast(res.message || 'Gagal menghapus postingan');
+          return { ok: false, message: res.message };
+        }
+      }
+      setFirestorePosts((prev) => prev.filter((p) => p.id !== postId));
+      setLocalPosts((prev) => prev.filter((p) => p.id !== postId));
+      setBookmarkedFirestorePostIds((prev) => {
+        if (!prev.has(postId)) return prev;
+        const next = new Set(prev);
+        next.delete(postId);
+        try {
+          localStorage.setItem('jivlay_saved_post_ids_v1', JSON.stringify(Array.from(next)));
+        } catch {
+          // Ignore storage error
+        }
+        return next;
+      });
+      if (target?.videoId) {
+        setVideos((prev) => {
+          const next = prev.filter((v) => v.id !== target.videoId);
+          if (activeVideoId === target.videoId) {
+            setActiveVideoId(next[0]?.id ?? '');
+          }
+          return next;
+        });
+      }
+      showToast('Postingan terhapus');
+      return { ok: true };
+    },
+    [activeVideoId, firebaseUid, rawPosts, showToast]
+  );
+
+  const editPostContent = useCallback(
+    async (postId: string, content: string): Promise<{ ok: boolean; message?: string }> => {
+      const clean = content.trim().slice(0, 2000);
+      if (!clean) {
+        showToast('Isi postingan tidak boleh kosong');
+        return { ok: false, message: 'Isi postingan tidak boleh kosong' };
+      }
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await editPostContentViaApi(postId, clean);
+        if (!res.ok) {
+          showToast(res.message || 'Gagal memperbarui postingan');
+          return { ok: false, message: res.message };
+        }
+      }
+      setFirestorePosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, content: clean } : p))
+      );
+      setLocalPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, content: clean } : p))
+      );
+      showToast('Postingan berhasil diperbarui');
+      return { ok: true };
+    },
+    [firebaseUid, showToast]
+  );
+
+  const reportPost = useCallback(
+    async (
+      postId: string,
+      reason: string,
+      details?: string
+    ): Promise<{ ok: boolean; message?: string }> => {
+      const target = rawPosts.find((p) => p.id === postId);
+      if (firebaseUid && isFirebaseReady()) {
+        const res = await reportContentViaApi({
+          targetType: 'post',
+          targetId: postId,
+          reason,
+          details,
+          targetTitle: target?.content?.slice(0, 120) ?? '',
+          targetAuthorId: target?.authorId ?? '',
+        });
+        if (!res.ok) {
+          showToast(res.message || 'Gagal mengirim laporan postingan');
+          return { ok: false, message: res.message };
+        }
+        showToast('Laporan terkirim ke admin');
+        return { ok: true, message: res.message };
+      }
+      showToast('Silakan masuk terlebih dahulu untuk mengirim laporan.');
+      return { ok: false, message: 'Silakan masuk terlebih dahulu untuk mengirim laporan.' };
+    },
+    [firebaseUid, rawPosts, showToast]
   );
 
   const recordVideoWatch = useCallback(
@@ -5568,6 +5682,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleBookmarkPost,
     addPostComment,
     sharePost,
+    deletePost,
+    editPostContent,
+    reportPost,
     videos: visibleVideos,
     allVideos: videos,
     activeVideoId,

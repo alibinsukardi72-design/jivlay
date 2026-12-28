@@ -50,7 +50,7 @@ interface VideoShareSheetProps {
 
 /* ---------- Official Brand Icons (Exact Official Marks & Colors) ---------- */
 
-const WhatsAppOfficialIcon: React.FC = () => (
+export const WhatsAppOfficialIcon: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-[52px] h-[52px] shrink-0" aria-hidden="true">
     <circle cx="24" cy="24" r="24" fill="#25D366" />
     <path
@@ -62,7 +62,7 @@ const WhatsAppOfficialIcon: React.FC = () => (
   </svg>
 );
 
-const WhatsAppStatusOfficialIcon: React.FC = () => (
+export const WhatsAppStatusOfficialIcon: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-[52px] h-[52px] shrink-0" aria-hidden="true">
     <circle cx="24" cy="24" r="24" fill="#25D366" />
     {/* Official WhatsApp Status segmented ring */}
@@ -84,7 +84,7 @@ const WhatsAppStatusOfficialIcon: React.FC = () => (
   </svg>
 );
 
-const FacebookOfficialIcon: React.FC = () => (
+export const FacebookOfficialIcon: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-[52px] h-[52px] shrink-0" aria-hidden="true">
     <circle cx="24" cy="24" r="24" fill="#1877F2" />
     <path
@@ -94,7 +94,7 @@ const FacebookOfficialIcon: React.FC = () => (
   </svg>
 );
 
-const TelegramOfficialIcon: React.FC = () => (
+export const TelegramOfficialIcon: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-[52px] h-[52px] shrink-0" aria-hidden="true">
     <circle cx="24" cy="24" r="24" fill="#26A5E4" />
     <path
@@ -104,7 +104,7 @@ const TelegramOfficialIcon: React.FC = () => (
   </svg>
 );
 
-const XOfficialIcon: React.FC = () => (
+export const XOfficialIcon: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-[52px] h-[52px] shrink-0" aria-hidden="true">
     <circle cx="24" cy="24" r="23.25" fill="#000000" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
     <path
@@ -114,7 +114,7 @@ const XOfficialIcon: React.FC = () => (
   </svg>
 );
 
-async function copyTextSafe(text: string): Promise<boolean> {
+export async function copyTextSafe(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);

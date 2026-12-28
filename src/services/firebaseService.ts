@@ -1859,6 +1859,111 @@ export async function reportVideoViaApi(payload: {
   }
 }
 
+export async function deletePostViaApi(
+  postId: string
+): Promise<{ ok: boolean; status: number; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk menghapus postingan.' };
+  }
+  try {
+    const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal menghapus postingan.',
+      };
+    }
+    return { ok: true, status: res.status, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
+  }
+}
+
+export async function editPostContentViaApi(
+  postId: string,
+  content: string
+): Promise<{ ok: boolean; status: number; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk mengedit postingan.' };
+  }
+  try {
+    const res = await fetch(`/api/posts/${encodeURIComponent(postId)}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ content }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal menyimpan perubahan postingan.',
+      };
+    }
+    return { ok: true, status: res.status, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
+  }
+}
+
+export async function reportContentViaApi(payload: {
+  targetType: 'post' | 'video' | 'user' | 'comment';
+  targetId: string;
+  reason: string;
+  details?: string;
+  targetTitle?: string;
+  targetAuthorId?: string;
+}): Promise<{ ok: boolean; status: number; reportId?: string; message?: string }> {
+  const token = await getCurrentUserIdToken();
+  if (!token) {
+    return { ok: false, status: 401, message: 'Silakan masuk terlebih dahulu untuk mengirim laporan.' };
+  }
+  try {
+    const res = await fetch('/api/reports', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        targetType: payload.targetType,
+        targetId: payload.targetId,
+        reason: payload.reason,
+        details: payload.details ?? '',
+        targetTitle: payload.targetTitle ?? '',
+        targetAuthorId: payload.targetAuthorId ?? '',
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      reportId?: string;
+      message?: string;
+    };
+    if (!res.ok || data.ok === false) {
+      return {
+        ok: false,
+        status: res.status,
+        message: data.message || 'Gagal mengirim laporan.',
+      };
+    }
+    return { ok: true, status: res.status, reportId: data.reportId, message: data.message };
+  } catch {
+    return { ok: false, status: 0, message: 'Koneksi ke server gagal. Periksa internet Anda.' };
+  }
+}
+
 export async function toggleFollowerDoc(
   targetUserId: string,
   shouldFollow: boolean
