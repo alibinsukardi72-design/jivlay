@@ -2440,6 +2440,494 @@ async function startServer() {
     });
   }
 
+  // --- Monthly Popular User Competition Engine (Asia/Jakarta, locked every 1st at 18:00 WIB) ---
+  const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+  const COMPETITION_MONTH_NAMES_ID = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+  const COMP_STORE_DIR = path.resolve(process.cwd(), 'data');
+  const COMP_STORE_PATH = path.join(COMP_STORE_DIR, 'competition_store.json');
+
+  interface CompUserSnap {
+    uid: string;
+    name: string;
+    initials: string;
+    avatarUrl?: string;
+    accentGradient: string;
+    createdAtMs: number;
+    isDeactivated?: boolean;
+  }
+
+  interface CompPartnerSnap {
+    uid: string;
+    fullName: string;
+    initials: string;
+    avatarUrl?: string;
+    createdAtMs: number;
+  }
+
+  interface CompPointEventSnap {
+    tripId: string;
+    userId: string;
+    role: 'customer' | 'partner';
+    points: number;
+    completedAtMs: number;
+  }
+
+  interface CompLockedWinner {
+    uid: string;
+    name: string;
+    initials: string;
+    avatarUrl?: string;
+    accentGradient: string;
+    points: number;
+    rank: number;
+    role: 'customer' | 'partner';
+  }
+
+  interface CompLockedPeriod {
+    periodKey: string;
+    label: string;
+    boundaryAtMs: number;
+    lockedAtMs: number;
+    lockedAtIso: string;
+    topCustomers: CompLockedWinner[];
+    topPartners: CompLockedWinner[];
+  }
+
+  interface CompWinnerReset {
+    uid: string;
+    resetAfterMs: number;
+    periodKey: string;
+    role: 'customer' | 'partner';
+    rank: number;
+  }
+
+  interface CompStoreData {
+    version: 1;
+    lockedPeriods: Record<string, CompLockedPeriod>;
+    winnerResets: Record<string, CompWinnerReset>;
+    seenPulseByUser: Record<string, string>;
+    lastSyncedAtMs: number;
+    snapshot: {
+      users: CompUserSnap[];
+      verifiedPartners: CompPartnerSnap[];
+      pointEvents: CompPointEventSnap[];
+    };
+  }
+
+  const EMPTY_COMP_STORE: CompStoreData = {
+    version: 1,
+    lockedPeriods: {},
+    winnerResets: {},
+    seenPulseByUser: {},
+    lastSyncedAtMs: 0,
+    snapshot: {
+      users: [],
+      verifiedPartners: [],
+      pointEvents: [],
+    },
+  };
+
+  function readCompStore(): CompStoreData {
+    try {
+      if (!fs.existsSync(COMP_STORE_PATH)) return structuredClone(EMPTY_COMP_STORE);
+      const raw = JSON.parse(fs.readFileSync(COMP_STORE_PATH, 'utf-8')) as Partial<CompStoreData>;
+      return {
+        version: 1,
+        lockedPeriods: raw.lockedPeriods && typeof raw.lockedPeriods === 'object' ? raw.lockedPeriods : {},
+        winnerResets: raw.winnerResets && typeof raw.winnerResets === 'object' ? raw.winnerResets : {},
+        seenPulseByUser: raw.seenPulseByUser && typeof raw.seenPulseByUser === 'object' ? raw.seenPulseByUser : {},
+        lastSyncedAtMs: typeof raw.lastSyncedAtMs === 'number' ? raw.lastSyncedAtMs : 0,
+        snapshot: {
+          users: Array.isArray(raw.snapshot?.users) ? raw.snapshot.users : [],
+          verifiedPartners: Array.isArray(raw.snapshot?.verifiedPartners) ? raw.snapshot.verifiedPartners : [],
+          pointEvents: Array.isArray(raw.snapshot?.pointEvents) ? raw.snapshot.pointEvents : [],
+        },
+      };
+    } catch {
+      return structuredClone(EMPTY_COMP_STORE);
+    }
+  }
+
+  function writeCompStore(data: CompStoreData): void {
+    try {
+      fs.mkdirSync(COMP_STORE_DIR, { recursive: true });
+      const tmp = `${COMP_STORE_PATH}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
+      fs.renameSync(tmp, COMP_STORE_PATH);
+    } catch (err) {
+      console.error('[competition] Failed to persist store:', err instanceof Error ? err.message : err);
+    }
+  }
+
+  function compBoundaryMsWib(year: number, monthIdx0: number): number {
+    return Date.UTC(year, monthIdx0, 1, 18, 0, 0, 0) - WIB_OFFSET_MS;
+  }
+
+  function compPad2(n: number): string {
+    return String(n).padStart(2, '0');
+  }
+
+  function compFormatWib(ms: number): string {
+    try {
+      const f = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date(ms));
+      return `${f} WIB`;
+    } catch {
+      return `${new Date(ms + WIB_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ')} WIB`;
+    }
+  }
+
+  function getCompWindowWib(nowMs: number): {
+    duePeriodKey: string;
+    duePeriodLabel: string;
+    dueBoundaryMs: number;
+    currentPeriodKey: string;
+    currentPeriodLabel: string;
+    nextLockAtMs: number;
+  } {
+    const wibNow = new Date(nowMs + WIB_OFFSET_MS);
+    const y = wibNow.getUTCFullYear();
+    const m = wibNow.getUTCMonth(); // 0..11
+    const thisMonthLockMs = compBoundaryMsWib(y, m);
+
+    if (nowMs >= thisMonthLockMs) {
+      // Latest passed lock happened on the 1st of (y, m) at 18:00 WIB -> locks previous month
+      const prevDate = new Date(Date.UTC(y, m - 1, 1));
+      const py = prevDate.getUTCFullYear();
+      const pm = prevDate.getUTCMonth();
+      const nextDate = new Date(Date.UTC(y, m + 1, 1));
+      const ny = nextDate.getUTCFullYear();
+      const nm = nextDate.getUTCMonth();
+      return {
+        duePeriodKey: `${py}-${compPad2(pm + 1)}`,
+        duePeriodLabel: `${COMPETITION_MONTH_NAMES_ID[pm]} ${py}`,
+        dueBoundaryMs: thisMonthLockMs,
+        currentPeriodKey: `${y}-${compPad2(m + 1)}`,
+        currentPeriodLabel: `${COMPETITION_MONTH_NAMES_ID[m]} ${y}`,
+        nextLockAtMs: compBoundaryMsWib(ny, nm),
+      };
+    }
+
+    // Still before the 1st of (y, m) 18:00 WIB -> latest passed lock happened last month
+    const lastLockDate = new Date(Date.UTC(y, m - 1, 1));
+    const ly = lastLockDate.getUTCFullYear();
+    const lm = lastLockDate.getUTCMonth();
+    const lockedMonthDate = new Date(Date.UTC(y, m - 2, 1));
+    const lmy = lockedMonthDate.getUTCFullYear();
+    const lmm = lockedMonthDate.getUTCMonth();
+    return {
+      duePeriodKey: `${lmy}-${compPad2(lmm + 1)}`,
+      duePeriodLabel: `${COMPETITION_MONTH_NAMES_ID[lmm]} ${lmy}`,
+      dueBoundaryMs: compBoundaryMsWib(ly, lm),
+      currentPeriodKey: `${ly}-${compPad2(lm + 1)}`,
+      currentPeriodLabel: `${COMPETITION_MONTH_NAMES_ID[lm]} ${ly}`,
+      nextLockAtMs: thisMonthLockMs,
+    };
+  }
+
+  let compStore = readCompStore();
+
+  function runMonthlyCompetitionLockCheck(nowMs = Date.now()): boolean {
+    const win = getCompWindowWib(nowMs);
+    if (compStore.lockedPeriods[win.duePeriodKey]) {
+      return false; // Already locked once — strictly immutable and idempotent
+    }
+
+    // Do not lock an empty baseline before any real point snapshot has been received on initial boot
+    // UNLESS we already have past locked periods or real events in the store.
+    const hasSnapshotData =
+      compStore.snapshot.pointEvents.length > 0 ||
+      compStore.snapshot.users.length > 0 ||
+      compStore.snapshot.verifiedPartners.length > 0;
+    if (!hasSnapshotData) {
+      return false;
+    }
+
+    // Aggregate points strictly up to boundaryAtMs, honoring prior winner reset cutoffs
+    const seenEventKeys = new Set<string>();
+    const pointsByUid: Record<string, number> = {};
+    for (const ev of compStore.snapshot.pointEvents) {
+      if (!ev.userId || !ev.tripId) continue;
+      if (ev.completedAtMs > win.dueBoundaryMs) continue;
+      const dedupeKey = `${ev.tripId}_${ev.role}`;
+      if (seenEventKeys.has(dedupeKey)) continue;
+      seenEventKeys.add(dedupeKey);
+
+      const cutoff = compStore.winnerResets[ev.userId]?.resetAfterMs ?? 0;
+      if (ev.completedAtMs <= cutoff) continue;
+
+      pointsByUid[ev.userId] = (pointsByUid[ev.userId] ?? 0) + Math.max(0, Math.floor(ev.points || 1));
+    }
+
+    const userMap = new Map<string, CompUserSnap>();
+    for (const u of compStore.snapshot.users) {
+      userMap.set(u.uid, u);
+    }
+    const partnerIds = new Set<string>();
+    const partnerCandidates: Array<CompLockedWinner & { joinedAtMs: number }> = [];
+    for (const p of compStore.snapshot.verifiedPartners) {
+      partnerIds.add(p.uid);
+      const u = userMap.get(p.uid);
+      const pts = pointsByUid[p.uid] ?? 0;
+      if (pts <= 0) continue;
+      partnerCandidates.push({
+        uid: p.uid,
+        name: u?.name || p.fullName || 'Partner JIVLAY',
+        initials: u?.initials || p.initials || 'PT',
+        avatarUrl: u?.avatarUrl || p.avatarUrl,
+        accentGradient: u?.accentGradient || 'from-violet-500 to-fuchsia-500',
+        points: pts,
+        rank: 0,
+        role: 'partner',
+        joinedAtMs: u?.createdAtMs || p.createdAtMs || Number.MAX_SAFE_INTEGER,
+      });
+    }
+
+    const customerCandidates: Array<CompLockedWinner & { joinedAtMs: number }> = [];
+    for (const u of compStore.snapshot.users) {
+      if (partnerIds.has(u.uid) || u.isDeactivated) continue;
+      const pts = pointsByUid[u.uid] ?? 0;
+      if (pts <= 0) continue;
+      customerCandidates.push({
+        uid: u.uid,
+        name: u.name || 'Customer JIVLAY',
+        initials: u.initials || 'CS',
+        avatarUrl: u.avatarUrl,
+        accentGradient: u.accentGradient || 'from-blue-500 to-indigo-500',
+        points: pts,
+        rank: 0,
+        role: 'customer',
+        joinedAtMs: u.createdAtMs || Number.MAX_SAFE_INTEGER,
+      });
+    }
+
+    const pickTop3 = (list: Array<CompLockedWinner & { joinedAtMs: number }>): CompLockedWinner[] =>
+      list
+        .sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          if (a.joinedAtMs !== b.joinedAtMs) return a.joinedAtMs - b.joinedAtMs;
+          return a.name.localeCompare(b.name, 'id');
+        })
+        .slice(0, 3)
+        .map((item, idx) => ({
+          uid: item.uid,
+          name: item.name,
+          initials: item.initials,
+          avatarUrl: item.avatarUrl,
+          accentGradient: item.accentGradient,
+          points: item.points,
+          rank: idx + 1,
+          role: item.role,
+        }));
+
+    const topCustomers = pickTop3(customerCandidates);
+    const topPartners = pickTop3(partnerCandidates);
+
+    if (
+      topCustomers.length === 0 &&
+      topPartners.length === 0 &&
+      Object.keys(compStore.lockedPeriods).length === 0
+    ) {
+      return false;
+    }
+
+    const lockedAtIso = new Date(nowMs).toISOString();
+    const lockedRecord: CompLockedPeriod = {
+      periodKey: win.duePeriodKey,
+      label: win.duePeriodLabel,
+      boundaryAtMs: win.dueBoundaryMs,
+      lockedAtMs: nowMs,
+      lockedAtIso,
+      topCustomers,
+      topPartners,
+    };
+
+    compStore.lockedPeriods[win.duePeriodKey] = lockedRecord;
+
+    // Reset ranking points ONLY for the 3 locked Customer winners & 3 locked Partner winners
+    for (const w of [...topCustomers, ...topPartners]) {
+      const prevCutoff = compStore.winnerResets[w.uid]?.resetAfterMs ?? 0;
+      if (win.dueBoundaryMs > prevCutoff) {
+        compStore.winnerResets[w.uid] = {
+          uid: w.uid,
+          resetAfterMs: win.dueBoundaryMs,
+          periodKey: win.duePeriodKey,
+          role: w.role,
+          rank: w.rank,
+        };
+      }
+    }
+
+    writeCompStore(compStore);
+    console.log(`[competition] Locked period ${win.duePeriodKey} (${topCustomers.length}C / ${topPartners.length}P) at ${lockedAtIso}`);
+    return true;
+  }
+
+  function buildCompStatusPayload(nowMs = Date.now()) {
+    const win = getCompWindowWib(nowMs);
+    const lockedPeriods = Object.values(compStore.lockedPeriods).sort(
+      (a, b) => b.boundaryAtMs - a.boundaryAtMs
+    );
+    return {
+      ok: true,
+      serverNowMs: nowMs,
+      currentPeriodKey: win.currentPeriodKey,
+      currentPeriodLabel: win.currentPeriodLabel,
+      nextLockAtMs: win.nextLockAtMs,
+      nextLockAtIso: new Date(win.nextLockAtMs).toISOString(),
+      nextLockLabel: compFormatWib(win.nextLockAtMs),
+      latestLockedPeriod: lockedPeriods[0] ?? null,
+      lockedPeriods,
+      winnerResets: compStore.winnerResets,
+    };
+  }
+
+  app.get('/api/competition/status', (_req: Request, res: Response) => {
+    runMonthlyCompetitionLockCheck(Date.now());
+    return res.json(buildCompStatusPayload(Date.now()));
+  });
+
+  app.post('/api/competition/sync-snapshot', express.json({ limit: '2mb' }), async (req: Request, res: Response) => {
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+
+    const body = req.body as {
+      users?: unknown;
+      verifiedPartners?: unknown;
+      pointEvents?: unknown;
+    };
+
+    const sanitizeText = (v: unknown, max: number) =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+
+    if (Array.isArray(body.users)) {
+      const nextUsers: CompUserSnap[] = [];
+      for (const item of body.users.slice(0, 500)) {
+        if (!item || typeof item !== 'object') continue;
+        const r = item as Record<string, unknown>;
+        const uid = sanitizeText(r.uid, 128);
+        if (!uid) continue;
+        const avatar = sanitizeText(r.avatarUrl, 500);
+        nextUsers.push({
+          uid,
+          name: sanitizeText(r.name, 80) || 'Pengguna JIVLAY',
+          initials: sanitizeText(r.initials, 4) || 'JV',
+          avatarUrl: /^https?:\/\//i.test(avatar) ? avatar : undefined,
+          accentGradient: sanitizeText(r.accentGradient, 100) || 'from-blue-500 to-indigo-500',
+          createdAtMs: typeof r.createdAtMs === 'number' && Number.isFinite(r.createdAtMs) ? r.createdAtMs : Date.now(),
+          isDeactivated: Boolean(r.isDeactivated),
+        });
+      }
+      if (nextUsers.length > 0) compStore.snapshot.users = nextUsers;
+    }
+
+    if (Array.isArray(body.verifiedPartners)) {
+      const nextPartners: CompPartnerSnap[] = [];
+      for (const item of body.verifiedPartners.slice(0, 500)) {
+        if (!item || typeof item !== 'object') continue;
+        const r = item as Record<string, unknown>;
+        const uid = sanitizeText(r.uid, 128);
+        if (!uid) continue;
+        const avatar = sanitizeText(r.avatarUrl, 500);
+        nextPartners.push({
+          uid,
+          fullName: sanitizeText(r.fullName, 80) || 'Partner JIVLAY',
+          initials: sanitizeText(r.initials, 4) || 'PT',
+          avatarUrl: /^https?:\/\//i.test(avatar) ? avatar : undefined,
+          createdAtMs: typeof r.createdAtMs === 'number' && Number.isFinite(r.createdAtMs) ? r.createdAtMs : Date.now(),
+        });
+      }
+      compStore.snapshot.verifiedPartners = nextPartners;
+    }
+
+    if (Array.isArray(body.pointEvents)) {
+      const nextEvents: CompPointEventSnap[] = [];
+      for (const item of body.pointEvents.slice(0, 2000)) {
+        if (!item || typeof item !== 'object') continue;
+        const r = item as Record<string, unknown>;
+        const tripId = sanitizeText(r.tripId, 128);
+        const userId = sanitizeText(r.userId, 128);
+        if (!tripId || !userId) continue;
+        const role: 'customer' | 'partner' = r.role === 'partner' ? 'partner' : 'customer';
+        const completedAtMs =
+          typeof r.completedAtMs === 'number' && Number.isFinite(r.completedAtMs)
+            ? r.completedAtMs
+            : Date.now();
+        nextEvents.push({
+          tripId,
+          userId,
+          role,
+          points: 1,
+          completedAtMs,
+        });
+      }
+      compStore.snapshot.pointEvents = nextEvents;
+    }
+
+    compStore.lastSyncedAtMs = Date.now();
+    writeCompStore(compStore);
+    runMonthlyCompetitionLockCheck(Date.now());
+    return res.json(buildCompStatusPayload(Date.now()));
+  });
+
+  app.get('/api/competition/pulse-state', async (req: Request, res: Response) => {
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const status = buildCompStatusPayload(Date.now());
+    const latestKey = status.latestLockedPeriod?.periodKey ?? null;
+    const seenKey = compStore.seenPulseByUser[authUser.uid] ?? null;
+    return res.json({
+      ok: true,
+      latestPeriodKey: latestKey,
+      lastSeenPeriodKey: seenKey,
+      hasSeenLatest: Boolean(!latestKey || seenKey === latestKey),
+    });
+  });
+
+  app.post('/api/competition/mark-pulse-seen', async (req: Request, res: Response) => {
+    const authUser = await verifyFirebaseUserBearer(req);
+    if (!authUser.ok) {
+      return res.status(authUser.status).json({ ok: false, message: authUser.message });
+    }
+    const periodKey = typeof req.body?.periodKey === 'string' ? req.body.periodKey.trim() : '';
+    if (!periodKey || !compStore.lockedPeriods[periodKey]) {
+      return res.status(400).json({ ok: false, message: 'Periode penguncian tidak valid.' });
+    }
+    compStore.seenPulseByUser[authUser.uid] = periodKey;
+    writeCompStore(compStore);
+    return res.json({ ok: true, periodKey });
+  });
+
+  // Run lock check immediately on server boot & every 30s (executes at 1st 18:00 WIB even with zero users online)
+  runMonthlyCompetitionLockCheck(Date.now());
+  setInterval(() => {
+    runMonthlyCompetitionLockCheck(Date.now());
+  }, 30_000).unref();
+
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`JIVLAY server listening on http://0.0.0.0:${PORT} (Main: /, Admin: /admin)`);
   });

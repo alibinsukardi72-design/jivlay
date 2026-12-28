@@ -22,12 +22,33 @@ import {
 } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
+import { fetchCompetitionStatus } from '../../services/competitionService';
 import { subscribePointEvents, type PointEventRecord } from '../../services/firebaseService';
-import { aggregatePointsByUser, formatLeaderboardPoints } from '../../utils/leaderboard';
+import {
+  type WinnerResetRecord,
+  aggregatePointsByUser,
+  formatLeaderboardPoints,
+} from '../../utils/leaderboard';
 import { compressProfilePhotoToDataUrl } from '../../utils/imageCompress';
 
-function useLiveUserPoints(firebaseUid: string | null, targetUserId: string): number {
+function useLiveUserPoints(
+  firebaseUid: string | null,
+  targetUserId: string
+): { ranking: number; lifetime: number } {
   const [events, setEvents] = useState<PointEventRecord[]>([]);
+  const [winnerResets, setWinnerResets] = useState<Record<string, WinnerResetRecord>>({});
+
+  useEffect(() => {
+    let active = true;
+    void fetchCompetitionStatus().then((res) => {
+      if (active && res?.winnerResets) {
+        setWinnerResets(res.winnerResets);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [firebaseUid]);
 
   useEffect(() => {
     if (!firebaseUid) {
@@ -44,9 +65,12 @@ function useLiveUserPoints(firebaseUid: string | null, targetUserId: string): nu
   }, [firebaseUid]);
 
   return useMemo(() => {
-    const map = aggregatePointsByUser(events);
-    return map[targetUserId]?.all ?? 0;
-  }, [events, targetUserId]);
+    const map = aggregatePointsByUser(events, new Date(), winnerResets);
+    return {
+      ranking: map[targetUserId]?.all ?? 0,
+      lifetime: map[targetUserId]?.lifetime ?? 0,
+    };
+  }, [events, targetUserId, winnerResets]);
 }
 
 export const ProfileScreen: React.FC = () => {
@@ -185,12 +209,20 @@ export const ProfileScreen: React.FC = () => {
               </div>
               <div className="p-2 rounded-xl bg-amber-500/10 ring-1 ring-inset ring-amber-400/20 min-w-0">
                 <p className="font-mono-num text-base sm:text-lg font-bold text-amber-300">
-                  {formatLeaderboardPoints(myPoints)}
+                  {formatLeaderboardPoints(myPoints.ranking)}
                 </p>
                 <p className="text-[11px] sm:text-xs text-amber-200/80 truncate">
-                  {pickText(lang, 'Poin', 'Points', 'النقاط')}
+                  {pickText(lang, 'Poin Peringkat', 'Ranking Pts', 'نقاط التصنيف')}
                 </p>
               </div>
+            </div>
+            <div className="flex items-center justify-between px-1 pt-1 text-xs">
+              <span className="text-slate-400">
+                {pickText(lang, 'Total Poin Seumur Hidup', 'Lifetime Total Points', 'إجمالي النقاط مدى الحياة')}
+              </span>
+              <span className="font-mono-num font-semibold text-white tabular-nums">
+                {formatLeaderboardPoints(myPoints.lifetime)} poin
+              </span>
             </div>
           </section>
 
@@ -724,12 +756,20 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
             </div>
             <div className="min-w-0">
               <p className="font-mono-num text-base font-bold text-amber-300">
-                {formatLeaderboardPoints(otherPoints)}
+                {formatLeaderboardPoints(otherPoints.ranking)}
               </p>
               <p className="text-[11px] sm:text-xs text-amber-200/80 truncate">
-                {pickText(lang, 'Poin', 'Points', 'النقاط')}
+                {pickText(lang, 'Poin Peringkat', 'Ranking Pts', 'نقاط التصنيف')}
               </p>
             </div>
+          </div>
+          <div className="flex items-center justify-between px-1 pt-1 text-xs">
+            <span className="text-slate-400">
+              {pickText(lang, 'Total Poin Seumur Hidup', 'Lifetime Total Points', 'إجمالي النقاط مدى الحياة')}
+            </span>
+            <span className="font-mono-num font-semibold text-white tabular-nums">
+              {formatLeaderboardPoints(otherPoints.lifetime)} poin
+            </span>
           </div>
         </div>
 

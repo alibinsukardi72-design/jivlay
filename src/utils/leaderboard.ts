@@ -20,10 +20,95 @@ export interface LeaderboardEntry {
   rank: number;
 }
 
+export const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export interface LockedWinnerSnapshot {
+  uid: string;
+  name: string;
+  initials: string;
+  avatarUrl?: string;
+  accentGradient: string;
+  points: number;
+  rank: number;
+  role: 'customer' | 'partner';
+}
+
+export interface LockedCompetitionPeriod {
+  periodKey: string;
+  label: string;
+  boundaryAtMs: number;
+  lockedAtMs: number;
+  lockedAtIso: string;
+  topCustomers: LockedWinnerSnapshot[];
+  topPartners: LockedWinnerSnapshot[];
+}
+
+export interface WinnerResetRecord {
+  uid: string;
+  resetAfterMs: number;
+  periodKey: string;
+  role: 'customer' | 'partner';
+  rank: number;
+}
+
+export interface CompetitionStatusResponse {
+  ok: boolean;
+  serverNowMs: number;
+  currentPeriodKey: string;
+  currentPeriodLabel: string;
+  nextLockAtMs: number;
+  nextLockAtIso: string;
+  nextLockLabel: string;
+  latestLockedPeriod: LockedCompetitionPeriod | null;
+  lockedPeriods: LockedCompetitionPeriod[];
+  winnerResets: Record<string, WinnerResetRecord>;
+}
+
+const MONTH_NAMES_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+export function formatWibDateTime(ms: number): string {
+  try {
+    const formatted = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(ms));
+    return `${formatted} WIB`;
+  } catch {
+    return `${new Date(ms + WIB_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ')} WIB`;
+  }
+}
+
+export function getPeriodLabelFromKey(periodKey: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(periodKey);
+  if (!m) return periodKey;
+  const year = Number(m[1]);
+  const monthIdx = Number(m[2]) - 1;
+  return `${MONTH_NAMES_ID[monthIdx] || m[2]} ${year}`;
+}
+
 export interface UserPointsSummary {
   all: number;
   daily: number;
   weekly: number;
+  lifetime: number;
 }
 
 export function getLocalDateKey(now = new Date()): string {
@@ -60,11 +145,14 @@ export function formatLeaderboardPoints(points: number): string {
 
 /**
  * Single source of truth aggregator from immutable `point_events` docs.
- * Guarantees idempotency per (tripId, role) and exact period bucketing by trip completion timestamp.
+ * - `lifetime`: ALWAYS sums all events across all time (never reset for anyone).
+ * - `all` / `daily` / `weekly`: active ranking points respecting `winnerResets[userId].resetAfterMs`
+ *   so ONLY the locked Top 3 Customer & Top 3 Partner reset to 0 after lock time.
  */
 export function aggregatePointsByUser(
   events: PointEventRecord[],
-  now = new Date()
+  now = new Date(),
+  winnerResets?: Record<string, WinnerResetRecord>
 ): Record<string, UserPointsSummary> {
   const startOfTodayMs = getStartOfLocalDayMs(now);
   const startOfWeekMs = startOfTodayMs - 6 * 24 * 60 * 60 * 1000;
@@ -78,9 +166,16 @@ export function aggregatePointsByUser(
     seenKeys.add(dedupeKey);
 
     if (!totals[ev.userId]) {
-      totals[ev.userId] = { all: 0, daily: 0, weekly: 0 };
+      totals[ev.userId] = { all: 0, daily: 0, weekly: 0, lifetime: 0 };
     }
     const pts = Math.max(0, Math.floor(ev.points || 0));
+    totals[ev.userId].lifetime += pts;
+
+    const resetAfterMs = winnerResets?.[ev.userId]?.resetAfterMs ?? 0;
+    if (ev.completedAtMs <= resetAfterMs) {
+      continue;
+    }
+
     totals[ev.userId].all += pts;
     if (ev.completedAtMs >= startOfWeekMs) {
       totals[ev.userId].weekly += pts;

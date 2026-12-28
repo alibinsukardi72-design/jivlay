@@ -749,6 +749,25 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /competition_periods/{periodKey} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(periodKey) && isActiveAdmin() &&
+        incoming().keys().hasAll(['periodKey', 'label', 'boundaryAtMs', 'lockedAtMs', 'lockedAtIso', 'topCustomers', 'topPartners']) &&
+        incoming().periodKey == periodKey &&
+        incoming().topCustomers is list && incoming().topCustomers.size() <= 3 &&
+        incoming().topPartners is list && incoming().topPartners.size() <= 3;
+      allow update, delete: if false;
+    }
+
+    match /competition_seen/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create, update: if isValidId(userId) && isOwner(userId) &&
+        incoming().keys().hasOnly(['lastSeenPeriodKey', 'updatedAt']) &&
+        incoming().lastSeenPeriodKey is string && incoming().lastSeenPeriodKey.size() <= 32;
+      allow delete: if false;
+    }
+
     match /orders/{orderId} {
       allow get, list: if canReadLocationData() ||
         hasRole(['finance_admin']) ||

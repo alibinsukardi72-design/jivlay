@@ -57,9 +57,15 @@ import {
   subscribePricingConfig,
 } from '../../services/firebaseService';
 import {
+  fetchCompetitionStatus,
+  mirrorLockedPeriodsToFirestoreAdmin,
+} from '../../services/competitionService';
+import {
+  type CompetitionStatusResponse,
   aggregatePointsByUser,
   formatLeaderboardPoints,
   formatPartnerCustomerRatio,
+  formatWibDateTime,
   shouldWarnTooManyPartners,
 } from '../../utils/leaderboard';
 
@@ -71,7 +77,7 @@ interface GenericRow {
   [key: string]: unknown;
 }
 
-type AdminTab = 'users' | 'posts' | 'reports' | 'pricing' | 'wallet';
+type AdminTab = 'users' | 'winners' | 'posts' | 'reports' | 'pricing' | 'wallet';
 type PricingInputMap = Record<ServiceRateKey, { perKm: string; minFare: string }>;
 
 function makeDefaultPricingInputs(): PricingInputMap {
@@ -109,6 +115,7 @@ export const StandaloneAdminPage: React.FC = () => {
   const [driversList, setDriversList] = useState<GenericRow[]>([]);
   const [phoneByUid, setPhoneByUid] = useState<Record<string, string>>({});
   const [pointEvents, setPointEvents] = useState<PointEventRecord[]>([]);
+  const [competitionStatus, setCompetitionStatus] = useState<CompetitionStatusResponse | null>(null);
   const [userCategoryTab, setUserCategoryTab] = useState<'all' | 'customer' | 'partner'>('all');
   const [userSearch, setUserSearch] = useState('');
   const [sortByPoints, setSortByPoints] = useState(true);
@@ -215,6 +222,13 @@ export const StandaloneAdminPage: React.FC = () => {
         // non-blocking
       }
     );
+    void fetchCompetitionStatus().then((res) => {
+      if (!res) return;
+      setCompetitionStatus(res);
+      if (res.lockedPeriods.length > 0) {
+        void mirrorLockedPeriodsToFirestoreAdmin(res.lockedPeriods);
+      }
+    });
     return () => {
       unsubWallet();
       unsubComm();
@@ -403,7 +417,10 @@ export const StandaloneAdminPage: React.FC = () => {
     }
   }, [isAdmin, loadDashboardData]);
 
-  const pointsByUser = useMemo(() => aggregatePointsByUser(pointEvents), [pointEvents]);
+  const pointsByUser = useMemo(
+    () => aggregatePointsByUser(pointEvents, new Date(), competitionStatus?.winnerResets),
+    [pointEvents, competitionStatus]
+  );
 
   const classifiedUsers = useMemo(() => {
     const verifiedPartnerIds = new Set<string>();
@@ -426,6 +443,7 @@ export const StandaloneAdminPage: React.FC = () => {
         phone: string;
         isPartner: boolean;
         points: number;
+        lifetimePoints: number;
         joinedAtMs: number;
         isBlocked: boolean;
         __col: string;
@@ -454,6 +472,7 @@ export const StandaloneAdminPage: React.FC = () => {
           phone: rowPhone,
           isPartner,
           points: pointsByUser[uid]?.all ?? 0,
+          lifetimePoints: pointsByUser[uid]?.lifetime ?? 0,
           joinedAtMs: joinedMs,
           isBlocked,
           __col: row.__col,
@@ -486,6 +505,7 @@ export const StandaloneAdminPage: React.FC = () => {
         phone: String(phoneByUid[d.id] || ''),
         isPartner: d.verificationStatus === 'approved',
         points: pointsByUser[d.id]?.all ?? 0,
+        lifetimePoints: pointsByUser[d.id]?.lifetime ?? 0,
         joinedAtMs:
           firestoreTimestampToMs(d.createdAt) ?? firestoreTimestampToMs(d.updatedAt) ?? Number.MAX_SAFE_INTEGER,
         isBlocked: d.accountStatus === 'banned' || d.accountStatus === 'suspended',
@@ -880,6 +900,10 @@ export const StandaloneAdminPage: React.FC = () => {
             { id: 'wallet' as AdminTab, label: `Wallet Admin & Komisi (${commissionHistory.length})` },
             { id: 'pricing' as AdminTab, label: 'Harga & Komisi (%)' },
             { id: 'users' as AdminTab, label: `Daftar User (${classifiedUsers.length})` },
+            {
+              id: 'winners' as AdminTab,
+              label: `Pemenang Periode (${competitionStatus?.lockedPeriods.length ?? 0})`,
+            },
             { id: 'posts' as AdminTab, label: `Moderasi Konten (${postsList.length})` },
             { id: 'reports' as AdminTab, label: `Laporan (${reportsList.length})` },
           ].map((t) => (
@@ -993,7 +1017,10 @@ export const StandaloneAdminPage: React.FC = () => {
                           <td className="p-4 text-right">
                             <span className="inline-flex items-center gap-1 font-semibold text-amber-300 tabular-nums">
                               <Trophy className="w-3.5 h-3.5" />
-                              {formatLeaderboardPoints(u.points)} poin
+                              {formatLeaderboardPoints(u.points)} peringkat
+                            </span>
+                            <span className="block text-[11px] text-slate-400 tabular-nums mt-0.5">
+                              {formatLeaderboardPoints(u.lifetimePoints)} seumur hidup
                             </span>
                           </td>
                           <td className="p-4">
@@ -1035,6 +1062,104 @@ export const StandaloneAdminPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+
+          {tab === 'winners' && (
+            <div className="p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div>
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-amber-300" />
+                    Arsip Pemenang Periode Terkunci
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Jadwal penguncian otomatis server: setiap tanggal 1 pukul 18.00 WIB (Asia/Jakarta).
+                  </p>
+                </div>
+                {competitionStatus?.nextLockLabel && (
+                  <span className="text-xs font-medium text-amber-200 tabular-nums">
+                    Penguncian berikutnya: {competitionStatus.nextLockLabel}
+                  </span>
+                )}
+              </div>
+
+              {!competitionStatus || competitionStatus.lockedPeriods.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  Belum ada periode yang terkunci. Hasil penguncian pertama akan muncul otomatis di sini.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {competitionStatus.lockedPeriods.map((period) => (
+                    <div
+                      key={period.periodKey}
+                      className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                        <h3 className="text-sm font-bold text-white">Periode {period.label}</h3>
+                        <span className="text-[11px] text-amber-200 inline-flex items-center gap-1 tabular-nums">
+                          <Lock className="w-3 h-3" />
+                          Dikunci: {formatWibDateTime(period.boundaryAtMs)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs font-semibold text-amber-300 mb-2">
+                            Top 3 Customer ({period.topCustomers.length})
+                          </p>
+                          {period.topCustomers.length === 0 ? (
+                            <p className="text-xs text-slate-500">Tidak ada pemenang customer.</p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {period.topCustomers.map((w) => (
+                                <div
+                                  key={w.uid}
+                                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-b-0"
+                                >
+                                  <div className="min-w-0 flex items-center gap-2">
+                                    <span className="font-bold text-amber-300 w-5 shrink-0">#{w.rank}</span>
+                                    <span className="text-white truncate">{w.name}</span>
+                                  </div>
+                                  <span className="font-mono-num text-slate-300 tabular-nums shrink-0">
+                                    {formatLeaderboardPoints(w.points)} poin
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div>
+                          <p className="text-xs font-semibold text-violet-300 mb-2">
+                            Top 3 Partner ({period.topPartners.length})
+                          </p>
+                          {period.topPartners.length === 0 ? (
+                            <p className="text-xs text-slate-500">Tidak ada pemenang partner.</p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {period.topPartners.map((w) => (
+                                <div
+                                  key={w.uid}
+                                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-b-0"
+                                >
+                                  <div className="min-w-0 flex items-center gap-2">
+                                    <span className="font-bold text-violet-300 w-5 shrink-0">#{w.rank}</span>
+                                    <span className="text-white truncate">{w.name}</span>
+                                  </div>
+                                  <span className="font-mono-num text-slate-300 tabular-nums shrink-0">
+                                    {formatLeaderboardPoints(w.points)} poin
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

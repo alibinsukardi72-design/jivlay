@@ -247,6 +247,8 @@
     "/pricing_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Pricing & commission settings." },
     "/security_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Security configuration." },
     "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: App configuration." },
-    "/system_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: System configuration." }
+    "/system_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: System configuration." },
+    "/competition_periods/{periodKey}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "App JIVLAY: Immutable locked monthly competition winner snapshots." },
+    "/competition_seen/{userId}": { "schema": { "$ref": "#/entities/UserSettings" }, "description": "App JIVLAY: Per-user seen state for winner heartbeat pulse." }
   }
 }

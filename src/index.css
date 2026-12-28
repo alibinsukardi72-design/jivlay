@@ -326,10 +326,45 @@
   animation: jivlayGpsPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+@keyframes jivlayHeartbeat {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+  }
+  14% {
+    transform: scale(1.09);
+    box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.45);
+  }
+  28% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.25);
+  }
+  42% {
+    transform: scale(1.07);
+    box-shadow: 0 0 12px 3px rgba(251, 191, 36, 0.4);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+  }
+}
+
+.jivlay-winner-heartbeat {
+  animation: jivlayHeartbeat 1.25s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jivlay-gps-halo {
     animation: none;
     opacity: 0.32;
+  }
+  .jivlay-winner-heartbeat {
+    animation: none;
   }
   *,
   *::before,
