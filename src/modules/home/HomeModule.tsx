@@ -306,7 +306,7 @@ export const HomeScreen: React.FC = () => {
   return (
     <div className="relative w-full max-w-full h-full overflow-hidden">
       {/* Unified Floating Pill Top Bar */}
-      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.25rem)] pb-0 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.125rem)] pb-0 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
         <div className="w-full max-w-full min-w-0 min-h-[46px] flex items-center gap-0">
           <button
             type="button"
@@ -374,26 +374,28 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.375rem)] pb-[calc(var(--safe-bottom,0px)+6.5rem)] lg:pb-10 pl-safe pr-safe">
-        <div className="w-full max-w-full px-3 sm:px-5 pt-0.5 pb-2.5 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+4.25rem)] lg:pb-10 pl-safe pr-safe">
+        <div className="w-full max-w-full px-0 lg:px-5 pt-0.5 pb-2.5 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
           {/* Primary Social Feed Column */}
-          <div className="lg:col-span-8 min-w-0 max-w-full space-y-4">
+          <div className="lg:col-span-8 min-w-0 max-w-full space-y-3">
             {/* Post Composer Trigger */}
-            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
-              <div className="flex items-center gap-3">
-                <Avatar user={currentUser} size="sm" />
-                <button
-                  type="button"
-                  onClick={() => setComposerOpen(true)}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
-                >
-                  {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
-                </button>
-              </div>
-            </section>
+            <div className="px-3 sm:px-4 lg:px-0">
+              <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar user={currentUser} size="sm" />
+                  <button
+                    type="button"
+                    onClick={() => setComposerOpen(true)}
+                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
+                  >
+                    {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
+                  </button>
+                </div>
+              </section>
+            </div>
 
             {/* Feed Header */}
-            <div className="flex items-center justify-between px-1 text-xs text-slate-400">
+            <div className="flex items-center justify-between px-3 sm:px-4 lg:px-1 text-xs text-slate-400">
               <span>{pickText(lang, 'Aliran Beranda', 'Home Feed', 'آخر المنشورات')}</span>
               <button
                 type="button"
@@ -405,7 +407,7 @@ export const HomeScreen: React.FC = () => {
             </div>
 
             {/* Mixed Vertical Social Feed (Bagian 4.D) */}
-            <div className="space-y-4">
+            <div className="divide-y divide-white/10 border-y border-white/10">
               {posts.map((post) => {
                 const rawAuthor = users[post.authorId];
                 const author = rawAuthor
@@ -459,7 +461,7 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {/* Right Sidebar Quick Mobility Shortcut on Desktop */}
-          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+          <aside className="lg:col-span-4 px-3 sm:px-4 lg:px-0 space-y-4 lg:sticky lg:top-20">
             <section className="rounded-2xl crystal-glass p-4 space-y-3">
               <h2 className="font-display text-sm font-semibold text-white">
                 {pickText(lang, 'Layanan JIVLAY', 'JIVLAY Services', 'خدمات JIVLAY')}
@@ -850,10 +852,10 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
   }[post.type];
 
   return (
-    <article className="w-full max-w-full min-w-0 rounded-2xl crystal-glass overflow-hidden">
-      <div className="px-3 py-3.5 sm:p-4 space-y-3 min-w-0 max-w-full">
+    <article className="w-full max-w-full min-w-0 bg-transparent rounded-none shadow-none border-0">
+      <div className="py-3.5 space-y-3 min-w-0 max-w-full">
         {/* Post Header */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="px-3 sm:px-4 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onOpenAuthor}
@@ -906,7 +908,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           if (textBg && textBg.id !== 'none' && !post.imageUrl && !linkedVideo) {
             return (
               <div
-                className={`min-h-[180px] w-full rounded-2xl p-6 flex items-center justify-center shadow-md ${textBg.cardClass}`}
+                className={`min-h-[180px] w-full rounded-none p-6 flex items-center justify-center shadow-none ${textBg.cardClass}`}
               >
                 <p
                   className={`text-base leading-relaxed text-center whitespace-pre-line break-words ${
@@ -920,7 +922,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           }
           return (
             <p
-              className={`text-sm leading-relaxed whitespace-pre-line break-words ${
+              className={`px-3 sm:px-4 text-sm leading-relaxed whitespace-pre-line break-words ${
                 textFont?.fontClass ?? ''
               } ${textColor?.textClass ?? 'text-slate-200'}`}
             >
@@ -931,11 +933,11 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
 
         {/* Photo Attachment */}
         {post.imageUrl && (
-          <div className="rounded-xl overflow-hidden border border-white/[0.08]">
+          <div className="w-full rounded-none overflow-hidden border-0">
             <SmartImage
               src={post.imageUrl}
               alt="Foto postingan"
-              className="w-full max-h-96 object-cover"
+              className="w-full max-h-96 object-cover rounded-none"
             />
           </div>
         )}
@@ -945,13 +947,13 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           <button
             type="button"
             onClick={onOpenVideo}
-            className="w-full relative rounded-2xl overflow-hidden border border-white/10 group text-left"
+            className="w-full block relative rounded-none overflow-hidden border-0 group text-left"
           >
             <div className="aspect-[16/10] sm:aspect-[16/9] w-full relative">
               <SmartImage
                 src={linkedVideo.thumbnailUrl}
                 alt={linkedVideo.title}
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                className="w-full h-full object-cover rounded-none group-hover:scale-[1.02] transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
               <div className="absolute inset-0 flex items-center justify-center">
@@ -974,7 +976,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
         )}
 
         {/* Action Footer */}
-        <div className="pt-2 border-t border-white/[0.07] w-full max-w-full min-w-0 flex items-center justify-between gap-1 sm:gap-2">
+        <div className="px-3 sm:px-4 pt-2 border-t border-white/[0.07] w-full max-w-full min-w-0 flex items-center justify-between gap-1 sm:gap-2">
           <button
             type="button"
             onClick={onToggleLike}

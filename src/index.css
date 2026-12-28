@@ -168,11 +168,9 @@
     0 0 0 1px rgba(236, 72, 153, 0.12) inset;
 }
 
-/* Unified JIVLAY Floating Pill Chrome (consistent across headers, icons, video controls, captions, and bottom nav) */
+/* Unified JIVLAY Pill Chrome (solid opaque dark purple matching theme) */
 .jivlay-pill {
-  background: rgba(24, 13, 48, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: #180d30;
   border: 1px solid rgba(196, 181, 253, 0.32);
   box-shadow:
     0 8px 24px -8px rgba(7, 4, 24, 0.65),
@@ -181,9 +179,7 @@
 }
 
 .jivlay-pill-interactive {
-  background: rgba(24, 13, 48, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: #180d30;
   border: 1px solid rgba(196, 181, 253, 0.32);
   box-shadow:
     0 8px 24px -8px rgba(7, 4, 24, 0.65),
@@ -193,7 +189,7 @@
 }
 
 .jivlay-pill-interactive:hover {
-  background: rgba(36, 19, 72, 0.85);
+  background: #241348;
   border-color: rgba(216, 180, 254, 0.48);
 }
 

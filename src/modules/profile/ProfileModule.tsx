@@ -135,9 +135,10 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </header>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] lg:pb-10 pl-safe pr-safe">
-        <div className="w-full px-3 sm:px-5 py-4 space-y-5">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+4.25rem)] lg:pb-10 pl-safe pr-safe">
+        <div className="w-full py-4 space-y-5">
           {/* Profile Header Card */}
+          <div className="px-3 sm:px-5">
           <section className="rounded-3xl crystal-glass p-5 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -225,8 +226,10 @@ export const ProfileScreen: React.FC = () => {
               </span>
             </div>
           </section>
+          </div>
 
           {/* Clean Profile Tabs: Posts & Videos only */}
+          <div className="px-3 sm:px-5">
           <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl crystal-glass">
             {[
               {
@@ -250,10 +253,11 @@ export const ProfileScreen: React.FC = () => {
               </button>
             ))}
           </div>
+          </div>
 
           {/* Tab Content */}
           {activeTab === 'posts' && (
-            <div className="space-y-3">
+            <div className={myPosts.length === 0 ? 'px-3 sm:px-5' : 'divide-y divide-white/10 border-y border-white/10'}>
               {myPosts.length === 0 ? (
                 <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
                   <p className="text-sm text-slate-400">
@@ -274,14 +278,14 @@ export const ProfileScreen: React.FC = () => {
                 </div>
               ) : (
                 myPosts.map((p) => (
-                  <div key={p.id} className="rounded-2xl crystal-glass p-4 space-y-2">
-                    <p className="text-xs text-slate-400">{p.timestamp}</p>
-                    <p className="text-sm text-slate-200">{p.content}</p>
+                  <div key={p.id} className="w-full bg-transparent rounded-none shadow-none py-3.5 space-y-2.5">
+                    <p className="px-3 sm:px-5 text-xs text-slate-400">{p.timestamp}</p>
+                    <p className="px-3 sm:px-5 text-sm text-slate-200 whitespace-pre-line break-words">{p.content}</p>
                     {p.imageUrl && (
                       <SmartImage
                         src={p.imageUrl}
                         alt={pickText(lang, 'Postingan saya', 'My post', 'منشوري')}
-                        className="w-full max-h-64 rounded-xl object-cover"
+                        className="w-full max-h-96 rounded-none object-cover"
                       />
                     )}
                   </div>
@@ -291,7 +295,7 @@ export const ProfileScreen: React.FC = () => {
           )}
 
           {activeTab === 'videos' && (
-            <div className="space-y-3">
+            <div className="px-3 sm:px-5 space-y-3">
               {myVideos.length === 0 ? (
                 <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
                   <PlaySquare className="w-7 h-7 text-violet-300 mx-auto" />
@@ -649,7 +653,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
           </button>
         }
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-[calc(var(--safe-bottom,0px)+2rem)]">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] px-4 sm:px-6 space-y-5 pb-[calc(var(--safe-bottom,0px)+4.25rem)] lg:pb-10 pl-safe pr-safe">
         <div className="rounded-3xl crystal-glass p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -795,16 +799,16 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
         </div>
 
         {tab === 'posts' && (
-          <div className="space-y-3">
+          <div className={userPosts.length === 0 ? '' : '-mx-4 sm:-mx-6 divide-y divide-white/10 border-y border-white/10'}>
             {userPosts.length === 0 ? (
               <div className="rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
                 {pickText(lang, 'Belum ada postingan.', 'No posts yet.', 'لا توجد منشورات بعد.')}
               </div>
             ) : (
               userPosts.map((p) => (
-                <div key={p.id} className="rounded-2xl crystal-glass p-4 space-y-2">
+                <div key={p.id} className="w-full bg-transparent rounded-none shadow-none px-4 sm:px-6 py-3.5 space-y-2">
                   <p className="text-xs text-slate-400">{p.timestamp}</p>
-                  <p className="text-sm text-slate-200">{p.content}</p>
+                  <p className="text-sm text-slate-200 whitespace-pre-line break-words">{p.content}</p>
                 </div>
               ))
             )}
