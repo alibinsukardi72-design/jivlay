@@ -374,8 +374,8 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+4.25rem)] lg:pb-10 pl-safe pr-safe">
-        <div className="w-full max-w-full px-0 lg:px-5 pt-0.5 pb-2.5 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 pl-safe pr-safe">
+        <div className="w-full max-w-full px-0 lg:px-5 pt-0.5 pb-0 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-5 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full space-y-3">
             {/* Post Composer Trigger */}
@@ -407,7 +407,7 @@ export const HomeScreen: React.FC = () => {
             </div>
 
             {/* Mixed Vertical Social Feed (Bagian 4.D) */}
-            <div className="divide-y divide-white/10 border-y border-white/10">
+            <div className="divide-y divide-white/10 border-t border-white/10 lg:border-y">
               {posts.map((post) => {
                 const rawAuthor = users[post.authorId];
                 const author = rawAuthor
@@ -461,8 +461,8 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {/* Right Sidebar Quick Mobility Shortcut on Desktop */}
-          <aside className="lg:col-span-4 px-3 sm:px-4 lg:px-0 space-y-4 lg:sticky lg:top-20">
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
+          <aside className="lg:col-span-4 px-0 space-y-0 lg:space-y-4 lg:sticky lg:top-20">
+            <section className="w-full bg-transparent rounded-none shadow-none border-y border-white/10 px-3 sm:px-4 py-4 space-y-3 lg:rounded-2xl lg:border lg:border-white/[0.13] lg:bg-white/[0.06] lg:backdrop-blur-xl">
               <h2 className="font-display text-sm font-semibold text-white">
                 {pickText(lang, 'Layanan JIVLAY', 'JIVLAY Services', 'خدمات JIVLAY')}
               </h2>
