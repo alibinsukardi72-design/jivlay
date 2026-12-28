@@ -323,38 +323,38 @@ export const HomeScreen: React.FC = () => {
             </div>
           </button>
 
-          <div className="flex-1 min-w-0 h-[28px] px-1 pl-2 sm:pl-3 jivlay-pill flex items-center justify-between gap-0.5 sm:gap-1 pointer-events-auto overflow-hidden">
+          <div className="flex-1 min-w-0 h-[46px] px-1 pl-2 sm:pl-3 jivlay-pill flex items-center justify-between gap-1 pointer-events-auto overflow-hidden">
             <button
               type="button"
               onClick={() => navigate({ screen: 'leaderboard' })}
               aria-label={pickText(lang, 'Buka halaman Peringkat Populer', 'Open Popular Rankings', 'فتح صفحة التصنيف الشائع')}
-              className="min-w-0 h-full px-1 sm:px-2 rounded-full flex items-center gap-1 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer"
+              className="min-w-0 h-full px-1 sm:px-2.5 rounded-full flex items-center gap-1 sm:gap-1.5 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer"
             >
-              <Trophy className="w-3 h-3 text-amber-300 shrink-0" />
-              <span className="text-[10px] sm:text-[11px] font-semibold leading-none whitespace-nowrap">
+              <Trophy className="w-3.5 h-3.5 min-[360px]:w-4 min-[360px]:h-4 sm:w-[18px] sm:h-[18px] text-amber-300 shrink-0" />
+              <span className="text-[12px] min-[360px]:text-[14px] sm:text-[15px] font-semibold leading-none whitespace-nowrap">
                 Pengguna Populer
               </span>
             </button>
 
-            <div className="flex items-center gap-0.5 shrink-0 h-full">
+            <div className="flex items-center gap-0.5 min-[360px]:gap-1 shrink-0 h-full">
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'search' })}
                 aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
-                className="w-6 h-6 sm:w-7 sm:h-6 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="w-8 min-[360px]:w-9 sm:w-10 h-full rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
-                <Search className="w-3.5 h-3.5 shrink-0" />
+                <Search className="w-5 h-5 shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'notifications' })}
                 aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
-                className="relative w-6 h-6 sm:w-7 sm:h-6 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="relative w-8 min-[360px]:w-9 sm:w-10 h-full rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
-                <Bell className="w-3.5 h-3.5 shrink-0" />
+                <Bell className="w-5 h-5 shrink-0" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-0 end-0 min-w-[12px] h-[12px] px-0.5 rounded-full bg-violet-500 text-[8px] font-bold text-white flex items-center justify-center leading-none font-mono-num ring-1 ring-[#180d30]">
+                  <span className="absolute top-1 end-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-violet-500 text-[9px] font-bold text-white flex items-center justify-center leading-none font-mono-num ring-1 ring-[#180d30]">
                     {unreadNotificationsCount}
                   </span>
                 )}
@@ -364,9 +364,9 @@ export const HomeScreen: React.FC = () => {
                 type="button"
                 onClick={() => navigate({ screen: 'settings' })}
                 aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
-                className="w-6 h-6 sm:w-7 sm:h-6 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="w-8 min-[360px]:w-9 sm:w-10 h-full rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
-                <Menu className="w-3.5 h-3.5 shrink-0" />
+                <Menu className="w-5 h-5 shrink-0" />
               </button>
             </div>
           </div>
