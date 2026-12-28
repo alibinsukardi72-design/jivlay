@@ -308,7 +308,7 @@ export const HomeScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden">
       {/* Unified Floating Pill Top Bar */}
-      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
+      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.25rem)] pb-0 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
         <div className="w-full max-w-full min-w-0 min-h-[48px] flex items-center justify-between gap-2">
           <button
             type="button"
@@ -375,33 +375,33 @@ export const HomeScreen: React.FC = () => {
         </div>
       </header>
 
+      {/* Floating Popular Ranking Pill — pinned tightly beneath topbar, never scrolls away */}
+      <div className="absolute top-[calc(var(--safe-top,0px)+3.375rem)] left-0 right-0 z-20 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 pointer-events-none">
+        <PopularRankingCard
+          users={users}
+          firebaseUid={firebaseUid}
+          onOpenFullLeaderboard={() => navigate({ screen: 'leaderboard' })}
+        />
+      </div>
+
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full pt-[calc(var(--safe-top,0px)+3.75rem)] pb-[calc(var(--safe-bottom,0px)+6.5rem)] lg:pb-10 pl-safe pr-safe">
-        <div className="w-full max-w-full px-3 sm:px-5 pt-0.5 pb-2.5 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full pt-[calc(var(--safe-top,0px)+6.75rem)] pb-[calc(var(--safe-bottom,0px)+6.5rem)] lg:pb-10 pl-safe pr-safe">
+        <div className="w-full max-w-full px-3 sm:px-5 pt-1 pb-2.5 lg:pt-1.5 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full space-y-4">
-            <div className="space-y-2">
-              {/* Popular Ranking Card (Customer & Partner Populer Top 3) */}
-              <PopularRankingCard
-                users={users}
-                firebaseUid={firebaseUid}
-                onOpenFullLeaderboard={() => navigate({ screen: 'leaderboard' })}
-              />
-
-              {/* Post Composer Trigger */}
-              <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar user={currentUser} size="sm" />
-                  <button
-                    type="button"
-                    onClick={() => setComposerOpen(true)}
-                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
-                  >
-                    {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
-                  </button>
-                </div>
-              </section>
-            </div>
+            {/* Post Composer Trigger */}
+            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
+              <div className="flex items-center gap-3">
+                <Avatar user={currentUser} size="sm" />
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
+                >
+                  {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
+                </button>
+              </div>
+            </section>
 
             {/* Feed Header */}
             <div className="flex items-center justify-between px-1 text-xs text-slate-400">

@@ -13,9 +13,8 @@ import {
   type LeaderboardPeriod,
   aggregatePointsByUser,
   buildLeaderboardLists,
-  dismissLeaderboardCardForToday,
+  clearLeaderboardCardDismissal,
   formatLeaderboardPoints,
-  isLeaderboardCardDismissedToday,
 } from '../../utils/leaderboard';
 
 function useLiveLeaderboardSources(firebaseUid: string | null): {
@@ -115,8 +114,12 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
   firebaseUid,
   onOpenFullLeaderboard,
 }) => {
-  const [dismissed, setDismissed] = useState<boolean>(() => isLeaderboardCardDismissedToday());
   const { verifiedPartners, pointEvents } = useLiveLeaderboardSources(firebaseUid);
+
+  // Clear any previously saved dismissal flag so the pill always shows (even across login/logout)
+  useEffect(() => {
+    clearLeaderboardCardDismissal();
+  }, [firebaseUid]);
 
   const pointsMap = useMemo(() => aggregatePointsByUser(pointEvents), [pointEvents]);
 
@@ -124,14 +127,6 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
     () => buildLeaderboardLists(users, verifiedPartners, pointsMap, 'all', 3),
     [users, verifiedPartners, pointsMap]
   );
-
-  if (dismissed) return null;
-
-  const handleDismiss = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    dismissLeaderboardCardForToday();
-    setDismissed(true);
-  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -148,16 +143,16 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
     ];
 
     return (
-      <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-1">
+      <div className="flex items-center justify-center gap-2 mt-1">
         {slots.map((entry, idx) => {
           const slotRank = idx + 1;
           if (!entry) {
             return (
               <div
                 key={`empty-${slotRank}`}
-                className="w-8 h-8 rounded-full bg-slate-700/75 shrink-0 flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-slate-700/80 shrink-0 flex items-center justify-center"
               >
-                <span className="text-[11px] font-semibold text-slate-300 select-none font-mono-num tabular-nums">
+                <span className="text-[10px] font-semibold text-slate-300 select-none font-mono-num tabular-nums">
                   {slotRank}
                 </span>
               </div>
@@ -168,7 +163,7 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
             <div key={entry.uid} className="shrink-0">
               <RankingAvatar
                 entry={entry}
-                sizeClass="w-8 h-8"
+                sizeClass="w-7 h-7"
                 ringClass={getAvatarRingClass(entry.rank)}
               />
             </div>
@@ -185,39 +180,23 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
       onClick={onOpenFullLeaderboard}
       onKeyDown={handleKeyDown}
       aria-label="Buka halaman peringkat populer lengkap"
-      className="relative w-full max-w-full min-w-0 rounded-full crystal-glass overflow-hidden cursor-pointer active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+      className="relative w-full max-w-full min-w-0 jivlay-pill overflow-hidden cursor-pointer active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 pointer-events-auto"
     >
-      {/* Close X button — hides card until next calendar day */}
-      <button
-        type="button"
-        onClick={handleDismiss}
-        aria-label="Tutup kartu peringkat populer"
-        className="absolute top-1/2 -translate-y-1/2 right-1.5 z-10 w-6 h-6 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/15 active:scale-95 transition-colors cursor-pointer"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
-
-      {/* Two strictly side-by-side columns */}
+      {/* Two strictly symmetric side-by-side columns */}
       <div className="grid grid-cols-2 divide-x divide-white/10">
-        {/* Left: customer populer */}
-        <div className="min-w-0 pl-3 pr-2 sm:px-4 py-1.5 flex flex-col items-center">
-          <div className="flex items-center justify-center gap-1 min-w-0 max-w-full">
-            <Trophy className="w-3 h-3 text-amber-300 shrink-0" />
-            <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">
-              customer populer
-            </h2>
-          </div>
+        {/* Left: Customer */}
+        <div className="min-w-0 px-2 py-1 flex flex-col items-center justify-center">
+          <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">
+            Customer
+          </h2>
           {renderTopThree(customers)}
         </div>
 
-        {/* Right: partner populer */}
-        <div className="min-w-0 pl-2 pr-7 sm:pl-4 sm:pr-9 py-1.5 flex flex-col items-center">
-          <div className="flex items-center justify-center gap-1 min-w-0 max-w-full">
-            <Trophy className="w-3 h-3 text-violet-300 shrink-0" />
-            <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">
-              partner populer
-            </h2>
-          </div>
+        {/* Right: Partner */}
+        <div className="min-w-0 px-2 py-1 flex flex-col items-center justify-center">
+          <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">
+            Partner
+          </h2>
           {renderTopThree(partners)}
         </div>
       </div>
@@ -358,7 +337,14 @@ export const LeaderboardScreen: React.FC = () => {
           Peringkat Populer
         </h1>
 
-        <div className="w-[44px] shrink-0" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={handleBack}
+          aria-label="Tutup peringkat populer"
+          className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white active:scale-95 shrink-0 cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </header>
 
       {/* Period Filter — applies simultaneously to both columns */}

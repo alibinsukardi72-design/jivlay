@@ -38,21 +38,12 @@ export function getStartOfLocalDayMs(now = new Date()): number {
   return copy.getTime();
 }
 
-export function isLeaderboardCardDismissedToday(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.localStorage.getItem(LEADERBOARD_DISMISS_STORAGE_KEY) === getLocalDateKey();
-  } catch {
-    return false;
-  }
-}
-
-export function dismissLeaderboardCardForToday(): void {
+export function clearLeaderboardCardDismissal(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(LEADERBOARD_DISMISS_STORAGE_KEY, getLocalDateKey());
+    window.localStorage.removeItem(LEADERBOARD_DISMISS_STORAGE_KEY);
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage access errors
   }
 }
 
