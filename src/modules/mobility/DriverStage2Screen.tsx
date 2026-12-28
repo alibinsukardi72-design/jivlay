@@ -59,9 +59,9 @@ const TRAINING_MODULES = [
     body: 'Sapa penumpang dengan ramah, konfirmasi titik jemput dan tujuan dengan sopan, jaga kebersihan kendaraan, dan hindari komunikasi tidak pantas.',
   },
   {
-    title: '3. Prosedur Penjemputan & Verifikasi PIN',
+    title: '3. Prosedur Penjemputan',
     duration: '2 menit',
-    body: 'Cocokkan identitas pesanan dan PIN perjalanan dengan penumpang sebelum memulai trip. Jangan pernah meminta pembayaran di luar aplikasi/tarif resmi.',
+    body: 'Cocokkan identitas pesanan dengan penumpang sebelum memulai perjalanan. Jangan pernah meminta pembayaran di luar aplikasi/tarif resmi.',
   },
   {
     title: '4. Penanganan Situasi Darurat',

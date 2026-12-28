@@ -421,7 +421,7 @@ interface AppContextValue {
   cancelDriverOrder: (orderId: string, reason: string) => boolean;
   startNavigationToPickup: (orderId: string) => void;
   markArrivedAtPickup: (orderId: string) => void;
-  verifyCustomerTripPin: (orderId: string, enteredPin: string) => boolean;
+  confirmPickupAndStartTrip: (orderId: string) => void;
   startTripToDestination: (orderId: string) => void;
   markArrivedAtDestination: (orderId: string) => void;
   confirmDriverPayment: (orderId: string) => void;
@@ -1653,9 +1653,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             paymentStatus: t.status === 'Selesai' ? 'PAID' : (t.paymentStatus ?? 'PENDING'),
             paymentSubProvider: t.paymentSubProvider,
             virtualAccountNumber: t.virtualAccountNumber,
-            tripPin: t.tripPin ?? '0000',
-            pinVerified: false,
-            tripStage: t.status === 'Selesai' ? 'TRIP_COMPLETED' : 'ORDER_RECEIVED',
+            tripStage:
+              t.status === 'Selesai'
+                ? 'TRIP_COMPLETED'
+                : (t.driverTripStage ?? 'ORDER_RECEIVED'),
             status: t.status === 'Selesai' ? 'completed' : 'searching',
             createdAt: t.createdAt,
             periodBucket: 'today',
@@ -2867,8 +2868,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Uses live commissionPercent from pengaturan_harga/default
       const feeRate = Math.max(0, Math.min(100, pricingConfig.commissionPercent)) / 100;
       const fee = Math.round(payload.estimatedFare * feeRate);
-      const pinCode = String(Math.floor(1000 + Math.random() * 9000));
-      booking.tripPin = pinCode;
       booking.driverTripStage = 'ORDER_RECEIVED';
 
       const linkedOrder: DriverOrderRequest = {
@@ -2905,8 +2904,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         paymentStatus: initialPaymentStatus,
         paymentSubProvider: payload.paymentSubProvider,
         virtualAccountNumber: payload.virtualAccountNumber,
-        tripPin: pinCode,
-        pinVerified: false,
         tripStage: 'ORDER_RECEIVED',
         status: 'searching',
         createdAt: 'Baru saja',
@@ -3922,7 +3919,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           driverRating: driverProfile.rating,
           plateNumber: driverProfile.plateNumber || 'B 4820 JVL',
           vehicleModel: driverProfile.vehicleModel,
-          tripPin: order.tripPin,
           driverTripStage: stage,
           paymentStatus:
             stage === 'PAYMENT_CONFIRMED' || stage === 'TRIP_COMPLETED'
@@ -3931,6 +3927,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           status: nextStatus,
         };
       });
+      if (firebaseUid && isFirebaseReady() && !order.isSimulation) {
+        const firestoreStatus = stage === 'TRIP_COMPLETED' ? 'completed' : 'active';
+        void updateTripOrderStatusDoc(order.customerOrderId, firestoreStatus, {
+          driverTripStage: stage,
+        }).catch(() => {});
+      }
     },
     [
       currentUser.avatarUrl,
@@ -3941,6 +3943,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       driverProfile.rating,
       driverProfile.userId,
       driverProfile.vehicleModel,
+      firebaseUid,
     ]
   );
 
@@ -4143,30 +4146,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ]
   );
 
-  const verifyCustomerTripPin = useCallback(
-    (orderId: string, enteredPin: string) => {
+  const confirmPickupAndStartTrip = useCallback(
+    (orderId: string) => {
       const target = driverOrders.find((o) => o.id === orderId);
-      if (!target || target.lockedByDriverId !== driverProfile.id) return false;
-      const clean = enteredPin.replace(/\D/g, '').trim();
-      if (clean !== target.tripPin) {
-        showToast('PIN perjalanan tidak cocok! Periksa kembali 4 digit PIN dari Customer.');
-        return false;
-      }
+      if (!target || target.lockedByDriverId !== driverProfile.id) return;
+      const code = `${target.serviceCode || ''} ${target.serviceType || ''}`.toLowerCase();
+      const isGoodsOrder =
+        code.includes('food') ||
+        code.includes('kurir') ||
+        code.includes('courier') ||
+        code.includes('makan') ||
+        code.includes('kirim') ||
+        code.includes('pickup') ||
+        code.includes('box') ||
+        code.includes('truck');
       setDriverOrders((prev) =>
         prev.map((o) =>
-          o.id === orderId
-            ? {
-                ...o,
-                pinVerified: true,
-                status: 'picked_up',
-                tripStage: 'PASSENGER_PICKED_UP',
-              }
-            : o
+          o.id === orderId ? { ...o, status: 'in_transit', tripStage: 'ON_TRIP' } : o
         )
       );
-      syncCustomerRideStage(target, 'PASSENGER_PICKED_UP');
-      showToast('PIN terverifikasi! PENUMPANG SUDAH DIJEMPUT.');
-      return true;
+      syncCustomerRideStage(target, 'ON_TRIP');
+      showToast(
+        isGoodsOrder
+          ? 'Barang sudah diambil · Menuju alamat tujuan'
+          : 'Perjalanan dimulai · Menuju alamat tujuan'
+      );
     },
     [driverOrders, driverProfile.id, showToast, syncCustomerRideStage]
   );
@@ -4175,10 +4179,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (orderId: string) => {
       const target = driverOrders.find((o) => o.id === orderId);
       if (!target || target.lockedByDriverId !== driverProfile.id) return;
-      if (!target.pinVerified) {
-        showToast('Verifikasi PIN perjalanan 4 digit terlebih dahulu');
-        return;
-      }
       setDriverOrders((prev) =>
         prev.map((o) =>
           o.id === orderId ? { ...o, status: 'in_transit', tripStage: 'ON_TRIP' } : o
@@ -4247,10 +4247,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (target.status === 'completed') {
         navigate({ screen: 'mobility-driver-complete' });
         return true;
-      }
-      if (!target.pinVerified) {
-        showToast('Perjalanan belum memverifikasi PIN penumpang');
-        return false;
       }
       if (target.paymentStatus !== 'PAID') {
         showToast('Konfirmasi pembayaran Customer terlebih dahulu sebelum menyelesaikan perjalanan');
@@ -4394,7 +4390,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           markArrivedAtPickup(orderId);
           break;
         case 'ARRIVED_AT_PICKUP':
-          verifyCustomerTripPin(orderId, target.tripPin);
+          confirmPickupAndStartTrip(orderId);
           break;
         case 'PASSENGER_PICKED_UP':
           startTripToDestination(orderId);
@@ -4416,13 +4412,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [
       completeDriverTrip,
       confirmDriverPayment,
+      confirmPickupAndStartTrip,
       driverOrders,
       driverProfile.id,
       markArrivedAtDestination,
       markArrivedAtPickup,
       startNavigationToPickup,
       startTripToDestination,
-      verifyCustomerTripPin,
     ]
   );
 
@@ -5618,7 +5614,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     cancelDriverOrder,
     startNavigationToPickup,
     markArrivedAtPickup,
-    verifyCustomerTripPin,
+    confirmPickupAndStartTrip,
     startTripToDestination,
     markArrivedAtDestination,
     confirmDriverPayment,

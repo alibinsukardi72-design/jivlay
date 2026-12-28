@@ -46,6 +46,7 @@ import {
   DriverOperationalStatus,
   DriverProfileState,
   DriverServiceType,
+  DriverTripStage,
   DriverVerificationStatus,
   DriverWithdrawalRecord,
   ModerationReport,
@@ -1933,7 +1934,6 @@ export async function createTripOrderDoc(
       paymentStatus: booking.paymentStatus === 'PAID' ? 'paid' : 'pending',
       paymentSubProvider: (booking.paymentSubProvider || '').slice(0, 40),
       virtualAccountNumber: (booking.virtualAccountNumber || '').slice(0, 40),
-      tripPin: (booking.tripPin || '').slice(0, 6),
       fareAmount: Math.max(0, Math.round(booking.estimatedFare || 0)),
       normalFare: Math.max(0, Math.round(booking.normalFare ?? booking.estimatedFare ?? 0)),
       surgePercent: Math.max(0, Math.round(booking.surgePercent || 0)),
@@ -2016,6 +2016,7 @@ export async function assignTripDriverDoc(
       driverPhone: (driverPhone || '').slice(0, 32),
       ...(safePhoto ? { driverPhotoUrl: safePhoto } : {}),
       status: 'active',
+      driverTripStage: 'ORDER_ACCEPTED',
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -2035,7 +2036,7 @@ export async function assignTripDriverDoc(
 export async function updateTripOrderStatusDoc(
   tripIdRaw: string,
   status: 'new' | 'searching_driver' | 'active' | 'completed' | 'cancelled' | 'disputed',
-  extra?: { rating?: number; review?: string }
+  extra?: { rating?: number; review?: string; driverTripStage?: DriverTripStage }
 ): Promise<void> {
   if (!db || !auth?.currentUser) return;
   const tripId = tripIdRaw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
@@ -2047,6 +2048,7 @@ export async function updateTripOrderStatusDoc(
     };
     if (typeof extra?.rating === 'number') payload.customerRating = extra.rating;
     if (typeof extra?.review === 'string') payload.customerReview = extra.review.slice(0, 300);
+    if (typeof extra?.driverTripStage === 'string') payload.driverTripStage = extra.driverTripStage;
     await updateDoc(doc(db, 'trips', tripId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -2080,14 +2082,27 @@ export async function updateTripPaymentStatusDoc(
 
 function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBooking {
   const statusRaw = String(d.status || 'searching_driver');
+  const rawStage =
+    typeof d.driverTripStage === 'string'
+      ? (d.driverTripStage as DriverTripStage)
+      : undefined;
   const status: RideBooking['status'] =
-    statusRaw === 'completed'
+    statusRaw === 'completed' || rawStage === 'TRIP_COMPLETED'
       ? 'Selesai'
-      : statusRaw === 'active'
+      : rawStage === 'PASSENGER_PICKED_UP' ||
+          rawStage === 'ON_TRIP' ||
+          rawStage === 'ARRIVED_AT_DESTINATION' ||
+          rawStage === 'PAYMENT_PENDING' ||
+          rawStage === 'PAYMENT_CONFIRMED'
         ? 'Dalam Perjalanan'
-        : statusRaw === 'heading_to_pickup'
+        : rawStage === 'ORDER_ACCEPTED' ||
+            rawStage === 'GOING_TO_PICKUP' ||
+            rawStage === 'ARRIVED_AT_PICKUP' ||
+            statusRaw === 'heading_to_pickup'
           ? 'Menuju Jemput'
-          : 'Mencari Pengemudi';
+          : statusRaw === 'active'
+            ? 'Menuju Jemput'
+            : 'Mencari Pengemudi';
   const rawService = typeof d.serviceType === 'string' ? d.serviceType : 'motor';
   const isMobil = rawService !== 'motor' && rawService !== 'ojek' && rawService !== 'jivfood' && rawService !== 'jivkurir';
   return {
@@ -2139,7 +2154,7 @@ function mapTripDocToRideBooking(id: string, d: Record<string, unknown>): RideBo
     status,
     userRating: typeof d.customerRating === 'number' ? d.customerRating : undefined,
     userReview: typeof d.customerReview === 'string' ? d.customerReview : undefined,
-    tripPin: typeof d.tripPin === 'string' ? d.tripPin : undefined,
+    driverTripStage: rawStage,
     paymentMethod:
       typeof d.paymentMethod === 'string' && d.paymentMethod
         ? (d.paymentMethod as RideBooking['paymentMethod'])

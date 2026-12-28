@@ -2327,9 +2327,54 @@ export const MobilityRideActiveScreen: React.FC = () => {
         lng: Number((pickupCoords.lng - 0.0045).toFixed(6)),
       };
 
-  const steps = ['Mencari Pengemudi', 'Menuju Jemput', 'Dalam Perjalanan', 'Selesai'];
-  const stepIdx = Math.max(0, steps.indexOf(ride.status));
-  const isCompleted = ride.status === 'Selesai';
+  const serviceDescriptor = `${ride.serviceCode || ''} ${ride.vehicleLabel || ''}`.toLowerCase();
+  const isGoodsOrder =
+    serviceDescriptor.includes('food') ||
+    serviceDescriptor.includes('kurir') ||
+    serviceDescriptor.includes('courier') ||
+    serviceDescriptor.includes('makan') ||
+    serviceDescriptor.includes('kirim') ||
+    serviceDescriptor.includes('pickup') ||
+    serviceDescriptor.includes('box') ||
+    serviceDescriptor.includes('truck');
+  const steps = [
+    'Mencari Partner',
+    'Menuju Jemput',
+    'Sampai di titik jemput',
+    isGoodsOrder ? 'Barang sudah diambil' : 'Dalam Perjalanan',
+    'Selesai',
+  ];
+  const stage = ride.driverTripStage;
+  const stepIdx =
+    ride.status === 'Selesai' || stage === 'TRIP_COMPLETED'
+      ? 4
+      : ride.status === 'Dalam Perjalanan' ||
+          stage === 'PASSENGER_PICKED_UP' ||
+          stage === 'ON_TRIP' ||
+          stage === 'ARRIVED_AT_DESTINATION' ||
+          stage === 'PAYMENT_PENDING' ||
+          stage === 'PAYMENT_CONFIRMED'
+        ? 3
+        : stage === 'ARRIVED_AT_PICKUP'
+          ? 2
+          : ride.status === 'Menuju Jemput' ||
+              stage === 'ORDER_ACCEPTED' ||
+              stage === 'GOING_TO_PICKUP'
+            ? 1
+            : 0;
+  const statusHeadline =
+    stepIdx === 4
+      ? 'Selesai'
+      : stepIdx === 3
+        ? isGoodsOrder
+          ? 'Barang sudah diambil'
+          : 'Dalam Perjalanan'
+        : stepIdx === 2
+          ? 'Partner sudah sampai di titik jemput'
+          : stepIdx === 1
+            ? 'Menuju Jemput'
+            : 'Mencari Partner';
+  const isCompleted = ride.status === 'Selesai' || stage === 'TRIP_COMPLETED';
 
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -2337,22 +2382,22 @@ export const MobilityRideActiveScreen: React.FC = () => {
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
         {/* Status Stepper */}
         <div className="rounded-2xl crystal-glass p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-white">{ride.status}</h2>
-            <span className="font-mono-num text-xs text-violet-300">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-bold text-white">{statusHeadline}</h2>
+            <span className="font-mono-num text-xs text-violet-300 shrink-0">
               ETA {ride.etaMinutes} mnt
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-5 gap-1">
             {steps.map((s, idx) => (
-              <div key={s} className="space-y-1.5">
+              <div key={s} className="space-y-1.5 min-w-0">
                 <div
                   className={`h-1.5 rounded-full ${
                     idx <= stepIdx ? 'bg-gradient-to-r from-blue-400 to-pink-400' : 'bg-white/15'
                   }`}
                 />
-                <p className="text-[10px] text-slate-400 line-clamp-1">{s.replace(' (Demo)', '')}</p>
+                <p className="text-[9px] leading-tight text-slate-300 line-clamp-2">{s}</p>
               </div>
             ))}
           </div>
@@ -2390,11 +2435,6 @@ export const MobilityRideActiveScreen: React.FC = () => {
             <h3 className="font-display text-sm font-semibold text-white">
               Informasi Partner
             </h3>
-            {ride.tripPin && (
-              <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">
-                PIN Jemput: {ride.tripPin}
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-3.5">
             <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-white/20 bg-white/[0.06] flex items-center justify-center shadow-lg">

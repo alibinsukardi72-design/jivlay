@@ -191,7 +191,6 @@ export interface RideBooking {
     | 'Selesai';
   userRating?: number;
   userReview?: string;
-  tripPin?: string;
   driverTripStage?: DriverTripStage;
   paymentMethod?: DriverPaymentMethod;
   paymentStatus?: 'PENDING' | 'PAID';
@@ -600,8 +599,6 @@ export interface DriverOrderRequest {
   paymentStatus: 'PENDING' | 'PAID';
   paymentSubProvider?: string;
   virtualAccountNumber?: string;
-  tripPin: string;
-  pinVerified: boolean;
   tripStage: DriverTripStage;
   status: DriverOrderStatus;
   lockedByDriverId?: string;

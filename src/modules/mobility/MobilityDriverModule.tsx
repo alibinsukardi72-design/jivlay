@@ -18,7 +18,6 @@ import {
   ExternalLink,
   FileCheck2,
   HelpCircle,
-  KeyRound,
   LayoutDashboard,
   LocateFixed,
   Lock,
@@ -1154,7 +1153,7 @@ const DriverActiveOsmMap: React.FC<{
 };
 
 /* ============================================================================
- * D & E. HALAMAN PERJALANAN AKTIF + NAVIGASI JALAN + PIN + PEMBAYARAN
+ * D & E. HALAMAN PERJALANAN AKTIF + NAVIGASI JALAN + PEMBAYARAN
  * ============================================================================ */
 export const MobilityDriverActiveScreen: React.FC = () => {
   const { driverProfile } = useApp();
@@ -1175,7 +1174,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
     probeDeviceGps,
     startNavigationToPickup,
     markArrivedAtPickup,
-    verifyCustomerTripPin,
+    confirmPickupAndStartTrip,
     startTripToDestination,
     markArrivedAtDestination,
     confirmDriverPayment,
@@ -1197,8 +1196,6 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
   const [incidentText, setIncidentText] = useState('');
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('Customer tidak merespons di titik jemput');
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState<string | null>(null);
   const [navProgress, setNavProgress] = useState<number>(0);
   const [recenterSignal, setRecenterSignal] = useState(0);
   const [approachingAlertShown, setApproachingAlertShown] = useState(false);
@@ -1242,8 +1239,6 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
   useEffect(() => {
     if (!activeDriverOrder) return;
     let cancelled = false;
-    setPinInput('');
-    setPinError(null);
     setApproachingAlertShown(false);
     setNavProgress(0);
 
@@ -1403,15 +1398,16 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
     setGpsPending(false);
   };
 
-  const handleVerifyPin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = verifyCustomerTripPin(activeDriverOrder.id, pinInput);
-    if (!ok) {
-      setPinError(`PIN tidak cocok. Minta 4 digit PIN dari ${activeDriverOrder.customerName}.`);
-    } else {
-      setPinError(null);
-    }
-  };
+  const orderServiceDescriptor = `${activeDriverOrder.serviceCode || ''} ${activeDriverOrder.serviceType || ''}`.toLowerCase();
+  const isGoodsOrder =
+    orderServiceDescriptor.includes('food') ||
+    orderServiceDescriptor.includes('kurir') ||
+    orderServiceDescriptor.includes('courier') ||
+    orderServiceDescriptor.includes('makan') ||
+    orderServiceDescriptor.includes('kirim') ||
+    orderServiceDescriptor.includes('pickup') ||
+    orderServiceDescriptor.includes('box') ||
+    orderServiceDescriptor.includes('truck');
 
   return (
     <div className="relative w-full h-full min-w-0 min-h-0 overflow-hidden">
@@ -1659,56 +1655,44 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     onClick={() => markArrivedAtPickup(activeDriverOrder.id)}
                     className="w-full min-h-[48px] rounded-2xl aurora-cta text-sm font-extrabold text-white"
                   >
-                    SAYA SUDAH TIBA
+                    Sampai di titik jemput
                   </button>
                 </div>
               </div>
             )}
 
-            {/* STAGE 5: ARRIVED_AT_PICKUP (4-Digit PIN Verification) */}
+            {/* STAGE 5: ARRIVED_AT_PICKUP (Direct Step 2 - No PIN) */}
             {stage === 'ARRIVED_AT_PICKUP' && (
-              <form onSubmit={handleVerifyPin} className="space-y-3">
+              <div className="space-y-3">
                 <div className="p-3 rounded-2xl bg-white/[0.04] text-xs space-y-1">
                   <p className="text-slate-300">
                     Titik Jemput: <strong className="text-white">{activeDriverOrder.pickupLabel}</strong>
                   </p>
                   <p className="text-[11px] text-cyan-300">
-                    Masukkan 4 digit PIN perjalanan dari {activeDriverOrder.customerName} sebelum berangkat.
+                    {isGoodsOrder
+                      ? 'Pastikan pesanan sudah diterima lalu tekan tombol di bawah.'
+                      : `Pastikan ${activeDriverOrder.customerName} sudah naik lalu tekan tombol di bawah.`}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <KeyRound className="w-4 h-4 text-cyan-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={4}
-                      value={pinInput}
-                      onChange={(e) => {
-                        setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
-                        setPinError(null);
-                      }}
-                      placeholder="PIN 4 digit"
-                      className="w-full min-h-[48px] pl-10 pr-3 rounded-2xl bg-white/[0.06] border border-white/15 font-mono-num text-base font-bold tracking-[0.35em] text-white"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="min-h-[48px] px-4 rounded-2xl aurora-cta text-xs font-extrabold text-white shrink-0"
-                  >
-                    Konfirmasi Customer Naik
-                  </button>
-                </div>
-                {pinError && <p className="text-xs text-rose-300">{pinError}</p>}
-              </form>
+                <button
+                  type="button"
+                  onClick={() => confirmPickupAndStartTrip(activeDriverOrder.id)}
+                  className="w-full min-h-[48px] px-4 rounded-2xl aurora-cta text-sm font-extrabold text-white flex items-center justify-center gap-2"
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>{isGoodsOrder ? 'Barang sudah diambil' : 'Mulai perjalanan'}</span>
+                </button>
+              </div>
             )}
 
             {/* STAGE 6 & 7: PASSENGER_PICKED_UP / ON_TRIP */}
             {(stage === 'PASSENGER_PICKED_UP' || stage === 'ON_TRIP') && (
               <div className="space-y-3">
                 <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-emerald-200">PENUMPANG SUDAH DIJEMPUT</span>
+                  <span className="font-bold text-emerald-200">
+                    {isGoodsOrder ? 'BARANG SUDAH DIAMBIL' : 'DALAM PERJALANAN'}
+                  </span>
                   <span className="font-mono-num text-white">
                     Sisa {remainingDistKm} km · {remainingEtaMin} mnt
                   </span>
@@ -1753,7 +1737,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                       className="min-h-[44px] rounded-2xl aurora-cta text-xs font-extrabold text-white flex items-center justify-center gap-1.5"
                     >
                       <Navigation className="w-4 h-4" />
-                      <span>Mulai Antar Tujuan</span>
+                      <span>{isGoodsOrder ? 'Barang sudah diambil' : 'Mulai perjalanan'}</span>
                     </button>
                   ) : (
                     <button
@@ -1761,7 +1745,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                       onClick={() => markArrivedAtDestination(activeDriverOrder.id)}
                       className="min-h-[44px] rounded-2xl aurora-cta text-xs font-extrabold text-white"
                     >
-                      Selesaikan Perjalanan
+                      Selesai
                     </button>
                   )}
                 </div>
@@ -1861,7 +1845,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                       : 'bg-white/[0.07] text-slate-400 border border-white/10 cursor-not-allowed'
                   }`}
                 >
-                  {settlingTrip ? 'MEMPROSES KOMISI...' : 'SELESAIKAN PERJALANAN'}
+                  {settlingTrip ? 'Memproses...' : 'Selesai'}
                 </button>
               </div>
             )}
@@ -3318,7 +3302,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
           <div className="p-3 rounded-xl bg-white/[0.04] space-y-1">
             <p className="font-semibold text-white">Keamanan Perjalanan</p>
             <p>
-              Semua perjalanan melewati verifikasi PIN 4 digit di lokasi jemput dan konfirmasi pembayaran sebelum perjalanan dinyatakan selesai.
+              Semua perjalanan dilengkapi pelacakan status langsung dari titik jemput hingga tujuan serta konfirmasi pembayaran sebelum pesanan dinyatakan selesai.
             </p>
           </div>
         </div>
