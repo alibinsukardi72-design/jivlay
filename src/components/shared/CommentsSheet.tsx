@@ -238,7 +238,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
     }
     return (
       <div
-        className={`${sizeClass} rounded-full bg-gradient-to-br from-blue-500 to-violet-500 flex items-center justify-center font-semibold text-white shrink-0 border border-white/10`}
+        className={`${sizeClass} rounded-full bg-violet-700 flex items-center justify-center font-semibold text-white shrink-0 border border-white/10`}
       >
         {comment.authorInitials || 'JV'}
       </div>
@@ -271,7 +271,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
             {/* Rounded Comment Bubble */}
             <div className="relative min-w-0 max-w-full flex-1 sm:flex-initial">
               {isEditing ? (
-                <div className="rounded-2xl bg-white/[0.08] border border-violet-400/50 p-2.5 space-y-2 min-w-[210px]">
+                <div className="rounded-md bg-[#080a1c] border border-violet-400/60 p-2.5 space-y-2 min-w-[210px]">
                   <p className="text-[11px] font-semibold text-white">{comment.authorName}</p>
                   <textarea
                     rows={3}
@@ -279,7 +279,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                     autoFocus
                     value={editText}
                     onChange={(e) => setEditText(e.target.value)}
-                    className="w-full rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-violet-400 resize-none"
+                    className="w-full rounded-md bg-[#080a1c] border border-white/[0.18] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400 resize-none"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <button
@@ -289,7 +289,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                         setEditingCommentId(null);
                         setEditText('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white"
+                      className="px-3 py-1.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-medium text-white"
                     >
                       Batal
                     </button>
@@ -297,7 +297,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                       type="button"
                       disabled={savingEdit}
                       onClick={() => void handleSaveEdit(comment.id)}
-                      className="px-3 py-1.5 rounded-lg bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-60 text-xs font-bold text-white flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-md bg-violet-700 hover:bg-violet-600 disabled:opacity-60 text-xs font-bold text-white flex items-center gap-1.5"
                     >
                       {savingEdit && <Loader2 className="w-3 h-3 animate-spin" />}
                       <span>Simpan</span>
@@ -306,7 +306,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className="inline-block max-w-full rounded-2xl bg-white/[0.08] px-3.5 py-2 select-none">
+                  <div className="inline-block max-w-full rounded-lg bg-white/[0.06] border border-white/[0.08] px-3 py-2 select-none">
                     <p className="text-xs font-bold text-white leading-snug">
                       {comment.authorName}
                     </p>
@@ -320,10 +320,10 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                     </p>
                   </div>
 
-                  {/* Facebook-style Red Love Count Badge at bottom-right corner of bubble */}
+                  {/* Love Count Badge */}
                   {likesCount > 0 && (
                     <span
-                      className="absolute -bottom-2 right-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#1e1e28] border border-white/15 shadow-md text-[10px] font-bold text-white font-mono-num"
+                      className="absolute -bottom-2 right-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#080a1c] border border-white/[0.16] text-[10px] font-bold text-white font-mono-num"
                       aria-label={`${likesCount} suka`}
                     >
                       <Heart className="w-2.5 h-2.5 fill-rose-500 text-rose-500" />
@@ -391,15 +391,15 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
         footer={
           <form onSubmit={handleSubmit} className="space-y-2">
             {replyTo && (
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-violet-500/15 border border-violet-400/30 text-xs text-violet-100">
-                <span className="truncate">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 border border-violet-400/35 rounded-md text-xs text-violet-100">
+                <span className="break-words">
                   Membalas <strong className="text-white">{replyTo.replyToName}</strong>
                 </span>
                 <button
                   type="button"
                   aria-label="Batal membalas"
                   onClick={() => setReplyTo(null)}
-                  className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center shrink-0"
+                  className="w-6 h-6 hover:bg-white/[0.08] flex items-center justify-center shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -413,12 +413,12 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder={replyTo ? `Balas ${replyTo.replyToName}...` : placeholder}
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+                className="flex-1 min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
               />
               <button
                 type="submit"
                 aria-label="Kirim komentar"
-                className="min-w-[44px] min-h-[44px] rounded-xl aurora-cta text-white flex items-center justify-center shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-white flex items-center justify-center shrink-0"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -463,15 +463,15 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
               onClick={() => setMenuComment(null)}
               className="absolute inset-0 bg-black/60"
             />
-            <div className="relative w-full sm:max-w-md rounded-t-2xl bg-[#181822] border-t border-white/10 text-white shadow-2xl pb-[calc(1rem+var(--safe-bottom,0px))] overflow-hidden">
+            <div className="relative w-full sm:max-w-md bg-[#080a1c] border-t border-white/[0.12] text-white pb-[calc(1rem+var(--safe-bottom,0px))] overflow-hidden">
               <div className="flex justify-center pt-2.5 pb-1">
-                <div className="w-10 h-1 rounded-full bg-white/25" />
+                <div className="w-10 h-1 bg-white/25" />
               </div>
-              <div className="px-4 py-2 border-b border-white/10">
-                <p className="text-xs font-semibold text-white truncate">{menuComment.authorName}</p>
-                <p className="text-[11px] text-slate-400 line-clamp-2 mt-0.5">{menuComment.text}</p>
+              <div className="px-4 py-2.5 border-b border-white/[0.12]">
+                <p className="text-xs font-semibold text-white break-words">{menuComment.authorName}</p>
+                <p className="text-[11px] text-slate-400 break-words mt-0.5">{menuComment.text}</p>
               </div>
-              <div className="p-2 space-y-1">
+              <div className="divide-y divide-white/[0.10]">
                 {isCommentOwner(menuComment) && (
                   <button
                     type="button"
@@ -480,7 +480,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                       setEditText(menuComment.text);
                       setMenuComment(null);
                     }}
-                    className="w-full min-h-[46px] px-4 rounded-xl hover:bg-white/[0.08] flex items-center gap-3 text-sm font-medium text-white"
+                    className="w-full min-h-[46px] px-4 hover:bg-white/[0.05] flex items-center gap-3 text-sm font-medium text-white"
                   >
                     <Pencil className="w-4 h-4 text-violet-300" />
                     <span>Edit</span>
@@ -494,7 +494,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                       setConfirmDeleteComment(menuComment);
                       setMenuComment(null);
                     }}
-                    className="w-full min-h-[46px] px-4 rounded-xl hover:bg-rose-500/15 flex items-center gap-3 text-sm font-medium text-rose-400"
+                    className="w-full min-h-[46px] px-4 hover:bg-rose-500/10 flex items-center gap-3 text-sm font-medium text-rose-400"
                   >
                     <Trash2 className="w-4 h-4" />
                     <span>Hapus</span>
@@ -510,7 +510,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                       setReportDetails('');
                       setMenuComment(null);
                     }}
-                    className="w-full min-h-[46px] px-4 rounded-xl hover:bg-amber-500/15 flex items-center gap-3 text-sm font-medium text-amber-300"
+                    className="w-full min-h-[46px] px-4 hover:bg-amber-500/10 flex items-center gap-3 text-sm font-medium text-amber-300"
                   >
                     <Flag className="w-4 h-4" />
                     <span>Laporkan</span>
@@ -520,7 +520,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCopyComment(menuComment.text)}
-                  className="w-full min-h-[46px] px-4 rounded-xl hover:bg-white/[0.08] flex items-center gap-3 text-sm font-medium text-white"
+                  className="w-full min-h-[46px] px-4 hover:bg-white/[0.05] flex items-center gap-3 text-sm font-medium text-white"
                 >
                   <Copy className="w-4 h-4 text-slate-300" />
                   <span>Salin Teks</span>
@@ -547,8 +547,8 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
               onClick={() => !deleting && setConfirmDeleteComment(null)}
               className="absolute inset-0 bg-black/65"
             />
-            <div className="relative w-full max-w-sm rounded-2xl bg-[#181822] border border-white/15 p-5 text-center space-y-4 shadow-2xl">
-              <div className="w-11 h-11 mx-auto rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400">
+            <div className="relative w-full max-w-sm rounded-lg bg-[#080a1c] border border-white/[0.16] p-5 text-center space-y-4">
+              <div className="w-11 h-11 mx-auto rounded-full bg-rose-500/15 flex items-center justify-center text-rose-400">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div className="space-y-1">
@@ -562,7 +562,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmDeleteComment(null)}
-                  className="min-h-[42px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white"
+                  className="min-h-[42px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white"
                 >
                   Batal
                 </button>
@@ -570,7 +570,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                   type="button"
                   disabled={deleting}
                   onClick={() => void handleConfirmDelete()}
-                  className="min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
+                  className="min-h-[42px] rounded-md bg-rose-700 hover:bg-rose-600 disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
                 >
                   {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Hapus</span>
@@ -599,20 +599,20 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
             />
             <form
               onSubmit={handleSubmitReport}
-              className="relative w-full sm:max-w-lg rounded-t-2xl bg-[#16161d] border-t border-white/10 p-5 pb-[calc(1.25rem+var(--safe-bottom,0px))] space-y-3 max-h-[82vh] overflow-y-auto no-scrollbar"
+              className="relative w-full sm:max-w-lg bg-[#080a1c] border-t border-white/[0.12] pb-[calc(1.25rem+var(--safe-bottom,0px))] space-y-3 max-h-[82vh] overflow-y-auto no-scrollbar"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.12]">
                 <h3 className="text-sm font-bold text-white">Laporkan Komentar</h3>
                 <button
                   type="button"
                   aria-label="Tutup"
                   onClick={() => setReportCommentTarget(null)}
-                  className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white"
+                  className="w-9 h-9 hover:bg-white/[0.08] flex items-center justify-center text-white"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="divide-y divide-white/10 rounded-xl bg-white/[0.04] overflow-hidden">
+              <div className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
                 {VIDEO_REPORT_REASONS.map((reason) => {
                   const active = reportReason === reason;
                   return (
@@ -621,13 +621,13 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                       type="button"
                       onClick={() => setReportReason(reason)}
                       className={`w-full px-4 py-3 flex items-center justify-between text-left text-sm ${
-                        active ? 'bg-rose-500/20 text-white font-semibold' : 'text-white/85 hover:bg-white/[0.06]'
+                        active ? 'bg-rose-500/15 text-white font-semibold' : 'text-white/85 hover:bg-white/[0.05]'
                       }`}
                     >
                       <span>{reason}</span>
                       <span
                         className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                          active ? 'bg-[#fe2c55] border-[#fe2c55] text-white' : 'border-white/30'
+                          active ? 'bg-rose-600 border-rose-600 text-white' : 'border-white/30'
                         }`}
                       >
                         {active && <Check className="w-3 h-3 stroke-[3]" />}
@@ -636,22 +636,24 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                   );
                 })}
               </div>
-              <textarea
-                rows={2}
-                maxLength={1000}
-                value={reportDetails}
-                onChange={(e) => setReportDetails(e.target.value)}
-                placeholder="Catatan tambahan (opsional)..."
-                className="w-full rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400 resize-none"
-              />
-              <button
-                type="submit"
-                disabled={!reportReason || submittingReport}
-                className="w-full min-h-[46px] rounded-xl bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-45 text-sm font-bold text-white flex items-center justify-center gap-2"
-              >
-                {submittingReport && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>Kirim Laporan</span>
-              </button>
+              <div className="px-4 space-y-3">
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  placeholder="Catatan tambahan (opsional)..."
+                  className="w-full rounded-md bg-[#080a1c] border border-white/[0.18] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-400 resize-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!reportReason || submittingReport}
+                  className="w-full min-h-[46px] rounded-md bg-rose-700 hover:bg-rose-600 disabled:opacity-45 text-sm font-bold text-white flex items-center justify-center gap-2"
+                >
+                  {submittingReport && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Kirim Laporan</span>
+                </button>
+              </div>
             </form>
           </div>,
           document.body

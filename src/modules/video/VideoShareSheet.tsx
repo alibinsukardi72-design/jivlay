@@ -364,9 +364,9 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
         className="absolute inset-0 bg-black/65 transition-opacity"
       />
 
-      {/* TikTok-style Bottom Sheet */}
+      {/* Bottom Sheet */}
       <div
-        className="relative w-full sm:max-w-lg rounded-t-[22px] bg-[#16161d] border-t border-white/10 text-white shadow-[0_-16px_48px_rgba(0,0,0,0.65)] pb-[calc(1.25rem+var(--safe-bottom,0px))] overflow-hidden"
+        className="relative w-full sm:max-w-lg bg-[#080a1c] border-t border-white/[0.12] text-white pb-[calc(1.25rem+var(--safe-bottom,0px))] overflow-hidden"
         style={{
           transform: dragY > 0 ? `translateY(${dragY}px)` : 'translateY(0)',
           transition: dragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -377,18 +377,18 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="pt-2.5 pb-2 px-4 flex flex-col items-center touch-pan-y select-none"
+          className="pt-2.5 pb-2.5 px-4 flex flex-col items-center touch-pan-y select-none border-b border-white/[0.12]"
         >
-          <div className="w-10 h-1 rounded-full bg-white/30 mb-3" aria-hidden="true" />
+          <div className="w-10 h-1 bg-white/25 mb-3" aria-hidden="true" />
           <div className="w-full relative flex items-center justify-center min-h-[32px]">
             {view !== 'menu' && (
               <button
                 type="button"
                 onClick={() => setView('menu')}
                 aria-label="Kembali"
-                className="absolute left-0 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                className="absolute left-0 w-9 h-9 hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-5 h-5" />
               </button>
             )}
             <h2 className="text-[15px] font-bold tracking-tight text-white">
@@ -398,9 +398,9 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup"
-              className="absolute right-0 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              className="absolute right-0 w-9 h-9 hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -635,7 +635,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
 
         {/* Edit Caption View */}
         {view === 'edit' && (
-          <form onSubmit={handleSaveEdit} className="px-5 pt-3 pb-2 space-y-4">
+          <form onSubmit={handleSaveEdit} className="px-4 pt-4 pb-2 space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="edit-video-caption" className="block text-xs font-medium text-white/75">
                 Caption video
@@ -647,7 +647,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                 value={editCaption}
                 onChange={(e) => setEditCaption(e.target.value)}
                 placeholder="Tulis caption baru untuk video ini..."
-                className="w-full rounded-xl bg-white/[0.07] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-violet-400 resize-none"
+                className="w-full rounded-md bg-[#080a1c] border border-white/[0.18] px-3.5 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400 resize-none"
               />
               <p className="text-[11px] text-white/45 text-right">{editCaption.length}/500</p>
             </div>
@@ -655,14 +655,14 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
               <button
                 type="button"
                 onClick={() => setView('menu')}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white"
+                className="min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="min-h-[44px] rounded-xl bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
               >
                 {savingEdit && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Simpan</span>
@@ -673,8 +673,8 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
 
         {/* Delete Confirmation View */}
         {view === 'delete' && (
-          <div className="px-5 pt-3 pb-2 space-y-4 text-center">
-            <div className="w-12 h-12 mx-auto rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400">
+          <div className="px-4 pt-5 pb-2 space-y-4 text-center">
+            <div className="w-12 h-12 mx-auto rounded-full bg-rose-500/15 flex items-center justify-center text-rose-400">
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
@@ -687,7 +687,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                 type="button"
                 onClick={() => setView('menu')}
                 disabled={deleting}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white"
+                className="min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white"
               >
                 Batal
               </button>
@@ -695,7 +695,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleting}
-                className="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md bg-rose-700 hover:bg-rose-600 disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
               >
                 {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Hapus</span>
@@ -706,11 +706,11 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
 
         {/* Report Reason Picker View */}
         {view === 'report' && (
-          <form onSubmit={handleSubmitReport} className="px-5 pt-2 pb-2 space-y-3 max-h-[68vh] overflow-y-auto no-scrollbar">
-            <p className="text-xs text-white/65">
+          <form onSubmit={handleSubmitReport} className="pt-3 pb-2 space-y-3 max-h-[68vh] overflow-y-auto no-scrollbar">
+            <p className="px-4 text-xs text-white/65">
               Pilih alasan mengapa video ini melanggar panduan komunitas:
             </p>
-            <div className="divide-y divide-white/10 rounded-xl bg-white/[0.04] overflow-hidden">
+            <div className="divide-y divide-white/[0.10] border-y border-white/[0.12]">
               {VIDEO_REPORT_REASONS.map((reason) => {
                 const active = selectedReason === reason;
                 return (
@@ -719,13 +719,13 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                     type="button"
                     onClick={() => setSelectedReason(reason)}
                     className={`w-full px-4 py-3 flex items-center justify-between text-left text-sm transition-colors ${
-                      active ? 'bg-rose-500/20 text-white font-semibold' : 'text-white/85 hover:bg-white/[0.06]'
+                      active ? 'bg-rose-500/15 text-white font-semibold' : 'text-white/85 hover:bg-white/[0.05]'
                     }`}
                   >
                     <span>{reason}</span>
                     <span
                       className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                        active ? 'bg-[#fe2c55] border-[#fe2c55] text-white' : 'border-white/30'
+                        active ? 'bg-rose-600 border-rose-600 text-white' : 'border-white/30'
                       }`}
                     >
                       {active && <Check className="w-3 h-3 stroke-[3]" />}
@@ -734,29 +734,31 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                 );
               })}
             </div>
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={reportDetails}
-              onChange={(e) => setReportDetails(e.target.value)}
-              placeholder="Catatan tambahan (opsional)..."
-              className="w-full rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400 resize-none"
-            />
-            <button
-              type="submit"
-              disabled={!selectedReason || submittingReport}
-              className="w-full min-h-[46px] rounded-xl bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-45 text-sm font-bold text-white flex items-center justify-center gap-2"
-            >
-              {submittingReport && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>Kirim Laporan</span>
-            </button>
+            <div className="px-4 space-y-3">
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                placeholder="Catatan tambahan (opsional)..."
+                className="w-full rounded-md bg-[#080a1c] border border-white/[0.18] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-400 resize-none"
+              />
+              <button
+                type="submit"
+                disabled={!selectedReason || submittingReport}
+                className="w-full min-h-[46px] rounded-md bg-rose-700 hover:bg-rose-600 disabled:opacity-45 text-sm font-bold text-white flex items-center justify-center gap-2"
+              >
+                {submittingReport && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Kirim Laporan</span>
+              </button>
+            </div>
           </form>
         )}
 
         {/* Block Confirmation View */}
         {view === 'block' && (
-          <div className="px-5 pt-3 pb-2 space-y-4 text-center">
-            <div className="w-12 h-12 mx-auto rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400">
+          <div className="px-4 pt-5 pb-2 space-y-4 text-center">
+            <div className="w-12 h-12 mx-auto rounded-full bg-amber-500/15 flex items-center justify-center text-amber-400">
               <Ban className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
@@ -771,14 +773,14 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
               <button
                 type="button"
                 onClick={() => setView('menu')}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white"
+                className="min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleConfirmBlock}
-                className="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-bold text-white"
+                className="min-h-[44px] rounded-md bg-rose-700 hover:bg-rose-600 text-sm font-bold text-white"
               >
                 Blokir
               </button>
@@ -788,8 +790,8 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
 
         {/* Real Scannable QR Code View */}
         {view === 'qr' && (
-          <div className="px-5 pt-3 pb-2 flex flex-col items-center gap-4 text-center">
-            <div className="p-4 rounded-2xl bg-white shadow-xl flex flex-col items-center gap-2">
+          <div className="px-4 pt-4 pb-2 flex flex-col items-center gap-4 text-center">
+            <div className="p-4 rounded-md bg-white flex flex-col items-center gap-2">
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
@@ -801,7 +803,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                   <Loader2 className="w-7 h-7 animate-spin" />
                 </div>
               )}
-              <p className="text-xs font-bold text-slate-900 max-w-[210px] truncate">
+              <p className="text-xs font-bold text-slate-900 max-w-[210px] break-words">
                 {video.title}
               </p>
               <p className="text-[11px] text-slate-500">
@@ -812,7 +814,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white flex items-center justify-center gap-2"
               >
                 <Copy className="w-4 h-4" />
                 <span>Salin Tautan</span>
@@ -821,7 +823,7 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
                 type="button"
                 onClick={handleDownloadQr}
                 disabled={!qrDataUrl}
-                className="min-h-[44px] rounded-xl bg-white text-slate-900 hover:bg-white/90 disabled:opacity-50 text-sm font-bold flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md bg-violet-700 text-white hover:bg-violet-600 disabled:opacity-50 text-sm font-bold flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 <span>Unduh QR</span>

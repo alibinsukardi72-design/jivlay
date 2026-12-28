@@ -440,8 +440,8 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
             )}
           </>
         ) : (
-          <div className="max-w-sm mx-auto p-6 rounded-3xl crystal-glass text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-violet-500/20 border border-violet-400/35 flex items-center justify-center mx-auto">
+          <div className="max-w-sm mx-auto p-6 bg-[#080a1c] border border-white/[0.14] rounded-md text-center space-y-4">
+            <div className="w-14 h-14 rounded-md border border-white/[0.16] flex items-center justify-center mx-auto">
               <Camera className="w-7 h-7 text-violet-200" />
             </div>
             <div className="space-y-1.5">
@@ -456,7 +456,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
               <button
                 type="button"
                 onClick={() => void startCamera(facingMode, captureMode)}
-                className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-semibold text-white"
+                className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
               >
                 Izinkan &amp; Coba Kamera Lagi
               </button>
@@ -464,7 +464,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
                 <button
                   type="button"
                   onClick={() => osPhotoInputRef.current?.click()}
-                  className="min-h-[44px] px-3 rounded-xl crystal-glass text-xs font-semibold text-white flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] px-3 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-1.5"
                 >
                   <ImageIcon className="w-4 h-4 text-violet-300" />
                   <span>Ambil Foto HP</span>
@@ -472,7 +472,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
                 <button
                   type="button"
                   onClick={() => osVideoInputRef.current?.click()}
-                  className="min-h-[44px] px-3 rounded-xl crystal-glass text-xs font-semibold text-white flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] px-3 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-semibold text-white flex items-center justify-center gap-1.5"
                 >
                   <Video className="w-4 h-4 text-pink-300" />
                   <span>Rekam Video HP</span>
@@ -484,13 +484,13 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="relative z-20 px-4 py-5 bg-gradient-to-t from-black/90 via-black/75 to-transparent">
+      <div className="relative z-20 px-4 py-5 bg-black/90 border-t border-white/[0.12]">
         {preview ? (
           <div className="max-w-md mx-auto grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={handleRetake}
-              className="min-h-[48px] rounded-xl bg-white/15 hover:bg-white/20 text-sm font-semibold text-white flex items-center justify-center gap-2 active:scale-95 transition-transform"
+              className="min-h-[48px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Ulangi</span>
@@ -498,7 +498,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
             <button
               type="button"
               onClick={handleConfirmUse}
-              className="min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white flex items-center justify-center gap-2 active:scale-95 transition-transform"
+              className="min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white flex items-center justify-center gap-2"
             >
               <Check className="w-4 h-4" />
               <span>Gunakan</span>
@@ -514,7 +514,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
                     ? osVideoInputRef.current?.click()
                     : osPhotoInputRef.current?.click()
                 }
-                className="min-h-[42px] px-3 rounded-xl bg-white/10 text-[11px] font-medium text-slate-200 hover:bg-white/15 whitespace-nowrap"
+                className="min-h-[42px] px-3 rounded-md border border-white/[0.18] bg-[#080a1c] text-[11px] font-medium text-slate-200 hover:bg-white/[0.06] whitespace-nowrap"
               >
                 Kamera Sistem HP
               </button>

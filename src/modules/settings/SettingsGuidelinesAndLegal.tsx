@@ -77,15 +77,13 @@ export const SettingsGuidelinesScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        {/* Intro Banner */}
-        <section className="rounded-2xl crystal-glass p-4 space-y-3 border border-violet-400/25">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        {/* Intro Section */}
+        <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/25 via-violet-500/25 to-pink-500/25 border border-white/15 flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5 text-violet-200" />
-            </div>
+            <BookOpen className="w-5 h-5 text-violet-300 shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1 space-y-1">
-              <h2 className="font-display text-sm sm:text-base font-bold text-white">
+              <h2 className="font-display text-sm sm:text-base font-bold text-white leading-snug">
                 {pickText(
                   lang,
                   'Standar Global Keamanan Komunitas JIVLAY',
@@ -102,45 +100,45 @@ export const SettingsGuidelinesScreen: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'settings-report' })}
-              className="w-full min-h-[44px] px-3.5 rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{pickText(lang, 'Laporkan Pelanggaran', 'Report a Violation')}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'settings-report' })}
+            className="w-full min-h-[42px] px-3.5 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white flex items-center justify-center gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{pickText(lang, 'Laporkan Pelanggaran', 'Report a Violation')}</span>
+          </button>
         </section>
 
-        {/* Search & Filter */}
-        <section className="space-y-2.5">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={pickText(
-                lang,
-                'Cari pasal, topik keselamatan, penipuan, hak cipta...',
-                'Search sections, safety topics, fraud, copyright...'
-              )}
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
-            />
+        {/* Search & Underline Filter Tabs */}
+        <section className="border-b border-white/[0.12]">
+          <div className="px-4 py-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={pickText(
+                  lang,
+                  'Cari pasal, topik keselamatan, penipuan, hak cipta...',
+                  'Search sections, safety topics, fraud, copyright...'
+                )}
+                className="w-full min-h-[42px] pl-9 pr-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+              />
+            </div>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex overflow-x-auto no-scrollbar border-t border-white/[0.08]">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCat(cat.id)}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[42px] px-4 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                   selectedCat === cat.id
-                    ? 'aurora-cta text-white'
-                    : 'bg-white/[0.06] border border-white/10 text-slate-300 hover:bg-white/[0.1]'
+                    ? 'border-violet-400 text-white'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {cat.label}
@@ -150,9 +148,9 @@ export const SettingsGuidelinesScreen: React.FC = () => {
         </section>
 
         {/* 30 Sections Accordion */}
-        <section className="space-y-3">
+        <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
           {filteredSections.length === 0 ? (
-            <div className="rounded-2xl crystal-glass p-6 text-center text-xs text-slate-300">
+            <div className="px-4 py-8 text-center text-xs text-slate-300">
               {pickText(
                 lang,
                 'Tidak ada pasal Panduan Komunitas yang cocok dengan pencarian Anda.',
@@ -163,21 +161,18 @@ export const SettingsGuidelinesScreen: React.FC = () => {
             filteredSections.map((sec) => {
               const isOpen = expandedNumber === sec.number;
               return (
-                <article
-                  key={sec.number}
-                  className="rounded-2xl crystal-glass border border-white/10 overflow-hidden"
-                >
+                <article key={sec.number}>
                   <button
                     type="button"
                     onClick={() => setExpandedNumber(isOpen ? null : sec.number)}
-                    className="w-full min-h-[56px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04]"
+                    className="w-full min-h-[54px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
                   >
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-sm font-bold text-white leading-snug">
+                      <h3 className="font-display text-sm font-semibold text-white leading-snug">
                         {sec.title[docLang]}
                       </h3>
                       {!isOpen && (
-                        <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                        <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
                           {sec.explanation[docLang]}
                         </p>
                       )}
@@ -190,17 +185,17 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                   </button>
 
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-1 border-t border-white/[0.07] space-y-3.5 text-xs leading-relaxed">
+                    <div className="px-4 pb-4 pt-2 border-t border-white/[0.08] space-y-3.5 text-xs leading-relaxed">
                       <div className="space-y-1">
-                        <p className="font-semibold text-violet-200 uppercase tracking-wide text-[11px]">
+                        <p className="font-semibold text-violet-300 uppercase tracking-wide text-[11px]">
                           {pickText(lang, 'Penjelasan Resmi', 'Official Explanation')}
                         </p>
                         <p className="text-slate-200">{sec.explanation[docLang]}</p>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/25 p-3 space-y-1.5">
-                          <p className="font-semibold text-emerald-200 flex items-center gap-1.5">
+                      <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+                        <div className="py-3 space-y-1.5">
+                          <p className="font-semibold text-emerald-300 flex items-center gap-1.5">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>
                               {pickText(lang, 'Contoh yang Diperbolehkan', 'Allowed Examples')}
@@ -213,8 +208,8 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                           </ul>
                         </div>
 
-                        <div className="rounded-xl bg-rose-500/[0.08] border border-rose-400/25 p-3 space-y-1.5">
-                          <p className="font-semibold text-rose-200 flex items-center gap-1.5">
+                        <div className="py-3 space-y-1.5">
+                          <p className="font-semibold text-rose-300 flex items-center gap-1.5">
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                             <span>
                               {pickText(lang, 'Contoh yang Dilarang', 'Prohibited Examples')}
@@ -226,20 +221,20 @@ export const SettingsGuidelinesScreen: React.FC = () => {
                             ))}
                           </ul>
                         </div>
-                      </div>
 
-                      <div className="rounded-xl bg-amber-500/[0.08] border border-amber-400/25 p-3 space-y-1.5">
-                        <p className="font-semibold text-amber-200 flex items-center gap-1.5">
-                          <Scale className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            {pickText(lang, 'Tindakan Penegakan', 'Enforcement Actions')}
-                          </span>
-                        </p>
-                        <ul className="space-y-1 text-slate-200 list-disc ps-4">
-                          {sec.enforcementActions[docLang].map((item, idx) => (
-                            <li key={idx}>{item}</li>
-                          ))}
-                        </ul>
+                        <div className="pt-3 space-y-1.5">
+                          <p className="font-semibold text-amber-300 flex items-center gap-1.5">
+                            <Scale className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {pickText(lang, 'Tindakan Penegakan', 'Enforcement Actions')}
+                            </span>
+                          </p>
+                          <ul className="space-y-1 text-slate-200 list-disc ps-4">
+                            {sec.enforcementActions[docLang].map((item, idx) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -279,8 +274,8 @@ export const SettingsLegalHubScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        <div className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <div className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
           {docIds.map((docId) => {
             const doc = LEGAL_POLICY_DOCUMENTS[docId];
             return (
@@ -288,15 +283,15 @@ export const SettingsLegalHubScreen: React.FC = () => {
                 key={docId}
                 type="button"
                 onClick={() => navigate({ screen: docId })}
-                className="w-full min-h-[58px] px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.05] text-left transition-colors"
+                className="w-full min-h-[58px] px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <FileText className="w-4 h-4 text-blue-300 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-white leading-snug">
                       {pickPolicyText(doc.title, lang)}
                     </p>
-                    <p className="text-xs text-slate-400 truncate">
+                    <p className="text-xs text-slate-400 leading-snug mt-0.5">
                       {pickPolicyText(doc.subtitle, lang)}
                     </p>
                   </div>
@@ -324,9 +319,9 @@ export const SettingsLegalDocScreen: React.FC<{ screen: LegalPolicyId }> = ({ sc
         subtitle={`${doc.version} · ${pickText(lang, 'Berlaku', 'Effective')} ${doc.effectiveDate}`}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-2 border border-blue-400/20">
-          <p className="text-xs font-semibold text-blue-200 uppercase tracking-wider">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <section className="px-4 py-4 space-y-2 border-b border-white/[0.12]">
+          <p className="text-xs font-semibold text-blue-300 uppercase tracking-wider">
             {pickPolicyText(doc.subtitle, lang)}
           </p>
           <p className="text-sm text-slate-200 leading-relaxed">
@@ -334,31 +329,30 @@ export const SettingsLegalDocScreen: React.FC<{ screen: LegalPolicyId }> = ({ sc
           </p>
         </section>
 
-        <section className="space-y-3">
+        <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
           {doc.sections[docLang].map((sec, idx) => (
-            <article
-              key={idx}
-              className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-2 border border-white/10"
-            >
-              <h3 className="font-display text-sm font-bold text-white">{sec.heading}</h3>
+            <article key={idx} className="px-4 py-4 space-y-1.5">
+              <h3 className="font-display text-sm font-bold text-white leading-snug">
+                {sec.heading}
+              </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{sec.body}</p>
             </article>
           ))}
         </section>
 
         {screen === 'settings-developer-info' && (
-          <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-2 text-xs text-slate-300">
-            <h3 className="font-display text-sm font-bold text-white">
+          <section className="border-b border-white/[0.12]">
+            <h3 className="px-4 pt-4 pb-2 font-display text-xs font-bold uppercase tracking-wider text-slate-400">
               {pickText(lang, 'Informasi Rilis Aplikasi', 'Application Build Details')}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <div className="rounded-xl bg-white/[0.04] p-3">
+            <div className="grid grid-cols-2 divide-x divide-white/[0.12] border-t border-white/[0.10] text-xs">
+              <div className="px-4 py-3.5">
                 <p className="text-slate-400">{pickText(lang, 'Versi Aplikasi', 'App Version')}</p>
                 <p className="font-mono-num text-sm font-bold text-white mt-0.5">
                   v{APP_VERSION_INFO.version} ({APP_VERSION_INFO.buildNumber})
                 </p>
               </div>
-              <div className="rounded-xl bg-white/[0.04] p-3">
+              <div className="px-4 py-3.5">
                 <p className="text-slate-400">{pickText(lang, 'Pengembang Resmi', 'Developer')}</p>
                 <p className="text-sm font-semibold text-white mt-0.5">
                   {APP_VERSION_INFO.developerName}
@@ -368,18 +362,18 @@ export const SettingsLegalDocScreen: React.FC<{ screen: LegalPolicyId }> = ({ sc
           </section>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => navigate({ screen: 'settings-guidelines' })}
-            className="min-h-[46px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-xs font-semibold text-white"
+            className="min-h-[44px] px-4 rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-white"
           >
             {pickText(lang, 'Baca 30 Pasal Panduan Komunitas', 'Read 30 Community Guidelines')}
           </button>
           <button
             type="button"
             onClick={() => navigate({ screen: 'settings-help' })}
-            className="min-h-[46px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white"
+            className="min-h-[44px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
           >
             {pickText(lang, 'Hubungi Dukungan / Pusat Bantuan', 'Contact Support / Help Center')}
           </button>
@@ -476,37 +470,37 @@ export const SettingsHelpScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
         {/* Search */}
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={pickText(
-              lang,
-              'Cari panduan Video, LIVE, Star, atau Akun...',
-              'Search guides for Video, LIVE, Star, or Account...',
-              'ابحث في أدلة الفيديو والبث المباشر والنجوم والحساب...'
-            )}
-            className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
-          />
+        <div className="px-4 py-3 border-b border-white/[0.12]">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={pickText(
+                lang,
+                'Cari panduan Video, LIVE, Star, atau Akun...',
+                'Search guides for Video, LIVE, Star, or Account...',
+                'ابحث في أدلة الفيديو والبث المباشر والنجوم والحساب...'
+              )}
+              className="w-full min-h-[42px] pl-9 pr-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+            />
+          </div>
         </div>
 
         {/* Interactive Troubleshooting & Shortcuts */}
-        <section className="rounded-2xl crystal-glass p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Wrench className="w-4 h-4 text-cyan-300" />
-              <h2 className="font-display text-sm font-bold text-white">
-                {pickText(lang, 'Diagnostik Cepat & Pintasan', 'Quick Diagnostics & Shortcuts')}
-              </h2>
-            </div>
+        <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
+          <div className="flex items-center gap-2">
+            <Wrench className="w-4 h-4 text-cyan-300" />
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
+              {pickText(lang, 'Diagnostik Cepat & Pintasan', 'Quick Diagnostics & Shortcuts')}
+            </h2>
           </div>
 
           {diagResult && (
-            <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 p-3 text-xs text-emerald-100 leading-relaxed">
+            <div className="border-l-2 border-emerald-400 pl-3 py-1 text-xs text-emerald-200 leading-relaxed">
               {diagResult}
             </div>
           )}
@@ -516,7 +510,7 @@ export const SettingsHelpScreen: React.FC = () => {
               type="button"
               onClick={handleRunDiagnostics}
               disabled={diagBusy}
-              className="min-h-[44px] px-3 rounded-xl bg-cyan-500/20 border border-cyan-400/35 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/30 flex items-center justify-center gap-1.5"
+              className="min-h-[42px] px-3 rounded-md border border-cyan-400/40 text-xs font-semibold text-cyan-200 hover:bg-white/[0.04] flex items-center justify-center gap-1.5"
             >
               <Cpu className="w-4 h-4 shrink-0" />
               <span>
@@ -528,7 +522,7 @@ export const SettingsHelpScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-report' })}
-              className="min-h-[44px] px-3 rounded-xl bg-white/[0.07] border border-white/15 text-xs font-semibold text-white hover:bg-white/[0.11] flex items-center justify-center gap-1.5"
+              className="min-h-[42px] px-3 rounded-md border border-white/[0.16] text-xs font-semibold text-white hover:bg-white/[0.04] flex items-center justify-center gap-1.5"
             >
               <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />
               <span>{pickText(lang, 'Laporkan Masalah', 'Report a Problem')}</span>
@@ -536,7 +530,7 @@ export const SettingsHelpScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-guidelines' })}
-              className="min-h-[44px] px-3 rounded-xl bg-white/[0.07] border border-white/15 text-xs font-semibold text-white hover:bg-white/[0.11] flex items-center justify-center gap-1.5"
+              className="min-h-[42px] px-3 rounded-md border border-white/[0.16] text-xs font-semibold text-white hover:bg-white/[0.04] flex items-center justify-center gap-1.5"
             >
               <BookOpen className="w-4 h-4 text-violet-300 shrink-0" />
               <span>{pickText(lang, 'Panduan Komunitas', 'Guidelines')}</span>
@@ -545,60 +539,61 @@ export const SettingsHelpScreen: React.FC = () => {
         </section>
 
         {/* Expandable Help Guides */}
-        <section className="space-y-2.5">
-          <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">
+        <section className="border-b border-white/[0.12]">
+          <h2 className="px-4 pt-4 pb-2 font-display text-xs font-bold uppercase tracking-wider text-slate-400">
             {pickText(lang, 'Topik & Panduan Penggunaan', 'Help Topics & How-To Guides')}
           </h2>
-          {filteredGuides.map((guide) => {
-            const isOpen = openGuideId === guide.id;
-            return (
-              <article
-                key={guide.id}
-                className="rounded-2xl crystal-glass border border-white/10 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenGuideId(isOpen ? null : guide.id)}
-                  className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04]"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <HelpCircle className="w-4 h-4 text-violet-300 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">
-                        {guide.title[docLang]}
-                      </p>
-                      <p className="text-xs text-slate-400 truncate">{guide.summary[docLang]}</p>
+          <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+            {filteredGuides.map((guide) => {
+              const isOpen = openGuideId === guide.id;
+              return (
+                <article key={guide.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenGuideId(isOpen ? null : guide.id)}
+                    className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <HelpCircle className="w-4 h-4 text-violet-300 shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-white leading-snug">
+                          {guide.title[docLang]}
+                        </p>
+                        <p className="text-xs text-slate-400 leading-snug mt-0.5">
+                          {guide.summary[docLang]}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-violet-300 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                    {isOpen ? (
+                      <ChevronUp className="w-4 h-4 text-violet-300 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-4 pt-2 border-t border-white/[0.08] space-y-2">
+                      <ol className="space-y-2 list-decimal ps-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        {guide.steps[docLang].map((step, i) => (
+                          <li key={i}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
                   )}
-                </button>
-                {isOpen && (
-                  <div className="px-4 pb-4 pt-2 border-t border-white/[0.07] space-y-2">
-                    <ol className="space-y-2 list-decimal ps-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                      {guide.steps[docLang].map((step, i) => (
-                        <li key={i}>{step}</li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </section>
 
         {/* Contact Support Form */}
-        <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-3.5">
+        <section className="px-4 py-4 space-y-3.5">
           <div className="flex items-center gap-2">
             <LifeBuoy className="w-4 h-4 text-pink-300" />
-            <h2 className="font-display text-sm font-bold text-white">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
               {pickText(lang, 'Hubungi Dukungan JIVLAY', 'Contact JIVLAY Support')}
             </h2>
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-slate-300 leading-relaxed">
             {pickText(
               lang,
               `Kirim tiket bantuan resmi atau hubungi langsung melalui ${APP_VERSION_INFO.supportEmail}.`,
@@ -615,7 +610,7 @@ export const SettingsHelpScreen: React.FC = () => {
                 <select
                   value={ticketCategory}
                   onChange={(e) => setTicketCategory(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
                 >
                   <option value="Akun & Keamanan">
                     {pickText(lang, 'Akun & Keamanan', 'Account & Security')}
@@ -644,7 +639,7 @@ export const SettingsHelpScreen: React.FC = () => {
                     'Contoh: Verifikasi nomor WhatsApp',
                     'e.g., WhatsApp verification issue'
                   )}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
               </div>
             </div>
@@ -661,12 +656,12 @@ export const SettingsHelpScreen: React.FC = () => {
                   'Jelaskan kendala atau bantuan yang Anda butuhkan...',
                   'Describe what you need help with...'
                 )}
-                className="w-full p-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white resize-none"
+                className="w-full p-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white resize-none"
               />
             </div>
             <button
               type="submit"
-              className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white flex items-center justify-center gap-2"
             >
               <Send className="w-4 h-4" />
               <span>{pickText(lang, 'Kirim Tiket Dukungan', 'Submit Support Ticket')}</span>
@@ -674,27 +669,29 @@ export const SettingsHelpScreen: React.FC = () => {
           </form>
 
           {supportTickets.length > 0 && (
-            <div className="pt-3 border-t border-white/[0.08] space-y-2">
-              <p className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+            <div className="pt-3 border-t border-white/[0.12] space-y-1">
+              <p className="text-xs font-bold text-slate-300 flex items-center gap-1.5 pb-1">
                 <Sparkles className="w-3.5 h-3.5 text-violet-300" />
                 <span>{pickText(lang, 'Riwayat Tiket Anda', 'Your Support Tickets')}</span>
               </p>
-              {supportTickets.map((t) => (
-                <div
-                  key={t.id}
-                  className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">{t.subject}</p>
-                    <p className="text-[11px] text-slate-400 truncate">
-                      {t.category} · {t.createdAt}
-                    </p>
+              <div className="divide-y divide-white/[0.10] border-t border-white/[0.08]">
+                {supportTickets.map((t) => (
+                  <div
+                    key={t.id}
+                    className="py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-white leading-snug">{t.subject}</p>
+                      <p className="text-[11px] text-slate-400 leading-snug">
+                        {t.category} · {t.createdAt}
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-emerald-300 shrink-0">
+                      {t.status}
+                    </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-[11px] font-semibold text-emerald-200 shrink-0">
-                    {t.status}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
 

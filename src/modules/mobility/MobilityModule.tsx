@@ -997,27 +997,23 @@ const CustomerGojekBooking: React.FC = () => {
   return (
     <form
       onSubmit={handleBook}
-      className="relative w-full h-full flex flex-col overflow-hidden bg-[#f6f8fc] text-slate-900"
-      style={{
-        backgroundImage:
-          'radial-gradient(circle at 12% 0%, rgba(196,181,253,0.28), transparent 40%), radial-gradient(circle at 88% 2%, rgba(147,197,253,0.28), transparent 38%), radial-gradient(circle at 52% 10%, rgba(251,207,232,0.18), transparent 42%)',
-      }}
+      className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c] text-white"
     >
-      {/* Top Bar — Exact existing JIVLAY Logo + Subtitle */}
-      <header className="shrink-0 z-30 pt-safe pl-safe pr-safe bg-white/95 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="w-full max-w-6xl mx-auto min-h-[60px] py-2 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+      {/* Plain Flat Top Header */}
+      <header className="shrink-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
+        <div className="w-full min-h-[52px] px-2 sm:px-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => resetToRoute({ screen: 'home' })}
               aria-label="Kembali ke Halaman Utama"
-              className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 active:scale-95 transition-all shrink-0"
+              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="flex flex-col items-start min-w-0 leading-none">
               <JivlayLogo size="sm" />
-              <span className="text-[11px] font-medium text-slate-500 mt-0.5 pl-[42px] truncate">
+              <span className="text-[11px] font-medium text-slate-400 mt-0.5 pl-[42px]">
                 Mau ke mana hari ini?
               </span>
             </div>
@@ -1027,7 +1023,7 @@ const CustomerGojekBooking: React.FC = () => {
             type="button"
             onClick={() => navigate({ screen: 'profile' })}
             aria-label="Buka Profil"
-            className="w-10 h-10 rounded-full bg-white hover:bg-slate-50 border border-slate-200/90 shadow-[0_3px_12px_rgba(15,23,42,0.06)] flex items-center justify-center text-slate-700 overflow-hidden active:scale-95 transition-all shrink-0"
+            className="w-9 h-9 rounded-full bg-[#080a1c] border border-white/[0.18] flex items-center justify-center text-white overflow-hidden shrink-0"
           >
             {currentUser.avatarUrl ? (
               <img
@@ -1045,52 +1041,44 @@ const CustomerGojekBooking: React.FC = () => {
       </header>
 
       {/* Main Scrollable Content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        <div className="w-full max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 pb-28 lg:pb-8 space-y-3.5 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0 lg:items-start">
+      <div className="flex-1 overflow-y-auto no-scrollbar bg-[#080a1c]">
+        <div className="w-full pb-24 lg:pb-8 lg:grid lg:grid-cols-12 lg:divide-x lg:divide-white/[0.10] lg:items-start">
           {/* Active ride banner if any */}
           {activeRide && (
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-ride-active' })}
-              className="lg:col-span-12 w-full rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex items-center justify-between gap-2 text-left"
+              className="lg:col-span-12 w-full bg-[#080a1c] border-b border-white/[0.10] hover:bg-white/[0.03] px-4 py-3 flex items-center justify-between gap-2 text-left"
             >
-              <span className="text-xs font-semibold text-emerald-900 truncate">
+              <span className="text-xs font-semibold text-emerald-300 break-words">
                 {activeRide.status} · {activeRide.destination}
               </span>
-              <span className="text-xs font-bold text-emerald-700 shrink-0 whitespace-nowrap">Pantau</span>
+              <span className="text-xs font-bold text-violet-300 shrink-0 whitespace-nowrap">Pantau</span>
             </button>
           )}
 
-          {/* LEFT COLUMN (Desktop) / TOP (Mobile): Pickup+Destination Card + Map Preview */}
-          <div className="lg:col-span-5 lg:sticky lg:top-4 space-y-3.5">
-            {/* Pickup & Destination Elevated White Card with soft Aurora top-right corner wash */}
-            <div className="relative z-20 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_28px_rgba(15,23,42,0.06)] px-3.5 py-2.5 overflow-hidden">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-10 -right-10 w-56 h-32 opacity-70"
-                style={{
-                  background:
-                    'radial-gradient(circle at 70% 35%, rgba(196,181,253,0.45), rgba(244,114,182,0.22) 42%, rgba(147,197,253,0.2) 66%, transparent 80%)',
-                }}
-              />
-              <div className="relative z-10">
+          {/* LEFT COLUMN (Desktop) / TOP (Mobile): Pickup+Destination + Map Preview */}
+          <div className="lg:col-span-5 lg:sticky lg:top-0">
+            {/* Pickup & Destination flat edge-to-edge section */}
+            <div className="relative z-20 bg-[#080a1c] border-b border-white/[0.10] px-4 py-3">
+              <div className="relative">
                 <div
                   aria-hidden="true"
-                  className="absolute left-[11px] top-[28px] bottom-[28px] border-l-2 border-dotted border-slate-300"
+                  className="absolute left-[11px] top-[28px] bottom-[28px] border-l border-dotted border-white/25"
                 />
 
-                {/* Lokasi Penjemputan — KOSONG DARI AWAL, Manual & Bisa Dihapus */}
-                <div className="relative flex items-center gap-3 pb-2.5 border-b border-slate-100">
+                {/* Lokasi Penjemputan */}
+                <div className="relative flex items-center gap-3 pb-3 border-b border-white/[0.08]">
                   <span
                     aria-hidden="true"
-                    className="w-6 h-6 shrink-0 rounded-full bg-blue-50 flex items-center justify-center z-10"
+                    className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center z-10 bg-[#080a1c]"
                   >
-                    <span className="w-3 h-3 rounded-full bg-white border-[3.5px] border-blue-600 shadow-sm" />
+                    <span className="w-3 h-3 rounded-full bg-[#080a1c] border-[3px] border-blue-400" />
                   </span>
                   <div className="flex-1 min-w-0">
                     <label
                       htmlFor="jivlay-pickup-input"
-                      className="block text-[11px] font-medium text-slate-500 leading-none mb-0.5"
+                      className="block text-[11px] font-medium text-slate-400 leading-none mb-1"
                     >
                       Lokasi Penjemputan
                     </label>
@@ -1106,7 +1094,7 @@ const CustomerGojekBooking: React.FC = () => {
                         setActiveSearchField('pickup');
                       }}
                       placeholder="Ketik alamat titik jemput..."
-                      className="w-full min-h-[28px] bg-transparent text-[15px] font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
+                      className="w-full min-h-[38px] px-2.5 rounded-md bg-[#080a1c] border border-white/[0.14] text-sm font-semibold text-white placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-violet-400"
                     />
                   </div>
                   {pickup ? (
@@ -1118,7 +1106,7 @@ const CustomerGojekBooking: React.FC = () => {
                         setActiveSearchField('pickup');
                       }}
                       aria-label="Hapus titik penjemputan"
-                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-slate-300 shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1131,25 +1119,25 @@ const CustomerGojekBooking: React.FC = () => {
                       }}
                       aria-label="Pilih titik jemput di peta"
                       title="Pilih titik jemput di peta"
-                      className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-blue-300 shrink-0"
                     >
                       <MapPin className="w-4 h-4" />
                     </button>
                   )}
                 </div>
 
-                {/* Tujuan — KOSONG DARI AWAL, Manual & Bisa Dihapus */}
-                <div className="relative flex items-center gap-3 pt-2.5">
+                {/* Tujuan */}
+                <div className="relative flex items-center gap-3 pt-3">
                   <span
                     aria-hidden="true"
-                    className="w-6 h-6 shrink-0 rounded-full bg-rose-50 flex items-center justify-center z-10"
+                    className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center z-10 bg-[#080a1c]"
                   >
-                    <MapPin className="w-4 h-4 text-rose-500 fill-rose-500/20" />
+                    <MapPin className="w-4 h-4 text-rose-400" />
                   </span>
                   <div className="flex-1 min-w-0">
                     <label
                       htmlFor="jivlay-destination-input"
-                      className="block text-[11px] font-medium text-slate-500 leading-none mb-0.5"
+                      className="block text-[11px] font-medium text-slate-400 leading-none mb-1"
                     >
                       Tujuan
                     </label>
@@ -1165,7 +1153,7 @@ const CustomerGojekBooking: React.FC = () => {
                         setActiveSearchField('destination');
                       }}
                       placeholder="Mau ke mana?"
-                      className="w-full min-h-[28px] bg-transparent text-[15px] font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
+                      className="w-full min-h-[38px] px-2.5 rounded-md bg-[#080a1c] border border-white/[0.14] text-sm font-semibold text-white placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-violet-400"
                     />
                   </div>
                   {destination ? (
@@ -1177,7 +1165,7 @@ const CustomerGojekBooking: React.FC = () => {
                         setActiveSearchField('destination');
                       }}
                       aria-label="Hapus titik tujuan"
-                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 shrink-0 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-slate-300 shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1186,7 +1174,7 @@ const CustomerGojekBooking: React.FC = () => {
                       type="button"
                       onClick={() => setActiveSearchField((prev) => (prev === 'destination' ? null : 'destination'))}
                       aria-label="Cari alamat tujuan"
-                      className="w-9 h-9 rounded-full bg-indigo-50 hover:bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-violet-300 shrink-0"
                     >
                       <Navigation className="w-4 h-4" />
                     </button>
@@ -1195,8 +1183,8 @@ const CustomerGojekBooking: React.FC = () => {
               </div>
 
               {activeSearchField && (
-                <div className="mt-2.5 rounded-xl bg-white border border-slate-200 shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100">
-                  <div className="flex items-center justify-between px-3 py-2 text-[11px] text-slate-500 sticky top-0 bg-slate-50/95 z-10">
+                <div className="mt-3 border-t border-white/[0.10] max-h-60 overflow-y-auto divide-y divide-white/[0.08]">
+                  <div className="flex items-center justify-between py-2 text-[11px] text-slate-400 sticky top-0 bg-[#080a1c] z-10">
                     <span>
                       {searchingPlace
                         ? 'Mencari alamat...'
@@ -1207,7 +1195,7 @@ const CustomerGojekBooking: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveSearchField(null)}
-                      className="text-indigo-600 font-semibold"
+                      className="text-violet-300 font-semibold"
                     >
                       Tutup
                     </button>
@@ -1218,14 +1206,14 @@ const CustomerGojekBooking: React.FC = () => {
                       type="button"
                       onClick={() => void handleManualUseMyGps()}
                       disabled={gpsPending}
-                      className="w-full px-3 py-2.5 hover:bg-blue-50/70 text-left flex items-center gap-2.5 text-xs transition-colors"
+                      className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
                     >
-                      <Crosshair className={`w-4 h-4 text-blue-600 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
+                      <Crosshair className={`w-4 h-4 text-blue-300 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
                       <div className="min-w-0">
-                        <p className="font-semibold text-blue-700">
+                        <p className="font-semibold text-blue-300">
                           {gpsPending ? 'Membaca lokasi GPS...' : 'Gunakan lokasi saya saat ini (opsional)'}
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-slate-400">
                           Atau ketik alamat lain untuk memesankan orang lain
                         </p>
                       </div>
@@ -1240,18 +1228,18 @@ const CustomerGojekBooking: React.FC = () => {
                         setMapPinMode('pickup');
                         setMapExpanded(true);
                       }}
-                      className="w-full px-3 py-2.5 hover:bg-indigo-50/60 text-left flex items-center gap-2.5 text-xs transition-colors"
+                      className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
                     >
-                      <Layers className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <Layers className="w-4 h-4 text-violet-300 shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-semibold text-indigo-700">Pilih &amp; geser pin di peta</p>
-                        <p className="text-[11px] text-slate-500">Atur titik jemput langsung di peta</p>
+                        <p className="font-semibold text-violet-300">Pilih &amp; geser pin di peta</p>
+                        <p className="text-[11px] text-slate-400">Atur titik jemput langsung di peta</p>
                       </div>
                     </button>
                   )}
 
                   {matchingPlaces.length === 0 ? (
-                    <div className="px-3 py-3 text-xs text-slate-500">
+                    <div className="py-3 text-xs text-slate-400">
                       {activeSearchQuery.length < 3
                         ? 'Ketik minimal 3 huruf untuk mencari alamat di seluruh Indonesia.'
                         : 'Tidak ada hasil ditemukan. Coba nama jalan, gedung, atau kota lain.'}
@@ -1262,16 +1250,16 @@ const CustomerGojekBooking: React.FC = () => {
                         key={place.id}
                         type="button"
                         onClick={() => handleSelectSuggestion(place)}
-                        className="w-full px-3 py-2.5 hover:bg-indigo-50/60 text-left flex items-center gap-2.5 text-xs transition-colors"
+                        className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
                       >
                         <MapPin
                           className={`w-4 h-4 shrink-0 ${
-                            activeSearchField === 'pickup' ? 'text-blue-600' : 'text-rose-500'
+                            activeSearchField === 'pickup' ? 'text-blue-400' : 'text-rose-400'
                           }`}
                         />
                         <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 truncate">{place.label}</p>
-                          <p className="text-[11px] text-slate-500 truncate">{place.area}</p>
+                          <p className="font-semibold text-white break-words">{place.label}</p>
+                          <p className="text-[11px] text-slate-400 break-words">{place.area}</p>
                         </div>
                       </button>
                     ))
@@ -1280,8 +1268,8 @@ const CustomerGojekBooking: React.FC = () => {
               )}
             </div>
 
-            {/* Map Preview Card with "Lihat Peta" button */}
-            <div className="relative w-full h-[176px] sm:h-[210px] lg:h-[280px] rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_8px_24px_rgba(15,23,42,0.06)] bg-[#eef2f9]">
+            {/* Map Preview edge-to-edge */}
+            <div className="relative w-full h-[180px] sm:h-[220px] lg:h-[290px] overflow-hidden border-b border-white/[0.12] bg-[#080a1c]">
               <CustomerBookingOsmMap
                 pickupCoords={pickupCoords}
                 destinationCoords={destinationCoords}
@@ -1307,11 +1295,11 @@ const CustomerGojekBooking: React.FC = () => {
               />
             </div>
 
-            {/* Subtle route info text under map (unboxed, clean typography) */}
+            {/* Route info text under map */}
             {hasRoute && (
-              <div className="flex items-center justify-between gap-2 px-1 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-white/[0.10] text-xs text-slate-300">
                 <span>
-                  Jarak <strong className="font-mono-num text-slate-900">{distanceKm} km</strong>
+                  Jarak <strong className="font-mono-num text-white">{distanceKm} km</strong>
                   {activeFareInfo && (
                     <>
                       {' · '}
@@ -1320,7 +1308,7 @@ const CustomerGojekBooking: React.FC = () => {
                   )}
                 </span>
                 {activeFareInfo?.isActive && (
-                  <span className="text-amber-700 font-semibold truncate max-w-[55%]">
+                  <span className="text-amber-300 font-semibold break-words">
                     {activeFareInfo.customerLabel}
                   </span>
                 )}
@@ -1328,129 +1316,102 @@ const CustomerGojekBooking: React.FC = () => {
             )}
           </div>
 
-          {/* RIGHT COLUMN (Desktop) / BOTTOM (Mobile): Pilih Layanan (2-col grid) + Metode Pembayaran */}
-          <div className="lg:col-span-7 space-y-4">
-            {/* Section Header + 2-Column Service Grid on JIVLAY Aurora Rainbow Background */}
-            <section className="relative -mx-3.5 sm:mx-0 px-3.5 sm:px-5 pt-4 pb-5 sm:rounded-3xl overflow-hidden shadow-[0_12px_36px_rgba(91,33,182,0.18)]">
-              <img
-                src={jivlayAuroraServicesBg}
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-fuchsia-500/15"
-              />
-
-              <div className="relative z-10 space-y-3">
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <h2 className="font-display text-[18px] sm:text-[19px] font-extrabold text-[#120d36] tracking-tight drop-shadow-[0_1px_6px_rgba(255,255,255,0.65)]">
-                    Pilih Layanan
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setAllServicesOpen(true)}
-                    className="min-h-[32px] inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#3b1d95] hover:text-[#2e1065] drop-shadow-[0_1px_6px_rgba(255,255,255,0.75)] whitespace-nowrap shrink-0"
-                  >
-                    <span>Lihat Semua</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* 2-Column Cards — Exact Reference Grid (10 Services) */}
-                <div
-                  role="radiogroup"
-                  aria-label="Pilih Layanan dan Kendaraan"
-                  className="grid grid-cols-2 gap-3"
+          {/* RIGHT COLUMN (Desktop) / BOTTOM (Mobile): Pilih Layanan + Metode Pembayaran */}
+          <div className="lg:col-span-7">
+            {/* Section Header + 2-Column Flat Hairline Service Grid */}
+            <section className="bg-[#080a1c] border-b border-white/[0.10]">
+              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.10]">
+                <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                  Pilih Layanan
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setAllServicesOpen(true)}
+                  className="min-h-[32px] inline-flex items-center gap-0.5 text-xs font-semibold text-violet-300 hover:text-white whitespace-nowrap shrink-0"
                 >
-                  {FUTURISTIC_VEHICLES.map((item, idx) => {
-                    const isSelected = selectedVehicleId === item.id;
-                    const hasSelection = selectedVehicleId !== null;
-                    const surfaceClass = isSelected
-                      ? 'bg-white border-2 border-emerald-500 shadow-[0_10px_28px_rgba(16,185,129,0.3)] opacity-100 scale-[1.01]'
-                      : idx >= 8
-                        ? 'bg-white/70 backdrop-blur-md border border-white/65 shadow-[0_8px_20px_rgba(76,29,149,0.16)]'
-                        : idx >= 6
-                          ? 'bg-white/78 backdrop-blur-md border border-white/70 shadow-[0_8px_20px_rgba(76,29,149,0.15)]'
-                          : 'bg-white/95 backdrop-blur-md border border-white/85 shadow-[0_8px_22px_rgba(67,56,202,0.16)]';
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        onClick={() => setSelectedVehicleId(item.id)}
-                        className={`group relative rounded-[20px] overflow-hidden text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${surfaceClass} ${
-                          !isSelected && hasSelection
-                            ? 'opacity-80 hover:opacity-100'
-                            : !isSelected
-                              ? 'hover:bg-white/95 hover:shadow-[0_10px_26px_rgba(76,29,149,0.22)]'
-                              : ''
-                        }`}
-                      >
-                        {isSelected && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute top-2.5 right-2.5 z-20 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm"
-                          >
-                            <Check className="w-3 h-3 stroke-[3]" />
-                          </span>
-                        )}
+                  <span>Lihat Semua</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
 
-                        <div className="relative z-10 px-3 pt-2.5 pb-3 flex flex-col justify-between min-h-[132px] sm:min-h-[148px]">
-                          <div className="flex-1 min-h-[76px] sm:min-h-[88px] w-full flex items-center justify-center pb-1">
-                            <img
-                              src={item.image}
-                              alt={item.label}
-                              referrerPolicy="no-referrer"
-                              className={`max-h-[74px] sm:max-h-[88px] w-auto max-w-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] transition-transform duration-200 ${
-                                item.imgFilterClass ?? ''
-                              } ${isSelected ? 'scale-105' : 'group-hover:scale-105'}`}
-                            />
-                          </div>
-                          <div className="shrink-0">
-                            <span
-                              className={`block font-display text-[15px] sm:text-[16px] font-extrabold leading-tight truncate ${
-                                isSelected ? 'text-emerald-700' : 'text-[#0f1742]'
-                              }`}
-                            >
-                              {item.label}
-                            </span>
-                            {item.capacity ? (
-                              <span className="block text-[11px] sm:text-[12px] font-medium text-[#334155] leading-[1.2] mt-0.5 break-words">
-                                {item.capacity}
-                              </span>
-                            ) : (
-                              <span aria-hidden="true" className="block h-[14px]" />
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div
+                role="radiogroup"
+                aria-label="Pilih Layanan dan Kendaraan"
+                className="grid grid-cols-2 gap-px bg-white/[0.10]"
+              >
+                {FUTURISTIC_VEHICLES.map((item) => {
+                  const isSelected = selectedVehicleId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setSelectedVehicleId(item.id)}
+                      className={`relative px-3 py-3 text-left flex flex-col justify-between min-h-[132px] sm:min-h-[144px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                        isSelected
+                          ? 'bg-violet-950/60'
+                          : 'bg-[#080a1c] hover:bg-white/[0.03]'
+                      }`}
+                    >
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-2 right-2 z-20 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center"
+                        >
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                      )}
+
+                      <div className="flex-1 min-h-[72px] w-full flex items-center justify-center mb-2 rounded-md bg-white px-2 py-1">
+                        <img
+                          src={item.image}
+                          alt={item.label}
+                          referrerPolicy="no-referrer"
+                          className={`max-h-[64px] sm:max-h-[74px] w-auto max-w-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] ${
+                            item.imgFilterClass ?? ''
+                          }`}
+                        />
+                      </div>
+                      <div className="shrink-0">
+                        <span
+                          className={`block font-display text-sm font-bold leading-tight break-words ${
+                            isSelected ? 'text-emerald-300' : 'text-white'
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        {item.capacity ? (
+                          <span className="block text-[11px] font-medium text-slate-400 leading-snug mt-0.5 break-words">
+                            {item.capacity}
+                          </span>
+                        ) : (
+                          <span aria-hidden="true" className="block h-[14px]" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
-            {/* Metode Pembayaran — Appears AFTER selecting a service/vehicle */}
+            {/* Metode Pembayaran — flat divide-y list */}
             {selectedVehicle && activeFareInfo && (
-              <div className="pt-3 space-y-2.5 border-t border-slate-200 animate-[fadeIn_180ms_ease-out]">
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <Wallet className="w-4 h-4 text-indigo-600" />
-                    <h3 className="font-display text-sm font-bold text-slate-900">
+              <div className="border-b border-white/[0.10]">
+                <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.10]">
+                  <div className="flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-violet-300" />
+                    <h3 className="font-display text-sm font-bold text-white">
                       Metode Pembayaran
                     </h3>
                   </div>
-                  <span className="font-mono-num text-xs font-bold text-emerald-700">
+                  <span className="font-mono-num text-xs font-bold text-emerald-300">
                     Total {formatRupiah(activeFareInfo.finalFare)}
                   </span>
                 </div>
 
                 <div
-                  className="grid grid-cols-1 gap-2.5"
+                  className="divide-y divide-white/[0.10]"
                   role="radiogroup"
                   aria-label="Metode Pembayaran"
                 >
@@ -1466,13 +1427,11 @@ const CustomerGojekBooking: React.FC = () => {
                           role="radio"
                           aria-checked={isSelected}
                           onClick={() => setSelectedPaymentId('cash')}
-                          className={`w-full rounded-2xl p-2.5 flex items-center gap-3 text-left transition-all duration-200 ${
-                            isSelected
-                              ? 'bg-emerald-50 border-2 border-emerald-500 shadow-[0_6px_18px_rgba(16,185,129,0.16)]'
-                              : 'bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
+                          className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
+                            isSelected ? 'bg-emerald-950/35' : 'bg-[#080a1c] hover:bg-white/[0.03]'
                           }`}
                         >
-                          <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                          <div className="w-10 h-10 rounded-md overflow-hidden bg-white shrink-0">
                             <img
                               src={opt.image}
                               alt={opt.title}
@@ -1481,18 +1440,18 @@ const CustomerGojekBooking: React.FC = () => {
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-display text-[13px] font-bold leading-tight truncate text-emerald-800">
+                            <p className="font-display text-sm font-bold leading-tight text-emerald-300">
                               {opt.title}
                             </p>
-                            <p className="text-[11px] truncate mt-0.5 text-emerald-700/80">
+                            <p className="text-[11px] mt-0.5 text-slate-300 break-words">
                               {opt.subtitle} · Aktif
                             </p>
                           </div>
                           <div
-                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${
                               isSelected
                                 ? 'bg-emerald-500 border-emerald-500 text-white'
-                                : 'border-slate-300 bg-white'
+                                : 'border-white/30 bg-[#080a1c]'
                             }`}
                           >
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -1507,32 +1466,32 @@ const CustomerGojekBooking: React.FC = () => {
 
                     if (opt.id === 'bank_transfer') {
                       return (
-                        <div
-                          key={opt.id}
-                          className="w-full rounded-2xl p-3 bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-2.5"
-                        >
+                        <div key={opt.id} className="w-full px-4 py-3 bg-[#080a1c] space-y-2.5">
                           <button
                             type="button"
                             onClick={() => setPreviewPaymentBrand('bank_transfer')}
-                            className="w-full flex flex-col items-center text-center gap-1.5 py-1 rounded-xl hover:bg-slate-50 transition-colors"
+                            className="w-full flex items-center gap-3 text-left hover:bg-white/[0.03] py-1"
                           >
-                            <BankBuildingIcon size="md" />
-                            <div>
-                              <p className="font-display text-[13px] font-bold leading-tight text-slate-900">
+                            <div className="rounded-md bg-white p-1 shrink-0">
+                              <BankBuildingIcon size="md" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-display text-sm font-bold leading-tight text-white">
                                 Transfer Bank
                               </p>
-                              <p className="text-[11px] text-amber-700 mt-0.5">
+                              <p className="text-[11px] text-amber-300 mt-0.5 break-words">
                                 Belum dapat digunakan · Ketuk logo untuk melihat
                               </p>
                             </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </button>
 
-                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
+                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.08]">
                             <button
                               type="button"
                               onClick={() => setPreviewPaymentBrand('bca')}
                               aria-label="Lihat detail BCA"
-                              className="min-h-[46px] rounded-xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <BcaLogo size="sm" />
                             </button>
@@ -1540,7 +1499,7 @@ const CustomerGojekBooking: React.FC = () => {
                               type="button"
                               onClick={() => setPreviewPaymentBrand('mandiri')}
                               aria-label="Lihat detail Mandiri"
-                              className="min-h-[46px] rounded-xl bg-white hover:bg-amber-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <MandiriLogo size="sm" />
                             </button>
@@ -1548,7 +1507,7 @@ const CustomerGojekBooking: React.FC = () => {
                               type="button"
                               onClick={() => setPreviewPaymentBrand('bri')}
                               aria-label="Lihat detail BRI"
-                              className="min-h-[46px] rounded-xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <BriLogo size="sm" />
                             </button>
@@ -1556,7 +1515,7 @@ const CustomerGojekBooking: React.FC = () => {
                               type="button"
                               onClick={() => setPreviewPaymentBrand('bni')}
                               aria-label="Lihat detail BNI"
-                              className="min-h-[46px] rounded-xl bg-white hover:bg-teal-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <BniLogo size="sm" />
                             </button>
@@ -1567,32 +1526,29 @@ const CustomerGojekBooking: React.FC = () => {
 
                     if (opt.id === 'ewallet') {
                       return (
-                        <div
-                          key={opt.id}
-                          className="w-full rounded-2xl p-3 bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.04)] space-y-2.5"
-                        >
+                        <div key={opt.id} className="w-full px-4 py-3 bg-[#080a1c] space-y-2.5">
                           <button
                             type="button"
                             onClick={() => setPreviewPaymentBrand('ewallet')}
-                            className="w-full flex items-center justify-between gap-2 text-left rounded-xl hover:bg-slate-50 p-1 transition-colors"
+                            className="w-full flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] py-1"
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="font-display text-[13px] font-bold leading-tight text-slate-900">
+                              <p className="font-display text-sm font-bold leading-tight text-white">
                                 E-Wallet &amp; QRIS
                               </p>
-                              <p className="text-[11px] text-amber-700 mt-0.5">
+                              <p className="text-[11px] text-amber-300 mt-0.5 break-words">
                                 QRIS, OVO, ShopeePay, DANA · Ketuk logo untuk melihat
                               </p>
                             </div>
                             <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </button>
 
-                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
+                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.08]">
                             <button
                               type="button"
                               onClick={() => setPreviewPaymentBrand('qris')}
                               aria-label="Lihat detail QRIS"
-                              className="min-h-[54px] rounded-xl bg-white hover:bg-slate-50 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <QrisLogo size="sm" />
                             </button>
@@ -1600,7 +1556,7 @@ const CustomerGojekBooking: React.FC = () => {
                               type="button"
                               onClick={() => setPreviewPaymentBrand('ovo')}
                               aria-label="Lihat detail OVO"
-                              className="min-h-[54px] rounded-xl bg-white hover:bg-purple-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <OvoLogo size="sm" />
                             </button>
@@ -1608,7 +1564,7 @@ const CustomerGojekBooking: React.FC = () => {
                               type="button"
                               onClick={() => setPreviewPaymentBrand('shopeepay')}
                               aria-label="Lihat detail ShopeePay"
-                              className="min-h-[54px] rounded-xl bg-white hover:bg-orange-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <ShopeePayLogo size="sm" />
                             </button>
@@ -1616,7 +1572,7 @@ const CustomerGojekBooking: React.FC = () => {
                               type="button"
                               onClick={() => setPreviewPaymentBrand('dana')}
                               aria-label="Lihat detail DANA"
-                              className="min-h-[54px] rounded-xl bg-white hover:bg-sky-50/40 border border-slate-200 shadow-[0_1px_4px_rgba(15,23,42,0.06)] flex items-center justify-center p-1.5 transition-all active:scale-95"
+                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
                             >
                               <DanaLogo size="sm" />
                             </button>
@@ -1625,15 +1581,14 @@ const CustomerGojekBooking: React.FC = () => {
                       );
                     }
 
-                    // Saldo JIVPay (preview only, read-only balance, cannot top up or pay)
                     return (
                       <button
                         key={opt.id}
                         type="button"
                         onClick={() => setPreviewPaymentBrand('jivpay')}
-                        className="w-full rounded-2xl p-2.5 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-indigo-300 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all active:scale-[0.99]"
+                        className="w-full px-4 py-3 flex items-center gap-3 text-left bg-[#080a1c] hover:bg-white/[0.03] transition-colors"
                       >
-                        <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                        <div className="w-10 h-10 rounded-md overflow-hidden bg-white shrink-0">
                           <img
                             src={opt.image}
                             alt={opt.title}
@@ -1642,10 +1597,10 @@ const CustomerGojekBooking: React.FC = () => {
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-display text-[13px] font-bold leading-tight truncate text-slate-900">
+                          <p className="font-display text-sm font-bold leading-tight text-white">
                             {opt.title}
                           </p>
-                          <p className="text-[11px] truncate mt-0.5 text-amber-700">
+                          <p className="text-[11px] mt-0.5 text-amber-300 break-words">
                             Saldo {formatRupiah(jivpayBalance)} · Belum dapat digunakan
                           </p>
                         </div>
@@ -1658,85 +1613,83 @@ const CustomerGojekBooking: React.FC = () => {
             )}
 
             {/* Desktop inline CTA */}
-            <div className="hidden lg:block pt-2">
+            <div className="hidden lg:block px-4 py-4">
               <button
                 type="submit"
                 disabled={!canSubmitOrder || resolvingOrderCoords}
-                className={`relative w-full min-h-[54px] px-6 rounded-full text-[15px] font-bold tracking-wide flex items-center justify-center transition-all ${
+                className={`w-full min-h-[48px] px-5 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
                   canSubmitOrder && !resolvingOrderCoords
-                    ? 'bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white shadow-[0_12px_30px_rgba(99,102,241,0.36)] hover:brightness-105 active:scale-[0.99]'
-                    : 'bg-gradient-to-r from-[#2563eb]/55 via-[#6d28d9]/55 to-[#c026d3]/55 text-white/90 cursor-not-allowed'
+                    ? 'bg-violet-700 hover:bg-violet-600 text-white'
+                    : 'bg-white/[0.08] text-slate-400 cursor-not-allowed'
                 }`}
               >
-                <span className="truncate px-8">
+                <span>
                   {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
                 </span>
-                <span className="absolute right-2.5 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-                  <ArrowRight className="w-4 h-4 text-white" />
-                </span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom CTA — Aurora Blue-Purple-Pink Gradient matching Reference */}
-      <div className="lg:hidden shrink-0 z-30 px-3.5 pt-2 pb-[calc(0.65rem+var(--safe-bottom,0px))] pl-safe pr-safe bg-gradient-to-t from-white via-white/96 to-white/80 backdrop-blur-md border-t border-slate-200/70">
+      {/* Mobile Sticky Bottom CTA */}
+      <div className="lg:hidden shrink-0 z-30 px-4 pt-2.5 pb-[calc(0.65rem+var(--safe-bottom,0px))] bg-[#080a1c] border-t border-white/[0.12]">
         <button
           type="submit"
           disabled={!canSubmitOrder || resolvingOrderCoords}
-          className={`relative w-full min-h-[50px] px-5 rounded-full text-[15px] font-bold tracking-wide flex items-center justify-center transition-all ${
+          className={`w-full min-h-[46px] px-5 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
             canSubmitOrder && !resolvingOrderCoords
-              ? 'bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white shadow-[0_10px_28px_rgba(99,102,241,0.36)] active:scale-[0.98]'
-              : 'bg-gradient-to-r from-[#2563eb]/55 via-[#6d28d9]/55 to-[#c026d3]/55 text-white/90 cursor-not-allowed'
+              ? 'bg-violet-700 hover:bg-violet-600 text-white'
+              : 'bg-white/[0.08] text-slate-400 cursor-not-allowed'
           }`}
         >
-          <span className="truncate px-8">
+          <span>
             {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
           </span>
-          <span className="absolute right-2 w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
-            <ArrowRight className="w-4 h-4 text-white" />
-          </span>
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Fullscreen Map Modal when user taps "Lihat Peta" or pin icon */}
+      {/* Fullscreen Map Modal */}
       {mapExpanded && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Peta Interaktif JIVLAY"
-          className="fixed inset-0 z-50 flex flex-col bg-white"
+          className="fixed inset-0 z-50 flex flex-col bg-[#080a1c]"
         >
-          <div className="shrink-0 px-4 py-2.5 pt-safe flex flex-col gap-2 border-b border-slate-200 bg-white">
-            <div className="flex items-center justify-between gap-2">
+          <div className="shrink-0 pt-[var(--safe-top,0px)] border-b border-white/[0.12] bg-[#080a1c]">
+            <div className="px-2 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setMapExpanded(false)}
+                  aria-label="Tutup Peta"
+                  className="min-w-[40px] min-h-[40px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <span className="font-display text-sm font-bold text-white">
+                  Geser Pin di Peta
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMapExpanded(false)}
-                aria-label="Tutup Peta"
-                className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <span className="font-display text-sm font-bold text-slate-900">
-                Geser Pin di Peta
-              </span>
-              <button
-                type="button"
-                onClick={() => setMapExpanded(false)}
-                className="min-h-[36px] px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+                className="min-h-[36px] px-3 rounded-md bg-violet-700 hover:bg-violet-600 text-white text-xs font-semibold mr-2"
               >
                 Selesai
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <div className="grid grid-cols-2 border-t border-white/[0.10]">
               <button
                 type="button"
                 onClick={() => setMapPinMode('pickup')}
-                className={`min-h-[34px] rounded-lg text-xs font-bold transition-all ${
+                className={`min-h-[40px] text-xs font-semibold border-b-2 transition-colors ${
                   mapPinMode === 'pickup'
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'border-blue-400 text-white'
+                    : 'border-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 Titik Jemput
@@ -1744,10 +1697,10 @@ const CustomerGojekBooking: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMapPinMode('destination')}
-                className={`min-h-[34px] rounded-lg text-xs font-bold transition-all ${
+                className={`min-h-[40px] text-xs font-semibold border-b-2 transition-colors ${
                   mapPinMode === 'destination'
-                    ? 'bg-pink-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'border-pink-400 text-white'
+                    : 'border-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 Titik Tujuan
@@ -1778,16 +1731,16 @@ const CustomerGojekBooking: React.FC = () => {
               }}
             />
           </div>
-          <div className="shrink-0 px-4 py-3 pb-safe bg-white border-t border-slate-200 flex items-center justify-between gap-3">
+          <div className="shrink-0 px-4 py-3 pb-safe bg-[#080a1c] border-t border-white/[0.12] flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-400">
                 {mapPinMode === 'pickup'
                   ? reverseGeocodingPickup
                     ? 'Memperbarui alamat titik jemput...'
                     : 'Titik Jemput (ketuk / geser pin biru)'
                   : 'Tujuan (ketuk / geser pin merah)'}
               </p>
-              <p className="text-xs font-bold text-slate-900 truncate">
+              <p className="text-xs font-bold text-white break-words">
                 {mapPinMode === 'pickup'
                   ? pickup || 'Ketuk peta atau geser pin untuk memilih titik jemput'
                   : destination || 'Ketuk peta atau geser pin untuk memilih tujuan'}
@@ -1796,7 +1749,7 @@ const CustomerGojekBooking: React.FC = () => {
             <button
               type="button"
               onClick={() => setMapExpanded(false)}
-              className="shrink-0 min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#7c3aed] to-[#c026d3] text-white text-xs font-bold"
+              className="shrink-0 min-h-[40px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-white text-xs font-bold"
             >
               Gunakan Titik
             </button>
@@ -1804,32 +1757,31 @@ const CustomerGojekBooking: React.FC = () => {
         </div>
       )}
 
-      {/* Draggable Pickup Pin Confirmation Map — Opens AFTER clicking "Pesan Sekarang" */}
+      {/* Draggable Pickup Pin Confirmation Map */}
       {pickupConfirmOpen && selectedVehicle && activeFareInfo && selectedPayment && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Konfirmasi Titik Jemput di Peta"
-          className="fixed inset-0 z-50 flex flex-col bg-white"
+          className="fixed inset-0 z-50 flex flex-col bg-[#080a1c]"
         >
-          <div className="shrink-0 h-14 px-4 pt-safe flex items-center justify-between border-b border-slate-200 bg-white">
+          <div className="shrink-0 min-h-[52px] px-2 pt-[var(--safe-top,0px)] flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
             <button
               type="button"
               onClick={() => setPickupConfirmOpen(false)}
               aria-label="Kembali ubah pesanan"
-              className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"
+              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div className="text-center min-w-0">
-              <p className="font-display text-sm font-bold text-slate-900 truncate">
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-white break-words">
                 Geser Pin Titik Jemput
               </p>
-              <p className="text-[10px] text-slate-500">
+              <p className="text-[11px] text-slate-400">
                 Geser pin biru tepat ke lokasi penjemputan
               </p>
             </div>
-            <div className="w-10 h-10 shrink-0" />
           </div>
 
           <div className="relative flex-1 w-full">
@@ -1849,37 +1801,37 @@ const CustomerGojekBooking: React.FC = () => {
                 void handleDragOrPickPickup(coords);
               }}
             />
-            <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[330] px-3.5 py-1.5 rounded-full bg-white/95 border border-blue-200 shadow-md text-[11px] font-semibold text-blue-700 whitespace-nowrap">
+            <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[330] px-3 py-1 rounded-md bg-[#080a1c] border border-white/[0.18] text-[11px] font-semibold text-blue-300 whitespace-nowrap">
               {reverseGeocodingPickup
                 ? 'Memperbarui alamat dari pin...'
                 : 'Geser pin biru atau ketuk peta'}
             </div>
           </div>
 
-          <div className="shrink-0 px-4 pt-3.5 pb-[calc(0.9rem+var(--safe-bottom,0px))] bg-white border-t border-slate-200 shadow-[0_-8px_28px_rgba(15,23,42,0.08)] space-y-3">
+          <div className="shrink-0 px-4 pt-3 pb-[calc(0.9rem+var(--safe-bottom,0px))] bg-[#080a1c] border-t border-white/[0.12] space-y-3">
             <div className="space-y-1">
               <label
                 htmlFor="confirm-pickup-input"
-                className="block text-[11px] font-semibold text-blue-700"
+                className="block text-[11px] font-semibold text-blue-300"
               >
                 Alamat Titik Jemput (otomatis berubah saat pin digeser)
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/40 px-3 py-2">
-                <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+              <div className="flex items-center gap-2 rounded-md border border-white/[0.16] bg-[#080a1c] px-3 py-2">
+                <MapPin className="w-4 h-4 text-blue-400 shrink-0" />
                 <input
                   id="confirm-pickup-input"
                   type="text"
                   value={pickup}
                   onChange={(e) => setPickup(e.target.value)}
                   placeholder="Ketik alamat titik jemput..."
-                  className="flex-1 min-w-0 bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  className="flex-1 min-w-0 bg-transparent text-sm font-bold text-white placeholder:text-slate-500 focus:outline-none"
                 />
                 {pickup && (
                   <button
                     type="button"
                     onClick={() => setPickup('')}
                     aria-label="Hapus alamat titik jemput"
-                    className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 flex items-center justify-center text-slate-500 shrink-0"
+                    className="w-7 h-7 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-slate-300 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1887,11 +1839,11 @@ const CustomerGojekBooking: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
-              <span className="truncate">
-                Ke <strong className="text-slate-900">{destination}</strong>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-300">
+              <span className="break-words">
+                Ke <strong className="text-white">{destination}</strong>
               </span>
-              <span className="font-mono-num font-bold text-emerald-700 shrink-0">
+              <span className="font-mono-num font-bold text-emerald-300 shrink-0">
                 {formatRupiah(activeFareInfo.finalFare)}
               </span>
             </div>
@@ -1900,7 +1852,7 @@ const CustomerGojekBooking: React.FC = () => {
               type="button"
               onClick={handleConfirmPickupAndOrder}
               disabled={!pickup.trim() || reverseGeocodingPickup}
-              className="w-full min-h-[50px] px-5 rounded-full bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] text-white text-sm font-bold shadow-[0_10px_28px_rgba(99,102,241,0.36)] active:scale-[0.98] disabled:opacity-60 transition-all"
+              className="w-full min-h-[48px] px-5 rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold disabled:opacity-60 transition-colors"
             >
               {reverseGeocodingPickup
                 ? 'Memperbarui alamat...'
@@ -1910,33 +1862,33 @@ const CustomerGojekBooking: React.FC = () => {
         </div>
       )}
 
-      {/* Bottom Sheet: Semua Layanan (triggered by "Lihat Semua >") */}
+      {/* Bottom Sheet: Semua Layanan */}
       {allServicesOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Semua Layanan JIVLAY"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-sm p-0 sm:p-5"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0"
           onClick={() => setAllServicesOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[82dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden pb-safe sm:pb-0"
+            className="w-full sm:max-w-lg max-h-[82dvh] flex flex-col bg-[#080a1c] border-t sm:border border-white/[0.14] overflow-hidden pb-safe sm:pb-0"
           >
-            <div className="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-slate-900">
+            <div className="px-4 py-3 border-b border-white/[0.12] flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-white">
                 Semua Layanan ({FUTURISTIC_VEHICLES.length})
               </h3>
               <button
                 type="button"
                 onClick={() => setAllServicesOpen(false)}
                 aria-label="Tutup daftar layanan"
-                className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600"
+                className="w-9 h-9 rounded-md hover:bg-white/[0.06] flex items-center justify-center text-slate-300"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-3 overflow-y-auto divide-y divide-slate-100">
+            <div className="overflow-y-auto divide-y divide-white/[0.10]">
               {FUTURISTIC_VEHICLES.map((item) => {
                 const active = selectedVehicleId === item.id;
                 return (
@@ -1947,11 +1899,11 @@ const CustomerGojekBooking: React.FC = () => {
                       setSelectedVehicleId(item.id);
                       setAllServicesOpen(false);
                     }}
-                    className={`w-full px-3 py-2.5 flex items-center gap-3 text-left rounded-xl transition-colors ${
-                      active ? 'bg-emerald-50' : 'hover:bg-slate-50'
+                    className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
+                      active ? 'bg-violet-950/50' : 'bg-[#080a1c] hover:bg-white/[0.03]'
                     }`}
                   >
-                    <div className="w-16 h-12 rounded-xl bg-white flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="w-16 h-12 rounded-md bg-white flex items-center justify-center overflow-hidden shrink-0 p-1">
                       <img
                         src={item.image}
                         alt={item.label}
@@ -1962,14 +1914,14 @@ const CustomerGojekBooking: React.FC = () => {
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className={`text-sm font-bold truncate ${active ? 'text-emerald-700' : 'text-slate-900'}`}>
+                      <p className={`text-sm font-bold break-words ${active ? 'text-emerald-300' : 'text-white'}`}>
                         {item.label}
                       </p>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className="text-xs text-slate-400 break-words">
                         {item.capacity || item.adminLabel}
                       </p>
                     </div>
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 ${active ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 ${active ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-white/30'}`}>
                       {active && <Check className="w-3 h-3 stroke-[3]" />}
                     </span>
                   </button>
@@ -1980,78 +1932,78 @@ const CustomerGojekBooking: React.FC = () => {
         </div>
       )}
 
-      {/* Detail Preview Metode Pembayaran Non-Tunai (hanya lihat logo, pembayaran belum aktif) */}
+      {/* Detail Preview Metode Pembayaran Non-Tunai */}
       {previewPaymentBrand && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={`Detail ${PAYMENT_BRAND_LABELS[previewPaymentBrand]}`}
-          className="fixed inset-0 z-50 flex flex-col bg-[#f6f8fc] text-slate-900"
+          className="fixed inset-0 z-50 flex flex-col bg-[#080a1c] text-white"
         >
-          <div className="shrink-0 px-4 py-3 pt-safe flex items-center gap-3 bg-white border-b border-slate-200 shadow-sm">
+          <div className="shrink-0 min-h-[52px] px-2 sm:px-4 pt-[var(--safe-top,0px)] flex items-center gap-2 bg-[#080a1c] border-b border-white/[0.12]">
             <button
               type="button"
               onClick={() => setPreviewPaymentBrand(null)}
               aria-label="Kembali ke Metode Pembayaran"
-              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 shrink-0"
+              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-base font-bold text-slate-900 truncate">
+              <h2 className="font-display text-base font-bold text-white break-words">
                 {PAYMENT_BRAND_LABELS[previewPaymentBrand]}
               </h2>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-slate-400">
                 Detail Metode Pembayaran
               </p>
             </div>
           </div>
 
-          <div className="scroll-area flex-1 px-4 py-6">
-            <div className="max-w-md mx-auto space-y-5">
+          <div className="scroll-area flex-1 bg-[#080a1c]">
+            <div className="divide-y divide-white/[0.10]">
               {/* Large Brand Logo Showcase */}
-              <div className="rounded-3xl bg-white border border-slate-200 shadow-[0_10px_30px_rgba(15,23,42,0.06)] p-7 flex flex-col items-center justify-center text-center gap-4">
-                {previewPaymentBrand === 'ovo' && <OvoLogo size="lg" showLabel />}
-                {previewPaymentBrand === 'dana' && <DanaLogo size="lg" showLabel />}
-                {previewPaymentBrand === 'shopeepay' && <ShopeePayLogo size="lg" showLabel />}
-                {previewPaymentBrand === 'qris' && <QrisLogo size="lg" />}
-                {previewPaymentBrand === 'bca' && <BcaLogo size="lg" />}
-                {previewPaymentBrand === 'bri' && <BriLogo size="lg" />}
-                {previewPaymentBrand === 'bni' && <BniLogo size="lg" />}
-                {previewPaymentBrand === 'mandiri' && <MandiriLogo size="lg" />}
+              <div className="px-4 py-8 flex flex-col items-center justify-center text-center gap-4">
+                {previewPaymentBrand === 'ovo' && <div className="rounded-md bg-white p-4"><OvoLogo size="lg" showLabel /></div>}
+                {previewPaymentBrand === 'dana' && <div className="rounded-md bg-white p-4"><DanaLogo size="lg" showLabel /></div>}
+                {previewPaymentBrand === 'shopeepay' && <div className="rounded-md bg-white p-4"><ShopeePayLogo size="lg" showLabel /></div>}
+                {previewPaymentBrand === 'qris' && <div className="rounded-md bg-white p-4"><QrisLogo size="lg" /></div>}
+                {previewPaymentBrand === 'bca' && <div className="rounded-md bg-white p-4"><BcaLogo size="lg" /></div>}
+                {previewPaymentBrand === 'bri' && <div className="rounded-md bg-white p-4"><BriLogo size="lg" /></div>}
+                {previewPaymentBrand === 'bni' && <div className="rounded-md bg-white p-4"><BniLogo size="lg" /></div>}
+                {previewPaymentBrand === 'mandiri' && <div className="rounded-md bg-white p-4"><MandiriLogo size="lg" /></div>}
 
                 {previewPaymentBrand === 'bank_transfer' && (
-                  <div className="w-full flex flex-col items-center gap-4">
-                    <BankBuildingIcon size="lg" />
-                    <p className="font-display text-lg font-bold text-slate-900">
+                  <div className="w-full max-w-md flex flex-col items-center gap-4">
+                    <div className="rounded-md bg-white p-3"><BankBuildingIcon size="lg" /></div>
+                    <p className="font-display text-lg font-bold text-white">
                       Transfer Bank
                     </p>
-                    <div className="w-full grid grid-cols-2 gap-3">
+                    <div className="w-full grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('bca')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <BcaLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('mandiri')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-amber-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <MandiriLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('bri')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-blue-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <BriLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('bni')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-teal-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <BniLogo size="md" />
                       </button>
@@ -2060,36 +2012,36 @@ const CustomerGojekBooking: React.FC = () => {
                 )}
 
                 {previewPaymentBrand === 'ewallet' && (
-                  <div className="w-full flex flex-col items-center gap-4">
-                    <p className="font-display text-lg font-bold text-slate-900">
+                  <div className="w-full max-w-md flex flex-col items-center gap-4">
+                    <p className="font-display text-lg font-bold text-white">
                       E-Wallet &amp; QRIS
                     </p>
-                    <div className="w-full grid grid-cols-2 gap-3">
+                    <div className="w-full grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('qris')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <QrisLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('ovo')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-purple-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <OvoLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('shopeepay')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-orange-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <ShopeePayLogo size="md" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewPaymentBrand('dana')}
-                        className="p-3.5 rounded-2xl bg-white hover:bg-sky-50/40 border border-slate-200 shadow-[0_2px_8px_rgba(15,23,42,0.05)] flex items-center justify-center transition-all active:scale-95"
+                        className="p-3 rounded-md bg-white flex items-center justify-center"
                       >
                         <DanaLogo size="md" />
                       </button>
@@ -2099,7 +2051,7 @@ const CustomerGojekBooking: React.FC = () => {
 
                 {previewPaymentBrand === 'jivpay' && (
                   <div className="flex flex-col items-center gap-3">
-                    <div className="w-28 h-28 rounded-3xl overflow-hidden border-2 border-slate-200 shadow-lg bg-slate-100">
+                    <div className="w-24 h-24 rounded-md overflow-hidden border border-white/[0.16] bg-white">
                       <img
                         src={payJivpayImg}
                         alt="Saldo JIVPay"
@@ -2107,72 +2059,71 @@ const CustomerGojekBooking: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <p className="font-display text-lg font-bold text-slate-900">
+                    <p className="font-display text-lg font-bold text-white">
                       Saldo JIVPay
                     </p>
-                    <div className="px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200">
-                      <p className="text-[11px] text-slate-500">Saldo Saat Ini</p>
-                      <p className="font-mono-num text-xl font-bold text-slate-800">
+                    <div>
+                      <p className="text-[11px] text-slate-400">Saldo Saat Ini</p>
+                      <p className="font-mono-num text-xl font-bold text-white">
                         {formatRupiah(jivpayBalance)}
                       </p>
                     </div>
                   </div>
                 )}
 
-                <p className="font-display text-base font-bold text-slate-900">
+                <p className="font-display text-base font-bold text-white">
                   {PAYMENT_BRAND_LABELS[previewPaymentBrand]}
                 </p>
               </div>
 
-              {/* Midtrans Notice shown after clicking Bayar or Top Up — No VA numbers, no payment QR codes */}
+              {/* Midtrans Notice */}
               {midtransNoticeAction && (
-                <div
-                  role="alert"
-                  className="rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 text-center space-y-1.5 shadow-sm"
-                >
-                  <p className="text-sm font-bold text-amber-900">
+                <div role="alert" className="px-4 py-4 text-center space-y-1">
+                  <p className="text-sm font-bold text-amber-300">
                     {NON_CASH_UNAVAILABLE_MESSAGE}
                   </p>
-                  <p className="text-xs text-amber-800/90">
+                  <p className="text-xs text-slate-300">
                     Saat ini hanya pembayaran <strong>Tunai</strong> yang dapat dilanjutkan.
                   </p>
                 </div>
               )}
 
-              {/* Active Clickable Buttons — Stop at Midtrans notice, zero balance mutation, zero VA/QR */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Actions */}
+              <div className="px-4 py-4 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMidtransNoticeAction('topup');
+                      showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                    }}
+                    className="min-h-[46px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    Top Up
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMidtransNoticeAction('bayar');
+                      showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                    }}
+                    className="min-h-[46px] px-4 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    Bayar
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => {
-                    setMidtransNoticeAction('topup');
-                    showToast(NON_CASH_UNAVAILABLE_MESSAGE);
+                    setPreviewPaymentBrand(null);
+                    setSelectedPaymentId('cash');
                   }}
-                  className="min-h-[48px] px-4 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#6d28d9] to-[#c026d3] hover:brightness-105 text-white text-sm font-bold shadow-[0_8px_22px_rgba(99,102,241,0.35)] active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full min-h-[46px] px-5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.05] text-white text-sm font-bold transition-colors"
                 >
-                  Top Up
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMidtransNoticeAction('bayar');
-                    showToast(NON_CASH_UNAVAILABLE_MESSAGE);
-                  }}
-                  className="min-h-[48px] px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-105 text-white text-sm font-bold shadow-[0_8px_22px_rgba(16,185,129,0.32)] active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  Bayar
+                  Kembali · Gunakan Tunai
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewPaymentBrand(null);
-                  setSelectedPaymentId('cash');
-                }}
-                className="w-full min-h-[48px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md transition-colors"
-              >
-                Kembali · Gunakan Tunai
-              </button>
             </div>
           </div>
         </div>
@@ -2311,9 +2262,9 @@ export const MobilityRideActiveScreen: React.FC = () => {
 
   if (!ride) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
         <TopBar title="Status Perjalanan" />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">Belum ada perjalanan aktif.</div>
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+53px)] p-6 text-center text-sm text-slate-400">Belum ada perjalanan aktif.</div>
       </div>
     );
   }
@@ -2377,13 +2328,13 @@ export const MobilityRideActiveScreen: React.FC = () => {
   const isCompleted = ride.status === 'Selesai' || stage === 'TRIP_COMPLETED';
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar title="Status Perjalanan" subtitle={ride.vehicleLabel} />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c] divide-y divide-white/[0.10]">
         {/* Status Stepper */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-3">
+        <div className="px-4 py-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold text-white">{statusHeadline}</h2>
+            <h2 className="font-display text-base font-bold text-white break-words">{statusHeadline}</h2>
             <span className="font-mono-num text-xs text-violet-300 shrink-0">
               ETA {ride.etaMinutes} mnt
             </span>
@@ -2394,27 +2345,27 @@ export const MobilityRideActiveScreen: React.FC = () => {
               <div key={s} className="space-y-1.5 min-w-0">
                 <div
                   className={`h-1.5 rounded-full ${
-                    idx <= stepIdx ? 'bg-gradient-to-r from-blue-400 to-pink-400' : 'bg-white/15'
+                    idx <= stepIdx ? 'bg-violet-500' : 'bg-white/15'
                   }`}
                 />
-                <p className="text-[9px] leading-tight text-slate-300 line-clamp-2">{s}</p>
+                <p className="text-[10px] leading-tight text-slate-300 break-words">{s}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Peta & Monitor Lokasi Driver */}
-        <div className="rounded-2xl crystal-glass overflow-hidden border border-white/15">
-          <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.03]">
+        <div>
+          <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.10]">
             <div className="flex items-center gap-2 text-xs font-bold text-white">
               <Radio
                 className={`w-4 h-4 ${
-                  rtdbDriverLoc ? 'text-emerald-400 animate-pulse' : 'text-cyan-300'
+                  rtdbDriverLoc ? 'text-emerald-400' : 'text-cyan-300'
                 }`}
               />
               <span>Peta &amp; Lokasi Partner</span>
             </div>
-            <span className="font-mono-num text-[10px] text-cyan-300">
+            <span className="font-mono-num text-[11px] text-cyan-300">
               {rtdbDriverLoc
                 ? 'Lokasi Partner langsung'
                 : 'Menunggu lokasi Partner'}
@@ -2430,14 +2381,12 @@ export const MobilityRideActiveScreen: React.FC = () => {
         </div>
 
         {/* Informasi Driver yang Menerima */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-semibold text-white">
-              Informasi Partner
-            </h3>
-          </div>
+        <div className="px-4 py-4 space-y-3">
+          <h3 className="font-display text-sm font-semibold text-white">
+            Informasi Partner
+          </h3>
           <div className="flex items-center gap-3.5">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-white/20 bg-white/[0.06] flex items-center justify-center shadow-lg">
+            <div className="w-14 h-14 rounded-full overflow-hidden shrink-0 border border-white/[0.16] bg-[#080a1c] flex items-center justify-center">
               {ride.driverPhotoUrl ? (
                 <img
                   src={ride.driverPhotoUrl}
@@ -2450,8 +2399,8 @@ export const MobilityRideActiveScreen: React.FC = () => {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-white truncate">{ride.driverName}</p>
-              <p className="text-xs text-slate-300 mt-0.5 truncate">
+              <p className="text-sm font-bold text-white break-words">{ride.driverName}</p>
+              <p className="text-xs text-slate-300 mt-0.5 break-words">
                 {ride.vehicleModel} · <span className="font-mono-num">{ride.plateNumber}</span>
               </p>
               <div className="flex items-center gap-1 text-amber-300 font-mono-num text-xs font-semibold mt-1">
@@ -2461,18 +2410,18 @@ export const MobilityRideActiveScreen: React.FC = () => {
             </div>
           </div>
           <div className="pt-2 border-t border-white/[0.08] text-xs text-slate-300 space-y-1">
-            <p>Jemput: {ride.pickup}</p>
-            <p>Tujuan: {ride.destination}</p>
+            <p className="break-words">Jemput: {ride.pickup}</p>
+            <p className="break-words">Tujuan: {ride.destination}</p>
             <p className="font-mono-num font-semibold text-emerald-300">
               Harga: {formatRupiah(ride.estimatedFare)}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.08]">
+          <div className="grid grid-cols-2 gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => openCustomerDriverChat(ride)}
               aria-label="Chat Partner"
-              className="min-h-[42px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-cyan-400/30 text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5"
+              className="min-h-[42px] rounded-md bg-[#080a1c] hover:bg-white/[0.05] border border-white/[0.18] text-xs font-semibold text-cyan-300 flex items-center justify-center gap-1.5"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Chat</span>
@@ -2489,7 +2438,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Telepon Partner via WhatsApp"
-                    className="min-h-[42px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-200 flex items-center justify-center gap-1.5"
+                    className="min-h-[42px] rounded-md bg-emerald-700 hover:bg-emerald-600 text-xs font-semibold text-white flex items-center justify-center gap-1.5"
                   >
                     <Phone className="w-4 h-4" />
                     <span>Telepon</span>
@@ -2507,7 +2456,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
                     )
                   }
                   aria-label="Telepon Partner via WhatsApp"
-                  className="min-h-[42px] rounded-xl bg-white/[0.06] border border-white/15 text-xs font-semibold text-slate-400 flex items-center justify-center gap-1.5"
+                  className="min-h-[42px] rounded-md bg-[#080a1c] border border-white/[0.16] text-xs font-semibold text-slate-400 flex items-center justify-center gap-1.5"
                 >
                   <Phone className="w-4 h-4" />
                   <span>Telepon</span>
@@ -2518,16 +2467,16 @@ export const MobilityRideActiveScreen: React.FC = () => {
         </div>
 
         {/* Detail Pembayaran & Status */}
-        <div className="rounded-2xl crystal-glass p-4 space-y-3 border border-emerald-400/25">
+        <div className="px-4 py-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-sm font-semibold text-white">
               Detail Pembayaran
             </h3>
             <span
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+              className={`text-xs font-bold ${
                 ride.paymentStatus === 'PAID'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                  : 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                  ? 'text-emerald-300'
+                  : 'text-amber-300'
               }`}
             >
               {ride.paymentStatus === 'PAID' ? 'Sudah Dibayar' : 'Belum Dibayar'}
@@ -2548,25 +2497,23 @@ export const MobilityRideActiveScreen: React.FC = () => {
             </span>
           </div>
 
-          {/* Non-cash payments disabled until Midtrans payment gateway + webhook verification is connected */}
           {!isCashPaymentMethod(ride.paymentMethod) && ride.paymentStatus !== 'PAID' && (
             <div className="pt-2 space-y-2.5 border-t border-white/[0.08]">
-              <div className="rounded-xl bg-amber-500/15 border border-amber-400/35 p-3 text-[11px] text-amber-100 leading-relaxed">
+              <p className="text-xs text-amber-300 leading-relaxed">
                 {NON_CASH_UNAVAILABLE_MESSAGE}
-              </div>
+              </p>
               <button
                 type="button"
                 onClick={() => showToast(NON_CASH_UNAVAILABLE_MESSAGE)}
-                className="w-full min-h-[44px] rounded-xl bg-white/[0.08] border border-white/15 text-slate-200 text-xs font-bold"
+                className="w-full min-h-[44px] rounded-md bg-[#080a1c] border border-white/[0.18] text-slate-200 text-xs font-bold"
               >
                 Pembayaran {ride.paymentMethod} (Belum Tersedia)
               </button>
             </div>
           )}
 
-          {/* Tunai / Cash info */}
           {isCashPaymentMethod(ride.paymentMethod) && ride.paymentStatus !== 'PAID' && (
-            <p className="text-[11px] text-slate-300 pt-1 border-t border-white/[0.08]">
+            <p className="text-xs text-slate-300 pt-1 border-t border-white/[0.08]">
               Bayar uang tunai sebesar{' '}
               <strong className="font-mono-num text-white">
                 {formatRupiah(ride.estimatedFare)}
@@ -2575,7 +2522,6 @@ export const MobilityRideActiveScreen: React.FC = () => {
             </p>
           )}
 
-          {/* Paid state message */}
           {ride.paymentStatus === 'PAID' && (
             <div className="pt-1 border-t border-white/[0.08] flex items-center gap-2 text-xs text-emerald-300 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -2585,15 +2531,17 @@ export const MobilityRideActiveScreen: React.FC = () => {
         </div>
 
         {!isCompleted ? (
-          <button
-            type="button"
-            onClick={() => advanceRideStatus(ride.id)}
-            className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
-          >
-            Perbarui Status Perjalanan
-          </button>
+          <div className="px-4 py-4">
+            <button
+              type="button"
+              onClick={() => advanceRideStatus(ride.id)}
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold"
+            >
+              Perbarui Status Perjalanan
+            </button>
+          </div>
         ) : (
-          <div className="rounded-2xl crystal-glass p-4 space-y-3">
+          <div className="px-4 py-4 space-y-3">
             <h3 className="font-display text-sm font-semibold text-white">Penilaian Perjalanan</h3>
             <div className="flex items-center gap-2">
               {[1, 2, 3, 4, 5].map((num) => (
@@ -2601,7 +2549,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
                   key={num}
                   type="button"
                   onClick={() => setRating(num)}
-                  className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.05] flex items-center justify-center"
+                  className="min-w-[44px] min-h-[44px] rounded-md border border-white/[0.14] bg-[#080a1c] flex items-center justify-center"
                 >
                   <Star className={`w-5 h-5 ${num <= rating ? 'fill-amber-300 text-amber-300' : 'text-slate-500'}`} />
                 </button>
@@ -2612,7 +2560,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
               value={review}
               onChange={(e) => setReview(e.target.value)}
               placeholder="Tulis ulasan perjalanan Anda (opsional)..."
-              className="w-full p-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white resize-none"
+              className="w-full p-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white resize-none focus:outline-none focus:border-violet-400"
             />
             <button
               type="button"
@@ -2620,7 +2568,7 @@ export const MobilityRideActiveScreen: React.FC = () => {
                 completeRideWithRating(ride.id, rating, review);
                 navigate({ screen: 'mobility-history' });
               }}
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold"
             >
               Simpan Penilaian &amp; Selesaikan
             </button>
@@ -2689,70 +2637,72 @@ export const MobilityFoodScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title="JIVLAY Food"
         subtitle="Pesan & Antar Kuliner"
       />
-      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
+      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c] divide-y divide-white/[0.10]">
 
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-emerald-100 space-y-0.5">
-              <p className="font-semibold">Lokasi Pengantaran Fleksibel</p>
-              <p className="text-[11px] text-emerald-200/80">
-                Ketik alamat penerima secara manual atau gunakan GPS bila perlu.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCaptureGps}
-              disabled={gpsPending}
-              className="min-h-[38px] px-3 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-semibold text-white"
-            >
-              {gpsPending ? 'Mencari...' : 'Pakai GPS (Opsional)'}
-            </button>
+        <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-slate-200 space-y-0.5">
+            <p className="font-semibold text-emerald-300">Lokasi Pengantaran Fleksibel</p>
+            <p className="text-[11px] text-slate-400">
+              Ketik alamat penerima secara manual atau gunakan GPS bila perlu.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCaptureGps}
+            disabled={gpsPending}
+            className="min-h-[38px] px-3 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.05] text-xs font-semibold text-emerald-300"
+          >
+            {gpsPending ? 'Mencari...' : 'Pakai GPS (Opsional)'}
+          </button>
         </div>
 
-        <div className="rounded-2xl crystal-glass p-4 space-y-3">
-          <h2 className="font-display text-sm font-semibold text-white">
+        <div>
+          <h2 className="px-4 pt-3.5 pb-2 font-display text-xs font-bold text-slate-300 uppercase tracking-wide">
             Menu Tersedia
           </h2>
-          {selectedMenu.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04]">
-              <div>
-                <p className="text-sm font-semibold text-white">{item.name}</p>
-                <p className="font-mono-num text-xs text-violet-300">{formatRupiah(item.price)}</p>
+          <div className="divide-y divide-white/[0.08]">
+            {selectedMenu.map((item) => (
+              <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-white">{item.name}</p>
+                  <p className="font-mono-num text-xs text-violet-300">{formatRupiah(item.price)}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedMenu((prev) =>
+                        prev.map((m) => (m.id === item.id ? { ...m, qty: Math.max(0, m.qty - 1) } : m))
+                      )
+                    }
+                    className="w-9 h-9 rounded-md border border-white/[0.18] bg-[#080a1c] text-white font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="font-mono-num text-sm w-5 text-center text-white">{item.qty}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedMenu((prev) =>
+                        prev.map((m) => (m.id === item.id ? { ...m, qty: m.qty + 1 } : m))
+                      )
+                    }
+                    className="w-9 h-9 rounded-md bg-violet-700 hover:bg-violet-600 text-white font-bold"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedMenu((prev) =>
-                      prev.map((m) => (m.id === item.id ? { ...m, qty: Math.max(0, m.qty - 1) } : m))
-                    )
-                  }
-                  className="w-9 h-9 rounded-lg bg-white/10 text-white font-bold"
-                >
-                  -
-                </button>
-                <span className="font-mono-num text-sm w-5 text-center text-white">{item.qty}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedMenu((prev) =>
-                      prev.map((m) => (m.id === item.id ? { ...m, qty: m.qty + 1 } : m))
-                    )
-                  }
-                  className="w-9 h-9 rounded-lg aurora-cta text-white font-bold"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
-        <div className="rounded-2xl crystal-glass p-4 space-y-2">
+        <div className="px-4 py-4 space-y-2.5">
           <label className="block text-xs font-medium text-slate-300">Alamat Pengantaran</label>
           <div className="relative flex items-center">
             <input
@@ -2760,14 +2710,14 @@ export const MobilityFoodScreen: React.FC = () => {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Ketik alamat pengantaran..."
-              className="w-full min-h-[44px] pl-3.5 pr-10 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-400"
+              className="w-full min-h-[42px] pl-3 pr-10 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
             />
             {address && (
               <button
                 type="button"
                 onClick={() => setAddress('')}
                 aria-label="Hapus alamat pengantaran"
-                className="absolute right-2 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+                className="absolute right-2 w-7 h-7 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-slate-300"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2779,9 +2729,11 @@ export const MobilityFoodScreen: React.FC = () => {
           </div>
         </div>
 
-        <button type="submit" className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold">
-          Pesan JIVLAY Food
-        </button>
+        <div className="px-4 py-4">
+          <button type="submit" className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold">
+            Pesan JIVLAY Food
+          </button>
+        </div>
       </form>
     </div>
   );
@@ -2867,15 +2819,15 @@ export const MobilityCourierScreen: React.FC<{
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title={spec.brandTitle}
         subtitle={spec.capacityLabel}
       />
-      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-20">
+      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c] divide-y divide-white/[0.10]">
 
-        {/* Armada Switcher: Courier Motor, Pickup, Box, Truck */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {/* Armada Switcher */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/[0.10]">
           {COURIER_TIER_ORDER.map((id) => {
             const tier = LOGISTICS_SERVICES[id];
             const active = serviceId === id;
@@ -2884,22 +2836,22 @@ export const MobilityCourierScreen: React.FC<{
                 key={id}
                 type="button"
                 onClick={() => handleSelectTier(id)}
-                className={`p-3 rounded-xl border text-left transition-all ${
+                className={`px-3 py-3 text-left transition-colors ${
                   active
-                    ? 'border-violet-400 bg-violet-500/25 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.07]'
+                    ? 'bg-violet-950/60 text-white'
+                    : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.03]'
                 }`}
               >
-                <p className="text-xs font-bold truncate">{tier.brandTitle}</p>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">{tier.capacityLabel}</p>
+                <p className="text-xs font-bold break-words">{tier.brandTitle}</p>
+                <p className="text-[11px] text-slate-400 break-words mt-0.5">{tier.capacityLabel}</p>
               </button>
             );
           })}
         </div>
 
-        <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
+        <div className="px-4 py-4 space-y-3.5">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-pink-200">
+            <label className="block text-xs font-semibold text-pink-300">
               Tujuan Penerima
             </label>
             <div className="relative flex items-center">
@@ -2908,14 +2860,14 @@ export const MobilityCourierScreen: React.FC<{
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 placeholder="Mau kirim ke mana?"
-                className="w-full min-h-[48px] pl-3.5 pr-10 rounded-xl bg-white/[0.06] border border-pink-400/25 text-sm text-white placeholder:text-slate-400"
+                className="w-full min-h-[44px] pl-3 pr-10 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
               />
               {destination && (
                 <button
                   type="button"
                   onClick={() => setDestination('')}
                   aria-label="Hapus tujuan penerima"
-                  className="absolute right-2.5 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+                  className="absolute right-2 w-7 h-7 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-slate-300"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -2924,7 +2876,7 @@ export const MobilityCourierScreen: React.FC<{
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-semibold text-cyan-200">
+              <label className="block text-xs font-semibold text-cyan-300">
                 Titik Jemput Barang
               </label>
               <button
@@ -2942,14 +2894,14 @@ export const MobilityCourierScreen: React.FC<{
                 value={pickup}
                 onChange={(e) => setPickup(e.target.value)}
                 placeholder="Ketik alamat titik jemput barang..."
-                className="w-full min-h-[48px] pl-3.5 pr-10 rounded-xl bg-white/[0.06] border border-cyan-400/25 text-sm text-white placeholder:text-slate-400"
+                className="w-full min-h-[44px] pl-3 pr-10 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
               />
               {pickup && (
                 <button
                   type="button"
                   onClick={() => setPickup('')}
                   aria-label="Hapus titik jemput barang"
-                  className="absolute right-2.5 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+                  className="absolute right-2 w-7 h-7 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-slate-300"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -2962,7 +2914,7 @@ export const MobilityCourierScreen: React.FC<{
               type="text"
               value={itemTitle}
               onChange={(e) => setItemTitle(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white"
+              className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white focus:outline-none focus:border-violet-400"
             />
           </div>
           <div className="space-y-1">
@@ -2982,16 +2934,18 @@ export const MobilityCourierScreen: React.FC<{
           </div>
         </div>
 
-        <div className="rounded-2xl crystal-glass p-4 flex items-center justify-between">
+        <div className="px-4 py-3.5 flex items-center justify-between">
           <span className="text-sm font-medium text-slate-300">
             Estimasi Tarif
           </span>
           <span className="font-mono-num text-lg font-bold text-violet-300">{formatRupiah(fare)}</span>
         </div>
 
-        <button type="submit" className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold">
-          Pesan {spec.brandTitle}
-        </button>
+        <div className="px-4 py-4">
+          <button type="submit" className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold">
+            Pesan {spec.brandTitle}
+          </button>
+        </div>
       </form>
     </div>
   );
@@ -3004,81 +2958,87 @@ export const MobilityHistoryScreen: React.FC = () => {
   } = useApp();
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title="Riwayat Perjalanan"
         subtitle="Daftar perjalanan dan pesanan Anda"
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-5">
-        <section className="space-y-2.5">
-          <h2 className="font-display text-sm font-semibold text-slate-300">Ojek &amp; Mobil</h2>
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c] divide-y divide-white/[0.10]">
+        <section>
+          <h2 className="px-4 pt-3.5 pb-2 font-display text-xs font-bold text-slate-300 uppercase tracking-wide border-b border-white/[0.08]">
+            Ojek &amp; Mobil
+          </h2>
           {liveRideHistory.length === 0 ? (
-            <div className="rounded-2xl crystal-glass p-4 text-xs text-slate-400">
+            <div className="px-4 py-5 text-xs text-slate-400">
               Tidak ada pesanan
             </div>
           ) : (
-            liveRideHistory.map((r) => (
-              <div key={r.id} className="rounded-2xl crystal-glass p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-violet-300">
-                    {r.vehicleLabel}
-                  </span>
-                  <span className="text-slate-400">{r.createdAt}</span>
-                </div>
-                <p className="text-sm font-semibold text-white">
-                  {r.pickup} → {r.destination}
-                </p>
-                <div className="flex items-center justify-between text-xs text-slate-300 pt-1">
-                  <span>
-                    {r.driverName} · {r.status}
-                  </span>
-                  <span className="font-mono-num font-bold text-white">
-                    {formatRupiah(r.estimatedFare)}
-                  </span>
-                </div>
-                {r.userRating && (
-                  <p className="text-xs text-amber-300">
-                    Penilaian Anda: {r.userRating}/5 {r.userReview ? `· "${r.userReview}"` : ''}
+            <div className="divide-y divide-white/[0.08]">
+              {liveRideHistory.map((r) => (
+                <div key={r.id} className="px-4 py-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold text-violet-300">
+                      {r.vehicleLabel}
+                    </span>
+                    <span className="text-slate-400 shrink-0">{r.createdAt}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-white break-words">
+                    {r.pickup} → {r.destination}
                   </p>
-                )}
-              </div>
-            ))
+                  <div className="flex items-center justify-between text-xs text-slate-300 pt-0.5 gap-2">
+                    <span className="break-words">
+                      {r.driverName} · {r.status}
+                    </span>
+                    <span className="font-mono-num font-bold text-white shrink-0">
+                      {formatRupiah(r.estimatedFare)}
+                    </span>
+                  </div>
+                  {r.userRating && (
+                    <p className="text-xs text-amber-300">
+                      Penilaian Anda: {r.userRating}/5 {r.userReview ? `· "${r.userReview}"` : ''}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </section>
 
-        <section className="space-y-2.5">
-          <h2 className="font-display text-sm font-semibold text-slate-300">
+        <section>
+          <h2 className="px-4 pt-3.5 pb-2 font-display text-xs font-bold text-slate-300 uppercase tracking-wide border-b border-white/[0.08]">
             Food, Courier Motor, Pickup, Box &amp; Truck
           </h2>
           {liveFoodCourierHistory.length === 0 ? (
-            <div className="rounded-2xl crystal-glass p-4 text-xs text-slate-400">
+            <div className="px-4 py-5 text-xs text-slate-400">
               Tidak ada pesanan
             </div>
           ) : (
-            liveFoodCourierHistory.map((fc) => (
-              <div key={fc.id} className="rounded-2xl crystal-glass p-4 space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-pink-300">
-                    {fc.serviceName} · {fc.status}
-                  </span>
-                  <span className="text-slate-400">{fc.createdAt}</span>
+            <div className="divide-y divide-white/[0.08]">
+              {liveFoodCourierHistory.map((fc) => (
+                <div key={fc.id} className="px-4 py-3.5 space-y-1">
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold text-pink-300">
+                      {fc.serviceName} · {fc.status}
+                    </span>
+                    <span className="text-slate-400 shrink-0">{fc.createdAt}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-white break-words">{fc.title}</p>
+                  <p className="text-xs text-slate-400 break-words">
+                    {fc.pickup} → {fc.destination}
+                  </p>
+                  <div className="flex items-center justify-between pt-0.5 gap-2">
+                    <span className="text-[11px] text-slate-400">
+                      {fc.gpsCoordinatesLabel
+                        ? `Lokasi GPS (${fc.gpsCoordinatesLabel})`
+                        : 'Pengiriman terdaftar'}
+                    </span>
+                    <span className="font-mono-num text-sm font-bold text-violet-300 shrink-0">
+                      {formatRupiah(fc.estimatedTotal)}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-sm font-semibold text-white">{fc.title}</p>
-                <p className="text-xs text-slate-400">
-                  {fc.pickup} → {fc.destination}
-                </p>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-[11px] text-slate-400">
-                    {fc.gpsCoordinatesLabel
-                      ? `Lokasi GPS (${fc.gpsCoordinatesLabel})`
-                      : 'Pengiriman terdaftar'}
-                  </span>
-                  <span className="font-mono-num text-sm font-bold text-violet-300">
-                    {formatRupiah(fc.estimatedTotal)}
-                  </span>
-                </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </section>
       </div>

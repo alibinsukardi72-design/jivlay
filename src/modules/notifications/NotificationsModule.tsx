@@ -37,7 +37,7 @@ export const NotificationsScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
         subtitle={pickText(lang, 'Aktivitas Sosial & Mobility', 'Social & Mobility Activity', 'النشاط الاجتماعي والتنقل')}
@@ -46,7 +46,7 @@ export const NotificationsScreen: React.FC = () => {
             type="button"
             onClick={markAllNotificationsRead}
             aria-label={pickText(lang, 'Tandai semua dibaca', 'Mark all as read', 'تحديد الكل كمقروء')}
-            className="min-h-[38px] px-2 bg-transparent text-xs font-medium text-violet-200 hover:text-white flex items-center gap-1.5"
+            className="min-h-[38px] px-2 bg-transparent text-xs font-medium text-violet-300 hover:text-white flex items-center gap-1.5"
           >
             <CheckCheck className="w-4 h-4" />
             <span className="hidden sm:inline">
@@ -56,29 +56,34 @@ export const NotificationsScreen: React.FC = () => {
         }
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <div role="tablist" className="grid grid-cols-3 border-b border-white/[0.10]">
           {[
             { id: 'semua' as const, label: pickText(lang, 'Semua', 'All', 'الكل') },
             { id: 'sosial' as const, label: pickText(lang, 'Sosial', 'Social', 'اجتماعي') },
             { id: 'mobility' as const, label: pickText(lang, 'Mobility', 'Mobility', 'التنقل') },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap ${
-                filter === tab.id ? 'aurora-cta text-white font-semibold' : 'crystal-glass text-slate-300'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ].map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(tab.id)}
+                className={`min-h-[44px] px-2 text-xs font-semibold border-b-2 transition-colors ${
+                  active ? 'border-violet-400 text-white' : 'border-transparent text-slate-400 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+        <div className="divide-y divide-white/[0.10]">
           {filtered.length === 0 ? (
-            <div className="col-span-full rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
+            <div className="px-4 py-10 text-center text-sm text-slate-400">
               {pickText(lang, 'Belum ada notifikasi.', 'No notifications yet.', 'لا توجد إشعارات بعد.')}
             </div>
           ) : (
@@ -92,21 +97,22 @@ export const NotificationsScreen: React.FC = () => {
                     markNotificationRead(item.id);
                     navigate({ screen: 'notification-detail', params: { notificationId: item.id } });
                   }}
-                  className={`w-full rounded-2xl p-4 flex items-start gap-3.5 text-start transition-colors ${
-                    item.isRead
-                      ? 'crystal-glass opacity-85 hover:opacity-100'
-                      : 'crystal-glass aurora-border-glow'
-                  }`}
+                  className="w-full px-4 py-3.5 flex items-start gap-3 text-start bg-[#080a1c] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.08] flex items-center justify-center shrink-0">
-                    <Icon className="w-4 h-4 text-violet-300" />
+                  <div className="relative mt-0.5 shrink-0">
+                    <Icon className={`w-5 h-5 ${item.isRead ? 'text-slate-400' : 'text-violet-300'}`} />
+                    {!item.isRead && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-violet-400" />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-white truncate">{item.title}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className={`text-sm break-words leading-snug ${item.isRead ? 'font-medium text-slate-200' : 'font-semibold text-white'}`}>
+                        {item.title}
+                      </p>
                       <span className="text-[11px] text-slate-400 shrink-0">{item.timestamp}</span>
                     </div>
-                    <p className="text-xs text-slate-300 line-clamp-2">{item.body}</p>
+                    <p className="text-xs text-slate-300 break-words leading-relaxed">{item.body}</p>
                     <p className="text-[11px] text-slate-500">
                       {labelForCategory(item.category)} ·{' '}
                       {item.isRead
@@ -133,9 +139,9 @@ export const NotificationDetailScreen: React.FC<{ notificationId: string }> = ({
 
   if (!notif) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
         <TopBar title={pickText(lang, 'Detail Notifikasi', 'Notification Details', 'تفاصيل الإشعار')} />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+53px)] p-6 text-center text-sm text-slate-400">
           {pickText(lang, 'Notifikasi tidak ditemukan.', 'Notification not found.', 'لم يتم العثور على الإشعار.')}
         </div>
       </div>
@@ -143,34 +149,34 @@ export const NotificationDetailScreen: React.FC<{ notificationId: string }> = ({
   }
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title={pickText(lang, 'Detail Notifikasi', 'Notification Details', 'تفاصيل الإشعار')}
         subtitle={notif.timestamp}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
-        <div className="rounded-2xl crystal-glass p-5 space-y-3">
-          <div className="w-11 h-11 rounded-2xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center">
-            <Bell className="w-5 h-5 text-violet-300" />
-          </div>
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <div className="px-4 sm:px-6 py-5 space-y-3 border-b border-white/[0.10]">
+          <Bell className="w-5 h-5 text-violet-300" />
           <p className="text-xs text-violet-300">
             {pickText(lang, 'Kategori', 'Category', 'الفئة')}:{' '}
             {notif.category === 'sosial'
               ? pickText(lang, 'Sosial', 'Social', 'اجتماعي')
               : pickText(lang, 'Mobility', 'Mobility', 'التنقل')}
           </p>
-          <h2 className="font-display text-lg font-bold text-white">{notif.title}</h2>
-          <p className="text-sm text-slate-300 leading-relaxed">{notif.detailText}</p>
+          <h2 className="font-display text-lg font-bold text-white break-words">{notif.title}</h2>
+          <p className="text-sm text-slate-300 leading-relaxed break-words">{notif.detailText}</p>
         </div>
 
         {notif.targetRoute && (
-          <button
-            type="button"
-            onClick={() => navigate(notif.targetRoute!)}
-            className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
-          >
-            {pickText(lang, 'Buka Halaman Terkait', 'Open Related Screen', 'فتح الصفحة ذات الصلة')}
-          </button>
+          <div className="px-4 sm:px-6 py-4">
+            <button
+              type="button"
+              onClick={() => navigate(notif.targetRoute!)}
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold"
+            >
+              {pickText(lang, 'Buka Halaman Terkait', 'Open Related Screen', 'فتح الصفحة ذات الصلة')}
+            </button>
+          </div>
         )}
       </div>
     </div>

@@ -202,15 +202,15 @@ export const PopularRankingCard: React.FC<PopularRankingCardProps> = ({
         }
       }}
       aria-label="Buka halaman peringkat populer lengkap"
-      className="relative w-full max-w-full min-w-0 jivlay-pill overflow-hidden cursor-pointer active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 pointer-events-auto"
+      className="relative w-full max-w-full min-w-0 bg-[#080a1c] border-y border-white/[0.12] overflow-hidden cursor-pointer active:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 pointer-events-auto"
     >
-      <div className="grid grid-cols-2 divide-x divide-white/10">
-        <div className="min-w-0 px-2 py-1 flex flex-col items-center justify-center">
-          <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">Customer</h2>
+      <div className="grid grid-cols-2 divide-x divide-white/[0.10]">
+        <div className="min-w-0 px-2 py-2 flex flex-col items-center justify-center">
+          <h2 className="text-[11px] font-medium leading-none text-slate-200">Customer</h2>
           {renderTopThree(customers)}
         </div>
-        <div className="min-w-0 px-2 py-1 flex flex-col items-center justify-center">
-          <h2 className="text-[10px] font-medium leading-none text-slate-200 truncate">Partner</h2>
+        <div className="min-w-0 px-2 py-2 flex flex-col items-center justify-center">
+          <h2 className="text-[11px] font-medium leading-none text-slate-200">Partner</h2>
           {renderTopThree(partners)}
         </div>
       </div>
@@ -335,7 +335,7 @@ export const LeaderboardScreen: React.FC = () => {
     <div className="min-w-0 px-1.5 sm:px-3">
       <div className="flex items-center justify-center gap-1 mb-2">
         <Trophy className={`w-3.5 h-3.5 shrink-0 ${trophyClass}`} />
-        <h3 className="text-[11px] sm:text-xs font-semibold text-white truncate">{title}</h3>
+        <h3 className="text-[11px] sm:text-xs font-semibold text-white">{title}</h3>
       </div>
 
       {winners.length === 0 ? (
@@ -378,10 +378,10 @@ export const LeaderboardScreen: React.FC = () => {
                 <span className={`mt-1 text-[10px] font-bold font-mono-num tabular-nums ${getRankNumberClass(winner.rank)}`}>
                   #{winner.rank}
                 </span>
-                <p className="text-[10px] sm:text-xs font-semibold text-white truncate max-w-full leading-tight">
+                <p className="text-[10px] sm:text-xs font-semibold text-white break-words max-w-full leading-tight">
                   {winner.name}
                 </p>
-                <p className="text-[9px] sm:text-[10px] text-slate-300 font-mono-num tabular-nums truncate max-w-full">
+                <p className="text-[9px] sm:text-[10px] text-slate-300 font-mono-num tabular-nums max-w-full">
                   {formatLeaderboardPoints(winner.points)} poin
                 </p>
                 {!isPulsingWinners && (
@@ -408,7 +408,7 @@ export const LeaderboardScreen: React.FC = () => {
     }
 
     return (
-      <div className="pt-2.5 space-y-1">
+      <div className="divide-y divide-white/[0.08]">
         {entries.map((entry) => {
           const isMe =
             entry.uid === currentUser.id || Boolean(firebaseUid && entry.uid === firebaseUid);
@@ -417,7 +417,7 @@ export const LeaderboardScreen: React.FC = () => {
               key={entry.uid}
               type="button"
               onClick={() => handleOpenProfileByUid(entry.uid)}
-              className="w-full min-w-0 min-h-[60px] px-1.5 sm:px-3 py-2 flex items-center gap-1.5 sm:gap-2.5 text-left bg-transparent border-0 shadow-none active:opacity-75 transition-opacity cursor-pointer"
+              className="w-full min-w-0 min-h-[60px] px-1.5 sm:px-3 py-2.5 flex items-center gap-1.5 sm:gap-2.5 text-left bg-[#080a1c] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors cursor-pointer"
             >
               <span
                 className={`w-[18px] sm:w-6 text-center text-[11px] sm:text-sm font-bold font-mono-num tabular-nums shrink-0 ${getRankNumberClass(entry.rank)}`}
@@ -434,14 +434,14 @@ export const LeaderboardScreen: React.FC = () => {
                 )}
                 <RankingAvatar
                   entry={entry}
-                  sizeClass="w-12 h-12"
+                  sizeClass="w-10 h-10 sm:w-12 sm:h-12"
                   ringClass={getAvatarRingClass(entry.rank)}
                 />
               </div>
 
-              <div className="min-w-0 flex-1 overflow-hidden">
-                <div className="flex items-center gap-1 min-w-0">
-                  <p className="text-[11px] sm:text-sm font-semibold text-white truncate min-w-0">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-1 min-w-0">
+                  <p className="text-[11px] sm:text-sm font-semibold text-white break-words leading-snug">
                     {entry.name}
                   </p>
                   {isMe && (
@@ -450,7 +450,7 @@ export const LeaderboardScreen: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] sm:text-xs text-slate-300 font-mono-num tabular-nums truncate">
+                <p className="text-[10px] sm:text-xs text-slate-300 font-mono-num tabular-nums">
                   {formatLeaderboardPoints(entry.points)} poin
                 </p>
               </div>
@@ -462,37 +462,40 @@ export const LeaderboardScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full min-w-0 flex flex-col overflow-hidden">
-      {/* Top Bar with Back & Close Buttons */}
-      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={handleBack}
-          aria-label="Kembali ke beranda"
-          className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white active:scale-95 shrink-0 cursor-pointer"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+    <div className="relative w-full h-full min-w-0 flex flex-col overflow-hidden bg-[#080a1c]">
+      {/* Plain Flat Top Header */}
+      <header className="shrink-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
+        <div className="w-full min-h-[52px] px-2 sm:px-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Kembali ke beranda"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="font-display text-base font-bold text-white leading-tight break-words">
+              Peringkat Populer
+            </h1>
+          </div>
 
-        <h1 className="font-display text-sm sm:text-base font-bold text-white truncate jivlay-pill px-4 min-h-[44px] flex items-center">
-          Peringkat Populer
-        </h1>
-
-        <button
-          type="button"
-          onClick={handleBack}
-          aria-label="Tutup peringkat populer"
-          className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white active:scale-95 shrink-0 cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Tutup peringkat populer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/[0.06] rounded-md shrink-0 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       </header>
 
       {/* Single shared vertical scroll container */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[calc(var(--safe-bottom,0px)+2rem)]">
-        <div className="w-full max-w-6xl mx-auto">
-          {/* Plain Motivational Text (exact copy, last line smaller, NO background box) */}
-          <div className="px-4 sm:px-6 pt-1 pb-3 text-center space-y-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[calc(var(--safe-bottom,0px)+2rem)] bg-[#080a1c]">
+        <div className="w-full divide-y divide-white/[0.10]">
+          {/* Plain Motivational Text */}
+          <div className="px-4 sm:px-6 py-3.5 text-center space-y-0.5">
             <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">
               Setelah perjalanan selesai, Anda mendapatkan 1 poin.
             </p>
@@ -502,23 +505,23 @@ export const LeaderboardScreen: React.FC = () => {
             <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">
               Pemenang ditentukan saat penguncian setiap tanggal 1 pukul 18.00.
             </p>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 leading-relaxed pt-0.5">
+            <p className="text-[11px] text-slate-400 leading-relaxed pt-0.5">
               Hadiah dapat berubah setiap periode mengikuti perkembangan JIVLAY.
             </p>
           </div>
 
-          {/* Pemenang Periode Lalu (plain without background boxes, 10s per-user heartbeat pulse) */}
-          <section aria-label="Pemenang Periode Lalu" className="px-2 sm:px-4 pt-1 pb-4">
+          {/* Pemenang Periode Lalu */}
+          <section aria-label="Pemenang Periode Lalu" className="px-2 sm:px-4 py-3.5">
             <div className="text-center mb-2.5">
               <h2 className="text-xs sm:text-sm font-bold text-amber-200 tracking-wide">
                 Pemenang Periode Lalu
               </h2>
               {latestLocked ? (
-                <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   Periode {latestLocked.label} · Terkunci {formatWibDateTime(latestLocked.boundaryAtMs)}
                 </p>
               ) : (
-                <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   Belum ada periode terkunci
                   {competitionStatus?.nextLockLabel
                     ? ` · Penguncian pertama: ${competitionStatus.nextLockLabel}`
@@ -528,19 +531,19 @@ export const LeaderboardScreen: React.FC = () => {
             </div>
 
             {latestLocked && (
-              <div className="grid grid-cols-2 divide-x divide-white/10 pt-2">
+              <div className="grid grid-cols-2 divide-x divide-white/[0.10] pt-2">
                 {renderLockedWinnerColumn('Customer', latestLocked.topCustomers, 'text-amber-300')}
                 {renderLockedWinnerColumn('Partner', latestLocked.topPartners, 'text-violet-300')}
               </div>
             )}
           </section>
 
-          {/* Period Filter & Provisional Notice */}
-          <div className="px-3 sm:px-5 pb-2 space-y-1.5">
+          {/* Period Underline Tabs & Provisional Notice */}
+          <div>
             <div
               role="tablist"
               aria-label="Periode peringkat"
-              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#140e2d]/85 border border-white/10 max-w-lg mx-auto"
+              className="grid grid-cols-3 border-b border-white/[0.10]"
             >
               {PERIOD_OPTIONS.map((opt) => {
                 const active = period === opt.id;
@@ -551,10 +554,10 @@ export const LeaderboardScreen: React.FC = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setPeriod(opt.id)}
-                    className={`min-h-[38px] px-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                        ? 'border-violet-400 text-white'
+                        : 'border-transparent text-slate-400 hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -562,37 +565,38 @@ export const LeaderboardScreen: React.FC = () => {
                 );
               })}
             </div>
-            <p className="text-[10px] text-center text-slate-400">
+            <p className="px-4 py-2 text-[11px] text-center text-slate-400">
               Peringkat berjalan bersifat sementara hingga penguncian tanggal 1 pukul 18.00 WIB
             </p>
           </div>
 
-          {/* Plain dual-column headers (no background bar, no border-y) */}
-          <div className="grid grid-cols-2 divide-x divide-white/10 pt-1">
-            <div className="min-w-0 px-2 sm:px-3.5 py-1.5 flex items-center gap-1.5">
-              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
-              <h2 className="text-[11px] sm:text-sm font-semibold text-white truncate">
-                Customer Populer
-              </h2>
+          {/* Dual-column headers + lists */}
+          <div>
+            <div className="grid grid-cols-2 divide-x divide-white/[0.10] border-b border-white/[0.10]">
+              <div className="min-w-0 px-2 sm:px-3.5 py-2.5 flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+                <h2 className="text-[11px] sm:text-sm font-semibold text-white">
+                  Customer Populer
+                </h2>
+              </div>
+
+              <div className="min-w-0 px-2 sm:px-3.5 py-2.5 flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-violet-300 shrink-0" />
+                <h2 className="text-[11px] sm:text-sm font-semibold text-white">
+                  Partner Populer
+                </h2>
+              </div>
             </div>
 
-            <div className="min-w-0 px-2 sm:px-3.5 py-1.5 flex items-center gap-1.5">
-              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-violet-300 shrink-0" />
-              <h2 className="text-[11px] sm:text-sm font-semibold text-white truncate">
-                Partner Populer
-              </h2>
+            <div className="grid grid-cols-2 divide-x divide-white/[0.10] items-start">
+              <section aria-label="Daftar Customer Populer" className="min-w-0">
+                {renderColumnList(customers, 'Belum ada data customer.')}
+              </section>
+
+              <section aria-label="Daftar Partner Populer" className="min-w-0">
+                {renderColumnList(partners, 'Belum ada partner terverifikasi.')}
+              </section>
             </div>
-          </div>
-
-          {/* Two side-by-side ranking lists (ranks 1 - 100) */}
-          <div className="grid grid-cols-2 divide-x divide-white/10 items-start">
-            <section aria-label="Daftar Customer Populer" className="min-w-0">
-              {renderColumnList(customers, 'Belum ada data customer.')}
-            </section>
-
-            <section aria-label="Daftar Partner Populer" className="min-w-0">
-              {renderColumnList(partners, 'Belum ada partner terverifikasi.')}
-            </section>
           </div>
         </div>
       </div>

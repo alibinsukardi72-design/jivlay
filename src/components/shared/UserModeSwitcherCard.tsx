@@ -40,15 +40,15 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
 
   if (compact) {
     return (
-      <div className="rounded-2xl bg-[#0b0e24]/92 backdrop-blur-xl border border-white/15 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+      <div className="w-full bg-[#080a1c] border-y border-white/[0.12] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <ArrowRightLeft className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
           <div className="min-w-0">
-            <p className="text-[11px] font-bold text-white truncate">
+            <p className="text-[11px] font-bold text-white break-words">
               {activeUserMode === 'driver' ? 'Mode Partner Aktif' : 'Mode Customer Aktif'}
             </p>
             {isTripLocked && (
-              <p className="text-[10px] text-amber-300 truncate flex items-center gap-1">
+              <p className="text-[10px] text-amber-300 flex items-center gap-1 break-words">
                 <Lock className="w-2.5 h-2.5 shrink-0" />
                 <span>Pesanan aktif mengunci perpindahan mode</span>
               </p>
@@ -56,16 +56,16 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded-xl bg-white/[0.06] border border-white/10 shrink-0">
+        <div className="flex items-center border border-white/[0.16] rounded-md overflow-hidden shrink-0">
           <button
             type="button"
             onClick={() => switchUserMode('customer')}
-            className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all ${
+            className={`min-h-[34px] px-3 text-[11px] font-bold flex items-center gap-1 transition-colors ${
               activeUserMode === 'customer'
-                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm'
+                ? 'bg-violet-700 text-white'
                 : isTripLocked
-                  ? 'text-slate-500 cursor-not-allowed'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'text-slate-500 cursor-not-allowed bg-[#080a1c]'
+                  : 'text-slate-300 hover:text-white bg-[#080a1c]'
             }`}
           >
             {isTripLocked && activeUserMode === 'driver' && <Lock className="w-3 h-3" />}
@@ -74,10 +74,10 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
           <button
             type="button"
             onClick={() => switchUserMode('driver')}
-            className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all ${
+            className={`min-h-[34px] px-3 text-[11px] font-bold flex items-center gap-1 border-l border-white/[0.16] transition-colors ${
               activeUserMode === 'driver'
-                ? 'bg-gradient-to-r from-pink-500 via-violet-600 to-blue-600 text-white shadow-sm'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-violet-700 text-white'
+                : 'text-slate-300 hover:text-white bg-[#080a1c]'
             }`}
           >
             <span>Partner</span>
@@ -90,7 +90,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
   return (
     <section
       aria-label="Pengalih Mode Customer dan Partner JIVLAY"
-      className="rounded-3xl crystal-glass aurora-border-glow p-4 sm:p-5 space-y-3.5"
+      className="w-full bg-[#080a1c] border-b border-white/[0.12] px-4 py-4 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0 space-y-0.5">
@@ -100,7 +100,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
               Satu Akun JIVLAY · Dua Peran
             </span>
           </div>
-          <p className="font-display text-sm sm:text-base font-bold text-white truncate">
+          <p className="font-display text-sm sm:text-base font-bold text-white break-words">
             {currentUser.name}{' '}
             <span className="text-xs font-normal text-slate-300">
               ({activeUserMode === 'driver' ? 'Sedang di Mode Partner' : 'Sedang di Mode Customer'})
@@ -109,38 +109,38 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
         </div>
 
         <span
-          className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-xl border ${
+          className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
             verif === 'approved'
-              ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+              ? 'text-emerald-300'
               : verif === 'pending'
-                ? 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                ? 'text-amber-300'
                 : verif === 'rejected'
-                  ? 'bg-rose-500/15 border-rose-400/35 text-rose-200'
-                  : 'bg-white/[0.06] border-white/15 text-slate-300'
+                  ? 'text-rose-300'
+                  : 'text-slate-300'
           }`}
         >
           {verif === 'approved' ? (
-            <CheckCircle2 className="w-3.5 h-3.5" />
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           ) : verif === 'pending' ? (
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-3.5 h-3.5 shrink-0" />
           ) : (
-            <AlertTriangle className="w-3.5 h-3.5" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           )}
           <span>{verifLabel}</span>
         </span>
       </div>
 
       {/* Mode Switcher Segmented Control */}
-      <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#070a1d]/75 border border-white/10">
+      <div className="grid grid-cols-2 border border-white/[0.16] rounded-md overflow-hidden">
         <button
           type="button"
           onClick={() => switchUserMode('customer')}
-          className={`min-h-[48px] px-3 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition-all ${
+          className={`min-h-[46px] px-3 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition-colors ${
             activeUserMode === 'customer'
-              ? 'bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white shadow-[0_8px_24px_rgba(34,211,238,0.28)]'
+              ? 'bg-violet-700 text-white'
               : isTripLocked
-                ? 'bg-white/[0.03] text-slate-500 border border-white/[0.06] cursor-not-allowed'
-                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                ? 'bg-[#080a1c] text-slate-500 cursor-not-allowed'
+                : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.06] hover:text-white'
           }`}
         >
           {isTripLocked && activeUserMode === 'driver' ? (
@@ -154,12 +154,12 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
         <button
           type="button"
           onClick={() => switchUserMode('driver')}
-          className={`min-h-[48px] px-3 rounded-xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition-all ${
+          className={`min-h-[46px] px-3 border-l border-white/[0.16] flex items-center justify-center gap-2 text-xs sm:text-sm font-bold transition-colors ${
             activeUserMode === 'driver'
-              ? 'bg-gradient-to-r from-pink-500 via-violet-600 to-blue-600 text-white shadow-[0_8px_24px_rgba(236,72,153,0.3)]'
+              ? 'bg-violet-700 text-white'
               : !isDriverApproved
-                ? 'bg-white/[0.03] text-slate-400 border border-white/[0.06]'
-                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                ? 'bg-[#080a1c] text-slate-400 hover:bg-white/[0.05]'
+                : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.06] hover:text-white'
           }`}
         >
           {!isDriverApproved ? (
@@ -173,8 +173,8 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
 
       {/* Contextual Security Guard Hints */}
       {isTripLocked && (
-        <div className="rounded-xl bg-amber-500/15 border border-amber-400/35 px-3 py-2 flex items-center gap-2 text-[11px] text-amber-100">
-          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-300" />
+        <div className="border-t border-white/[0.10] pt-3 flex items-start gap-2 text-[11px] text-amber-200">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-300 mt-0.5" />
           <span>
             Pesanan Partner atas nama <strong>{activeDriverOrder?.customerName}</strong> sedang berjalan. Mode Customer dikunci hingga trip selesai atau dibatalkan secara sah.
           </span>
@@ -182,8 +182,8 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
       )}
 
       {!isDriverApproved && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] text-slate-300">
-          <span>
+        <div className="border-t border-white/[0.10] pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+          <span className="break-words">
             {verif === 'unregistered'
               ? 'Akun belum terdaftar sebagai Partner. Daftar pakai akun JIVLAY yang sama tanpa buat akun baru.'
               : verif === 'pending'
@@ -193,7 +193,7 @@ export const UserModeSwitcherCard: React.FC<UserModeSwitcherCardProps> = ({
           <button
             type="button"
             onClick={() => navigate({ screen: 'mobility-driver-register' })}
-            className="min-h-[34px] px-3 rounded-lg aurora-cta text-[11px] font-bold text-white shrink-0"
+            className="min-h-[36px] px-3.5 rounded-md bg-violet-700 hover:bg-violet-600 text-[11px] font-bold text-white shrink-0"
           >
             {verif === 'pending' ? 'Lihat Status Verifikasi' : 'Daftar / Lengkapi Partner'}
           </button>

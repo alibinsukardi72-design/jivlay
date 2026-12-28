@@ -65,7 +65,7 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
   onChangeFont,
   onChangeColor,
 }) => (
-  <div className="space-y-3 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+  <div className="space-y-3 py-3 border-y border-white/[0.10]">
     <div className="space-y-1.5">
       <p className="text-[11px] font-medium text-slate-300">Background</p>
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
@@ -79,9 +79,9 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
               title={bg.label}
               aria-label={`Background ${bg.label}`}
               aria-pressed={active}
-              className={`shrink-0 w-9 h-9 rounded-lg transition-all flex items-center justify-center ${bg.swatchClass} ${
+              className={`shrink-0 w-9 h-9 rounded-md transition-all flex items-center justify-center ${bg.swatchClass} ${
                 active
-                  ? 'ring-2 ring-white ring-offset-2 ring-offset-[#100d26] scale-105'
+                  ? 'ring-2 ring-white ring-offset-2 ring-offset-[#080a1c]'
                   : 'opacity-85 hover:opacity-100'
               }`}
             >
@@ -107,12 +107,12 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
               type="button"
               onClick={() => onChangeFont(font.id)}
               aria-pressed={active}
-              className={`shrink-0 min-h-[34px] px-3 rounded-lg text-xs whitespace-nowrap transition-colors border ${
+              className={`shrink-0 min-h-[34px] px-3 rounded-md text-xs whitespace-nowrap transition-colors border ${
                 font.fontClass
               } ${
                 active
-                  ? 'bg-violet-500/30 border-violet-400 text-white'
-                  : 'bg-white/[0.05] border-white/[0.08] text-slate-200 hover:bg-white/[0.1]'
+                  ? 'bg-violet-700 border-violet-500 text-white'
+                  : 'bg-[#080a1c] border-white/[0.16] text-slate-200 hover:bg-white/[0.06]'
               }`}
             >
               {font.label}
@@ -137,7 +137,7 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
               aria-pressed={active}
               className={`shrink-0 w-7 h-7 rounded-full transition-all ${color.swatchClass} ${
                 active
-                  ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#100d26] scale-110'
+                  ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#080a1c]'
                   : 'opacity-85 hover:opacity-100'
               }`}
             />
@@ -374,28 +374,26 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 pl-safe pr-safe">
-        <div className="w-full max-w-full px-0 lg:px-5 pt-0.5 pb-0 lg:pt-1 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-5 items-start">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
+        <div className="w-full max-w-full px-0 pt-0.5 pb-0 grid grid-cols-1 lg:grid-cols-12 gap-0 items-start">
           {/* Primary Social Feed Column */}
-          <div className="lg:col-span-8 min-w-0 max-w-full space-y-3">
-            {/* Post Composer Trigger */}
-            <div className="px-3 sm:px-4 lg:px-0">
-              <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="rounded-2xl crystal-glass p-3.5 sm:p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar user={currentUser} size="sm" />
-                  <button
-                    type="button"
-                    onClick={() => setComposerOpen(true)}
-                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-white/[0.05] border border-white/[0.08] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.08] transition-colors"
-                  >
-                    {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
-                  </button>
-                </div>
-              </section>
-            </div>
+          <div className="lg:col-span-8 min-w-0 max-w-full">
+            {/* Post Composer Trigger (edge-to-edge) */}
+            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="w-full border-b border-white/[0.10] px-3 sm:px-4 py-3">
+              <div className="flex items-center gap-3">
+                <Avatar user={currentUser} size="sm" />
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="flex-1 min-h-[42px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition-colors"
+                >
+                  {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
+                </button>
+              </div>
+            </section>
 
             {/* Feed Header */}
-            <div className="flex items-center justify-between px-3 sm:px-4 lg:px-1 text-xs text-slate-400">
+            <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 text-xs text-slate-400 border-b border-white/[0.10]">
               <span>{pickText(lang, 'Aliran Beranda', 'Home Feed', 'آخر المنشورات')}</span>
               <button
                 type="button"
@@ -407,7 +405,7 @@ export const HomeScreen: React.FC = () => {
             </div>
 
             {/* Mixed Vertical Social Feed (Bagian 4.D) */}
-            <div className="divide-y divide-white/10 border-t border-white/10 lg:border-y">
+            <div className="divide-y divide-white/[0.10]">
               {posts.map((post) => {
                 const rawAuthor = users[post.authorId];
                 const author = rawAuthor
@@ -461,8 +459,8 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {/* Right Sidebar Quick Mobility Shortcut on Desktop */}
-          <aside className="lg:col-span-4 px-0 space-y-0 lg:space-y-4 lg:sticky lg:top-20">
-            <section className="w-full bg-transparent rounded-none shadow-none border-y border-white/10 px-3 sm:px-4 py-4 space-y-3 lg:rounded-2xl lg:border lg:border-white/[0.13] lg:bg-white/[0.06] lg:backdrop-blur-xl">
+          <aside className="lg:col-span-4 px-0 lg:border-l lg:border-white/[0.10] lg:sticky lg:top-[52px]">
+            <section className="w-full bg-[#080a1c] rounded-none shadow-none border-y lg:border-t-0 border-white/[0.10] px-3 sm:px-4 py-4 space-y-3">
               <h2 className="font-display text-sm font-semibold text-white">
                 {pickText(lang, 'Layanan JIVLAY', 'JIVLAY Services', 'خدمات JIVLAY')}
               </h2>
@@ -477,7 +475,7 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchTab('customer')}
-                className="w-full min-h-[42px] rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-1.5"
+                className="w-full min-h-[42px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white flex items-center justify-center gap-1.5"
               >
                 <span>{pickText(lang, 'Buka Customer', 'Open Customer', 'فتح قسم العميل')}</span>
                 <ArrowRight className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
@@ -497,7 +495,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleSubmitComposerSheet}
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold active:scale-[0.99] transition-transform"
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold transition-colors"
             >
               Buat Postingan
             </button>
@@ -509,19 +507,17 @@ export const HomeScreen: React.FC = () => {
         }
       >
         <form onSubmit={handleSubmitComposerSheet} className="space-y-4">
-          <div className="mx-auto w-10 h-1 rounded-full bg-white/20 -mt-1 mb-1 sm:hidden" />
-
           <div className="flex items-center gap-3">
             <Avatar user={currentUser} size="sm" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white truncate">{currentUser.name}</p>
+              <p className="text-sm font-semibold text-white break-words">{currentUser.name}</p>
               <p className="text-xs text-slate-400">Publik</p>
             </div>
           </div>
 
           {isComposerTextOnly && activeComposerBg.id !== 'none' ? (
             <div
-              className={`min-h-[190px] w-full rounded-2xl p-5 flex items-center justify-center shadow-lg transition-all ${activeComposerBg.cardClass}`}
+              className={`min-h-[190px] w-full rounded-md p-5 flex items-center justify-center transition-all ${activeComposerBg.cardClass}`}
             >
               <textarea
                 rows={4}
@@ -545,7 +541,7 @@ export const HomeScreen: React.FC = () => {
               onChange={(e) => setComposerText(e.target.value)}
               placeholder="Apa kabarmu hari ini?"
               autoFocus
-              className={`w-full p-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none ${
+              className={`w-full p-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none ${
                 isComposerTextOnly ? activeComposerFont.fontClass : ''
               } ${isComposerTextOnly ? activeComposerColor.textClass : 'text-white'}`}
             />
@@ -563,13 +559,13 @@ export const HomeScreen: React.FC = () => {
           )}
 
           {composerImage && (
-            <div className="relative rounded-xl overflow-hidden border border-white/10">
+            <div className="relative overflow-hidden border border-white/[0.12]">
               <SmartImage src={composerImage} alt="Pratinjau foto" className="w-full max-h-56 object-cover" />
               <button
                 type="button"
                 onClick={() => setComposerImage(undefined)}
                 aria-label="Hapus foto"
-                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-xl bg-black/75 text-white flex items-center justify-center"
+                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-md bg-black/75 text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -577,10 +573,10 @@ export const HomeScreen: React.FC = () => {
           )}
 
           {composerVideoId && (
-            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.05] border border-pink-400/30">
+            <div className="flex items-center justify-between gap-3 py-2.5 border-y border-white/[0.10]">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-pink-200">Video Terlampir</p>
-                <p className="text-xs text-white truncate">
+                <p className="text-xs text-white break-words">
                   {videos.find((v) => v.id === composerVideoId)?.title ?? 'Video Pendek'}
                 </p>
               </div>
@@ -588,7 +584,7 @@ export const HomeScreen: React.FC = () => {
                 type="button"
                 onClick={() => setComposerVideoId(undefined)}
                 aria-label="Hapus lampiran video"
-                className="min-w-[36px] min-h-[36px] rounded-lg bg-white/10 text-slate-300 flex items-center justify-center"
+                className="min-w-[36px] min-h-[36px] rounded-md border border-white/[0.16] text-slate-300 flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -603,13 +599,13 @@ export const HomeScreen: React.FC = () => {
                 value={composerLocation}
                 onChange={(e) => setComposerLocation(e.target.value)}
                 placeholder="Tambahkan lokasi (mis. Jakarta Selatan)"
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400"
+                className="flex-1 min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-xs text-white focus:outline-none focus:border-cyan-400"
               />
             </div>
           )}
 
           {/* Pilihan Teks / Foto / Video / Lokasi di dalam Bottom Sheet */}
-          <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
+          <div className="space-y-2.5 pt-2 border-t border-white/[0.10]">
             <p className="text-xs font-medium text-slate-300">Pilihan Postingan &amp; Media</p>
             <input
               ref={composerFileRef}
@@ -618,15 +614,14 @@ export const HomeScreen: React.FC = () => {
               onChange={handleComposerFileChange}
               className="hidden"
             />
-            {/* Pilihan Teks / Foto / Video / Kamera / Lokasi di dalam Bottom Sheet */}
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               <button
                 type="button"
                 onClick={() => setComposerMode('text')}
-                className={`min-h-[42px] px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`min-h-[40px] px-2 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                   composerMode === 'text'
-                    ? 'bg-blue-500/25 border border-blue-400/50 text-white'
-                    : 'bg-white/[0.05] text-slate-200 hover:bg-white/[0.09]'
+                    ? 'bg-violet-700 border-violet-500 text-white'
+                    : 'bg-[#080a1c] border-white/[0.16] text-slate-200 hover:bg-white/[0.06]'
                 }`}
               >
                 <span>Teks</span>
@@ -637,10 +632,10 @@ export const HomeScreen: React.FC = () => {
                   setComposerMode('photo');
                   composerFileRef.current?.click();
                 }}
-                className={`min-h-[42px] px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`min-h-[40px] px-2 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                   composerMode === 'photo'
-                    ? 'bg-violet-500/25 border border-violet-400/50 text-white'
-                    : 'bg-white/[0.05] text-slate-200 hover:bg-white/[0.09]'
+                    ? 'bg-violet-700 border-violet-500 text-white'
+                    : 'bg-[#080a1c] border-white/[0.16] text-slate-200 hover:bg-white/[0.06]'
                 }`}
               >
                 <ImageIcon className="w-4 h-4 text-violet-300 shrink-0" />
@@ -649,10 +644,10 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setComposerMode('video')}
-                className={`min-h-[42px] px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`min-h-[40px] px-2 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                   composerMode === 'video'
-                    ? 'bg-pink-500/25 border border-pink-400/50 text-white'
-                    : 'bg-white/[0.05] text-slate-200 hover:bg-white/[0.09]'
+                    ? 'bg-violet-700 border-violet-500 text-white'
+                    : 'bg-[#080a1c] border-white/[0.16] text-slate-200 hover:bg-white/[0.06]'
                 }`}
               >
                 <Video className="w-4 h-4 text-pink-300 shrink-0" />
@@ -661,7 +656,7 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCameraOpen(true)}
-                className="min-h-[42px] px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors bg-white/[0.05] text-slate-200 hover:bg-white/[0.09]"
+                className="min-h-[40px] px-2 rounded-md border border-white/[0.16] bg-[#080a1c] text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap text-slate-200 hover:bg-white/[0.06]"
               >
                 <Camera className="w-4 h-4 text-emerald-300 shrink-0" />
                 <span>Kamera</span>
@@ -669,10 +664,10 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setComposerMode((m) => (m === 'location' ? 'text' : 'location'))}
-                className={`min-h-[42px] px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`min-h-[40px] px-2 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                   composerMode === 'location'
-                    ? 'bg-cyan-500/25 border border-cyan-400/50 text-white'
-                    : 'bg-white/[0.05] text-slate-200 hover:bg-white/[0.09]'
+                    ? 'bg-violet-700 border-violet-500 text-white'
+                    : 'bg-[#080a1c] border-white/[0.16] text-slate-200 hover:bg-white/[0.06]'
                 }`}
               >
                 <MapPin className="w-4 h-4 text-cyan-300 shrink-0" />
@@ -685,7 +680,7 @@ export const HomeScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => composerFileRef.current?.click()}
-                  className="min-h-[36px] px-3 rounded-lg bg-white/[0.07] text-xs text-white"
+                  className="min-h-[36px] px-3 rounded-md border border-white/[0.16] bg-[#080a1c] text-xs text-white"
                 >
                   {pickText(lang, 'Pilih dari Perangkat', 'Choose from Device', 'اختر من الجهاز')}
                 </button>
@@ -700,10 +695,10 @@ export const HomeScreen: React.FC = () => {
                       key={v.id}
                       type="button"
                       onClick={() => setComposerVideoId(v.id)}
-                      className={`min-h-[36px] px-3 rounded-lg text-xs text-left truncate max-w-full ${
+                      className={`min-h-[36px] px-3 rounded-md border text-xs text-left break-words max-w-full ${
                         composerVideoId === v.id
-                          ? 'bg-pink-500/30 border border-pink-400 text-white'
-                          : 'bg-white/[0.07] text-slate-200'
+                          ? 'bg-violet-700 border-violet-500 text-white'
+                          : 'bg-[#080a1c] border-white/[0.16] text-slate-200'
                       }`}
                     >
                       Lampirkan: {v.title}
@@ -715,7 +710,7 @@ export const HomeScreen: React.FC = () => {
                       setComposerOpen(false);
                       navigate({ screen: 'video-upload' });
                     }}
-                    className="min-h-[36px] px-3 rounded-lg bg-white/[0.07] text-xs text-pink-200"
+                    className="min-h-[36px] px-3 rounded-md border border-white/[0.16] bg-[#080a1c] text-xs text-pink-200"
                   >
                     Rekam / Unggah Video 60d
                   </button>
@@ -953,60 +948,57 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
               <SmartImage
                 src={linkedVideo.thumbnailUrl}
                 alt={linkedVideo.title}
-                className="w-full h-full object-cover rounded-none group-hover:scale-[1.02] transition-transform duration-300"
+                className="w-full h-full object-cover rounded-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-14 h-14 jivlay-pill-interactive flex items-center justify-center text-white">
-                  <Play className="w-6 h-6 fill-white ml-0.5 shrink-0" />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/25">
+                <div className="w-12 h-12 rounded-full bg-black/75 border border-white/30 flex items-center justify-center text-white">
+                  <Play className="w-5 h-5 fill-white ml-0.5 shrink-0" />
                 </div>
               </div>
-              <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2">
-                <div className="min-w-0 max-w-full jivlay-caption-pill px-3 py-2">
-                  <p className="font-display text-sm font-semibold text-white truncate">
-                    {linkedVideo.title}
-                  </p>
-                  <p className="text-[11px] text-violet-100/80 truncate">
-                    Video Pendek · {linkedVideo.durationSec} detik · Ketuk untuk layar penuh
-                  </p>
-                </div>
+              <div className="absolute bottom-0 left-0 right-0 bg-black/75 px-3 py-2">
+                <p className="font-display text-sm font-semibold text-white break-words leading-snug">
+                  {linkedVideo.title}
+                </p>
+                <p className="text-[11px] text-violet-100/80">
+                  Video Pendek · {linkedVideo.durationSec} detik · Ketuk untuk layar penuh
+                </p>
               </div>
             </div>
           </button>
         )}
 
         {/* Action Footer */}
-        <div className="px-3 sm:px-4 pt-2 border-t border-white/[0.07] w-full max-w-full min-w-0 flex items-center justify-between gap-1 sm:gap-2">
+        <div className="px-3 sm:px-4 pt-2 border-t border-white/[0.08] w-full max-w-full min-w-0 flex items-center justify-between gap-1 sm:gap-2">
           <button
             type="button"
             onClick={onToggleLike}
-            className={`flex-auto min-w-0 min-h-[40px] sm:min-h-[42px] px-1 sm:px-3 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-medium whitespace-nowrap overflow-hidden transition-colors ${
-              post.isLiked ? 'text-pink-400 bg-pink-500/10' : 'text-slate-300 hover:bg-white/[0.06]'
+            className={`flex-1 min-w-0 min-h-[40px] px-1 sm:px-3 rounded-md flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+              post.isLiked ? 'text-pink-400' : 'text-slate-300 hover:bg-white/[0.05]'
             }`}
           >
             <Heart className={`w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0 ${post.isLiked ? 'fill-pink-400' : ''}`} />
             <span className="font-mono-num shrink-0">{post.likes}</span>
-            <span className="truncate min-w-0">{pickText(lang, 'Suka', 'Like')}</span>
+            <span>{pickText(lang, 'Suka', 'Like')}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenComments}
-            className="flex-auto min-w-0 min-h-[40px] sm:min-h-[42px] px-1 sm:px-3 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.06] whitespace-nowrap overflow-hidden transition-colors"
+            className="flex-1 min-w-0 min-h-[40px] px-1 sm:px-3 rounded-md flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.05] whitespace-nowrap transition-colors"
           >
             <MessageSquare className="w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0" />
             <span className="font-mono-num shrink-0">{post.comments.length}</span>
-            <span className="truncate min-w-0">{pickText(lang, 'Komentar', 'Comment')}</span>
+            <span>{pickText(lang, 'Komentar', 'Comment')}</span>
           </button>
 
           <button
             type="button"
             onClick={onShare}
-            className="flex-auto min-w-0 min-h-[40px] sm:min-h-[42px] px-1 sm:px-3 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[10.5px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.06] whitespace-nowrap overflow-hidden transition-colors"
+            className="flex-1 min-w-0 min-h-[40px] px-1 sm:px-3 rounded-md flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.05] whitespace-nowrap transition-colors"
           >
-            <Share2 className={`w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0`} />
+            <Share2 className="w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0" />
             <span className="font-mono-num shrink-0">{post.shares}</span>
-            <span className="truncate min-w-0">{pickText(lang, 'Bagikan', 'Share')}</span>
+            <span>{pickText(lang, 'Bagikan', 'Share')}</span>
           </button>
         </div>
       </div>
@@ -1081,25 +1073,27 @@ export const CreatePostScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title={pickText(lang, 'Buat Postingan', 'Create Post')}
         subtitle={pickText(lang, 'Beranda Sosial', 'Social Feed')}
       />
 
-      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4">
+      <form onSubmit={handleSubmit} className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+2rem)] pl-safe pr-safe bg-[#080a1c] divide-y divide-white/[0.10]">
         {showDemoUiToCurrentUser && (
-          <DemoNoticeBanner
-            compact
-            text={pickText(
-              lang,
-              'Postingan baru disimpan di sesi lokal aplikasi untuk pengujian antarmuka.',
-              'New posts are saved locally for session testing.'
-            )}
-          />
+          <div className="px-4 py-3">
+            <DemoNoticeBanner
+              compact
+              text={pickText(
+                lang,
+                'Postingan baru disimpan di sesi lokal aplikasi untuk pengujian antarmuka.',
+                'New posts are saved locally for session testing.'
+              )}
+            />
+          </div>
         )}
 
-        <div className="rounded-2xl crystal-glass p-4 space-y-4">
+        <div className="px-4 py-4 space-y-4">
           <div className="flex items-center gap-3">
             <Avatar user={currentUser} size="sm" />
             <div>
@@ -1112,7 +1106,7 @@ export const CreatePostScreen: React.FC = () => {
 
           {isTextOnly && activeBg.id !== 'none' ? (
             <div
-              className={`min-h-[200px] w-full rounded-2xl p-6 flex items-center justify-center shadow-lg transition-all ${activeBg.cardClass}`}
+              className={`min-h-[200px] w-full rounded-md p-6 flex items-center justify-center transition-all ${activeBg.cardClass}`}
             >
               <textarea
                 rows={5}
@@ -1134,7 +1128,7 @@ export const CreatePostScreen: React.FC = () => {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?')}
-              className={`w-full p-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none ${
+              className={`w-full p-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm placeholder:text-slate-500 focus:outline-none focus:border-violet-400 resize-none ${
                 isTextOnly ? activeFont.fontClass : ''
               } ${isTextOnly ? activeColor.textClass : 'text-white'}`}
             />
@@ -1152,13 +1146,13 @@ export const CreatePostScreen: React.FC = () => {
           )}
 
           {selectedImage && (
-            <div className="relative rounded-xl overflow-hidden border border-white/10">
+            <div className="relative overflow-hidden border border-white/[0.12]">
               <SmartImage src={selectedImage} alt={pickText(lang, 'Pratinjau foto', 'Photo preview')} className="w-full max-h-72 object-cover" />
               <button
                 type="button"
                 onClick={() => setSelectedImage(undefined)}
                 aria-label={pickText(lang, 'Hapus foto', 'Remove photo')}
-                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-xl bg-black/70 text-white flex items-center justify-center"
+                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-md bg-black/75 text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1178,7 +1172,7 @@ export const CreatePostScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-white flex items-center gap-2"
+                className="min-h-[40px] px-3.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-medium text-white flex items-center gap-2"
               >
                 <ImageIcon className="w-4 h-4 text-violet-300" />
                 <span>{pickText(lang, 'Pilih Foto Perangkat', 'Choose Photo')}</span>
@@ -1186,7 +1180,7 @@ export const CreatePostScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'video-upload' })}
-                className="min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-medium text-pink-200 flex items-center gap-2"
+                className="min-h-[40px] px-3.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-medium text-pink-200 flex items-center gap-2"
               >
                 <Video className="w-4 h-4" />
                 <span>{pickText(lang, 'Unggah Video 60d', 'Upload 60s Video')}</span>
@@ -1195,12 +1189,14 @@ export const CreatePostScreen: React.FC = () => {
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold"
-        >
-          {pickText(lang, 'Terbitkan Postingan', 'Publish Post')}
-        </button>
+        <div className="px-4 py-4">
+          <button
+            type="submit"
+            className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold"
+          >
+            {pickText(lang, 'Terbitkan Postingan', 'Publish Post')}
+          </button>
+        </div>
       </form>
     </div>
   );
@@ -1237,30 +1233,32 @@ export const GlobalSearchScreen: React.FC = () => {
   );
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title={pickText(lang, 'Pencarian JIVLAY', 'Search JIVLAY', 'البحث في JIVLAY')}
         subtitle={pickText(lang, 'Pengguna, Video, dan Postingan', 'Users, Videos, and Posts', 'المستخدمون والفيديوهات والمنشورات')}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-[calc(var(--safe-bottom,0px)+2rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={pickText(lang, 'Cari pengguna, video, atau postingan...', 'Search users, videos, or posts...', 'ابحث عن مستخدمين أو فيديوهات أو منشورات...')}
-            autoFocus
-            className="w-full min-h-[48px] ps-10 pe-4 rounded-xl crystal-glass text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
-          />
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+2rem)] pl-safe pr-safe bg-[#080a1c] divide-y divide-white/[0.10]">
+        <div className="px-4 py-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={pickText(lang, 'Cari pengguna, video, atau postingan...', 'Search users, videos, or posts...', 'ابحث عن مستخدمين أو فيديوهات أو منشورات...')}
+              autoFocus
+              className="w-full min-h-[44px] ps-9 pe-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+            />
+          </div>
         </div>
 
-        <section className="space-y-2.5">
-          <h2 className="font-display text-sm font-semibold text-slate-300">
+        <section className="py-3">
+          <h2 className="px-4 pb-2 font-display text-xs font-bold uppercase tracking-wide text-slate-400">
             {pickText(lang, 'Pengguna & Kreator', 'Users & Creators', 'المستخدمون وصنّاع المحتوى')}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="divide-y divide-white/[0.08]">
             {matchedUsers.map((u) => (
               <button
                 key={u.id}
@@ -1270,23 +1268,23 @@ export const GlobalSearchScreen: React.FC = () => {
                     ? navigate({ screen: 'profile' })
                     : navigate({ screen: 'profile-other', params: { userId: u.id } })
                 }
-                className="flex items-center gap-3 p-3 rounded-xl crystal-glass hover:bg-white/[0.07] text-start"
+                className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.05] text-start"
               >
                 <Avatar user={u} size="sm" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">{u.name}</p>
-                  <p className="text-xs text-slate-400 truncate">@{u.username} · {u.location}</p>
+                  <p className="text-sm font-semibold text-white break-words">{u.name}</p>
+                  <p className="text-xs text-slate-400 break-words">@{u.username} · {u.location}</p>
                 </div>
               </button>
             ))}
           </div>
         </section>
 
-        <section className="space-y-2.5">
-          <h2 className="font-display text-sm font-semibold text-slate-300">
+        <section className="py-3">
+          <h2 className="px-4 pb-2 font-display text-xs font-bold uppercase tracking-wide text-slate-400">
             {pickText(lang, 'Video Pendek (Maks 60d)', 'Short Videos (Max 60s)', 'فيديوهات قصيرة (حد أقصى 60ث)')}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-px bg-white/[0.10]">
             {matchedVideos.map((v) => (
               <button
                 key={v.id}
@@ -1295,13 +1293,12 @@ export const GlobalSearchScreen: React.FC = () => {
                   setActiveVideoId(v.id);
                   navigate({ screen: 'video', params: { videoId: v.id } });
                 }}
-                className="rounded-xl overflow-hidden crystal-glass text-left group"
+                className="overflow-hidden bg-[#080a1c] text-left"
               >
                 <div className="aspect-[9/12] relative">
                   <SmartImage src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                  <div className="absolute bottom-2 left-2 right-2 jivlay-caption-pill p-2">
-                    <p className="text-xs font-semibold text-white line-clamp-2">{v.title}</p>
+                  <div className="absolute bottom-0 left-0 right-0 bg-black/75 px-2.5 py-2">
+                    <p className="text-xs font-semibold text-white break-words leading-snug">{v.title}</p>
                     <p className="font-mono-num text-[10px] text-violet-200 mt-0.5">{v.durationSec}d</p>
                   </div>
                 </div>
@@ -1311,15 +1308,15 @@ export const GlobalSearchScreen: React.FC = () => {
         </section>
 
         {matchedPosts.length > 0 && (
-          <section className="space-y-2.5 pb-6">
-            <h2 className="font-display text-sm font-semibold text-slate-300">
+          <section className="py-3 pb-6">
+            <h2 className="px-4 pb-2 font-display text-xs font-bold uppercase tracking-wide text-slate-400">
               {pickText(lang, 'Postingan Sosial', 'Social Posts')}
             </h2>
-            <div className="space-y-2">
+            <div className="divide-y divide-white/[0.08]">
               {matchedPosts.slice(0, 3).map((post) => (
-                <div key={post.id} className="p-3 rounded-xl crystal-glass text-xs text-slate-300">
+                <div key={post.id} className="px-4 py-3 text-xs text-slate-300">
                   <p className="font-semibold text-white mb-1">{users[post.authorId]?.name}</p>
-                  <p className="line-clamp-2">{post.content}</p>
+                  <p className="break-words">{post.content}</p>
                 </div>
               ))}
             </div>

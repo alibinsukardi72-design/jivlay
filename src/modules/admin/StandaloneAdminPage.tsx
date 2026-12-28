@@ -684,10 +684,8 @@ export const StandaloneAdminPage: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#050817] text-white flex items-center justify-center p-6">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-4 text-sm text-slate-200">
-          Memverifikasi sesi halaman /admin...
-        </div>
+      <div className="min-h-screen w-full bg-[#080a1c] text-white flex items-center justify-center p-6">
+        <p className="text-sm text-slate-200">Memverifikasi sesi halaman /admin...</p>
       </div>
     );
   }
@@ -695,21 +693,21 @@ export const StandaloneAdminPage: React.FC = () => {
   // Logged out -> Admin Login page ONLY (no redirect to main app login)
   if (!user) {
     return (
-      <div className="min-h-screen w-full bg-[#050817] text-white flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b1026] p-6 sm:p-7 space-y-5 shadow-2xl">
-          <div className="space-y-1.5">
+      <div className="min-h-screen w-full bg-[#080a1c] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-5">
+          <div className="space-y-1.5 pb-4 border-b border-white/[0.12]">
             <JivlayLogo size="md" />
             <p className="text-xs text-slate-400">Halaman login terpisah khusus administrator (/admin)</p>
           </div>
 
           {!isFirebaseConfigured && (
-            <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <div className="border-l-2 border-amber-400 pl-3 py-1 text-xs text-amber-200">
               Konfigurasi Firebase belum ditemukan.
             </div>
           )}
 
           {authError && (
-            <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200">
+            <div className="border-l-2 border-rose-400 pl-3 py-1 text-xs text-rose-200">
               {authError}
             </div>
           )}
@@ -718,14 +716,14 @@ export const StandaloneAdminPage: React.FC = () => {
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Admin</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alibinsukardi72@gmail.com"
-                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#050817] pl-10 pr-3.5 text-sm text-white outline-none focus:border-violet-400"
+                  className="w-full min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] pl-10 pr-3 text-sm text-white outline-none focus:border-violet-400"
                 />
               </div>
             </div>
@@ -733,14 +731,14 @@ export const StandaloneAdminPage: React.FC = () => {
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3.5" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full min-h-[44px] rounded-xl border border-white/15 bg-[#050817] pl-10 pr-3.5 text-sm text-white outline-none focus:border-violet-400"
+                  className="w-full min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] pl-10 pr-3 text-sm text-white outline-none focus:border-violet-400"
                 />
               </div>
             </div>
@@ -748,7 +746,7 @@ export const StandaloneAdminPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[44px] rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-sm font-semibold text-white cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white cursor-pointer disabled:opacity-50"
             >
               {submitting ? 'Memeriksa Akun...' : 'Masuk Admin'}
             </button>
@@ -757,15 +755,15 @@ export const StandaloneAdminPage: React.FC = () => {
           {isFirebaseConfigured && (
             <>
               <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                <span className="h-px flex-1 bg-white/10" />
+                <span className="h-px flex-1 bg-white/[0.12]" />
                 <span>atau</span>
-                <span className="h-px flex-1 bg-white/10" />
+                <span className="h-px flex-1 bg-white/[0.12]" />
               </div>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleGoogleLogin()}
-                className="w-full min-h-[44px] rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <ShieldCheck className="w-4 h-4 text-violet-300" />
                 <span>Masuk dengan Google</span>
@@ -780,11 +778,9 @@ export const StandaloneAdminPage: React.FC = () => {
   // Logged in but NOT admin -> exact "Akses Ditolak - Hanya Admin" screen, NO redirect
   if (!isAdmin) {
     return (
-      <div className="min-h-screen w-full bg-[#050817] text-white flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#0b1026] p-7 text-center space-y-4 shadow-2xl">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center">
-            <ShieldAlert className="w-7 h-7 text-rose-300" />
-          </div>
+      <div className="min-h-screen w-full bg-[#080a1c] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md py-6 border-y border-white/[0.12] text-center space-y-4">
+          <ShieldAlert className="w-10 h-10 text-rose-300 mx-auto" />
           <h1 className="text-xl font-bold text-rose-200">Akses Ditolak - Hanya Admin</h1>
           <p className="text-xs text-slate-300 leading-relaxed">
             Akun <span className="font-semibold text-white">{user.email || user.uid}</span> tidak memiliki hak akses administrator untuk membuka halaman <code className="text-violet-300">/admin</code>.
@@ -792,7 +788,7 @@ export const StandaloneAdminPage: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="w-full min-h-[42px] rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-sm font-semibold text-white cursor-pointer"
+            className="w-full min-h-[42px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white cursor-pointer"
           >
             Keluar &amp; Ganti Akun Admin
           </button>
@@ -803,99 +799,99 @@ export const StandaloneAdminPage: React.FC = () => {
 
   // Authenticated as Ali Sukardi / Active Admin -> Isolated Admin Dashboard
   return (
-    <div className="min-h-screen w-full bg-[#050817] text-white overflow-x-auto">
-      <div className="min-w-[1100px] max-w-[1440px] mx-auto p-6 space-y-6">
-        <header className="rounded-2xl border border-white/10 bg-[#0b1026] px-5 py-4 flex items-center justify-between gap-4">
+    <div className="min-h-screen w-full bg-[#080a1c] text-white overflow-x-auto">
+      <div className="w-full min-w-[320px]">
+        <header className="w-full border-b border-white/[0.12] bg-[#080a1c] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <JivlayLogo size="sm" />
-            <div className="border-l border-white/15 pl-3 min-w-0">
+            <div className="border-l border-white/[0.12] pl-3 min-w-0">
               <h1 className="text-sm font-bold text-white leading-tight">Dasbor Admin</h1>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-slate-400 break-words">
                 <span className="text-violet-300 font-semibold">{user.displayName || user.email}</span> ({user.email})
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void loadDashboardData()}
-              className="min-h-[38px] px-3.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
+              className="min-h-[36px] px-3 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
               <span>Segarkan</span>
             </button>
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="min-h-[38px] px-3.5 rounded-xl border border-rose-400/35 bg-rose-500/15 hover:bg-rose-500/25 text-xs font-semibold text-rose-200 flex items-center gap-2 cursor-pointer"
+              className="min-h-[36px] px-3 rounded-md border border-rose-400/40 bg-[#080a1c] hover:bg-rose-500/15 text-xs font-semibold text-rose-200 flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
               <span>Keluar Admin</span>
             </button>
           </div>
         </header>
 
         {dataError && (
-          <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          <div className="border-b border-white/[0.10] border-l-2 border-l-rose-400 px-4 sm:px-6 py-3 text-xs text-rose-200">
             {dataError}
           </div>
         )}
         {statusMsg && (
-          <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+          <div className="border-b border-white/[0.10] border-l-2 border-l-emerald-400 px-4 sm:px-6 py-3 text-xs text-emerald-200">
             {statusMsg}
           </div>
         )}
 
-        <section className="space-y-3">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-white/10 bg-[#0b1026] p-5 space-y-1">
+        <section className="w-full border-b border-white/[0.12]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-white/[0.10]">
+            <div className="px-4 sm:px-6 py-4 space-y-1">
               <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Users className="w-4 h-4 text-sky-300" />
+                <Users className="w-4 h-4 text-sky-300 shrink-0" />
                 <span>Customer</span>
               </div>
-              <p className="text-3xl font-bold text-white tabular-nums">{customerCount}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{customerCount}</p>
               <p className="text-[11px] text-slate-400">{customerCount} orang · tanpa verifikasi dokumen</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-[#0b1026] p-5 space-y-1">
+            <div className="px-4 sm:px-6 py-4 space-y-1">
               <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ShieldCheck className="w-4 h-4 text-violet-300" />
+                <ShieldCheck className="w-4 h-4 text-violet-300 shrink-0" />
                 <span>Partner</span>
               </div>
-              <p className="text-3xl font-bold text-white tabular-nums">{partnerCount}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{partnerCount}</p>
               <p className="text-[11px] text-slate-400">{partnerCount} orang · dokumen terverifikasi</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-[#0b1026] p-5 space-y-1">
+            <div className="px-4 sm:px-6 py-4 space-y-1">
               <div className="flex items-center gap-2 text-xs text-slate-400">
-                <FileText className="w-4 h-4 text-sky-300" />
+                <FileText className="w-4 h-4 text-sky-300 shrink-0" />
                 <span>Total Postingan &amp; Konten</span>
               </div>
-              <p className="text-3xl font-bold text-white tabular-nums">{postsList.length}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{postsList.length}</p>
               <p className="text-[11px] text-slate-500">Koleksi /postingan, /posts &amp; /videos</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-[#0b1026] p-5 space-y-1">
+            <div className="px-4 sm:px-6 py-4 space-y-1">
               <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ShieldAlert className="w-4 h-4 text-amber-300" />
+                <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0" />
                 <span>Total Laporan</span>
               </div>
-              <p className="text-3xl font-bold text-white tabular-nums">{reportsList.length}</p>
+              <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums">{reportsList.length}</p>
               <p className="text-[11px] text-slate-500">Koleksi /laporan &amp; /user_reports</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0b1026] px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="border-t border-white/[0.10] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-slate-400">Perbandingan Partner &amp; Customer:</span>
             <span className="font-semibold text-white tabular-nums">{ratioLabel}</span>
           </div>
 
           {showTooManyPartnersWarning && (
-            <div className="rounded-2xl border border-amber-400/45 bg-amber-500/15 px-4 py-3 flex items-center gap-2.5 text-xs text-amber-200 font-medium">
+            <div className="border-t border-white/[0.10] border-l-2 border-l-amber-400 px-4 sm:px-6 py-3 flex items-center gap-2.5 text-xs text-amber-200 font-medium">
               <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />
               <span>Partner terlalu banyak dibanding customer, rawan rebutan penumpang</span>
             </div>
           )}
         </section>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap border-b border-white/[0.12] px-2 sm:px-4 overflow-x-auto no-scrollbar">
           {[
             { id: 'wallet' as AdminTab, label: `Wallet Admin & Komisi (${commissionHistory.length})` },
             { id: 'pricing' as AdminTab, label: 'Harga & Komisi (%)' },
@@ -911,10 +907,10 @@ export const StandaloneAdminPage: React.FC = () => {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold cursor-pointer ${
+              className={`min-h-[44px] px-3.5 text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
                 tab === t.id
-                  ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white'
-                  : 'border border-white/10 bg-[#0b1026] text-slate-300 hover:text-white'
+                  ? 'border-violet-400 text-white'
+                  : 'border-transparent text-slate-400 hover:text-white'
               }`}
             >
               {t.label}
@@ -922,11 +918,11 @@ export const StandaloneAdminPage: React.FC = () => {
           ))}
         </div>
 
-        <section className="rounded-2xl border border-white/10 bg-[#0b1026] overflow-hidden">
+        <section className="w-full overflow-hidden">
           {tab === 'users' && (
             <div>
-              <div className="p-4 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="px-4 sm:px-6 py-3.5 border-b border-white/[0.10] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-4 border-b lg:border-b-0 border-white/[0.08] pb-2 lg:pb-0">
                   {[
                     { id: 'all' as const, label: `Semua (${classifiedUsers.length})` },
                     { id: 'customer' as const, label: `Customer (${customerCount})` },
@@ -936,10 +932,10 @@ export const StandaloneAdminPage: React.FC = () => {
                       key={ct.id}
                       type="button"
                       onClick={() => setUserCategoryTab(ct.id)}
-                      className={`min-h-[36px] px-3.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      className={`pb-1 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
                         userCategoryTab === ct.id
-                          ? 'bg-violet-600 text-white'
-                          : 'bg-white/[0.06] text-slate-300 hover:text-white'
+                          ? 'border-violet-400 text-white'
+                          : 'border-transparent text-slate-400 hover:text-white'
                       }`}
                     >
                       {ct.label}
@@ -955,16 +951,16 @@ export const StandaloneAdminPage: React.FC = () => {
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Cari nama atau nomor HP..."
-                      className="w-full min-h-[36px] pl-8 pr-3 rounded-lg bg-white/[0.06] border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+                      className="w-full min-h-[36px] pl-8 pr-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => setSortByPoints((prev) => !prev)}
-                    className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
+                    className={`min-h-[36px] px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
                       sortByPoints
-                        ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
-                        : 'bg-white/[0.05] border-white/10 text-slate-300'
+                        ? 'border-amber-400/50 text-amber-200 bg-[#080a1c]'
+                        : 'border-white/[0.18] text-slate-300 bg-[#080a1c]'
                     }`}
                   >
                     <ArrowUpDown className="w-3.5 h-3.5" />
@@ -1066,8 +1062,8 @@ export const StandaloneAdminPage: React.FC = () => {
           )}
 
           {tab === 'winners' && (
-            <div className="p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div className="px-4 sm:px-6 py-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.10] pb-3">
                 <div>
                   <h2 className="text-sm font-bold text-white flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-amber-300" />
@@ -1089,13 +1085,10 @@ export const StandaloneAdminPage: React.FC = () => {
                   Belum ada periode yang terkunci. Hasil penguncian pertama akan muncul otomatis di sini.
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="divide-y divide-white/[0.10]">
                   {competitionStatus.lockedPeriods.map((period) => (
-                    <div
-                      key={period.periodKey}
-                      className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <div key={period.periodKey} className="py-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-bold text-white">Periode {period.label}</h3>
                         <span className="text-[11px] text-amber-200 inline-flex items-center gap-1 tabular-nums">
                           <Lock className="w-3 h-3" />
@@ -1103,23 +1096,20 @@ export const StandaloneAdminPage: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.10]">
+                        <div className="pb-3 md:pb-0 md:pr-4">
                           <p className="text-xs font-semibold text-amber-300 mb-2">
                             Top 3 Customer ({period.topCustomers.length})
                           </p>
                           {period.topCustomers.length === 0 ? (
                             <p className="text-xs text-slate-500">Tidak ada pemenang customer.</p>
                           ) : (
-                            <div className="space-y-1.5">
+                            <div className="divide-y divide-white/[0.08]">
                               {period.topCustomers.map((w) => (
-                                <div
-                                  key={w.uid}
-                                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-b-0"
-                                >
+                                <div key={w.uid} className="flex items-center justify-between gap-2 text-xs py-1.5">
                                   <div className="min-w-0 flex items-center gap-2">
                                     <span className="font-bold text-amber-300 w-5 shrink-0">#{w.rank}</span>
-                                    <span className="text-white truncate">{w.name}</span>
+                                    <span className="text-white break-words">{w.name}</span>
                                   </div>
                                   <span className="font-mono-num text-slate-300 tabular-nums shrink-0">
                                     {formatLeaderboardPoints(w.points)} poin
@@ -1130,22 +1120,19 @@ export const StandaloneAdminPage: React.FC = () => {
                           )}
                         </div>
 
-                        <div>
+                        <div className="pt-3 md:pt-0 md:pl-4">
                           <p className="text-xs font-semibold text-violet-300 mb-2">
                             Top 3 Partner ({period.topPartners.length})
                           </p>
                           {period.topPartners.length === 0 ? (
                             <p className="text-xs text-slate-500">Tidak ada pemenang partner.</p>
                           ) : (
-                            <div className="space-y-1.5">
+                            <div className="divide-y divide-white/[0.08]">
                               {period.topPartners.map((w) => (
-                                <div
-                                  key={w.uid}
-                                  className="flex items-center justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-b-0"
-                                >
+                                <div key={w.uid} className="flex items-center justify-between gap-2 text-xs py-1.5">
                                   <div className="min-w-0 flex items-center gap-2">
                                     <span className="font-bold text-violet-300 w-5 shrink-0">#{w.rank}</span>
-                                    <span className="text-white truncate">{w.name}</span>
+                                    <span className="text-white break-words">{w.name}</span>
                                   </div>
                                   <span className="font-mono-num text-slate-300 tabular-nums shrink-0">
                                     {formatLeaderboardPoints(w.points)} poin
@@ -1185,7 +1172,7 @@ export const StandaloneAdminPage: React.FC = () => {
                     <tr key={`${p.__col}-${p.id}`}>
                       <td className="p-4 font-semibold text-white">{String(p.authorName || p.authorId || p.id)}</td>
                       <td className="p-4 text-violet-300">/{p.__col}</td>
-                      <td className="p-4 text-slate-300 max-w-lg truncate">
+                      <td className="p-4 text-slate-300 max-w-lg break-words">
                         {String(p.content || p.caption || p.title || '-')}
                       </td>
                       <td className="p-4 text-right">
@@ -1200,7 +1187,7 @@ export const StandaloneAdminPage: React.FC = () => {
                               label: String(p.authorName || p.id),
                             })
                           }
-                          className="min-h-[32px] px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="min-h-[32px] px-3 rounded-md bg-rose-600 hover:bg-rose-500 text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Hapus Konten</span>
@@ -1241,7 +1228,7 @@ export const StandaloneAdminPage: React.FC = () => {
                           <p className="text-[11px] text-slate-500">/{r.__col}</p>
                         </td>
                         <td className="p-4 text-violet-300">{String(r.category || r.targetType || 'pelanggaran')}</td>
-                        <td className="p-4 text-slate-300 max-w-md truncate">
+                        <td className="p-4 text-slate-300 max-w-md break-words">
                           {String(r.description || r.reason || '-')}
                         </td>
                         <td className="p-4">
@@ -1273,8 +1260,8 @@ export const StandaloneAdminPage: React.FC = () => {
           )}
 
           {tab === 'wallet' && (
-            <div className="p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="divide-y divide-white/[0.10]">
+              <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-white flex items-center gap-2">
                     <Wallet className="w-4 h-4 text-emerald-300" />
@@ -1292,20 +1279,20 @@ export const StandaloneAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.10]">
+                <div className="px-4 sm:px-6 py-4">
                   <p className="text-[11px] text-emerald-200/80">Saldo Wallet Admin</p>
                   <p className="text-2xl font-bold text-emerald-300 tabular-nums mt-1">
                     Rp {adminWallet.balance.toLocaleString('id-ID')}
                   </p>
                 </div>
-                <div className="rounded-xl border border-violet-400/25 bg-violet-500/10 p-4">
+                <div className="px-4 sm:px-6 py-4">
                   <p className="text-[11px] text-violet-200/80">Total Komisi Masuk</p>
                   <p className="text-2xl font-bold text-white tabular-nums mt-1">
                     Rp {adminWallet.tripCommissionRevenue.toLocaleString('id-ID')}
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                <div className="px-4 sm:px-6 py-4">
                   <p className="text-[11px] text-slate-400">Total Perjalanan Diselesaikan</p>
                   <p className="text-2xl font-bold text-white tabular-nums mt-1">
                     {adminWallet.totalTripsSettled}
@@ -1313,9 +1300,9 @@ export const StandaloneAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/10 overflow-x-auto">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 text-slate-400">
+                  <thead className="border-b border-white/[0.10] text-slate-400">
                     <tr>
                       <th className="p-3.5">ID Perjalanan</th>
                       <th className="p-3.5">Partner</th>
@@ -1326,7 +1313,7 @@ export const StandaloneAdminPage: React.FC = () => {
                       <th className="p-3.5 text-right">Waktu</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-white/[0.10]">
                     {commissionHistory.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="p-8 text-center text-slate-400">
@@ -1381,8 +1368,8 @@ export const StandaloneAdminPage: React.FC = () => {
           )}
 
           {tab === 'pricing' && (
-            <div className="p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="divide-y divide-white/[0.10]">
+              <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-white flex items-center gap-2">
                     <Tag className="w-4 h-4 text-violet-300" />
@@ -1402,7 +1389,7 @@ export const StandaloneAdminPage: React.FC = () => {
                         setPricingInputs(makeDefaultPricingInputs());
                         setStatusMsg('Standar Gojek / Grab / Lalamove dimuat. Klik Simpan untuk menerapkan.');
                       }}
-                      className="min-h-[38px] px-3.5 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.1] text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[38px] px-3.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Standar Gojek/Grab/Lalamove</span>
@@ -1411,7 +1398,7 @@ export const StandaloneAdminPage: React.FC = () => {
                       type="button"
                       disabled={savingPricing}
                       onClick={() => void handleSavePricing()}
-                      className="min-h-[38px] px-4 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="min-h-[38px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{savingPricing ? 'Menyimpan...' : 'Simpan Harga & Komisi'}</span>
@@ -1420,7 +1407,7 @@ export const StandaloneAdminPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="rounded-xl border border-violet-400/25 bg-violet-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <label className="text-xs font-bold text-white block">
                     Persentase Komisi Otomatis ke Wallet Admin (%)
@@ -1439,7 +1426,7 @@ export const StandaloneAdminPage: React.FC = () => {
                     readOnly={!isOwner}
                     value={commissionPercentInput}
                     onChange={(e) => setCommissionPercentInput(e.target.value)}
-                    className={`w-28 min-h-[38px] rounded-lg border border-white/15 bg-[#050817] px-3 text-sm font-bold tabular-nums ${
+                    className={`w-28 min-h-[38px] rounded-md border border-white/[0.18] bg-[#080a1c] px-3 text-sm font-bold tabular-nums ${
                       isOwner ? 'text-emerald-300' : 'text-slate-400 opacity-70 cursor-not-allowed'
                     }`}
                   />
@@ -1447,9 +1434,9 @@ export const StandaloneAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/10 overflow-x-auto">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 text-slate-400">
+                  <thead className="border-b border-white/[0.10] text-slate-400">
                     <tr>
                       <th className="p-3.5 w-12">No</th>
                       <th className="p-3.5">Layanan</th>
@@ -1458,7 +1445,7 @@ export const StandaloneAdminPage: React.FC = () => {
                       <th className="p-3.5 text-right">Standar Awal</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-white/[0.10]">
                     {ORDERED_SERVICE_PRICING_LIST.map((svc, idx) => (
                       <tr key={svc.id} className="hover:bg-white/[0.03]">
                         <td className="p-3.5 text-slate-400 tabular-nums">{idx + 1}</td>
@@ -1477,7 +1464,7 @@ export const StandaloneAdminPage: React.FC = () => {
                                 [svc.id]: { ...prev[svc.id], perKm: e.target.value },
                               }))
                             }
-                            className={`w-40 min-h-[36px] rounded-lg border border-white/15 bg-[#050817] px-3 text-xs tabular-nums ${
+                            className={`w-40 min-h-[36px] rounded-md border border-white/[0.18] bg-[#080a1c] px-3 text-xs tabular-nums ${
                               isOwner ? 'text-white' : 'text-slate-400 opacity-70 cursor-not-allowed'
                             }`}
                           />
@@ -1496,7 +1483,7 @@ export const StandaloneAdminPage: React.FC = () => {
                                 [svc.id]: { ...prev[svc.id], minFare: e.target.value },
                               }))
                             }
-                            className={`w-44 min-h-[36px] rounded-lg border border-white/15 bg-[#050817] px-3 text-xs tabular-nums ${
+                            className={`w-44 min-h-[36px] rounded-md border border-white/[0.18] bg-[#080a1c] px-3 text-xs tabular-nums ${
                               isOwner ? 'text-white' : 'text-slate-400 opacity-70 cursor-not-allowed'
                             }`}
                           />
@@ -1515,8 +1502,8 @@ export const StandaloneAdminPage: React.FC = () => {
       </div>
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b1026] p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-md border border-white/[0.18] bg-[#080a1c] p-6 space-y-4">
             <h2 className="text-base font-bold text-white">
               Konfirmasi Hapus {confirmDelete.kind === 'user' ? 'User' : 'Konten'}
             </h2>
@@ -1527,7 +1514,7 @@ export const StandaloneAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="min-h-[38px] px-4 rounded-xl border border-white/15 text-xs font-semibold text-slate-300 cursor-pointer"
+                className="min-h-[38px] px-4 rounded-md border border-white/[0.18] bg-[#080a1c] text-xs font-semibold text-slate-300 cursor-pointer"
               >
                 Batal
               </button>
@@ -1535,7 +1522,7 @@ export const StandaloneAdminPage: React.FC = () => {
                 type="button"
                 disabled={actingId === confirmDelete.id}
                 onClick={() => void handleDeleteConfirmed()}
-                className="min-h-[38px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                className="min-h-[38px] px-4 rounded-md bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
               >
                 {actingId === confirmDelete.id ? 'Menghapus...' : 'Ya, Hapus'}
               </button>

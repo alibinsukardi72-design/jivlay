@@ -122,7 +122,7 @@ export const SplashScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => resetToRoute({ screen: 'onboarding' })}
-          className="min-h-[44px] px-4 rounded-xl text-xs font-semibold text-white/90 crystal-glass hover:bg-white/[0.12]"
+          className="min-h-[40px] px-4 rounded-md text-xs font-semibold text-white border border-white/[0.2] bg-[#080a1c]/80 hover:bg-white/[0.08]"
         >
           Lewati
         </button>
@@ -138,7 +138,7 @@ export const SplashScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => resetToRoute({ screen: 'onboarding' })}
-          className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+          className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2"
         >
           <span>Mulai</span>
           <ArrowRight className="w-4 h-4" />
@@ -227,7 +227,7 @@ export const OnboardingScreen: React.FC = () => {
       <button
         type="button"
         onClick={openLogin}
-        className="w-full max-w-[min(420px,calc(100vw-24px))] shrink-0 min-h-[50px] px-4 rounded-2xl bg-gradient-to-r from-[#5b21ff] via-[#7c3aed] to-[#f97316] shadow-[0_8px_24px_rgba(91,33,255,0.28)] text-white flex flex-col items-center justify-center leading-tight cursor-pointer active:scale-[0.985] transition-transform"
+        className="w-full max-w-[min(420px,calc(100vw-24px))] shrink-0 min-h-[50px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-white flex flex-col items-center justify-center leading-tight cursor-pointer"
       >
         <span className="text-sm font-extrabold tracking-wide flex items-center gap-1.5">
           <LogIn className="w-4 h-4" />
@@ -296,7 +296,7 @@ const SixDigitBoxes: React.FC<{
               inputRefs.current[idx - 1]?.focus();
             }
           }}
-          className="w-full h-14 sm:h-16 rounded-2xl bg-white/[0.06] border border-white/15 focus:border-cyan-300 focus:bg-white/[0.1] text-center font-mono-num text-2xl font-bold text-white focus:outline-none transition-colors"
+          className="w-full h-14 sm:h-16 rounded-md bg-[#080a1c] border border-white/[0.18] focus:border-violet-400 text-center font-mono-num text-2xl font-bold text-white focus:outline-none transition-colors"
         />
       ))}
     </div>
@@ -344,20 +344,20 @@ const DocPhotoBox: React.FC<{
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className={`w-full rounded-2xl border border-dashed p-3 flex items-center gap-3 text-left transition-colors min-h-[72px] ${
+        className={`w-full rounded-md border border-dashed p-3 flex items-center gap-3 text-left transition-colors min-h-[72px] ${
           previewUrl
-            ? 'border-emerald-400/55 bg-emerald-500/[0.08]'
-            : 'border-white/25 bg-white/[0.03] hover:bg-white/[0.07]'
+            ? 'border-emerald-400/55 bg-[#080a1c]'
+            : 'border-white/[0.22] bg-[#080a1c] hover:bg-white/[0.04]'
         }`}
       >
         {previewUrl ? (
           <img
             src={previewUrl}
             alt={label}
-            className="w-16 h-12 rounded-xl object-cover shrink-0 border border-white/15"
+            className="w-16 h-12 rounded-md object-cover shrink-0 border border-white/[0.16]"
           />
         ) : (
-          <div className="w-12 h-12 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-md border border-white/[0.14] flex items-center justify-center shrink-0">
             {capture === 'user' ? (
               <Camera className="w-5 h-5 text-cyan-300" />
             ) : (
@@ -366,7 +366,7 @@ const DocPhotoBox: React.FC<{
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-white truncate">
+          <p className="text-sm font-semibold text-white break-words">
             {loading ? 'Memproses foto...' : label}{' '}
             {requiredBadge && !previewUrl && (
               <span className="text-rose-300 font-bold">*</span>
@@ -984,23 +984,25 @@ export const AuthScreen: React.FC = () => {
     : [];
 
   return (
-    <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area">
-      <header className="flex items-center justify-between px-4 sm:px-8 h-14 w-full shrink-0">
-        <button
-          type="button"
-          onClick={handleBackStep}
-          aria-label="Kembali"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-200 hover:bg-white/[0.08]"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <JivlayLogo size="sm" />
+    <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col bg-[#080a1c] pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area">
+      <header className="flex items-center justify-between px-4 h-[52px] border-b border-white/[0.12] bg-[#080a1c] w-full shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={handleBackStep}
+            aria-label="Kembali"
+            className="w-10 h-10 -ml-2 flex items-center justify-center text-white hover:bg-white/[0.08] shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <JivlayLogo size="sm" />
+        </div>
         <span className="text-[11px] font-semibold text-cyan-200">{roleBadgeLabel}</span>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-4 pb-10">
+      <main className="flex-1 flex flex-col items-center justify-start sm:justify-center w-full py-4 pb-10 bg-[#080a1c]">
         <div
-          className={`w-full rounded-3xl crystal-surface aurora-border-glow p-5 sm:p-7 space-y-5 ${
+          className={`w-full px-4 sm:px-6 space-y-5 ${
             step === 'driver-docs' ? 'max-w-2xl' : 'max-w-md'
           }`}
         >
@@ -1034,7 +1036,7 @@ export const AuthScreen: React.FC = () => {
                       if (loginError) setLoginError('');
                     }}
                     placeholder="Contoh: +62 81234567890"
-                    className="w-full min-h-[50px] pl-10 pr-4 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    className="w-full min-h-[48px] pl-10 pr-4 rounded-md bg-[#080a1c] border border-white/[0.18] text-base text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                   />
                 </div>
               </div>
@@ -1054,7 +1056,7 @@ export const AuthScreen: React.FC = () => {
                       if (loginError) setLoginError('');
                     }}
                     placeholder="Masukkan Password / PIN Anda"
-                    className="w-full min-h-[50px] pl-10 pr-12 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    className="w-full min-h-[48px] pl-10 pr-12 rounded-md bg-[#080a1c] border border-white/[0.18] text-base text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                   />
                   <button
                     type="button"
@@ -1074,7 +1076,7 @@ export const AuthScreen: React.FC = () => {
               {loginError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed break-words"
+                  className="border-l-2 border-rose-400 pl-3 py-1 text-xs text-rose-200 leading-relaxed break-words"
                 >
                   {loginError}
                 </div>
@@ -1083,7 +1085,7 @@ export const AuthScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
                 <span>{busy ? 'Memeriksa...' : 'Masuk ke Beranda'}</span>
@@ -1122,9 +1124,9 @@ export const AuthScreen: React.FC = () => {
               </div>
 
               {googleSignedIn && (
-                <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-100 flex items-center gap-2">
+                <div className="border-l-2 border-emerald-400 pl-3 py-1 text-xs text-emerald-200 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
-                  <span className="truncate">Terhubung: {googleEmail || googleName}</span>
+                  <span className="break-words">Terhubung: {googleEmail || googleName}</span>
                 </div>
               )}
 
@@ -1143,7 +1145,7 @@ export const AuthScreen: React.FC = () => {
                       if (otpSendError) setOtpSendError('');
                     }}
                     placeholder="Contoh: +62 81234567890"
-                    className="w-full min-h-[50px] pl-10 pr-4 rounded-2xl bg-white/[0.06] border border-white/15 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                    className="w-full min-h-[48px] pl-10 pr-4 rounded-md bg-[#080a1c] border border-white/[0.18] text-base text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                   />
                 </div>
               </div>
@@ -1151,7 +1153,7 @@ export const AuthScreen: React.FC = () => {
               {otpSendError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed break-words"
+                  className="border-l-2 border-rose-400 pl-3 py-1 text-xs text-rose-200 leading-relaxed break-words"
                 >
                   {otpSendError}
                 </div>
@@ -1160,7 +1162,7 @@ export const AuthScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={otpSending}
-                className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold disabled:opacity-60"
+                className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold disabled:opacity-60"
               >
                 {otpSending ? 'Mengirim...' : 'Kirim Kode Verifikasi WA'}
               </button>
@@ -1168,16 +1170,16 @@ export const AuthScreen: React.FC = () => {
               {!googleSignedIn && (
                 <>
                   <div className="flex items-center gap-3 text-xs text-slate-400">
-                    <span className="flex-1 h-px bg-white/10" />
+                    <span className="flex-1 h-px bg-white/[0.12]" />
                     <span>atau</span>
-                    <span className="flex-1 h-px bg-white/10" />
+                    <span className="flex-1 h-px bg-white/[0.12]" />
                   </div>
 
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleGoogleLogin()}
-                    className="w-full min-h-[48px] rounded-2xl crystal-glass hover:bg-white/[0.09] text-sm font-semibold text-white flex items-center justify-center gap-2.5 disabled:opacity-60"
+                    className="w-full min-h-[46px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white flex items-center justify-center gap-2.5 disabled:opacity-60"
                   >
                     <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
                       <path
@@ -1229,7 +1231,7 @@ export const AuthScreen: React.FC = () => {
               </div>
 
               {devOtpPreview && (
-                <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-100">
+                <div className="border-l-2 border-amber-400 pl-3 py-1 text-xs text-amber-200">
                   Kode sementara: <strong className="font-mono-num text-sm">{devOtpPreview}</strong>
                 </div>
               )}
@@ -1252,7 +1254,7 @@ export const AuthScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={busy || otpCode.length !== 6}
-                className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold disabled:opacity-50"
+                className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold disabled:opacity-50"
               >
                 {busy ? 'Memeriksa...' : 'Verifikasi Kode'}
               </button>
@@ -1260,7 +1262,7 @@ export const AuthScreen: React.FC = () => {
               {otpSendError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed break-words text-center"
+                  className="border-l-2 border-rose-400 pl-3 py-1 text-xs text-rose-200 leading-relaxed break-words text-center"
                 >
                   {otpSendError}
                 </div>
@@ -1270,7 +1272,7 @@ export const AuthScreen: React.FC = () => {
                 type="button"
                 disabled={otpSending || otpResendTimer > 0}
                 onClick={() => void sendOtp()}
-                className="w-full min-h-[44px] rounded-xl crystal-glass text-xs font-semibold text-cyan-200 disabled:text-slate-400"
+                className="w-full min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] text-xs font-semibold text-cyan-200 disabled:text-slate-400"
               >
                 {otpSending
                   ? 'Mengirim Ulang...'
@@ -1288,7 +1290,7 @@ export const AuthScreen: React.FC = () => {
                 <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
                   {role === 'driver' ? 'Langkah 3 dari 5' : 'Langkah 3 dari 4'}
                 </p>
-                <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-400/30 mx-auto flex items-center justify-center my-2">
+                <div className="w-14 h-14 rounded-full border border-white/[0.16] mx-auto flex items-center justify-center my-2">
                   <ShieldCheck className="w-7 h-7 text-violet-300" />
                 </div>
                 <h1 className="font-display text-2xl font-bold text-white">
@@ -1316,7 +1318,7 @@ export const AuthScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={pinCreate.length !== 6}
-                className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold disabled:opacity-50"
+                className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold disabled:opacity-50"
               >
                 Lanjut
               </button>
@@ -1330,7 +1332,7 @@ export const AuthScreen: React.FC = () => {
                 <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
                   {role === 'driver' ? 'Langkah 3 dari 5' : 'Langkah 3 dari 4'}
                 </p>
-                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 mx-auto flex items-center justify-center my-2">
+                <div className="w-14 h-14 rounded-full border border-white/[0.16] mx-auto flex items-center justify-center my-2">
                   <ShieldCheck className="w-7 h-7 text-emerald-300" />
                 </div>
                 <h1 className="font-display text-2xl font-bold text-white">
@@ -1358,7 +1360,7 @@ export const AuthScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={pinConfirm.length !== 6}
-                className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold disabled:opacity-50"
+                className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold disabled:opacity-50"
               >
                 Simpan PIN &amp; Lanjut Izin
               </button>
@@ -1367,8 +1369,8 @@ export const AuthScreen: React.FC = () => {
 
           {/* DRIVER STEP 5: TAHAP 1 DAFTAR CEPAT 5 MENIT (PM 118) */}
           {step === 'driver-docs' && (
-            <form onSubmit={handleSubmitDriverDocs} className="space-y-4">
-              <div className="space-y-1">
+            <form onSubmit={handleSubmitDriverDocs} className="divide-y divide-white/[0.12]">
+              <div className="pb-4 space-y-1">
                 <p className="text-[11px] font-semibold text-cyan-300 uppercase tracking-wider">
                   Tahap 1 · Daftar Cepat 5 Menit
                 </p>
@@ -1378,14 +1380,13 @@ export const AuthScreen: React.FC = () => {
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Langsung bisa <strong className="text-emerald-300">Online</strong> setelah lolos verifikasi otomatis AI. SKCK, KK, Kontak Darurat, Rekening Bank &amp; Training Online menyusul maksimal <strong className="text-white">14 hari</strong> sambil narik.
                 </p>
-              </div>
-
-              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-[11px] text-emerald-100 leading-relaxed">
-                <strong>Tidak perlu SKCK / KK hari ini.</strong> Cukup dokumen dasar di bawah untuk langsung aktif (khusus Mobil Penumpang, KESP menyusul maks. 3 bulan).
+                <p className="pt-2 border-l-2 border-emerald-400 pl-3 text-[11px] text-emerald-200 leading-relaxed">
+                  <strong>Tidak perlu SKCK / KK hari ini.</strong> Cukup dokumen dasar di bawah untuk langsung aktif (khusus Mobil Penumpang, KESP menyusul maks. 3 bulan).
+                </p>
               </div>
 
               {/* 1. KTP */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+              <section className="py-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">1. Foto KTP &amp; Nomor KTP</h2>
                 <DocPhotoBox
                   label="Foto KTP Asli"
@@ -1405,7 +1406,7 @@ export const AuthScreen: React.FC = () => {
                       value={ktpNumber}
                       onChange={(e) => setKtpNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
                       placeholder="Contoh: 3174012345678901"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                      className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm font-mono-num text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                     />
                     <p className="text-[10px] text-slate-400">
                       {ktpNumber.replace(/\D/g, '').length}/16 digit
@@ -1420,14 +1421,14 @@ export const AuthScreen: React.FC = () => {
                       value={ktpFullName}
                       onChange={(e) => setKtpFullName(e.target.value)}
                       placeholder="Nama sesuai KTP"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                      className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                     />
                   </div>
                 </div>
               </section>
 
               {/* 2. SELFIE WAJAH (AI FACE MATCH DENGAN KTP) */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+              <section className="py-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">
                   2. Foto Selfie Wajah (Deteksi Wajah AI)
                 </h2>
@@ -1441,7 +1442,7 @@ export const AuthScreen: React.FC = () => {
               </section>
 
               {/* 3. SIM */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+              <section className="py-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">3. Foto SIM</h2>
                 <DocPhotoBox
                   label="Foto SIM Asli"
@@ -1453,16 +1454,16 @@ export const AuthScreen: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <label className="block text-[11px] text-slate-300">Jenis SIM</label>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(['C', 'A'] as const).map((t) => (
+                    <div className="grid grid-cols-2 border border-white/[0.16] rounded-md overflow-hidden">
+                      {(['C', 'A'] as const).map((t, i) => (
                         <button
                           key={t}
                           type="button"
                           onClick={() => setSimType(t)}
-                          className={`min-h-[44px] rounded-xl text-xs font-bold border transition-colors ${
+                          className={`min-h-[44px] text-xs font-bold transition-colors ${i > 0 ? 'border-l border-white/[0.16]' : ''} ${
                             simType === t
-                              ? 'border-cyan-300 bg-cyan-500/20 text-white'
-                              : 'border-white/15 bg-white/[0.04] text-slate-300'
+                              ? 'bg-violet-700 text-white'
+                              : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.05]'
                           }`}
                         >
                           SIM {t}
@@ -1480,14 +1481,14 @@ export const AuthScreen: React.FC = () => {
                       value={simNumber}
                       onChange={(e) => setSimNumber(e.target.value.replace(/\D/g, '').slice(0, 18))}
                       placeholder="Boleh dikosongkan untuk daftar cepat"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                      className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm font-mono-num text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                     />
                   </div>
                 </div>
               </section>
 
               {/* 4. STNK */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+              <section className="py-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">4. Foto STNK</h2>
                 <DocPhotoBox
                   label="Foto STNK Asli"
@@ -1499,7 +1500,7 @@ export const AuthScreen: React.FC = () => {
               </section>
 
               {/* 5. JENIS KENDARAAN & NOMOR PLAT (KOLOM DIPISAH) + FOTO SAMPING */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+              <section className="py-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">
                   5. Kendaraan &amp; Foto Samping
                 </h2>
@@ -1513,7 +1514,7 @@ export const AuthScreen: React.FC = () => {
                       value={vehicleModel}
                       onChange={(e) => setVehicleModel(e.target.value)}
                       placeholder="Contoh: Honda PCX"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                      className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1525,7 +1526,7 @@ export const AuthScreen: React.FC = () => {
                       value={plateNumber}
                       onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
                       placeholder="Contoh: B 1234 JVL"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-300"
+                      className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm font-mono-num text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
                     />
                   </div>
                 </div>
@@ -1539,11 +1540,11 @@ export const AuthScreen: React.FC = () => {
               </section>
 
               {/* 6. JENIS LAYANAN (8 PILIHAN) */}
-              <section className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
+              <section className="py-4 space-y-3">
                 <h2 className="text-sm font-bold text-cyan-200">
                   6. Pilih Jenis Layanan <span className="text-rose-300">*</span>
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/[0.12] border border-white/[0.12]">
                   {DRIVER_SERVICE_OPTIONS.map((opt) => {
                     const active = serviceClass === opt.id;
                     return (
@@ -1554,14 +1555,14 @@ export const AuthScreen: React.FC = () => {
                           setServiceClass(opt.id);
                           setSimType(opt.defaultSim);
                         }}
-                        className={`min-h-[56px] p-2.5 rounded-xl border text-left transition-all ${
+                        className={`min-h-[56px] p-2.5 text-left transition-colors ${
                           active
-                            ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-[0_0_16px_rgba(16,185,129,0.22)]'
-                            : 'border-white/15 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                            ? 'bg-violet-700 text-white'
+                            : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.05]'
                         }`}
                       >
                         <p className="text-xs font-bold leading-tight">{opt.label}</p>
-                        <p className="text-[10px] text-slate-300/80 mt-0.5 leading-tight">
+                        <p className="text-[10px] text-white/75 mt-0.5 leading-tight">
                           {opt.sublabel}
                         </p>
                       </button>
@@ -1575,23 +1576,25 @@ export const AuthScreen: React.FC = () => {
                 )}
               </section>
 
-              {docsWarning && (
-                <div className="rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs text-amber-100 leading-relaxed">
-                  {docsWarning}
-                </div>
-              )}
+              <div className="pt-4 space-y-3">
+                {docsWarning && (
+                  <div className="border-l-2 border-amber-400 pl-3 py-1 text-xs text-amber-200 leading-relaxed">
+                    {docsWarning}
+                  </div>
+                )}
 
-              <button
-                type="submit"
-                className={`w-full min-h-[52px] rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${
-                  missingDriverItems.length === 0
-                    ? 'aurora-cta text-white'
-                    : 'bg-white/10 border border-white/15 text-slate-300'
-                }`}
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Daftar Cepat &amp; Verifikasi AI</span>
-              </button>
+                <button
+                  type="submit"
+                  className={`w-full min-h-[48px] rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+                    missingDriverItems.length === 0
+                      ? 'bg-violet-700 hover:bg-violet-600 text-white'
+                      : 'border border-white/[0.18] bg-[#080a1c] text-slate-300'
+                  }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Daftar Cepat &amp; Verifikasi AI</span>
+                </button>
+              </div>
             </form>
           )}
 
@@ -1600,8 +1603,8 @@ export const AuthScreen: React.FC = () => {
             <div className="space-y-5 py-2 text-center">
               {aiChecking ? (
                 <>
-                  <div className="w-20 h-20 rounded-3xl bg-violet-500/20 border border-violet-400/40 mx-auto flex items-center justify-center">
-                    <Loader2 className="w-10 h-10 text-cyan-300 animate-spin" />
+                  <div className="w-16 h-16 rounded-full border border-white/[0.16] mx-auto flex items-center justify-center">
+                    <Loader2 className="w-8 h-8 text-cyan-300 animate-spin" />
                   </div>
                   <div className="space-y-2">
                     <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
@@ -1614,14 +1617,14 @@ export const AuthScreen: React.FC = () => {
                 </>
               ) : aiNetworkError ? (
                 <>
-                  <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/40 mx-auto flex items-center justify-center">
-                    <XCircle className="w-9 h-9 text-amber-300" />
+                  <div className="w-16 h-16 rounded-full border border-amber-400/40 mx-auto flex items-center justify-center">
+                    <XCircle className="w-8 h-8 text-amber-300" />
                   </div>
                   <div className="space-y-2">
                     <h1 className="font-display text-xl font-bold text-white">
                       Pemeriksaan Belum Berhasil
                     </h1>
-                    <p className="text-xs sm:text-sm text-amber-100 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-amber-200 leading-relaxed">
                       {aiNetworkError}
                     </p>
                   </div>
@@ -1629,14 +1632,14 @@ export const AuthScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void runAiVerification()}
-                      className="w-full min-h-[48px] rounded-2xl aurora-cta text-white text-sm font-bold"
+                      className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold"
                     >
                       Coba Verifikasi Ulang
                     </button>
                     <button
                       type="button"
                       onClick={() => setStep('driver-docs')}
-                      className="w-full min-h-[44px] rounded-2xl crystal-glass text-xs font-semibold text-slate-200"
+                      className="w-full min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] text-xs font-semibold text-slate-200"
                     >
                       Kembali ke Formulir
                     </button>
@@ -1644,8 +1647,8 @@ export const AuthScreen: React.FC = () => {
                 </>
               ) : aiResult?.approved ? (
                 <>
-                  <div className="w-20 h-20 rounded-3xl bg-emerald-500/20 border border-emerald-400/45 mx-auto flex items-center justify-center">
-                    <CheckCircle2 className="w-11 h-11 text-emerald-300" />
+                  <div className="w-16 h-16 rounded-full border border-emerald-400/45 mx-auto flex items-center justify-center">
+                    <CheckCircle2 className="w-9 h-9 text-emerald-300" />
                   </div>
                   <div className="space-y-1.5">
                     <h1 className="font-display text-2xl font-bold text-white">
@@ -1656,7 +1659,7 @@ export const AuthScreen: React.FC = () => {
                         'Seluruh dokumen dasar cocok. Anda bisa langsung Online sekarang.'}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-3.5 text-left text-xs text-amber-100 leading-relaxed">
+                  <div className="border-l-2 border-amber-400 pl-3 py-1 text-left text-xs text-amber-200 leading-relaxed">
                     <strong>Tahap 2 (Maks. 14 Hari):</strong> Lengkapi Foto SKCK, KK, Kontak Darurat + KTP, Rekening Bank, dan Training Online 10 menit (nilai ≥ 80) sambil sudah narik.
                     {aiResult.kespRequired && (
                       <span className="block mt-1">
@@ -1664,9 +1667,9 @@ export const AuthScreen: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <ul className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-4 text-left space-y-2">
+                  <ul className="divide-y divide-white/[0.10] border-y border-white/[0.12] text-left">
                     {aiChecklistRows.map((row) => (
-                      <li key={row.label} className="flex items-center gap-2 text-xs text-emerald-100">
+                      <li key={row.label} className="py-2.5 flex items-center gap-2 text-xs text-emerald-100">
                         <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                         <span>{row.label}</span>
                       </li>
@@ -1675,32 +1678,32 @@ export const AuthScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => resetToRoute({ screen: 'mobility-driver' })}
-                    className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold"
+                    className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold"
                   >
                     Buka Dashboard Partner Sekarang
                   </button>
                 </>
               ) : (
                 <>
-                  <div className="w-18 h-18 rounded-3xl bg-rose-500/20 border border-rose-400/45 mx-auto flex items-center justify-center p-4">
-                    <XCircle className="w-10 h-10 text-rose-300" />
+                  <div className="w-16 h-16 rounded-full border border-rose-400/45 mx-auto flex items-center justify-center">
+                    <XCircle className="w-9 h-9 text-rose-300" />
                   </div>
                   <div className="space-y-1.5">
                     <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                       Ditolak Otomatis
                     </h1>
-                    <p className="text-xs sm:text-sm text-rose-100 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-rose-200 leading-relaxed">
                       {aiResult?.summary ||
                         'Dashboard Partner tetap terkunci sampai seluruh dokumen benar dan cocok.'}
                     </p>
                   </div>
 
                   {aiChecklistRows.length > 0 && (
-                    <ul className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left space-y-2">
+                    <ul className="divide-y divide-white/[0.10] border-y border-white/[0.12] text-left">
                       {aiChecklistRows.map((row) => (
                         <li
                           key={row.label}
-                          className={`flex items-center gap-2 text-xs ${
+                          className={`py-2.5 flex items-center gap-2 text-xs ${
                             row.ok ? 'text-emerald-200' : 'text-rose-200 font-semibold'
                           }`}
                         >
@@ -1716,7 +1719,7 @@ export const AuthScreen: React.FC = () => {
                   )}
 
                   {aiResult?.reasons && aiResult.reasons.length > 0 && (
-                    <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 text-left space-y-1.5">
+                    <div className="border-l-2 border-rose-400 pl-3 py-1 text-left space-y-1.5">
                       <p className="text-xs font-bold text-rose-200">Alasan Penolakan:</p>
                       <ul className="list-disc pl-4 space-y-1 text-xs text-rose-100">
                         {aiResult.reasons.map((r, i) => (
@@ -1729,7 +1732,7 @@ export const AuthScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setStep('driver-docs')}
-                    className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold"
+                    className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold"
                   >
                     Perbaiki Data &amp; Verifikasi Ulang
                   </button>

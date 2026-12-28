@@ -933,27 +933,25 @@ export const MobilityPickupSimScreen: React.FC = () => {
 
   if (!canAccessSimulation) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
-        <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
-          <div className="min-h-[48px] flex items-center justify-between gap-2">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
+        <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
+          <div className="min-h-[52px] px-2 sm:px-4 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[40px] px-3.5 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 pointer-events-auto shrink-0"
+              className="min-h-[44px] px-2.5 text-sm font-semibold text-white flex items-center gap-1.5 rounded-md hover:bg-white/[0.06] shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
               <span>KEMBALI</span>
             </button>
-            <span className="text-xs font-semibold text-violet-100 jivlay-pill px-3.5 py-2 pointer-events-auto truncate">
+            <span className="text-xs font-medium text-slate-400">
               Akses Terbatas
             </span>
           </div>
         </header>
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] flex items-center justify-center p-6 text-center">
-          <div className="max-w-sm rounded-2xl crystal-glass p-6 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-6 h-6 text-rose-300" />
-            </div>
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+53px)] flex items-center justify-center p-6 text-center bg-[#080a1c]">
+          <div className="w-full max-w-sm space-y-3">
+            <ShieldAlert className="w-8 h-8 text-rose-300 mx-auto" />
             <h1 className="font-display text-lg font-bold text-white">
               Halaman Tidak Tersedia
             </h1>
@@ -963,7 +961,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-bold text-white"
+              className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-bold text-white"
             >
               Kembali
             </button>
@@ -978,35 +976,35 @@ export const MobilityPickupSimScreen: React.FC = () => {
    * ============================================================================ */
   if (stage === 'landing') {
     return (
-      <div className="relative w-full h-full overflow-hidden">
-        <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
-          <div className="min-h-[48px] flex items-center justify-between gap-2">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
+        <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
+          <div className="min-h-[52px] px-2 sm:px-4 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[40px] px-3.5 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 pointer-events-auto shrink-0"
+              className="min-h-[44px] px-2.5 text-sm font-semibold text-white flex items-center gap-1.5 rounded-md hover:bg-white/[0.06] shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
               <span>KEMBALI</span>
             </button>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-pink-200 jivlay-pill px-3.5 py-2 pointer-events-auto truncate">
+            <span className="text-xs font-semibold text-pink-300">
               Mode Pengujian 3D
             </span>
           </div>
         </header>
 
-        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pl-safe pr-safe pb-safe flex flex-col justify-between px-3.5 sm:px-6 py-5 gap-5">
-          <div className="w-full flex-1 flex flex-col lg:grid lg:grid-cols-12 items-center justify-center text-center lg:text-left gap-6">
-            <div className="lg:col-span-5 space-y-4 w-full">
+        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-safe flex flex-col justify-between bg-[#080a1c]">
+          <div className="w-full flex-1 flex flex-col lg:grid lg:grid-cols-12 items-center justify-center text-center lg:text-left divide-y lg:divide-y-0 lg:divide-x divide-white/[0.10]">
+            <div className="lg:col-span-5 px-4 sm:px-6 py-5 space-y-4 w-full">
               <div className="space-y-2">
-                <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 text-[11px] font-semibold text-violet-200">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-300">
                   <Sparkles className="w-3.5 h-3.5 text-pink-300" />
                   <span>3D Partner &amp; Route Engine</span>
                 </p>
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight aurora-text">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                   JIVLAY MOBILITY SIMULATOR
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-300">
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   Simulasi interaktif penjemputan &amp; perjalanan 3D secara real-time di atas peta
                   OpenStreetMap tanpa pesanan sungguhan.
                 </p>
@@ -1016,9 +1014,9 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStage('form')}
-                  className="w-full min-h-[54px] px-6 rounded-2xl aurora-cta text-white font-display text-sm sm:text-base font-bold tracking-wide flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                  className="w-full min-h-[48px] px-6 rounded-md bg-violet-700 hover:bg-violet-600 text-white font-display text-sm font-bold tracking-wide flex items-center justify-center gap-2"
                 >
-                  <Play className="w-5 h-5 fill-white" />
+                  <Play className="w-4 h-4 fill-white" />
                   <span>MULAI TES PENJEMPUTAN</span>
                 </button>
 
@@ -1030,21 +1028,21 @@ export const MobilityPickupSimScreen: React.FC = () => {
             </div>
 
             {/* Interactive Three.js 3D Motorcycle & Driver Showcase */}
-            <div className="lg:col-span-7 relative w-full h-[270px] sm:h-[340px] lg:h-[420px] rounded-3xl border border-violet-400/35 bg-[#090c20]/90 overflow-hidden shadow-2xl">
+            <div className="lg:col-span-7 relative w-full h-[270px] sm:h-[340px] lg:h-[420px] bg-[#080a1c] overflow-hidden">
               <ThreeVehiclePreviewCanvas vehicleKind={showcaseVehicle} className="w-full h-full" />
 
-              {/* Vehicle Showcase Toggle Overlay (No backdrop-blur over WebGL) */}
-              <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                <span className="px-2.5 py-1 rounded-lg bg-[#0d112a]/90 border border-white/15 text-[11px] font-medium text-sky-200">
+              {/* Vehicle Showcase Toggle Overlay */}
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                <span className="px-2 py-1 rounded-md bg-[#080a1c]/90 border border-white/[0.14] text-[11px] font-medium text-sky-200">
                   Geser untuk putar model 3D
                 </span>
-                <div className="flex items-center gap-1 bg-[#0d112a]/90 border border-white/15 rounded-xl p-1 pointer-events-auto">
+                <div className="flex items-center border border-white/[0.16] bg-[#080a1c] rounded-md overflow-hidden pointer-events-auto">
                   <button
                     type="button"
                     onClick={() => setShowcaseVehicle('motor')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+                    className={`px-2.5 py-1.5 text-[11px] font-semibold flex items-center gap-1 transition-colors ${
                       showcaseVehicle === 'motor'
-                        ? 'aurora-cta text-white'
+                        ? 'bg-violet-700 text-white'
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
@@ -1054,9 +1052,9 @@ export const MobilityPickupSimScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowcaseVehicle('mobil')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+                    className={`px-2.5 py-1.5 text-[11px] font-semibold flex items-center gap-1 border-l border-white/[0.14] transition-colors ${
                       showcaseVehicle === 'mobil'
-                        ? 'aurora-cta text-white'
+                        ? 'bg-violet-700 text-white'
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
@@ -1066,27 +1064,25 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 </div>
               </div>
 
-              <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-2 rounded-xl bg-[#0d112a]/90 border border-white/15 text-left pointer-events-none">
-                <div>
-                  <p className="text-xs font-bold text-white">
-                    {showcaseVehicle === 'motor'
-                      ? 'Motor Listrik 3D + Partner Berhelm'
-                      : 'Mobil Listrik 3D + Partner Kabin'}
-                  </p>
-                  <p className="text-[11px] text-slate-300">
-                    Roda berputar, kemiringan belok &amp; rute jalan OpenStreetMap
-                  </p>
-                </div>
+              <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 bg-[#080a1c]/95 border-t border-white/[0.12] text-left pointer-events-none">
+                <p className="text-xs font-bold text-white">
+                  {showcaseVehicle === 'motor'
+                    ? 'Motor Listrik 3D + Partner Berhelm'
+                    : 'Mobil Listrik 3D + Partner Kabin'}
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  Roda berputar, kemiringan belok &amp; rute jalan OpenStreetMap
+                </p>
               </div>
             </div>
 
-            <div className="lg:hidden w-full space-y-3">
+            <div className="lg:hidden w-full px-4 py-4 space-y-3">
               <button
                 type="button"
                 onClick={() => setStage('form')}
-                className="w-full min-h-[54px] px-6 rounded-2xl aurora-cta text-white font-display text-sm sm:text-base font-bold tracking-wide flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform"
+                className="w-full min-h-[48px] px-6 rounded-md bg-violet-700 hover:bg-violet-600 text-white font-display text-sm font-bold tracking-wide flex items-center justify-center gap-2"
               >
-                <Play className="w-5 h-5 fill-white" />
+                <Play className="w-4 h-4 fill-white" />
                 <span>MULAI TES PENJEMPUTAN</span>
               </button>
 
@@ -1106,27 +1102,26 @@ export const MobilityPickupSimScreen: React.FC = () => {
    * ============================================================================ */
   if (stage === 'form') {
     return (
-      <div className="relative w-full h-full overflow-hidden">
-        <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
-          <div className="min-h-[48px] flex items-center justify-between gap-2">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
+        <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
+          <div className="min-h-[52px] px-2 sm:px-4 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setStage('landing')}
-              className="min-h-[40px] px-3.5 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 pointer-events-auto shrink-0"
+              aria-label="Kembali"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span>KEMBALI</span>
+              <ArrowLeft className="w-5 h-5" />
             </button>
-            <h1 className="font-display text-xs sm:text-sm font-bold text-white truncate pointer-events-auto jivlay-pill px-3.5 py-2 min-w-0">
+            <h1 className="font-display text-sm sm:text-base font-bold text-white leading-tight break-words">
               Pengaturan Simulasi Penjemputan
             </h1>
-            <div className="hidden sm:block w-16 shrink-0" />
           </div>
         </header>
 
         <form
           onSubmit={handleConfirmForm}
-          className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pl-safe pr-safe pb-safe px-3.5 sm:px-6 py-5 space-y-4"
+          className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-safe bg-[#080a1c] divide-y divide-white/[0.10]"
         >
           <DemoNoticeBanner
             compact
@@ -1134,7 +1129,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           />
 
           {/* 1. Lokasi Penjemputan */}
-          <div className="rounded-2xl crystal-glass p-4 space-y-3">
+          <div className="px-4 sm:px-6 py-4 space-y-3">
             <label className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white">
               <Navigation className="w-4 h-4 text-blue-300" />
               <span>1. Dari mana lokasi penjemputan?</span>
@@ -1150,14 +1145,14 @@ export const MobilityPickupSimScreen: React.FC = () => {
                       setPickupId(item.id);
                       setCustomPickupLabel(item.label);
                     }}
-                    className={`p-3 rounded-xl border text-left transition-all ${
+                    className={`p-3 rounded-md border text-left transition-colors ${
                       selected
-                        ? 'border-blue-400 bg-blue-500/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                        ? 'border-blue-400 bg-blue-950/50 text-white'
+                        : 'border-white/[0.14] bg-[#080a1c] text-slate-300 hover:bg-white/[0.03]'
                     }`}
                   >
-                    <p className="text-xs font-bold">{item.label}</p>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">{item.area}</p>
+                    <p className="text-xs font-bold break-words">{item.label}</p>
+                    <p className="text-[11px] text-slate-400 break-words mt-0.5">{item.area}</p>
                   </button>
                 );
               })}
@@ -1167,12 +1162,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
               value={customPickupLabel}
               onChange={(e) => setCustomPickupLabel(e.target.value)}
               placeholder="Label titik jemput simulasi..."
-              className="w-full min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400"
+              className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-xs sm:text-sm text-white focus:outline-none focus:border-blue-400"
             />
           </div>
 
           {/* 2. Tujuan Perjalanan */}
-          <div className="rounded-2xl crystal-glass p-4 space-y-3">
+          <div className="px-4 sm:px-6 py-4 space-y-3">
             <label className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white">
               <MapPin className="w-4 h-4 text-pink-300" />
               <span>2. Ke mana tujuan perjalanan?</span>
@@ -1188,14 +1183,14 @@ export const MobilityPickupSimScreen: React.FC = () => {
                       setDestId(item.id);
                       setCustomDestLabel(item.label);
                     }}
-                    className={`p-3 rounded-xl border text-left transition-all ${
+                    className={`p-3 rounded-md border text-left transition-colors ${
                       selected
-                        ? 'border-pink-400 bg-pink-500/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                        ? 'border-pink-400 bg-pink-950/40 text-white'
+                        : 'border-white/[0.14] bg-[#080a1c] text-slate-300 hover:bg-white/[0.03]'
                     }`}
                   >
-                    <p className="text-xs font-bold">{item.label}</p>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">{item.area}</p>
+                    <p className="text-xs font-bold break-words">{item.label}</p>
+                    <p className="text-[11px] text-slate-400 break-words mt-0.5">{item.area}</p>
                   </button>
                 );
               })}
@@ -1205,12 +1200,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
               value={customDestLabel}
               onChange={(e) => setCustomDestLabel(e.target.value)}
               placeholder="Label tujuan simulasi..."
-              className="w-full min-h-[42px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-pink-400"
+              className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-xs sm:text-sm text-white focus:outline-none focus:border-pink-400"
             />
           </div>
 
           {/* 3. Pilih Kendaraan */}
-          <div className="rounded-2xl crystal-glass p-4 space-y-3">
+          <div className="px-4 sm:px-6 py-4 space-y-3">
             <label className="block text-xs sm:text-sm font-bold text-white">
               3. Pilih kendaraan 3D:
             </label>
@@ -1218,15 +1213,13 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVehicleKind('motor')}
-                className={`min-h-[68px] p-3.5 rounded-xl border flex items-center gap-3 text-left transition-all ${
+                className={`min-h-[64px] p-3 rounded-md border flex items-center gap-2.5 text-left transition-colors ${
                   vehicleKind === 'motor'
-                    ? 'border-violet-400 bg-violet-500/25 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300'
+                    ? 'border-violet-400 bg-violet-950/50 text-white'
+                    : 'border-white/[0.14] bg-[#080a1c] text-slate-300'
                 }`}
               >
-                <div className="w-10 h-10 rounded-xl bg-blue-500/25 flex items-center justify-center shrink-0">
-                  <Bike className="w-5 h-5 text-blue-300" />
-                </div>
+                <Bike className="w-5 h-5 text-blue-300 shrink-0" />
                 <div>
                   <p className="text-sm font-bold">MOTOR</p>
                   <p className="text-[11px] text-slate-300">Partner berhelm 3D</p>
@@ -1236,15 +1229,13 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVehicleKind('mobil')}
-                className={`min-h-[68px] p-3.5 rounded-xl border flex items-center gap-3 text-left transition-all ${
+                className={`min-h-[64px] p-3 rounded-md border flex items-center gap-2.5 text-left transition-colors ${
                   vehicleKind === 'mobil'
-                    ? 'border-violet-400 bg-violet-500/25 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300'
+                    ? 'border-violet-400 bg-violet-950/50 text-white'
+                    : 'border-white/[0.14] bg-[#080a1c] text-slate-300'
                 }`}
               >
-                <div className="w-10 h-10 rounded-xl bg-pink-500/25 flex items-center justify-center shrink-0">
-                  <Car className="w-5 h-5 text-pink-300" />
-                </div>
+                <Car className="w-5 h-5 text-pink-300 shrink-0" />
                 <div>
                   <p className="text-sm font-bold">MOBIL</p>
                   <p className="text-[11px] text-slate-300">Sedan listrik 3D</p>
@@ -1254,7 +1245,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           </div>
 
           {/* 4. Pilih Mode Simulasi */}
-          <div className="rounded-2xl crystal-glass p-4 space-y-3">
+          <div className="px-4 sm:px-6 py-4 space-y-3">
             <label className="block text-xs sm:text-sm font-bold text-white">
               4. Pilih simulasi:
             </label>
@@ -1262,10 +1253,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSimMode('pickup_only')}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
+                className={`p-3.5 rounded-md border text-left transition-colors ${
                   simMode === 'pickup_only'
-                    ? 'border-sky-400 bg-sky-500/20 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300'
+                    ? 'border-sky-400 bg-sky-950/40 text-white'
+                    : 'border-white/[0.14] bg-[#080a1c] text-slate-300'
                 }`}
               >
                 <p className="text-xs sm:text-sm font-bold">PARTNER MENJEMPUT</p>
@@ -1277,10 +1268,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSimMode('full_trip')}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
+                className={`p-3.5 rounded-md border text-left transition-colors ${
                   simMode === 'full_trip'
-                    ? 'border-pink-400 bg-pink-500/20 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-slate-300'
+                    ? 'border-pink-400 bg-pink-950/40 text-white'
+                    : 'border-white/[0.14] bg-[#080a1c] text-slate-300'
                 }`}
               >
                 <p className="text-xs sm:text-sm font-bold">PERJALANAN PENUH</p>
@@ -1291,12 +1282,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-1 pb-4">
+          <div className="px-4 sm:px-6 py-4 pb-8">
             <button
               type="submit"
-              className="w-full min-h-[52px] rounded-2xl aurora-cta text-white font-display text-sm sm:text-base font-bold tracking-wide flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white font-display text-sm font-bold tracking-wide flex items-center justify-center gap-2"
             >
-              <Route className="w-5 h-5" />
+              <Route className="w-4 h-4" />
               <span>KONFIRMASI SIMULASI</span>
             </button>
           </div>
@@ -1312,27 +1303,27 @@ export const MobilityPickupSimScreen: React.FC = () => {
   const isPaused = playState === 'paused_pickup' || playState === 'paused_trip';
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden">
-      {/* Unified Floating Pill Top Bar over Fullscreen Map + 3D Canvas */}
-      <header className="absolute top-0 left-0 right-0 z-[460] pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="min-h-[48px] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 max-w-full pointer-events-auto jivlay-pill pl-1 pr-3.5 py-1">
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c]">
+      {/* Plain Flat Header */}
+      <header className="shrink-0 z-[460] pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
+        <div className="min-h-[52px] px-2 sm:px-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
               onClick={() => {
                 handleReset();
                 setStage('form');
               }}
-              className="min-h-[36px] px-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-xs font-semibold text-white flex items-center gap-1.5 shrink-0"
+              aria-label="Kembali"
+              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] text-white flex items-center justify-center shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">KEMBALI</span>
+              <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xs sm:text-sm font-bold text-white truncate leading-tight">
+              <h1 className="font-display text-xs sm:text-sm font-bold text-white leading-tight break-words">
                 JIVLAY 3D Pickup Simulator
               </h1>
-              <p className="text-[11px] text-violet-100/80 truncate leading-tight">
+              <p className="text-[11px] text-slate-400 leading-tight break-words">
                 {vehicleKind === 'motor' ? 'MOTOR 3D' : 'MOBIL 3D'} ·{' '}
                 {simMode === 'full_trip' ? 'PERJALANAN PENUH' : 'PARTNER MENJEMPUT'}
               </p>
@@ -1343,9 +1334,9 @@ export const MobilityPickupSimScreen: React.FC = () => {
             type="button"
             onClick={handleRecenter}
             aria-label="Pusatkan rute"
-            className="min-h-[40px] px-3 jivlay-pill-interactive text-xs font-semibold text-white flex items-center gap-1.5 shrink-0 pointer-events-auto"
+            className="min-h-[38px] px-3 rounded-md border border-white/[0.16] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-semibold text-white flex items-center gap-1.5 shrink-0"
           >
-            <LocateFixed className="w-4 h-4 text-violet-200 shrink-0" />
+            <LocateFixed className="w-4 h-4 text-violet-300 shrink-0" />
             <span className="hidden sm:inline">Pusatkan</span>
           </button>
         </div>
@@ -1353,20 +1344,20 @@ export const MobilityPickupSimScreen: React.FC = () => {
 
       {/* Main Split: OpenStreetMap + 3D WebGL Overlay on top/left, HUD controls below/right */}
       <div className="flex-1 min-h-0 w-full flex flex-col lg:grid lg:grid-cols-12 relative overflow-hidden">
-        {/* Map + Three.js 3D Overlay Container (No backdrop-filter over WebGL canvas!) */}
+        {/* Map + Three.js 3D Overlay Container */}
         <div className="relative flex-1 min-h-[42%] w-full lg:min-h-0 lg:h-full lg:col-span-7 xl:col-span-8 overflow-hidden">
           <div ref={mapHostRef} className="jivlay-osm-map" />
 
           {/* Live Three.js 3D Motorcycle/Car + Driver synced to OpenStreetMap */}
           <ThreeMapVehicleOverlay vehicleKind={vehicleKind} liveStateRef={live3DStateRef} />
 
-          {/* Status Banner Over Map (Solid RGBA surface, zero backdrop-blur, zero pulsing dot) */}
-          <div className="absolute top-[calc(var(--safe-top,0px)+3.75rem)] left-3 right-3 z-[450] flex items-center justify-between gap-2 pointer-events-none">
+          {/* Status Banner Over Map */}
+          <div className="absolute top-3 left-3 right-3 z-[450] flex items-center justify-between gap-2 pointer-events-none">
             <div
-              className={`px-3.5 py-2 rounded-2xl border shadow-xl flex items-center gap-2 pointer-events-auto max-w-full ${
+              className={`px-3 py-1.5 rounded-md border flex items-center gap-2 pointer-events-auto max-w-full ${
                 playState === 'arrived_pickup_wait' || playState === 'completed'
-                  ? 'bg-[#064e3b]/95 border-emerald-400/60 text-emerald-50'
-                  : 'bg-[#0b0e24]/92 border-violet-400/50 text-white'
+                  ? 'bg-[#064e3b] border-emerald-400/60 text-emerald-50'
+                  : 'bg-[#080a1c] border-white/[0.18] text-white'
               }`}
             >
               {playState === 'arrived_pickup_wait' || playState === 'completed' ? (
@@ -1374,10 +1365,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
               ) : (
                 <Navigation className="w-4 h-4 text-pink-300 shrink-0" />
               )}
-              <span className="text-xs sm:text-sm font-bold truncate">{statusHeadline}</span>
+              <span className="text-xs font-bold break-words">{statusHeadline}</span>
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#0b0e24]/92 border border-white/20 text-xs font-mono-num text-violet-200 shrink-0">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-xs font-mono-num text-violet-200 shrink-0">
               <span>{formattedDistance}</span>
               <span className="text-white/30">·</span>
               <span>{formattedEta}</span>
@@ -1386,10 +1377,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
 
           {/* Visual Arrival Notification Pop-Up Banner */}
           {arrivalNoticeVisible && (
-            <div className="absolute top-16 left-3 right-3 z-[460] flex justify-center pointer-events-none">
-              <div className="px-4 py-2.5 rounded-2xl bg-[#065f46]/95 border border-emerald-300/60 shadow-2xl flex items-center gap-2.5 text-white">
-                <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
-                <div className="text-xs sm:text-sm">
+            <div className="absolute top-14 left-3 right-3 z-[460] flex justify-center pointer-events-none">
+              <div className="px-3.5 py-2 rounded-md bg-[#065f46] border border-emerald-300/60 flex items-center gap-2 text-white">
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                <div className="text-xs">
                   <span className="font-bold">PARTNER TELAH TIBA!</span>{' '}
                   <span className="text-emerald-100">
                     {simMode === 'full_trip'
@@ -1402,7 +1393,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           )}
 
           {/* Map Legend */}
-          <div className="absolute bottom-3 left-3 z-[450] px-3 py-1.5 rounded-xl bg-[#0b0e24]/90 border border-white/15 flex items-center gap-3 text-[11px] text-slate-200 pointer-events-none">
+          <div className="absolute bottom-2 left-2 z-[450] px-2.5 py-1 rounded-md bg-[#080a1c] border border-white/[0.16] flex items-center gap-3 text-[11px] text-slate-200 pointer-events-none">
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" />
               Rute
@@ -1425,17 +1416,17 @@ export const MobilityPickupSimScreen: React.FC = () => {
         </div>
 
         {/* Simulation Info & Control Panel */}
-        <aside className="shrink-0 max-h-[47dvh] lg:max-h-none lg:h-full lg:col-span-5 xl:col-span-4 border-t lg:border-t-0 lg:border-l border-white/[0.12] bg-[#0b0e24]/95 overflow-y-auto scroll-area p-4 sm:p-5 pb-safe space-y-3.5">
-          {/* Distance & ETA Metrics */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl bg-white/[0.06] border border-white/12 p-3 space-y-1">
+        <aside className="shrink-0 max-h-[47dvh] lg:max-h-none lg:h-full lg:col-span-5 xl:col-span-4 border-t lg:border-t-0 lg:border-l border-white/[0.12] bg-[#080a1c] overflow-y-auto scroll-area pb-safe divide-y divide-white/[0.10]">
+          {/* Distance & ETA Metrics — plain hairline row */}
+          <div className="grid grid-cols-2 divide-x divide-white/[0.10]">
+            <div className="px-4 py-3 space-y-0.5">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <MapPin className="w-3.5 h-3.5 text-pink-300" />
                 <span>{isInTripPhase ? 'Sisa ke Tujuan' : 'Jarak ke Penumpang'}</span>
               </div>
-              <p className="font-mono-num text-xl font-bold aurora-text">{formattedDistance}</p>
+              <p className="font-mono-num text-xl font-bold text-white">{formattedDistance}</p>
             </div>
-            <div className="rounded-2xl bg-white/[0.06] border border-white/12 p-3 space-y-1">
+            <div className="px-4 py-3 space-y-0.5">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Clock className="w-3.5 h-3.5 text-blue-300" />
                 <span>Estimasi Kedatangan</span>
@@ -1445,7 +1436,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           </div>
 
           {/* Progress Bar */}
-          <div className="space-y-1.5">
+          <div className="px-4 py-3 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-slate-300">
               <span>
                 {isInTripPhase ? 'Progres Menuju Tujuan' : 'Progres Penjemputan Partner'}
@@ -1456,9 +1447,9 @@ export const MobilityPickupSimScreen: React.FC = () => {
                   : `${Math.round(phaseProgress * 100)}%`}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-blue-400 via-violet-400 to-pink-500 transition-[width] duration-75"
+                className="h-full bg-violet-500 transition-[width] duration-75"
                 style={{
                   width: `${
                     playState === 'arrived_pickup_wait' || playState === 'completed'
@@ -1470,18 +1461,18 @@ export const MobilityPickupSimScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Driver & Vehicle Info Card */}
-          <div className="rounded-2xl bg-white/[0.06] aurora-border-glow p-3.5 space-y-3">
+          {/* Driver & Vehicle Info */}
+          <div className="px-4 py-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={driverProfile.avatarUrl}
                   alt={driverProfile.name}
-                  className="w-12 h-12 rounded-2xl object-cover ring-2 ring-violet-400/50 shrink-0"
+                  className="w-12 h-12 rounded-full object-cover border border-white/[0.18] shrink-0"
                 />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-display text-sm font-bold text-white truncate">
+                  <div className="flex flex-wrap items-center gap-x-1.5">
+                    <p className="font-display text-sm font-bold text-white break-words">
                       {driverProfile.name}
                     </p>
                     <span className="inline-flex items-center gap-0.5 text-xs font-mono-num font-semibold text-amber-300 shrink-0">
@@ -1490,7 +1481,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-sky-300 font-medium">{driverProfile.roleLabel}</p>
-                  <p className="text-xs text-slate-300 truncate">{driverProfile.vehicleLabel}</p>
+                  <p className="text-xs text-slate-300 break-words">{driverProfile.vehicleLabel}</p>
                   <p className="font-mono-num text-xs font-bold text-pink-300 mt-0.5">
                     {driverProfile.plateNumber}
                   </p>
@@ -1502,7 +1493,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                   type="button"
                   onClick={() => setCallOpen(true)}
                   aria-label="Telepon Partner simulasi"
-                  className="min-w-[42px] min-h-[42px] rounded-xl bg-white/[0.08] border border-white/12 hover:bg-white/[0.14] flex items-center justify-center text-blue-300"
+                  className="min-w-[40px] min-h-[40px] rounded-md bg-[#080a1c] border border-white/[0.16] hover:bg-white/[0.06] flex items-center justify-center text-blue-300"
                 >
                   <Phone className="w-4 h-4" />
                 </button>
@@ -1510,7 +1501,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
                   type="button"
                   onClick={() => setChatOpen(true)}
                   aria-label="Chat Partner simulasi"
-                  className="min-w-[42px] min-h-[42px] rounded-xl bg-white/[0.08] border border-white/12 hover:bg-white/[0.14] flex items-center justify-center text-pink-300"
+                  className="min-w-[40px] min-h-[40px] rounded-md bg-[#080a1c] border border-white/[0.16] hover:bg-white/[0.06] flex items-center justify-center text-pink-300"
                 >
                   <MessageCircle className="w-4 h-4" />
                 </button>
@@ -1518,26 +1509,26 @@ export const MobilityPickupSimScreen: React.FC = () => {
             </div>
 
             <div className="pt-2 border-t border-white/[0.08] space-y-1 text-xs text-slate-300">
-              <p className="truncate flex items-center gap-1.5">
-                <Navigation className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+              <p className="break-words flex items-start gap-1.5">
+                <Navigation className="w-3.5 h-3.5 text-blue-300 shrink-0 mt-0.5" />
                 <span>Jemput: {customPickupLabel || pickupPreset.label}</span>
               </p>
               {simMode === 'full_trip' && (
-                <p className="truncate flex items-center gap-1.5">
-                  <Flag className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <p className="break-words flex items-start gap-1.5">
+                  <Flag className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
                   <span>Tujuan: {customDestLabel || destPreset.label}</span>
                 </p>
               )}
             </div>
           </div>
 
-          {/* Simulation Controls: MULAI SIMULASI, JEDA, LANJUTKAN, RESET */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Simulation Controls */}
+          <div className="px-4 py-3.5 grid grid-cols-2 gap-2.5">
             {isRunning ? (
               <button
                 type="button"
                 onClick={handlePause}
-                className="min-h-[48px] px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                className="min-h-[46px] px-4 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
               >
                 <Pause className="w-4 h-4 fill-slate-950" />
                 <span>JEDA</span>
@@ -1546,7 +1537,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={handleStartOrResume}
-                className="min-h-[48px] px-4 rounded-xl aurora-cta text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
+                className="min-h-[46px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
               >
                 <Play className="w-4 h-4 fill-white" />
                 <span>LANJUTKAN</span>
@@ -1556,10 +1547,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 type="button"
                 onClick={handleStartOrResume}
                 disabled={playState === 'arrived_pickup_wait'}
-                className={`min-h-[48px] px-4 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 ${
+                className={`min-h-[46px] px-4 rounded-md text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 ${
                   playState === 'arrived_pickup_wait'
-                    ? 'bg-emerald-600/60 cursor-wait'
-                    : 'aurora-cta active:scale-[0.98]'
+                    ? 'bg-emerald-700 cursor-wait'
+                    : 'bg-violet-700 hover:bg-violet-600'
                 }`}
               >
                 <Play className="w-4 h-4 fill-white" />
@@ -1570,7 +1561,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-[48px] px-4 rounded-xl bg-white/[0.08] border border-white/15 hover:bg-white/[0.14] text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2"
+              className="min-h-[46px] px-4 rounded-md bg-[#080a1c] border border-white/[0.18] hover:bg-white/[0.06] text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4 text-violet-300" />
               <span>RESET</span>
@@ -1591,12 +1582,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="Kirim pesan simulasi ke Partner..."
-              className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+              className="flex-1 min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
             />
             <button
               type="submit"
               aria-label="Kirim pesan simulasi"
-              className="min-w-[44px] min-h-[44px] rounded-xl aurora-cta text-white flex items-center justify-center"
+              className="min-w-[44px] min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-white flex items-center justify-center"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -1610,10 +1601,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
               className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm space-y-1 ${
+                className={`max-w-[85%] rounded-lg px-3 py-2 text-xs sm:text-sm space-y-1 ${
                   m.sender === 'user'
-                    ? 'aurora-cta text-white rounded-br-sm'
-                    : 'crystal-glass text-slate-100 rounded-bl-sm'
+                    ? 'bg-violet-700 text-white'
+                    : 'bg-[#080a1c] border border-white/[0.16] text-slate-100'
                 }`}
               >
                 <p>{m.text}</p>
@@ -1634,7 +1625,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           <img
             src={driverProfile.avatarUrl}
             alt={driverProfile.name}
-            className="w-20 h-20 rounded-full object-cover ring-2 ring-violet-400/60"
+            className="w-20 h-20 rounded-full object-cover border border-white/[0.20]"
           />
           <div>
             <p className="font-display text-lg font-bold text-white">{driverProfile.name}</p>
@@ -1649,7 +1640,7 @@ export const MobilityPickupSimScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setCallOpen(false)}
-            className="min-h-[48px] px-6 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold flex items-center gap-2 transition-colors"
+            className="min-h-[46px] px-6 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold flex items-center gap-2 transition-colors"
           >
             <PhoneOff className="w-4 h-4" />
             <span>Akhiri Panggilan Simulasi</span>

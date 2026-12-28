@@ -169,26 +169,26 @@ export const PermissionSequence: React.FC<PermissionSequenceProps> = ({ onComple
   const Icon = current.icon;
 
   return (
-    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area">
-      <header className="flex items-center justify-between px-4 sm:px-8 h-14 shrink-0">
+    <div className="relative w-full h-full min-h-0 flex flex-col bg-[#080a1c] pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area">
+      <header className="flex items-center justify-between px-4 h-[52px] border-b border-white/[0.12] shrink-0 bg-[#080a1c]">
         <JivlayLogo size="sm" />
         <span className="text-xs font-semibold text-slate-300 font-mono-num">
           {step + 1} / 4
         </span>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-6">
-        <div className="w-full max-w-md rounded-3xl crystal-surface aurora-border-glow p-6 sm:p-8 text-center space-y-6">
-          {/* Progress dots */}
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 bg-[#080a1c]">
+        <div className="w-full max-w-md text-center space-y-6">
+          {/* Progress indicator */}
           <div className="flex items-center justify-center gap-2">
             {stepsMeta.map((item, idx) => (
               <span
                 key={item.key}
-                className={`h-1.5 rounded-full transition-all ${
+                className={`h-1 transition-all ${
                   idx < step
                     ? 'w-6 bg-emerald-400'
                     : idx === step
-                      ? 'w-8 bg-gradient-to-r from-cyan-400 via-violet-400 to-pink-400'
+                      ? 'w-8 bg-violet-500'
                       : 'w-4 bg-white/15'
                 }`}
               />
@@ -196,9 +196,9 @@ export const PermissionSequence: React.FC<PermissionSequenceProps> = ({ onComple
           </div>
 
           <div
-            className={`w-20 h-20 rounded-3xl border mx-auto flex items-center justify-center ${current.ringColor}`}
+            className="w-16 h-16 rounded-full border border-white/[0.16] mx-auto flex items-center justify-center"
           >
-            <Icon className={`w-9 h-9 ${current.iconColor}`} />
+            <Icon className={`w-8 h-8 ${current.iconColor}`} />
           </div>
 
           <div className="space-y-2">
@@ -211,7 +211,7 @@ export const PermissionSequence: React.FC<PermissionSequenceProps> = ({ onComple
           </div>
 
           {step === 0 && locationDenied && (
-            <div className="rounded-2xl border border-amber-400/35 bg-amber-500/15 p-3.5 text-xs text-amber-100 leading-relaxed">
+            <div className="border-y border-amber-400/35 py-3 text-xs text-amber-200 leading-relaxed">
               JIVLAY butuh lokasi Anda supaya driver bisa menemukan Anda.
             </div>
           )}
@@ -221,7 +221,7 @@ export const PermissionSequence: React.FC<PermissionSequenceProps> = ({ onComple
               type="button"
               disabled={busy}
               onClick={current.onAllow}
-              className="w-full min-h-[50px] rounded-2xl aurora-cta text-sm font-bold text-white flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-60"
+              className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-bold text-white flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {busy ? (
                 <>
@@ -245,7 +245,7 @@ export const PermissionSequence: React.FC<PermissionSequenceProps> = ({ onComple
               type="button"
               disabled={busy}
               onClick={current.onSkip}
-              className="w-full min-h-[46px] rounded-2xl crystal-glass hover:bg-white/[0.08] text-sm font-medium text-slate-300 disabled:opacity-60"
+              className="w-full min-h-[46px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-medium text-slate-200 disabled:opacity-60"
             >
               Nanti
             </button>

@@ -129,9 +129,9 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
       <DriverIncomingOfferModal />
       <nav
         aria-label="Navigasi Partner Mobility"
-        className="fixed bottom-0 left-0 right-0 z-40 pb-[calc(var(--safe-bottom,0px)+0.75rem)] pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] pointer-events-none"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-[#080a1c] border-t border-white/[0.12] pb-[var(--safe-bottom,0px)]"
       >
-        <div className="pointer-events-auto mx-auto w-full max-w-[520px] jivlay-pill px-1.5 py-1.5 grid grid-cols-5 items-center gap-0.5">
+        <div className="mx-auto w-full max-w-[680px] grid grid-cols-5 items-center">
           {DRIVER_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeScreen === item.screen;
@@ -140,28 +140,24 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
                 key={item.screen}
                 type="button"
                 onClick={() => handleNav(item.screen)}
-                className={`relative min-w-0 min-h-[50px] px-0.5 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
-                  isActive ? 'bg-violet-500/25 ring-1 ring-violet-300/35' : 'hover:bg-white/[0.06]'
+                className={`relative min-w-0 min-h-[48px] py-1 px-0.5 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  isActive ? 'text-white border-t-2 border-t-violet-500 -mt-[1px]' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <div className="relative">
-                  <Icon
-                    className={`w-5 h-5 shrink-0 ${
-                      isActive ? 'text-white' : 'text-violet-100/80'
-                    }`}
-                  />
+                  <Icon className="w-[18px] h-[18px] shrink-0" />
                   {item.screen === 'mobility-driver-orders' && incomingCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center font-mono-num ring-1 ring-[#180d30]">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-600 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
                       {incomingCount}
                     </span>
                   )}
                   {item.screen === 'mobility-driver-active' && activeDriverOrder && (
-                    <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-cyan-400" />
+                    <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-cyan-400" />
                   )}
                 </div>
                 <span
-                  className={`text-[10px] whitespace-nowrap truncate max-w-full ${
-                    isActive ? 'font-bold text-white' : 'font-medium text-violet-100/75'
+                  className={`text-[10px] leading-tight whitespace-nowrap ${
+                    isActive ? 'font-bold text-white' : 'font-medium text-slate-400'
                   }`}
                 >
                   {item.label}
@@ -280,12 +276,12 @@ const DriverDashboardOsmMap: React.FC<{
   return (
     <div className="relative w-full h-full">
       <div ref={hostRef} className="jivlay-osm-map" />
-      <div className="absolute right-3 top-1/2 -translate-y-1/2 z-[320] flex flex-col gap-2">
+      <div className="absolute right-3 top-1/2 -translate-y-1/2 z-[320] flex flex-col border border-white/[0.16] bg-[#080a1c] rounded-md overflow-hidden divide-y divide-white/[0.12]">
         <button
           type="button"
           onClick={() => mapRef.current?.zoomIn()}
           aria-label="Perbesar peta Partner"
-          className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
+          className="w-10 h-10 text-white hover:bg-white/[0.06] flex items-center justify-center"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -293,7 +289,7 @@ const DriverDashboardOsmMap: React.FC<{
           type="button"
           onClick={() => mapRef.current?.zoomOut()}
           aria-label="Perkecil peta Partner"
-          className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
+          className="w-10 h-10 text-white hover:bg-white/[0.06] flex items-center justify-center"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -301,7 +297,7 @@ const DriverDashboardOsmMap: React.FC<{
           type="button"
           onClick={handleRecenter}
           aria-label="Pusatkan lokasi saya"
-          className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-cyan-400/45 text-cyan-300 flex items-center justify-center shadow-lg active:scale-95"
+          className="w-10 h-10 text-cyan-300 hover:bg-white/[0.06] flex items-center justify-center"
         >
           <LocateFixed className="w-4 h-4" />
         </button>
@@ -326,58 +322,57 @@ const DriverStage2LockedGate: React.FC<{ screenTitle?: string }> = ({
   const compliance = getDriverComplianceStatus(driverProfile);
 
   return (
-    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#050819]">
-      <header className="shrink-0 h-14 px-4 sm:px-6 flex items-center justify-between border-b border-white/10">
+    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#080a1c]">
+      <header className="shrink-0 min-h-[52px] px-3 flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
         <button
           type="button"
           onClick={() => resetToRoute({ screen: 'home' })}
           aria-label="Kembali ke Beranda"
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/[0.1] flex items-center justify-center text-white"
+          className="min-w-[40px] min-h-[40px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <span className="font-display text-sm font-bold text-white">Kepatuhan Tahap 2</span>
-        <span className="w-11" aria-hidden="true" />
+        <span className="font-display text-base font-bold text-white">Kepatuhan Tahap 2</span>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6">
-        <div className="w-full max-w-md rounded-3xl crystal-surface aurora-border-glow p-6 sm:p-7 space-y-5 text-center">
-          <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border bg-rose-500/15 border-rose-400/40 text-rose-300">
-            <Lock className="w-8 h-8" />
+      <main className="flex-1 w-full max-w-lg mx-auto py-8 px-4 space-y-5">
+        <div className="flex flex-col items-center text-center space-y-3 pb-5 border-b border-white/[0.12]">
+          <div className="w-14 h-14 rounded-full border border-rose-400/45 flex items-center justify-center text-rose-300">
+            <Lock className="w-7 h-7" />
           </div>
-          <div className="space-y-2">
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">{screenTitle}</h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Batas waktu <strong>14 hari</strong> untuk melengkapi dokumen Tahap 2 sudah berakhir. Lengkapi dokumen di bawah agar akun langsung terbuka kembali.
-            </p>
+          <h1 className="font-display text-xl font-bold text-white leading-snug">{screenTitle}</h1>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Batas waktu <strong>14 hari</strong> untuk melengkapi dokumen Tahap 2 sudah berakhir. Lengkapi dokumen di bawah agar akun langsung terbuka kembali.
+          </p>
+        </div>
+
+        {compliance.missingStage2Items.length > 0 && (
+          <div className="border-l-2 border-l-rose-400 pl-3.5 py-1 space-y-1.5">
+            <p className="text-xs font-bold text-rose-200">Belum Lengkap:</p>
+            <ul className="list-disc pl-4 space-y-1 text-xs text-rose-100">
+              {compliance.missingStage2Items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </div>
-          {compliance.missingStage2Items.length > 0 && (
-            <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 text-left space-y-1.5">
-              <p className="text-xs font-bold text-rose-200">Belum Lengkap:</p>
-              <ul className="list-disc pl-4 space-y-1 text-xs text-rose-100">
-                {compliance.missingStage2Items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-              className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2"
-            >
-              <FileCheck2 className="w-4 h-4" />
-              <span>Upload SKCK Sekarang</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => resetToRoute({ screen: 'home' })}
-              className="w-full min-h-[44px] rounded-2xl crystal-glass text-xs font-semibold text-slate-200"
-            >
-              Kembali ke Halaman Utama
-            </button>
-          </div>
+        )}
+
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'mobility-driver-profile' })}
+            className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2"
+          >
+            <FileCheck2 className="w-4 h-4" />
+            <span>Upload SKCK Sekarang</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => resetToRoute({ screen: 'home' })}
+            className="w-full min-h-[44px] rounded-md border border-white/[0.18] hover:bg-white/[0.05] text-xs font-semibold text-slate-200"
+          >
+            Kembali ke Halaman Utama
+          </button>
         </div>
       </main>
     </div>
@@ -411,34 +406,33 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
   };
 
   return (
-    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#050819]">
-      <header className="shrink-0 h-14 px-4 sm:px-6 flex items-center justify-between border-b border-white/10">
+    <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#080a1c]">
+      <header className="shrink-0 min-h-[52px] px-3 flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
         <button
           type="button"
           onClick={() => resetToRoute({ screen: 'home' })}
           aria-label="Kembali ke Beranda"
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/[0.1] flex items-center justify-center text-white"
+          className="min-w-[40px] min-h-[40px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <span className="font-display text-sm font-bold text-white">Partner JIVLAY</span>
-        <span className="w-11" aria-hidden="true" />
+        <span className="font-display text-base font-bold text-white">Partner JIVLAY</span>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6">
-        <div className="w-full max-w-md rounded-3xl crystal-surface aurora-border-glow p-6 sm:p-7 space-y-5 text-center">
+      <main className="flex-1 w-full max-w-lg mx-auto py-8 px-4 space-y-5">
+        <div className="flex flex-col items-center text-center space-y-3 pb-5 border-b border-white/[0.12]">
           <div
-            className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border ${
+            className={`w-14 h-14 rounded-full flex items-center justify-center border ${
               isRejected
-                ? 'bg-rose-500/15 border-rose-400/40 text-rose-300'
-                : 'bg-violet-500/15 border-violet-400/40 text-violet-200'
+                ? 'border-rose-400/45 text-rose-300'
+                : 'border-violet-400/45 text-violet-300'
             }`}
           >
-            {isRejected ? <XCircle className="w-8 h-8" /> : <Lock className="w-8 h-8" />}
+            {isRejected ? <XCircle className="w-7 h-7" /> : <Lock className="w-7 h-7" />}
           </div>
 
-          <div className="space-y-2">
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+          <div className="space-y-1.5">
+            <h1 className="font-display text-xl font-bold text-white leading-snug">
               {isRejected ? 'Verifikasi Partner Ditolak' : screenTitle}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -447,63 +441,61 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
                 : 'Dashboard Partner terkunci sampai seluruh langkah pendaftaran dan verifikasi otomatis AI selesai serta cocok.'}
             </p>
           </div>
+        </div>
 
-          {isRejected && reasons.length > 0 && (
-            <div className="rounded-2xl border border-rose-400/35 bg-rose-500/10 p-4 text-left space-y-2">
-              <p className="text-xs font-bold text-rose-200">Alasan Penolakan:</p>
-              <ul className="space-y-1.5 text-xs text-rose-100 list-disc pl-4">
-                {reasons.map((r, i) => (
-                  <li key={`${r}-${i}`}>{r}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {!isRejected && (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left space-y-2.5">
-              <p className="text-[11px] font-semibold text-cyan-200 uppercase tracking-wider">
-                Alur Wajib Pendaftaran Partner
-              </p>
-              <ul className="space-y-2">
-                {DRIVER_REQUIRED_STEPS.map((label) => (
-                  <li key={label} className="flex items-center gap-2.5 text-xs text-slate-200">
-                    <span className="w-5 h-5 rounded-full bg-white/[0.08] border border-white/15 flex items-center justify-center shrink-0">
-                      <Lock className="w-2.5 h-2.5 text-slate-400" />
-                    </span>
-                    <span>{label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="space-y-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-              className="w-full min-h-[50px] rounded-2xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98]"
-            >
-              <FileCheck2 className="w-4 h-4" />
-              <span>Lengkapi Dokumen Partner</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenRegistration}
-              className="w-full min-h-[46px] rounded-2xl crystal-glass text-white text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98]"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>
-                {isRejected ? 'Perbaiki Data & Verifikasi Ulang' : 'Mulai Pendaftaran Partner'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => resetToRoute({ screen: 'home' })}
-              className="w-full min-h-[44px] rounded-2xl crystal-glass text-xs font-semibold text-slate-200"
-            >
-              Kembali ke Halaman Utama
-            </button>
+        {isRejected && reasons.length > 0 && (
+          <div className="border-l-2 border-l-rose-400 pl-3.5 py-1 space-y-1.5">
+            <p className="text-xs font-bold text-rose-200">Alasan Penolakan:</p>
+            <ul className="space-y-1 text-xs text-rose-100 list-disc pl-4">
+              {reasons.map((r, i) => (
+                <li key={`${r}-${i}`}>{r}</li>
+              ))}
+            </ul>
           </div>
+        )}
+
+        {!isRejected && (
+          <div className="border-b border-white/[0.12] pb-4 space-y-2.5">
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              Alur Wajib Pendaftaran Partner
+            </p>
+            <ul className="divide-y divide-white/[0.08]">
+              {DRIVER_REQUIRED_STEPS.map((label) => (
+                <li key={label} className="py-2.5 flex items-start gap-2.5 text-xs text-slate-200 leading-snug">
+                  <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'mobility-driver-profile' })}
+            className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2"
+          >
+            <FileCheck2 className="w-4 h-4" />
+            <span>Lengkapi Dokumen Partner</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenRegistration}
+            className="w-full min-h-[44px] rounded-md border border-white/[0.18] hover:bg-white/[0.05] text-white text-xs font-semibold flex items-center justify-center gap-2"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>
+              {isRejected ? 'Perbaiki Data & Verifikasi Ulang' : 'Mulai Pendaftaran Partner'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => resetToRoute({ screen: 'home' })}
+            className="w-full min-h-[44px] rounded-md border border-white/[0.12] hover:bg-white/[0.05] text-xs font-semibold text-slate-200"
+          >
+            Kembali ke Halaman Utama
+          </button>
         </div>
       </main>
     </div>
@@ -588,18 +580,15 @@ export const MobilityDriverHomeScreen: React.FC = () => {
         />
       </div>
 
-      {/* Top Gradient Scrim */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-10 bg-gradient-to-b from-[#070a1c]/80 via-[#070a1c]/35 to-transparent" />
-
-      {/* Minimal Floating Top Bar: Kembali · ON / OFF Siap Narik · Profil (NO bottom nav bar!) */}
+      {/* Flat Top Bar: Kembali · ON / OFF Siap Narik · Profil */}
       <header className="absolute top-0 inset-x-0 z-30 pt-safe pl-safe pr-safe">
-        <div className="w-full px-3.5 sm:px-5 pt-3 space-y-2.5">
-          <div className="flex items-center justify-between gap-2.5">
+        <div className="w-full bg-[#080a1c] border-b border-white/[0.12]">
+          <div className="px-3 py-2 flex items-center justify-between gap-2.5">
             <button
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
               aria-label="Kembali ke Halaman Utama"
-              className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white active:scale-95 shrink-0"
+              className="min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-white hover:bg-white/[0.06] shrink-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
@@ -609,12 +598,12 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               onClick={handleToggleSiapNarik}
               disabled={toggling || !verificationEval.canGoOnline || !isApproved}
               aria-pressed={driverProfile.isOnline}
-              className={`min-h-[46px] flex-1 max-w-xs px-5 rounded-full text-sm font-bold flex items-center justify-center gap-2 shadow-xl transition-all active:scale-[0.98] ${
+              className={`min-h-[40px] flex-1 max-w-xs px-4 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
                 !verificationEval.canGoOnline || !isApproved
-                  ? 'jivlay-pill text-slate-300/70 cursor-not-allowed'
+                  ? 'border border-white/[0.14] text-slate-400 cursor-not-allowed'
                   : driverProfile.isOnline
-                    ? 'bg-emerald-500 border border-emerald-200/50 text-slate-950 shadow-[0_0_26px_rgba(16,185,129,0.5)]'
-                    : 'jivlay-pill-interactive text-white'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-[#080a1c] border border-white/[0.20] text-white hover:bg-white/[0.06]'
               }`}
             >
               <Power className="w-4 h-4 shrink-0" />
@@ -631,8 +620,8 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               type="button"
               onClick={() => navigate({ screen: 'profile' })}
               aria-label="Buka Profil Utama"
-              className={`w-11 h-11 jivlay-pill-interactive flex items-center justify-center active:scale-95 transition-all shrink-0 overflow-hidden ${
-                mainAvatarUrl ? 'text-white' : 'border-rose-400/70 text-rose-200'
+              className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 overflow-hidden ${
+                mainAvatarUrl ? 'border-white/[0.20] text-white' : 'border-rose-400/70 text-rose-200'
               }`}
             >
               {mainAvatarUrl ? (
@@ -652,20 +641,20 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'profile' })}
-              className="w-full max-w-md mx-auto rounded-2xl bg-[#240a12]/95 backdrop-blur-xl border border-rose-400/70 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl text-left active:scale-[0.99]"
+              className="w-full border-t border-white/[0.10] border-l-2 border-l-rose-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
             >
-              <div className="min-w-0 flex items-center gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" />
+              <div className="min-w-0 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-rose-100 truncate">
+                  <p className="text-xs font-bold text-rose-100 leading-snug">
                     Wajib Upload Foto Profil
                   </p>
-                  <p className="text-[10px] text-rose-200/85 truncate">
+                  <p className="text-[11px] text-slate-300 leading-snug">
                     Upload foto muka asli di Profil Utama agar bisa Online &amp; terima orderan
                   </p>
                 </div>
               </div>
-              <span className="min-h-[32px] px-3 rounded-xl bg-rose-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
+              <span className="min-h-[32px] px-3 rounded-md bg-rose-500 text-white text-[11px] font-bold flex items-center shrink-0">
                 Upload
               </span>
             </button>
@@ -675,20 +664,20 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-              className="w-full max-w-md mx-auto rounded-2xl bg-[#240a12]/95 backdrop-blur-xl border border-rose-400/60 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl text-left active:scale-[0.99]"
+              className="w-full border-t border-white/[0.10] border-l-2 border-l-rose-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
             >
-              <div className="min-w-0 flex items-center gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0" />
+              <div className="min-w-0 flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-rose-100 truncate">
+                  <p className="text-xs font-bold text-rose-100 leading-snug">
                     Belum Terverifikasi
                   </p>
-                  <p className="text-[10px] text-rose-200/85 truncate">
+                  <p className="text-[11px] text-slate-300 leading-snug">
                     Lengkapi seluruh dokumen wajib Partner untuk mulai Online
                   </p>
                 </div>
               </div>
-              <span className="min-h-[32px] px-3 rounded-xl bg-rose-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
+              <span className="min-h-[32px] px-3 rounded-md bg-rose-500 text-white text-[11px] font-bold flex items-center shrink-0">
                 Lengkapi
               </span>
             </button>
@@ -700,20 +689,20 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-                className="w-full max-w-md mx-auto rounded-2xl bg-[#1a1306]/95 backdrop-blur-xl border border-amber-400/60 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl text-left active:scale-[0.99]"
+                className="w-full border-t border-white/[0.10] border-l-2 border-l-amber-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
               >
-                <div className="min-w-0 flex items-center gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-amber-100 truncate">
+                    <p className="text-xs font-bold text-amber-100 leading-snug">
                       SKCK Belum Di-upload, batas 2 minggu
                     </p>
-                    <p className="text-[10px] text-amber-200/85 truncate">
+                    <p className="text-[11px] text-slate-300 leading-snug">
                       Sisa {verificationEval.skckDaysRemaining} hari · Segera unggah di Profil Driver
                     </p>
                   </div>
                 </div>
-                <span className="min-h-[32px] px-3 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
+                <span className="min-h-[32px] px-3 rounded-md bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
                   Upload
                 </span>
               </button>
@@ -725,20 +714,20 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-                className="w-full max-w-md mx-auto rounded-2xl bg-[#1a1306]/95 backdrop-blur-xl border border-cyan-400/60 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl text-left active:scale-[0.99]"
+                className="w-full border-t border-white/[0.10] border-l-2 border-l-cyan-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
               >
-                <div className="min-w-0 flex items-center gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-cyan-300 shrink-0" />
+                <div className="min-w-0 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-cyan-100 truncate">
+                    <p className="text-xs font-bold text-cyan-100 leading-snug">
                       Wajib Kode Etik &amp; Ujian Online Partner
                     </p>
-                    <p className="text-[10px] text-cyan-200/85 truncate">
+                    <p className="text-[11px] text-slate-300 leading-snug">
                       Setujui Kode Etik &amp; lulus ujian minimal 8/10 untuk mengaktifkan Siap Narik
                     </p>
                   </div>
                 </div>
-                <span className="min-h-[32px] px-3 rounded-xl bg-cyan-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
+                <span className="min-h-[32px] px-3 rounded-md bg-cyan-400 text-slate-950 text-[11px] font-bold flex items-center shrink-0">
                   Mulai
                 </span>
               </button>
@@ -748,12 +737,12 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-register' })}
-              className="w-full max-w-md mx-auto rounded-2xl bg-[#071124]/92 backdrop-blur-xl border border-cyan-400/45 px-3.5 py-2 flex items-center justify-between gap-3 shadow-lg text-left"
+              className="w-full border-t border-white/[0.10] bg-[#080a1c] px-4 py-2 flex items-center justify-between gap-3 text-left"
             >
-              <span className="text-[11px] text-cyan-100 truncate">
+              <span className="text-xs text-cyan-100 leading-snug">
                 Izin KESP Mobil Penumpang · Sisa {compliance.kespDaysRemaining} Hari
               </span>
-              <span className="text-[11px] font-bold text-cyan-300 shrink-0">Unggah</span>
+              <span className="text-xs font-bold text-cyan-300 shrink-0">Unggah</span>
             </button>
           )}
 
@@ -761,9 +750,9 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-active' })}
-              className="w-full max-w-md mx-auto rounded-2xl bg-emerald-500 text-slate-950 px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold shadow-xl"
+              className="w-full bg-emerald-500 text-slate-950 px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold"
             >
-              <span className="truncate">Perjalanan aktif: {activeDriverOrder.customerName}</span>
+              <span className="leading-snug">Perjalanan aktif: {activeDriverOrder.customerName}</span>
               <span className="shrink-0">Buka Peta</span>
             </button>
           )}
@@ -832,7 +821,7 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
   }
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title="Pesanan Masuk"
         subtitle={
@@ -842,45 +831,45 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
         }
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
-        <div className="w-full px-3.5 sm:px-6 py-4 space-y-4">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
+        <div className="w-full max-w-3xl mx-auto">
           {!isApproved ? (
-            <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
+            <div className="px-4 py-10 text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-amber-300 mx-auto" />
               <h2 className="font-display text-base font-bold text-white">
                 Verifikasi Partner Diperlukan
               </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
                 Partner yang belum disetujui tidak diizinkan melihat atau menerima permintaan perjalanan Customer.
               </p>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-register' })}
-                className="min-h-[44px] px-5 rounded-xl aurora-cta text-xs font-semibold text-white"
+                className="min-h-[44px] px-5 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
               >
                 Buka Pendaftaran Partner
               </button>
             </div>
           ) : !driverProfile.isOnline ? (
-            <div className="rounded-2xl crystal-glass p-6 text-center space-y-3">
+            <div className="px-4 py-10 text-center space-y-3">
               <Power className="w-8 h-8 text-cyan-300 mx-auto" />
               <h2 className="font-display text-base font-bold text-white">
                 Anda Sedang OFFLINE
               </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">
                 Aktifkan status ONLINE untuk mulai menerima permintaan perjalanan dari Customer.
               </p>
               <button
                 type="button"
                 onClick={() => toggleDriverOnline(true)}
-                className="min-h-[44px] px-5 rounded-xl aurora-cta text-xs font-semibold text-white"
+                className="min-h-[44px] px-5 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
               >
                 Aktifkan Status ONLINE
               </button>
             </div>
           ) : activeDriverOrder ? (
-            <div className="rounded-2xl crystal-glass aurora-border-glow p-5 text-center space-y-3">
-              <p className="text-sm font-bold text-white">
+            <div className="px-4 py-8 border-b border-white/[0.12] text-center space-y-3">
+              <p className="text-sm font-bold text-white leading-snug">
                 Anda masih memiliki perjalanan aktif dengan {activeDriverOrder.customerName}
               </p>
               <p className="text-xs text-slate-300">
@@ -889,24 +878,24 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-active' })}
-                className="min-h-[44px] px-5 rounded-xl aurora-cta text-xs font-semibold text-white"
+                className="min-h-[44px] px-5 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
               >
                 Buka Perjalanan Aktif
               </button>
             </div>
           ) : searchingOrders.length === 0 ? (
-            <div className="rounded-2xl crystal-glass p-8 text-center space-y-2">
+            <div className="px-4 py-12 text-center space-y-1.5">
               <p className="text-sm font-semibold text-white">Tidak ada pesanan</p>
               <p className="text-xs text-slate-400">
                 Pesanan dari Customer akan muncul otomatis di sini saat Anda ONLINE.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="divide-y divide-white/[0.12]">
               {searchingOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="rounded-2xl crystal-glass aurora-border-glow p-4 space-y-3.5"
+                  className="px-4 py-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -920,16 +909,16 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                         size="md"
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-cyan-300 truncate">
+                        <p className="text-xs font-semibold text-cyan-300 leading-snug">
                           {order.serviceType} · {order.paymentMethod}
                         </p>
-                        <h3 className="font-display text-base font-bold text-white mt-0.5 truncate">
+                        <h3 className="font-display text-base font-bold text-white leading-snug break-words">
                           {order.customerName}
                         </h3>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-mono-num text-base font-bold text-violet-300">
+                      <p className="font-mono-num text-base font-bold text-white">
                         {formatRupiah(order.driverNetIncome)}
                       </p>
                       <p className="text-[11px] text-slate-400 font-mono-num">
@@ -938,22 +927,22 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white/[0.04] space-y-2 text-xs">
+                  <div className="space-y-1.5 text-xs pl-1">
                     <div className="flex items-start gap-2">
                       <Navigation className="w-3.5 h-3.5 text-cyan-300 shrink-0 mt-0.5" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 leading-snug">
                         <span className="text-slate-400">Jemput: </span>
                         <span className="text-white font-medium">{order.pickupLabel}</span>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
                       <MapPin className="w-3.5 h-3.5 text-pink-300 shrink-0 mt-0.5" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 leading-snug">
                         <span className="text-slate-400">Tujuan: </span>
                         <span className="text-white font-medium">{order.destinationLabel}</span>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-1 border-t border-white/[0.06] text-[11px] text-slate-300 font-mono-num">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400 font-mono-num">
                       <span>Ke Jemput: {order.distanceToCustomerKm} km</span>
                       <span>Jarak Trip: {order.distanceKm} km · {order.etaMinutes} mnt</span>
                     </div>
@@ -963,14 +952,14 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => declineDriverOrder(order.id)}
-                      className="min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-rose-500/20 border border-white/10 text-xs font-semibold text-slate-200"
+                      className="min-h-[44px] rounded-md border border-white/[0.18] hover:bg-white/[0.06] text-xs font-semibold text-slate-200"
                     >
                       TOLAK PESANAN
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAccept(order.id)}
-                      className="min-h-[44px] rounded-xl aurora-cta text-xs font-bold text-white"
+                      className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-bold text-white"
                     >
                       TERIMA PESANAN
                     </button>
@@ -1122,12 +1111,12 @@ const DriverActiveOsmMap: React.FC<{
   return (
     <div className="relative w-full h-full">
       <div ref={hostRef} className="jivlay-osm-map" />
-      <div className="absolute right-3 top-1/2 -translate-y-1/2 z-[450] flex flex-col gap-2">
+      <div className="absolute right-3 top-1/2 -translate-y-1/2 z-[450] flex flex-col border border-white/[0.16] bg-[#080a1c] rounded-md overflow-hidden divide-y divide-white/[0.12]">
         <button
           type="button"
           onClick={() => mapRef.current?.zoomIn()}
           aria-label="Perbesar peta"
-          className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
+          className="w-10 h-10 text-white hover:bg-white/[0.06] flex items-center justify-center"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -1135,7 +1124,7 @@ const DriverActiveOsmMap: React.FC<{
           type="button"
           onClick={() => mapRef.current?.zoomOut()}
           aria-label="Perkecil peta"
-          className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-95"
+          className="w-10 h-10 text-white hover:bg-white/[0.06] flex items-center justify-center"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -1143,7 +1132,7 @@ const DriverActiveOsmMap: React.FC<{
           type="button"
           onClick={() => mapRef.current?.panTo([driverCoord.lat, driverCoord.lng], { animate: true })}
           aria-label="Pusatkan lokasi saya"
-          className="w-11 h-11 rounded-2xl bg-[#0b0e24]/90 backdrop-blur-md border border-cyan-400/45 text-cyan-300 flex items-center justify-center shadow-lg active:scale-95"
+          className="w-10 h-10 text-cyan-300 hover:bg-white/[0.06] flex items-center justify-center"
         >
           <LocateFixed className="w-4 h-4" />
         </button>
@@ -1338,13 +1327,13 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
 
   if (!activeDriverOrder) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
         <TopBar
           title="Perjalanan Aktif"
           subtitle="Navigasi & Status"
         />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 flex items-center justify-center p-6">
-          <div className="max-w-sm rounded-3xl crystal-glass p-6 text-center space-y-3">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] flex items-center justify-center px-6">
+          <div className="w-full max-w-sm text-center space-y-3">
             <Navigation className="w-8 h-8 text-cyan-300 mx-auto" />
             <h2 className="font-display text-base font-bold text-white">
               Tidak Ada Perjalanan Aktif
@@ -1355,7 +1344,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-orders' })}
-              className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-semibold text-white"
+              className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
             >
               Lihat Pesanan Masuk
             </button>
@@ -1422,32 +1411,32 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
         />
       </div>
 
-      {/* Floating Top Turn-by-Turn & Status HUD */}
+      {/* Flat Top Turn-by-Turn & Status Bar */}
       <header className="absolute top-0 inset-x-0 z-30 pt-safe pl-safe pr-safe">
-        <div className="w-full px-3 sm:px-5 pt-2.5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
+        <div className="w-full bg-[#080a1c] border-b border-white/[0.12]">
+          <div className="px-3 py-2 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'mobility-driver' }))}
               aria-label="Kembali ke halaman sebelumnya"
-              className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-white shrink-0"
+              className="min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-white hover:bg-white/[0.06] shrink-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
 
-            <div className="flex-1 min-w-0 px-3.5 py-2 jivlay-caption-pill">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                <span className="text-cyan-300 truncate">
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 text-[11px] font-bold">
+                <span className="text-cyan-300">
                   {isDestinationLeg ? 'Menuju Tujuan' : 'Menuju Jemput'}
                 </span>
                 <span className="font-mono-num text-white shrink-0">
                   {remainingDistKm} km · {remainingEtaMin} mnt
                 </span>
               </div>
-              <p className="text-xs font-semibold text-white truncate mt-0.5">
+              <p className="text-xs font-semibold text-white leading-snug break-words mt-0.5">
                 {currentInstruction?.instruction ?? 'Ikuti rute pada peta'}
               </p>
-              <p className="text-[10px] text-violet-100/75 truncate">
+              <p className="text-[11px] text-slate-400 leading-snug break-words">
                 Jalan: {currentInstruction?.streetName ?? activeDriverOrder.pickupLabel} ·{' '}
                 {activeRoute.source === 'OSRM_ROAD' ? 'Rute Jalan OSM' : 'Koridor Jalan Lokal'}
               </p>
@@ -1458,21 +1447,21 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               onClick={handleRefreshGps}
               disabled={gpsPending}
               aria-label="Pusatkan GPS Saya"
-              className="min-w-[44px] min-h-[44px] jivlay-pill-interactive flex items-center justify-center text-cyan-200 shrink-0"
+              className="min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-cyan-300 hover:bg-white/[0.06] shrink-0"
             >
               <Crosshair className={`w-5 h-5 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
           {isNetworkOffline && (
-            <div className="rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-1.5 flex items-center gap-2 text-[11px] text-rose-100">
+            <div className="border-t border-white/[0.10] border-l-2 border-l-rose-400 px-4 py-1.5 flex items-center gap-2 text-xs text-rose-100">
               <WifiOff className="w-3.5 h-3.5 shrink-0" />
               <span>Koneksi terputus · Mode rute cadangan aktif &amp; status tersimpan lokal</span>
             </div>
           )}
 
           {stage === 'GOING_TO_PICKUP' && navProgress >= 0.72 && (
-            <div className="rounded-xl bg-cyan-500/20 border border-cyan-300/45 px-3 py-2 text-xs font-bold text-cyan-100 text-center">
+            <div className="border-t border-white/[0.10] border-l-2 border-l-cyan-400 px-4 py-2 text-xs font-bold text-cyan-100 text-center">
               {navProgress >= 1
                 ? 'ANDA TELAH TIBA DI LOKASI PENJEMPUTAN'
                 : 'Anda mendekati titik penjemputan Customer'}
@@ -1480,7 +1469,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
           )}
 
           {stage === 'ARRIVED_AT_PICKUP' && (
-            <div className="rounded-xl bg-emerald-500/20 border border-emerald-300/45 px-3 py-2 text-xs font-bold text-emerald-100 text-center">
+            <div className="border-t border-white/[0.10] border-l-2 border-l-emerald-400 px-4 py-2 text-xs font-bold text-emerald-100 text-center">
               ANDA TELAH TIBA DI LOKASI PENJEMPUTAN
             </div>
           )}
@@ -1488,19 +1477,18 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
           {(stage === 'ARRIVED_AT_DESTINATION' ||
             stage === 'PAYMENT_PENDING' ||
             stage === 'PAYMENT_CONFIRMED') && (
-            <div className="rounded-xl bg-pink-500/20 border border-pink-300/45 px-3 py-2 text-xs font-bold text-pink-100 text-center">
+            <div className="border-t border-white/[0.10] border-l-2 border-l-pink-400 px-4 py-2 text-xs font-bold text-pink-100 text-center">
               ANDA TELAH SAMPAI DI TUJUAN
             </div>
           )}
         </div>
       </header>
 
-      {/* Bottom Interactive Operational Sheet */}
-      <section className="fixed bottom-[calc(4rem+var(--safe-bottom,0px))] inset-x-0 z-30 px-3 sm:px-6 pb-2 pointer-events-none">
-        <div className="w-full space-y-2 pointer-events-auto">
-          <div className="rounded-3xl bg-[#090d24]/94 backdrop-blur-2xl border border-white/15 p-4 space-y-3.5 shadow-2xl max-h-[50dvh] overflow-y-auto">
-            {/* Stage Progress Bar */}
-            <div className="flex items-center justify-between gap-2">
+      {/* Docked Flat Bottom Operational Sheet */}
+      <section className="fixed bottom-[calc(49px+var(--safe-bottom,0px))] inset-x-0 z-30">
+        <div className="w-full bg-[#080a1c] border-t border-white/[0.14] px-4 py-3 space-y-3 max-h-[50dvh] overflow-y-auto">
+            {/* Customer & Quick Actions */}
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.10]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Avatar
                   user={{
@@ -1512,10 +1500,10 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   size="sm"
                 />
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-white truncate">
+                  <p className="font-display text-sm font-bold text-white leading-snug break-words">
                     {activeDriverOrder.customerName}
                   </p>
-                  <p className="text-[11px] text-slate-300 truncate">
+                  <p className="text-[11px] text-slate-300 leading-snug">
                     {activeDriverOrder.serviceType} · {activeDriverOrder.paymentMethod}
                   </p>
                 </div>
@@ -1525,7 +1513,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDetailModalOpen(true)}
-                  className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.07] text-[11px] font-semibold text-cyan-200"
+                  className="min-h-[34px] px-2.5 rounded-md border border-white/[0.16] text-[11px] font-semibold text-cyan-200"
                 >
                   Detail
                 </button>
@@ -1533,7 +1521,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCancelModalOpen(true)}
-                    className="min-h-[36px] px-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-[11px] font-semibold text-rose-200"
+                    className="min-h-[34px] px-2.5 rounded-md border border-rose-400/40 text-[11px] font-semibold text-rose-200"
                   >
                     Batalkan
                   </button>
@@ -1542,7 +1530,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   type="button"
                   onClick={() => openDriverCustomerChat(activeDriverOrder)}
                   aria-label="Chat Customer"
-                  className="min-w-[38px] min-h-[38px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] flex items-center justify-center text-cyan-300"
+                  className="min-w-[36px] min-h-[36px] rounded-md border border-white/[0.16] hover:bg-white/[0.06] flex items-center justify-center text-cyan-300"
                 >
                   <MessageCircle className="w-4 h-4" />
                 </button>
@@ -1558,7 +1546,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Telepon Customer via WhatsApp"
-                        className="min-w-[38px] min-h-[38px] rounded-xl bg-emerald-500/20 border border-emerald-400/40 hover:bg-emerald-500/30 flex items-center justify-center text-emerald-300"
+                        className="min-w-[36px] min-h-[36px] rounded-md border border-emerald-400/45 hover:bg-emerald-500/20 flex items-center justify-center text-emerald-300"
                       >
                         <Phone className="w-4 h-4" />
                       </a>
@@ -1571,7 +1559,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                         showToast('Nomor WhatsApp Customer belum tersedia pada orderan ini')
                       }
                       aria-label="Telepon Customer via WhatsApp"
-                      className="min-w-[38px] min-h-[38px] rounded-xl bg-white/[0.07] flex items-center justify-center text-slate-400"
+                      className="min-w-[36px] min-h-[36px] rounded-md border border-white/[0.12] flex items-center justify-center text-slate-400"
                     >
                       <Phone className="w-4 h-4" />
                     </button>
@@ -1583,16 +1571,16 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
             {/* STAGE 3: ORDER_ACCEPTED -> Ready to Navigate to Pickup */}
             {stage === 'ORDER_ACCEPTED' && (
               <div className="space-y-3">
-                <div className="p-3 rounded-2xl bg-white/[0.04] text-xs space-y-1.5">
-                  <p className="text-slate-300">
+                <div className="text-xs space-y-1.5">
+                  <p className="text-slate-300 leading-snug">
                     <strong className="text-cyan-300">Titik Jemput:</strong>{' '}
                     {activeDriverOrder.pickupLabel}
                   </p>
-                  <p className="text-slate-300">
+                  <p className="text-slate-300 leading-snug">
                     <strong className="text-pink-300">Tujuan:</strong>{' '}
                     {activeDriverOrder.destinationLabel}
                   </p>
-                  <div className="flex justify-between pt-1 border-t border-white/[0.06] font-mono-num text-[11px] text-slate-300">
+                  <div className="flex flex-wrap justify-between gap-2 pt-1.5 border-t border-white/[0.10] font-mono-num text-[11px] text-slate-300">
                     <span>Jarak ke Customer: {remainingDistKm} km</span>
                     <span>Estimasi Tiba: {remainingEtaMin} mnt</span>
                   </div>
@@ -1601,7 +1589,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => startNavigationToPickup(activeDriverOrder.id)}
-                    className="w-full min-h-[48px] rounded-2xl aurora-cta text-sm font-extrabold text-white flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-bold text-white flex items-center justify-center gap-2"
                   >
                     <Play className="w-4 h-4 fill-white" />
                     <span>MULAI NAVIGASI</span>
@@ -1613,7 +1601,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[48px] rounded-2xl bg-white/[0.08] border border-cyan-400/40 text-xs font-bold text-cyan-200 flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] rounded-md border border-cyan-400/45 text-xs font-bold text-cyan-200 flex items-center justify-center gap-2"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>Navigasi ke Penjemputan</span>
@@ -1630,9 +1618,9 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     <span>Progres ke Titik Jemput</span>
                     <span>{Math.round(navProgress * 100)}%</span>
                   </div>
-                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-1.5 bg-white/10 overflow-hidden rounded-full">
                     <div
-                      className="h-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-[width] duration-500"
+                      className="h-full bg-cyan-400 transition-[width] duration-500"
                       style={{ width: `${Math.round(navProgress * 100)}%` }}
                     />
                   </div>
@@ -1645,7 +1633,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[48px] rounded-2xl bg-white/[0.08] border border-cyan-400/40 text-xs font-bold text-cyan-200 flex items-center justify-center gap-2"
+                    className="w-full min-h-[44px] rounded-md border border-cyan-400/45 text-xs font-bold text-cyan-200 flex items-center justify-center gap-2"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>Navigasi ke Penjemputan</span>
@@ -1653,7 +1641,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => markArrivedAtPickup(activeDriverOrder.id)}
-                    className="w-full min-h-[48px] rounded-2xl aurora-cta text-sm font-extrabold text-white"
+                    className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-bold text-white"
                   >
                     Sampai di titik jemput
                   </button>
@@ -1664,11 +1652,11 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
             {/* STAGE 5: ARRIVED_AT_PICKUP (Direct Step 2 - No PIN) */}
             {stage === 'ARRIVED_AT_PICKUP' && (
               <div className="space-y-3">
-                <div className="p-3 rounded-2xl bg-white/[0.04] text-xs space-y-1">
-                  <p className="text-slate-300">
+                <div className="text-xs space-y-1">
+                  <p className="text-slate-300 leading-snug">
                     Titik Jemput: <strong className="text-white">{activeDriverOrder.pickupLabel}</strong>
                   </p>
-                  <p className="text-[11px] text-cyan-300">
+                  <p className="text-xs text-cyan-300">
                     {isGoodsOrder
                       ? 'Pastikan pesanan sudah diterima lalu tekan tombol di bawah.'
                       : `Pastikan ${activeDriverOrder.customerName} sudah naik lalu tekan tombol di bawah.`}
@@ -1678,7 +1666,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => confirmPickupAndStartTrip(activeDriverOrder.id)}
-                  className="w-full min-h-[48px] px-4 rounded-2xl aurora-cta text-sm font-extrabold text-white flex items-center justify-center gap-2"
+                  className="w-full min-h-[46px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-bold text-white flex items-center justify-center gap-2"
                 >
                   <Navigation className="w-4 h-4" />
                   <span>{isGoodsOrder ? 'Barang sudah diambil' : 'Mulai perjalanan'}</span>
@@ -1689,19 +1677,19 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
             {/* STAGE 6 & 7: PASSENGER_PICKED_UP / ON_TRIP */}
             {(stage === 'PASSENGER_PICKED_UP' || stage === 'ON_TRIP') && (
               <div className="space-y-3">
-                <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-between gap-2 text-xs">
+                <div className="border-l-2 border-l-emerald-400 pl-3 py-1 flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-emerald-200">
                     {isGoodsOrder ? 'BARANG SUDAH DIAMBIL' : 'DALAM PERJALANAN'}
                   </span>
-                  <span className="font-mono-num text-white">
+                  <span className="font-mono-num text-white shrink-0">
                     Sisa {remainingDistKm} km · {remainingEtaMin} mnt
                   </span>
                 </div>
 
                 {stage === 'ON_TRIP' && (
-                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-1.5 bg-white/10 overflow-hidden rounded-full">
                     <div
-                      className="h-full bg-gradient-to-r from-violet-400 via-pink-500 to-cyan-400 transition-[width] duration-500"
+                      className="h-full bg-violet-500 transition-[width] duration-500"
                       style={{ width: `${Math.round(navProgress * 100)}%` }}
                     />
                   </div>
@@ -1715,7 +1703,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] rounded-2xl bg-white/[0.08] border border-pink-400/40 text-xs font-bold text-pink-200 flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-md border border-pink-400/45 text-xs font-bold text-pink-200 flex items-center justify-center gap-1.5"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>Navigasi ke Tujuan (Maps)</span>
@@ -1724,7 +1712,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIncidentModalOpen(true)}
-                    className="min-h-[44px] rounded-2xl bg-white/[0.07] text-xs font-semibold text-amber-200 flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-md border border-white/[0.18] text-xs font-semibold text-amber-200 flex items-center justify-center gap-1.5"
                   >
                     <ShieldAlert className="w-4 h-4" />
                     <span>Laporkan Masalah</span>
@@ -1734,7 +1722,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => startTripToDestination(activeDriverOrder.id)}
-                      className="min-h-[44px] rounded-2xl aurora-cta text-xs font-extrabold text-white flex items-center justify-center gap-1.5"
+                      className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-bold text-white flex items-center justify-center gap-1.5"
                     >
                       <Navigation className="w-4 h-4" />
                       <span>{isGoodsOrder ? 'Barang sudah diambil' : 'Mulai perjalanan'}</span>
@@ -1743,7 +1731,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => markArrivedAtDestination(activeDriverOrder.id)}
-                      className="min-h-[44px] rounded-2xl aurora-cta text-xs font-extrabold text-white"
+                      className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-bold text-white"
                     >
                       Selesai
                     </button>
@@ -1757,26 +1745,26 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               stage === 'PAYMENT_PENDING' ||
               stage === 'PAYMENT_CONFIRMED') && (
               <div className="space-y-3">
-                <div className="p-3.5 rounded-2xl bg-white/[0.05] border border-white/10 space-y-2 text-xs">
-                  <div className="flex justify-between">
+                <div className="divide-y divide-white/[0.10] border-y border-white/[0.10] text-xs">
+                  <div className="py-2 flex justify-between gap-2">
                     <span className="text-slate-400">Tujuan</span>
                     <span className="font-semibold text-white text-right">
                       {activeDriverOrder.destinationLabel}
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="py-2 flex justify-between gap-2">
                     <span className="text-slate-400">Jarak &amp; Durasi</span>
                     <span className="font-mono-num text-white">
                       {activeDriverOrder.distanceKm} km · {activeDriverOrder.durationMinutes} mnt
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="py-2 flex justify-between gap-2 items-baseline">
                     <span className="text-slate-400">Tarif Perjalanan</span>
-                    <span className="font-mono-num text-base font-extrabold aurora-text">
+                    <span className="font-mono-num text-base font-extrabold text-white">
                       {formatRupiah(activeDriverOrder.grossFare)}
                     </span>
                   </div>
-                  <div className="flex justify-between pt-1.5 border-t border-white/[0.08]">
+                  <div className="py-2 flex justify-between gap-2">
                     <span className="text-slate-400">Metode Pembayaran</span>
                     <span className="font-bold text-cyan-300">
                       {activeDriverOrder.paymentMethod}
@@ -1785,7 +1773,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 </div>
 
                 {activeDriverOrder.paymentStatus !== 'PAID' ? (
-                  <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-400/35 space-y-2.5">
+                  <div className="border-l-2 border-l-amber-400 pl-3 py-1 space-y-2.5">
                     {isCashPaymentMethod(activeDriverOrder.paymentMethod) ? (
                       <>
                         <p className="text-xs text-amber-100 leading-relaxed">
@@ -1795,7 +1783,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => confirmDriverPayment(activeDriverOrder.id)}
-                          className="w-full min-h-[44px] rounded-xl bg-emerald-500/30 border border-emerald-400/50 text-xs font-extrabold text-emerald-100"
+                          className="w-full min-h-[44px] rounded-md bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950"
                         >
                           Konfirmasi Terima Tunai {formatRupiah(activeDriverOrder.grossFare)}
                         </button>
@@ -1814,7 +1802,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                             }
                             confirmDriverPayment(activeDriverOrder.id);
                           }}
-                          className="w-full min-h-[44px] rounded-xl bg-white/[0.08] border border-white/15 text-xs font-bold text-slate-200"
+                          className="w-full min-h-[44px] rounded-md border border-white/[0.18] text-xs font-bold text-slate-200"
                         >
                           Pembayaran {activeDriverOrder.paymentMethod} (Belum Tersedia)
                         </button>
@@ -1822,7 +1810,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs font-bold text-emerald-200 text-center">
+                  <div className="border-l-2 border-l-emerald-400 pl-3 py-1 text-xs font-bold text-emerald-200">
                     Pembayaran Terkonfirmasi Lunas
                   </div>
                 )}
@@ -1839,17 +1827,16 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                       setSettlingTrip(false);
                     }
                   }}
-                  className={`w-full min-h-[48px] rounded-2xl text-sm font-extrabold transition-all ${
+                  className={`w-full min-h-[46px] rounded-md text-sm font-bold transition-colors ${
                     activeDriverOrder.paymentStatus === 'PAID' && !settlingTrip
-                      ? 'aurora-cta text-white'
-                      : 'bg-white/[0.07] text-slate-400 border border-white/10 cursor-not-allowed'
+                      ? 'bg-violet-700 hover:bg-violet-600 text-white'
+                      : 'border border-white/[0.14] text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   {settlingTrip ? 'Memproses...' : 'Selesai'}
                 </button>
               </div>
             )}
-          </div>
         </div>
       </section>
 
@@ -1859,31 +1846,31 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
         title="Detail Pesanan Aktif"
         onClose={() => setDetailModalOpen(false)}
       >
-        <div className="space-y-3 text-xs">
-          <div className="p-3 rounded-xl bg-white/[0.04] space-y-1.5">
-            <div className="flex justify-between">
+        <div className="divide-y divide-white/[0.10] text-xs">
+          <div className="pb-3 space-y-2">
+            <div className="flex justify-between gap-2">
               <span className="text-slate-400">ID Pesanan</span>
-              <span className="font-mono-num text-white">{activeDriverOrder.id}</span>
+              <span className="font-mono-num text-white text-right">{activeDriverOrder.id}</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-slate-400">Customer</span>
-              <span className="font-semibold text-white">{activeDriverOrder.customerName}</span>
+              <span className="font-semibold text-white text-right">{activeDriverOrder.customerName}</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-slate-400">Layanan</span>
               <span className="text-cyan-300 font-semibold">{activeDriverOrder.serviceType}</span>
             </div>
             {Number(activeDriverOrder.surgePercent) > 0 && Number(activeDriverOrder.surgeBonus) > 0 && (
-              <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-100">
+              <div className="border-l-2 border-l-amber-400 pl-2.5 py-1 text-xs font-semibold text-amber-100">
                 Order Jam Sibuk +{activeDriverOrder.surgePercent}% - Bonus{' '}
                 {formatRupiah(Number(activeDriverOrder.surgeBonus))}
               </div>
             )}
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-slate-400">Tarif Kotor</span>
               <span className="font-mono-num text-white">{formatRupiah(activeDriverOrder.grossFare)}</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-slate-400">
                 Komisi JIVLAY ({Math.round(activeDriverOrder.platformFeeRate * 100)}%)
               </span>
@@ -1891,18 +1878,18 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 -{formatRupiah(activeDriverOrder.platformFee)}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-slate-400">Pendapatan Bersih Partner</span>
               <span className="font-mono-num font-bold text-emerald-300">
                 {formatRupiah(activeDriverOrder.driverNetIncome)}
               </span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-white/[0.04] space-y-1">
+          <div className="pt-3 space-y-1">
             <p className="text-slate-400">Penjemputan</p>
-            <p className="text-white font-medium">{activeDriverOrder.pickupLabel}</p>
+            <p className="text-white font-medium leading-snug">{activeDriverOrder.pickupLabel}</p>
             <p className="text-slate-400 pt-1">Tujuan</p>
-            <p className="text-white font-medium">{activeDriverOrder.destinationLabel}</p>
+            <p className="text-white font-medium leading-snug">{activeDriverOrder.destinationLabel}</p>
           </div>
         </div>
       </ModalSheet>
@@ -1914,7 +1901,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
         onClose={() => setIncidentModalOpen(false)}
       >
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
             {[
               'Kemacetan berat di rute',
               'Customer sulit dihubungi',
@@ -1925,7 +1912,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 key={preset}
                 type="button"
                 onClick={() => setIncidentText(preset)}
-                className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-200"
+                className="w-full py-2.5 text-left text-xs text-slate-200 hover:text-white"
               >
                 {preset}
               </button>
@@ -1936,7 +1923,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
             value={incidentText}
             onChange={(e) => setIncidentText(e.target.value)}
             placeholder="Jelaskan kendala perjalanan..."
-            className="w-full p-3 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white resize-none"
+            className="w-full p-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-xs text-white resize-none"
           />
           <button
             type="button"
@@ -1946,7 +1933,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               setIncidentModalOpen(false);
               setIncidentText('');
             }}
-            className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-bold text-white flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-bold text-white flex items-center justify-center gap-2"
           >
             <AlertTriangle className="w-4 h-4" />
             <span>Kirim Laporan Masalah</span>
@@ -1968,8 +1955,8 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
           );
           return (
             <div className="space-y-4 text-center py-2">
-              <div className="w-16 h-16 rounded-full aurora-cta flex items-center justify-center mx-auto">
-                <Phone className="w-7 h-7 text-white" />
+              <div className="w-14 h-14 rounded-full bg-violet-700 flex items-center justify-center mx-auto">
+                <Phone className="w-6 h-6 text-white" />
               </div>
               <div className="space-y-1">
                 <p className="font-display text-base font-bold text-white">
@@ -1982,11 +1969,11 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                   Membuka chat/telepon WhatsApp langsung ke nomor Customer pada orderan aktif ini.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCallModalOpen(false)}
-                  className="min-h-[44px] rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-semibold text-rose-100 flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] rounded-md border border-rose-400/40 text-xs font-semibold text-rose-200 flex items-center justify-center gap-1.5"
                 >
                   <PhoneOff className="w-4 h-4" />
                   <span>Tutup</span>
@@ -1997,7 +1984,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setCallModalOpen(false)}
-                    className="min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-md bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-1.5"
                   >
                     <Phone className="w-4 h-4" />
                     <span>Buka WhatsApp</span>
@@ -2009,7 +1996,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                       setCallModalOpen(false);
                       showToast('Nomor WhatsApp Customer belum tersedia pada orderan ini');
                     }}
-                    className="min-h-[44px] rounded-xl bg-white/10 text-xs font-semibold text-slate-300 flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-md border border-white/[0.16] text-xs font-semibold text-slate-300 flex items-center justify-center gap-1.5"
                   >
                     <Phone className="w-4 h-4" />
                     <span>Belum Ada Nomor</span>
@@ -2031,7 +2018,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
           <p className="text-xs text-slate-300 leading-relaxed">
             Pilih alasan pembatalan resmi. Setelah pesanan dibatalkan, kunci perpindahan mode ke Mode Customer akan dibuka kembali.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
             {[
               'Customer tidak merespons di titik jemput',
               'Kendaraan mengalami gangguan teknis',
@@ -2041,10 +2028,10 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 key={preset}
                 type="button"
                 onClick={() => setCancelReason(preset)}
-                className={`px-3 py-2 rounded-xl text-xs transition-colors ${
+                className={`w-full py-2.5 text-left text-xs transition-colors ${
                   cancelReason === preset
-                    ? 'bg-rose-500/25 border border-rose-400/50 text-white'
-                    : 'bg-white/[0.06] text-slate-200'
+                    ? 'text-white font-semibold border-l-2 border-l-rose-400 pl-2.5'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {preset}
@@ -2056,7 +2043,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
             value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)}
             placeholder="Alasan pembatalan resmi..."
-            className="w-full p-3 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white resize-none"
+            className="w-full p-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-xs text-white resize-none"
           />
           <button
             type="button"
@@ -2065,7 +2052,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
                 setCancelModalOpen(false);
               }
             }}
-            className="w-full min-h-[44px] rounded-xl bg-rose-500/30 border border-rose-400/50 text-xs font-bold text-rose-100 flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] rounded-md bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white flex items-center justify-center gap-2"
           >
             <XCircle className="w-4 h-4" />
             <span>Konfirmasi Batalkan Pesanan</span>
@@ -2249,23 +2236,23 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title="Riwayat & Pendapatan Partner"
         subtitle="Komisi, Saldo & Arsip Transaksi"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
-        <div className="w-full px-3.5 sm:px-6 py-4 space-y-5">
-          {/* Balance Card */}
-          <section className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-3">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
+        <div className="w-full max-w-3xl mx-auto">
+          {/* Balance Section */}
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <p className="text-xs text-slate-300">Saldo Partner Tersedia</p>
-                <p className="font-mono-num text-2xl sm:text-3xl font-bold aurora-text">
+              <div className="space-y-0.5">
+                <p className="text-xs text-slate-400">Saldo Partner Tersedia</p>
+                <p className="font-mono-num text-2xl sm:text-3xl font-bold text-white">
                   {formatRupiah(availableBalance)}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-xs text-slate-400 leading-snug">
                   {hasSavedBankAccount
                     ? `Transfer otomatis ke ${savedBankName} · ${savedBankAccountNumber}`
                     : 'Lengkapi rekening bank di Profil Partner untuk tarik otomatis'}
@@ -2275,20 +2262,20 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 type="button"
                 disabled={hasProcessingWithdrawal || availableBalance < 10000}
                 onClick={openWithdrawModal}
-                className="min-h-[44px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white shrink-0 disabled:opacity-50"
+                className="min-h-[42px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white shrink-0 disabled:opacity-50"
               >
                 {hasProcessingWithdrawal ? 'Sedang Diproses...' : 'Tarik Saldo'}
               </button>
             </div>
             {hasProcessingWithdrawal && (
-              <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
+              <div className="border-l-2 border-l-amber-400 pl-3 py-1 text-xs text-amber-100">
                 Masih ada penarikan yang sedang diproses otomatis. Anda dapat menarik lagi setelah selesai.
               </div>
             )}
           </section>
 
-          {/* Period Tabs: Harian / Mingguan / Bulanan */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl crystal-glass">
+          {/* Period Underline Tabs: Harian / Mingguan / Bulanan */}
+          <div className="grid grid-cols-3 border-b border-white/[0.12]">
             {(
               [
                 { id: 'today', label: 'Harian' },
@@ -2300,8 +2287,10 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setPeriod(tab.id)}
-                className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                  period === tab.id ? 'bg-white/15 text-white' : 'text-slate-400'
+                className={`min-h-[44px] text-xs font-semibold transition-colors border-b-2 ${
+                  period === tab.id
+                    ? 'border-b-violet-500 text-white'
+                    : 'border-b-transparent text-slate-400 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -2309,118 +2298,128 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
             ))}
           </div>
 
-          {/* Dynamic Tariff & Commission Breakdown */}
-          <section className="rounded-2xl crystal-glass p-4 space-y-2.5 text-xs">
-            <h2 className="font-display text-sm font-semibold text-white">
+          {/* Aligned Stat Numbers Grid */}
+          <section className="border-b border-white/[0.12]">
+            <h2 className="px-4 pt-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Rincian Tarif &amp; Komisi ({periodOrders.length} perjalanan)
             </h2>
-            <div className="flex justify-between text-slate-300">
-              <span>Total Tarif Kotor</span>
-              <span className="font-mono-num font-semibold text-white">{formatRupiah(totalGross)}</span>
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>
-                Komisi JIVLAY ({totalGross > 0 ? Math.round((totalFee / totalGross) * 100) : 5}%)
-              </span>
-              <span className="font-mono-num font-semibold text-rose-300">-{formatRupiah(totalFee)}</span>
-            </div>
-            <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/[0.08]">
-              <span>Total Pendapatan Bersih</span>
-              <span className="font-mono-num text-emerald-300">{formatRupiah(totalNet)}</span>
+            <div className="grid grid-cols-3 divide-x divide-white/[0.10] border-t border-white/[0.10] text-center">
+              <div className="px-2 py-3">
+                <p className="font-mono-num text-sm font-bold text-white break-words">{formatRupiah(totalGross)}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Tarif Kotor</p>
+              </div>
+              <div className="px-2 py-3">
+                <p className="font-mono-num text-sm font-bold text-rose-300 break-words">-{formatRupiah(totalFee)}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Komisi ({totalGross > 0 ? Math.round((totalFee / totalGross) * 100) : 5}%)
+                </p>
+              </div>
+              <div className="px-2 py-3">
+                <p className="font-mono-num text-sm font-bold text-emerald-300 break-words">{formatRupiah(totalNet)}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Bersih</p>
+              </div>
             </div>
           </section>
 
           {/* Completed Orders History */}
-          <section className="space-y-3">
-            <h2 className="font-display text-sm font-semibold text-white">Riwayat Pesanan Selesai</h2>
+          <section className="border-b border-white/[0.12]">
+            <h2 className="px-4 pt-4 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Riwayat Pesanan Selesai
+            </h2>
             {periodOrders.length === 0 ? (
-              <div className="rounded-2xl crystal-glass p-6 text-center text-xs text-slate-400">
+              <div className="px-4 py-8 text-center text-xs text-slate-400">
                 Tidak ada pesanan
               </div>
             ) : (
-              periodOrders.map((ord) => (
-                <button
-                  key={ord.id}
-                  type="button"
-                  onClick={() => setSelectedOrderDetail(ord)}
-                  className="w-full rounded-2xl crystal-glass p-4 space-y-2 text-left hover:bg-white/[0.07] transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-semibold text-cyan-300">
-                        {ord.serviceType} · {ord.completedAt ?? ord.createdAt}
-                      </p>
-                      <p className="text-sm font-bold text-white mt-0.5">{ord.customerName}</p>
+              <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+                {periodOrders.map((ord) => (
+                  <button
+                    key={ord.id}
+                    type="button"
+                    onClick={() => setSelectedOrderDetail(ord)}
+                    className="w-full px-4 py-3.5 space-y-1.5 text-left hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-cyan-300 leading-snug">
+                          {ord.serviceType} · {ord.completedAt ?? ord.createdAt}
+                        </p>
+                        <p className="text-sm font-bold text-white leading-snug break-words">{ord.customerName}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono-num text-sm font-bold text-emerald-300">
+                          +{formatRupiah(ord.driverNetIncome)}
+                        </p>
+                        <p className="font-mono-num text-[11px] text-slate-400">
+                          {ord.paymentMethod} · {ord.paymentStatus === 'PAID' ? 'Lunas' : 'Menunggu'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-mono-num text-sm font-bold text-emerald-300">
-                        +{formatRupiah(ord.driverNetIncome)}
-                      </p>
-                      <p className="font-mono-num text-[11px] text-slate-400">
-                        {ord.paymentMethod} · {ord.paymentStatus === 'PAID' ? 'Lunas' : 'Menunggu'}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    {ord.pickupLabel} → {ord.destinationLabel} ({ord.distanceKm} km)
-                  </p>
-                </button>
-              ))
+                    <p className="text-xs text-slate-300 leading-snug">
+                      {ord.pickupLabel} → {ord.destinationLabel} ({ord.distanceKm} km)
+                    </p>
+                  </button>
+                ))}
+              </div>
             )}
           </section>
 
-          <section className="space-y-2.5">
-            <h2 className="font-display text-sm font-semibold text-white">Riwayat Pencairan</h2>
+          <section>
+            <h2 className="px-4 pt-4 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Riwayat Pencairan
+            </h2>
             {withdrawalsLoading ? (
-              <div className="rounded-2xl crystal-glass p-5 text-center text-xs text-slate-400">
+              <div className="px-4 py-6 text-center text-xs text-slate-400">
                 Memuat riwayat pencairan...
               </div>
             ) : withdrawals.length === 0 ? (
-              <div className="rounded-2xl crystal-glass p-5 text-center text-xs text-slate-400">
+              <div className="px-4 py-6 text-center text-xs text-slate-400">
                 Belum ada riwayat pencairan
               </div>
             ) : (
-              withdrawals.map((wd) => {
-                const st = renderWithdrawalStatus(wd);
-                const failText = wd.failureReason || wd.rejectionReason;
-                return (
-                  <div
-                    key={wd.id}
-                    className="rounded-2xl crystal-glass p-3.5 space-y-1.5 text-xs"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-white truncate">
-                          {wd.bankName} · {wd.bankAccountNumber}
-                        </p>
-                        <p className="text-[11px] text-slate-400 truncate">
-                          a.n. {wd.bankAccountHolder} · {wd.createdAtLabel}
-                        </p>
+              <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+                {withdrawals.map((wd) => {
+                  const st = renderWithdrawalStatus(wd);
+                  const failText = wd.failureReason || wd.rejectionReason;
+                  return (
+                    <div
+                      key={wd.id}
+                      className="px-4 py-3.5 space-y-1.5 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-white leading-snug break-words">
+                            {wd.bankName} · {wd.bankAccountNumber}
+                          </p>
+                          <p className="text-[11px] text-slate-400 leading-snug break-words">
+                            a.n. {wd.bankAccountHolder} · {wd.createdAtLabel}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0 space-y-1">
+                          <p className="font-mono-num font-bold text-white">
+                            {formatRupiah(wd.amount)}
+                          </p>
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded border text-[10px] font-semibold ${st.badgeClass}`}
+                          >
+                            {st.label}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-right shrink-0 space-y-1">
-                        <p className="font-mono-num font-bold text-white">
-                          {formatRupiah(wd.amount)}
+                      {(wd.status === 'failed' || wd.status === 'rejected') && failText && (
+                        <p className="text-xs text-rose-300 border-l-2 border-l-rose-400 pl-2.5 py-0.5">
+                          Alasan gagal: {failText}
                         </p>
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-semibold ${st.badgeClass}`}
-                        >
-                          {st.label}
-                        </span>
-                      </div>
+                      )}
+                      {wd.irisReferenceNo && (
+                        <p className="text-[11px] font-mono-num text-slate-400">
+                          Ref Iris: {wd.irisReferenceNo}
+                        </p>
+                      )}
                     </div>
-                    {(wd.status === 'failed' || wd.status === 'rejected') && failText && (
-                      <p className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-400/20 rounded-lg px-2.5 py-1.5">
-                        Alasan gagal: {failText}
-                      </p>
-                    )}
-                    {wd.irisReferenceNo && (
-                      <p className="text-[10px] font-mono-num text-slate-400">
-                        Ref Iris: {wd.irisReferenceNo}
-                      </p>
-                    )}
-                  </div>
-                );
-              })
+                  );
+                })}
+              </div>
             )}
           </section>
         </div>
@@ -2432,25 +2431,25 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
         onClose={() => setSelectedOrderDetail(null)}
       >
         {selectedOrderDetail && (
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-xl bg-white/[0.04] space-y-1.5">
-              <div className="flex justify-between">
+          <div className="divide-y divide-white/[0.10] text-xs">
+            <div className="pb-3 space-y-2">
+              <div className="flex justify-between gap-2">
                 <span className="text-slate-400">Customer</span>
-                <span className="font-semibold text-white">{selectedOrderDetail.customerName}</span>
+                <span className="font-semibold text-white text-right">{selectedOrderDetail.customerName}</span>
               </div>
               {Number(selectedOrderDetail.surgePercent) > 0 && Number(selectedOrderDetail.surgeBonus) > 0 && (
-                <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-100">
+                <div className="border-l-2 border-l-amber-400 pl-2.5 py-1 text-xs font-semibold text-amber-100">
                   Order Jam Sibuk +{selectedOrderDetail.surgePercent}% - Bonus{' '}
                   {formatRupiah(Number(selectedOrderDetail.surgeBonus))}
                 </div>
               )}
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-slate-400">Tarif Perjalanan</span>
                 <span className="font-mono-num text-white">
                   {formatRupiah(selectedOrderDetail.grossFare)}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-slate-400">
                   Komisi JIVLAY ({Math.round(selectedOrderDetail.platformFeeRate * 100)}%)
                 </span>
@@ -2458,20 +2457,20 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                   -{formatRupiah(selectedOrderDetail.platformFee)}
                 </span>
               </div>
-              <div className="flex justify-between font-bold text-white pt-1.5 border-t border-white/[0.08]">
+              <div className="flex justify-between gap-2 font-bold text-white pt-1.5 border-t border-white/[0.10]">
                 <span>Pendapatan Bersih</span>
                 <span className="font-mono-num text-emerald-300">
                   {formatRupiah(selectedOrderDetail.driverNetIncome)}
                 </span>
               </div>
-              <div className="flex justify-between pt-1">
+              <div className="flex justify-between gap-2 pt-1">
                 <span className="text-slate-400">Pembayaran</span>
                 <span className="text-cyan-300 font-semibold">
                   {selectedOrderDetail.paymentMethod} ({selectedOrderDetail.paymentStatus})
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+            <div className="pt-3 flex items-center gap-2 text-[11px] text-slate-400">
               <Receipt className="w-3.5 h-3.5" />
               <span>Tercatat pada ringkasan pendapatan Partner.</span>
             </div>
@@ -2492,7 +2491,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
       >
         {!hasSavedBankAccount ? (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-3.5 text-amber-100 leading-relaxed">
+            <div className="border-l-2 border-l-amber-400 pl-3 py-1 text-amber-100 leading-relaxed">
               Data rekening bank (Nama Bank, Nomor Rekening, dan Nama Pemilik) belum lengkap.
               Lengkapi dulu di Profil Partner agar sistem dapat mentransfer saldo secara otomatis.
             </div>
@@ -2502,14 +2501,14 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 setPayoutModalOpen(false);
                 navigate({ screen: 'mobility-driver-profile' });
               }}
-              className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white"
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white"
             >
               Lengkapi Rekening di Profil Partner
             </button>
           </div>
         ) : payoutStep === 'amount' ? (
           <form onSubmit={handleProceedConfirm} className="space-y-4">
-            <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-1 text-xs">
+            <div className="border-b border-white/[0.10] pb-3 space-y-0.5 text-xs">
               <p className="text-slate-400">Rekening Tujuan (Otomatis dari Pendaftaran)</p>
               <p className="text-sm font-bold text-white">{savedBankName}</p>
               <p className="font-mono-num text-cyan-300">{savedBankAccountNumber}</p>
@@ -2536,7 +2535,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 value={payoutAmount}
                 onChange={(e) => setPayoutAmount(e.target.value)}
                 placeholder="Minimal Rp 10.000"
-                className="w-full min-h-[46px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white"
               />
               <p className="text-[11px] text-slate-400">
                 Minimal Rp 10.000 · Boleh tarik penuh sampai saldo Rp 0.
@@ -2544,7 +2543,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
             </div>
 
             {payoutError && (
-              <div className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+              <div className="border-l-2 border-l-rose-400 pl-3 py-1 text-xs text-rose-200">
                 {payoutError}
               </div>
             )}
@@ -2552,35 +2551,35 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
             <button
               type="submit"
               disabled={hasProcessingWithdrawal || availableBalance < 10000}
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white disabled:opacity-50"
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white disabled:opacity-50"
             >
               Lanjut Konfirmasi
             </button>
           </form>
         ) : (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl bg-white/[0.05] border border-white/10 p-4 space-y-2.5">
-              <div className="flex justify-between gap-2">
+            <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
+              <div className="py-2.5 flex justify-between gap-2 items-baseline">
                 <span className="text-slate-400">Nominal Ditarik</span>
                 <span className="font-mono-num text-base font-bold text-emerald-300">
                   {formatRupiah(numericAmount)}
                 </span>
               </div>
-              <div className="flex justify-between gap-2 pt-2 border-t border-white/[0.08]">
+              <div className="py-2.5 flex justify-between gap-2">
                 <span className="text-slate-400">Nama Bank</span>
                 <span className="font-semibold text-white">{savedBankName}</span>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="py-2.5 flex justify-between gap-2">
                 <span className="text-slate-400">Nomor Rekening</span>
                 <span className="font-mono-num font-semibold text-cyan-300">
                   {savedBankAccountNumber}
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="py-2.5 flex justify-between gap-2">
                 <span className="text-slate-400">Nama Pemilik</span>
                 <span className="font-semibold text-white">{savedBankAccountHolder}</span>
               </div>
-              <div className="flex justify-between gap-2 pt-2 border-t border-white/[0.08]">
+              <div className="py-2.5 flex justify-between gap-2">
                 <span className="text-slate-400">Sisa Saldo Setelah Tarik</span>
                 <span className="font-mono-num font-semibold text-white">
                   {formatRupiah(Math.max(0, availableBalance - numericAmount))}
@@ -2588,7 +2587,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-300 leading-relaxed">
               Dana ditransfer otomatis melalui Midtrans Iris. Jika transfer gagal, saldo Anda otomatis kembali utuh.
             </p>
 
@@ -2597,7 +2596,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 type="button"
                 disabled={payoutSubmitting}
                 onClick={() => setPayoutStep('amount')}
-                className="min-h-[48px] rounded-xl crystal-glass text-xs font-semibold text-slate-200 disabled:opacity-50"
+                className="min-h-[44px] rounded-md border border-white/[0.18] text-xs font-semibold text-slate-200 disabled:opacity-50"
               >
                 Ubah Nominal
               </button>
@@ -2605,7 +2604,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 type="button"
                 disabled={payoutSubmitting}
                 onClick={() => void handleExecuteAutoWithdrawal()}
-                className="min-h-[48px] rounded-xl aurora-cta text-xs font-semibold text-white disabled:opacity-50"
+                className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white disabled:opacity-50"
               >
                 {payoutSubmitting ? 'Memproses...' : 'Tarik Sekarang'}
               </button>
@@ -2680,28 +2679,28 @@ const DriverDocUploadField: React.FC<DriverDocUploadFieldProps> = ({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className={`w-full rounded-xl border p-2.5 flex items-center gap-3 text-left transition-colors ${
+        className={`w-full rounded-md border p-2.5 flex items-center gap-3 text-left transition-colors ${
           value
-            ? 'border-emerald-400/40 bg-emerald-500/10'
-            : 'border-dashed border-white/20 bg-white/[0.04] hover:bg-white/[0.07]'
+            ? 'border-emerald-400/50 bg-[#080a1c]'
+            : 'border-dashed border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.03]'
         }`}
       >
         {value ? (
           <img
             src={value}
             alt={label}
-            className="w-12 h-12 rounded-lg object-cover shrink-0 border border-white/15"
+            className="w-12 h-12 rounded-md object-cover shrink-0 border border-white/[0.12]"
           />
         ) : (
-          <div className="w-12 h-12 rounded-lg bg-white/[0.07] flex items-center justify-center shrink-0 text-cyan-300">
+          <div className="w-11 h-11 rounded-md border border-white/[0.12] flex items-center justify-center shrink-0 text-cyan-300">
             {uploading ? <Upload className="w-5 h-5 animate-pulse" /> : <Camera className="w-5 h-5" />}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-white truncate">
+          <p className="text-xs font-semibold text-white leading-snug">
             {uploading ? 'Memproses foto...' : value ? 'Ganti Foto' : 'Upload Foto'}
           </p>
-          <p className="text-[11px] text-slate-400 truncate">
+          <p className="text-[11px] text-slate-400 leading-snug">
             {value ? 'Foto siap disimpan' : 'Pilih dari galeri atau kamera'}
           </p>
         </div>
@@ -2867,23 +2866,22 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title="Profil & Pengaturan Partner"
         subtitle={`Peran Akun: ${mobilityRole}`}
-        variant="floating-pill"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
-        <div className="w-full px-3.5 sm:px-6 py-4 space-y-5">
-          {/* Foto Profil Utama Synced Card */}
-          <div className="rounded-2xl crystal-glass p-4 flex items-center justify-between gap-3">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
+        <div className="w-full max-w-3xl mx-auto">
+          {/* Foto Profil Utama Synced Row */}
+          <div className="px-4 py-4 border-b border-white/[0.12] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div
-                className={`w-14 h-14 rounded-full overflow-hidden shrink-0 flex items-center justify-center border ${
+                className={`w-12 h-12 rounded-full overflow-hidden shrink-0 flex items-center justify-center border ${
                   mainAvatarUrl
-                    ? 'border-emerald-400/50 bg-white/[0.06]'
-                    : 'border-rose-400/70 bg-rose-500/15 text-rose-300'
+                    ? 'border-emerald-400/50'
+                    : 'border-rose-400/70 text-rose-300'
                 }`}
               >
                 {mainAvatarUrl ? (
@@ -2894,14 +2892,14 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <User className="w-6 h-6" />
+                  <User className="w-5 h-5" />
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-white">
+                <p className="text-sm font-bold text-white leading-snug">
                   {mainAvatarUrl ? 'Foto Profil Terhubung' : 'Wajib Upload Foto Profil'}
                 </p>
-                <p className="text-[11px] text-slate-300 leading-snug">
+                <p className="text-xs text-slate-400 leading-snug">
                   {mainAvatarUrl
                     ? 'Sinkron dengan Profil Utama & Dashboard Customer.'
                     : 'Harus foto muka asli agar bisa Online & terima orderan.'}
@@ -2911,29 +2909,29 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'profile-edit' })}
-              className={`min-h-[38px] px-3 rounded-xl text-[11px] font-bold shrink-0 ${
+              className={`min-h-[36px] px-3 rounded-md text-xs font-semibold shrink-0 ${
                 mainAvatarUrl
-                  ? 'bg-white/[0.08] border border-white/15 text-white'
-                  : 'bg-rose-500 text-white'
+                  ? 'border border-white/[0.18] text-white'
+                  : 'bg-rose-600 text-white'
               }`}
             >
               {mainAvatarUrl ? 'Ubah Foto' : 'Upload'}
             </button>
           </div>
 
-          <form onSubmit={handleSave} className="rounded-2xl crystal-glass p-4 space-y-4">
-            <div className="space-y-1">
-              <h2 className="font-display text-sm font-semibold text-white">
+          <form onSubmit={handleSave} className="border-b border-white/[0.12]">
+            <div className="px-4 pt-4 pb-2 space-y-0.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Dokumen Pendaftaran &amp; Kendaraan Partner
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-slate-400">
                 Satu tahap sesuai syarat Grab. Lengkapi semua kolom lalu tekan Simpan.
               </p>
             </div>
 
-            <div className="space-y-4">
-              {/* 1. NIK KTP + Upload Foto E-KTP (pengganti Nama) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-3">
+            <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+              {/* 1. NIK KTP + Upload Foto E-KTP */}
+              <div className="px-4 py-3.5 space-y-3">
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-200">
                     1. NIK KTP (Wajib)
@@ -2944,7 +2942,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                     value={ktpNumber}
                     onChange={(e) => setKtpNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
                     placeholder="16 digit NIK KTP"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white placeholder:text-slate-500"
+                    className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
                   />
                 </div>
                 <DriverDocUploadField
@@ -2954,8 +2952,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 />
               </div>
 
-              {/* 2. Nomor SIM + Upload Foto SIM (pengganti Nomor HP) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-3">
+              {/* 2. Nomor SIM + Upload Foto SIM */}
+              <div className="px-4 py-3.5 space-y-3">
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-200">
                     2. Nomor SIM (Wajib)
@@ -2966,7 +2964,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                     value={simNumber}
                     onChange={(e) => setSimNumber(e.target.value.replace(/\s+/g, '').slice(0, 20))}
                     placeholder="Nomor SIM aktif (SIM C / A)"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white placeholder:text-slate-500"
+                    className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
                   />
                 </div>
                 <DriverDocUploadField
@@ -2976,8 +2974,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 />
               </div>
 
-              {/* 3. Upload Foto STNK (Wajib) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5">
+              {/* 3. Upload Foto STNK */}
+              <div className="px-4 py-3.5">
                 <DriverDocUploadField
                   label="3. Upload Foto STNK"
                   value={stnkPhotoUrl}
@@ -2985,8 +2983,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 />
               </div>
 
-              {/* 4. Upload Foto Selfie Pegang KTP (Wajib, foto biasa tanpa deteksi wajah AI) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5">
+              {/* 4. Upload Foto Selfie Pegang KTP */}
+              <div className="px-4 py-3.5">
                 <DriverDocUploadField
                   label="4. Upload Foto Selfie Pegang KTP"
                   helper="Foto selfie biasa sambil memegang KTP (tanpa deteksi wajah AI)."
@@ -2995,8 +2993,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 />
               </div>
 
-              {/* 5. Upload Foto SKCK (Wajib, boleh Menyusul maks 2 minggu) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-2.5">
+              {/* 5. Upload Foto SKCK */}
+              <div className="px-4 py-3.5 space-y-2.5">
                 <DriverDocUploadField
                   label="5. Upload Foto SKCK"
                   requiredBadge={skckDeferred ? 'Menyusul (2 Minggu)' : 'Wajib / Menyusul'}
@@ -3019,8 +3017,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 )}
               </div>
 
-              {/* 6. Upload Foto Kendaraan (Wajib) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5">
+              {/* 6. Upload Foto Kendaraan */}
+              <div className="px-4 py-3.5">
                 <DriverDocUploadField
                   label="6. Upload Foto Kendaraan"
                   helper="Pastikan kendaraan & plat nomor terlihat jelas."
@@ -3029,14 +3027,14 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 />
               </div>
 
-              {/* 7. Nomor Rekening Pencairan + Nama Bank + Nama Pemilik Rekening (Wajib) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-3">
+              {/* 7. Rekening Pencairan */}
+              <div className="px-4 py-3.5 space-y-3">
                 <p className="text-xs font-medium text-slate-200">
                   7. Rekening Pencairan (Wajib)
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="block text-[11px] text-slate-300">Nomor Rekening</label>
+                    <label className="block text-[11px] text-slate-400">Nomor Rekening</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -3045,21 +3043,21 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                         setBankAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 24))
                       }
                       placeholder="Contoh: 1234567890"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white placeholder:text-slate-500"
+                      className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[11px] text-slate-300">Nama Bank</label>
+                    <label className="block text-[11px] text-slate-400">Nama Bank</label>
                     <input
                       type="text"
                       value={bankName}
                       onChange={(e) => setBankName(e.target.value)}
                       placeholder="Contoh: BCA / BRI / Mandiri"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
+                      className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
                     />
                   </div>
                   <div className="space-y-1 sm:col-span-2">
-                    <label className="block text-[11px] text-slate-300">
+                    <label className="block text-[11px] text-slate-400">
                       Nama Pemilik Rekening
                     </label>
                     <input
@@ -3067,14 +3065,14 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                       value={bankAccountHolder}
                       onChange={(e) => setBankAccountHolder(e.target.value)}
                       placeholder="Sesuai buku tabungan"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
+                      className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* 8. Nomor Darurat (HANYA nomor HP saja) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-1">
+              {/* 8. Nomor Darurat */}
+              <div className="px-4 py-3.5 space-y-1">
                 <label className="block text-xs font-medium text-slate-200">
                   8. Nomor Darurat (Wajib)
                 </label>
@@ -3089,12 +3087,12 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                     setEmergencyContactPhone(formatIndonesianPhoneInput(e.target.value))
                   }
                   placeholder="+62 81234567890"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white placeholder:text-slate-500"
+                  className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
                 />
               </div>
 
-              {/* 9. Model / Jenis Kendaraan (dipindah ke bawah) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-1">
+              {/* 9. Model / Jenis Kendaraan */}
+              <div className="px-4 py-3.5 space-y-1">
                 <label className="block text-xs font-medium text-slate-200">
                   9. Model / Jenis Kendaraan
                 </label>
@@ -3103,12 +3101,12 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                   value={vehicleModel}
                   onChange={(e) => setVehicleModel(e.target.value)}
                   placeholder="Contoh: Honda Beat / Toyota Avanza"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder:text-slate-500"
+                  className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
                 />
               </div>
 
-              {/* 10. Nomor Polisi (dipindah ke bawah) */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-1">
+              {/* 10. Nomor Polisi */}
+              <div className="px-4 py-3.5 space-y-1">
                 <label className="block text-xs font-medium text-slate-200">
                   10. Nomor Polisi
                 </label>
@@ -3117,93 +3115,95 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                   value={plateNumber}
                   onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
                   placeholder="Contoh: B 1234 XYZ"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/10 font-mono-num text-sm text-white uppercase placeholder:text-slate-500"
+                  className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white uppercase placeholder:text-slate-500"
                 />
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-bold text-white"
-            >
-              Simpan
-            </button>
-          </form>
-
-          <section className="rounded-2xl crystal-glass p-4 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ShieldCheck
-                  className={`w-4 h-4 ${
-                    liveEval.isVerified ? 'text-emerald-300' : 'text-rose-300'
-                  }`}
-                />
-                <h2 className="font-display text-sm font-semibold text-white">Dokumen Verifikasi</h2>
-              </div>
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>Status Verifikasi</span>
-              <span
-                className={`font-semibold ${
-                  liveEval.isVerified ? 'text-emerald-300' : 'text-rose-300'
-                }`}
-              >
-                {liveEval.statusLabel}
-              </span>
-            </div>
-            {liveEval.skckPendingDeferred && (
-              <div className="rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-[11px] font-semibold text-amber-200 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>SKCK Belum Di-upload, batas 2 minggu</span>
-              </div>
-            )}
-            {!liveEval.hasProfilePhoto && (
-              <div className="rounded-xl border border-rose-400/45 bg-rose-500/15 px-3 py-2 text-[11px] font-semibold text-rose-200 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>Wajib Upload Foto Profil</span>
-              </div>
-            )}
-            <div className="flex justify-between text-slate-300">
-              <span>NIK KTP (Terproteksi)</span>
-              <span className="font-mono-num">{maskIdentityNumber(ktpNumber)}</span>
-            </div>
-            <div className="flex justify-between text-slate-300">
-              <span>Nomor SIM (Terproteksi)</span>
-              <span className="font-mono-num">{maskIdentityNumber(simNumber)}</span>
-            </div>
-            <div className="space-y-2 pt-0.5">
-              <div className="flex items-center justify-between gap-2 text-slate-300">
-                <span>Ujian Kode Etik Partner</span>
-                <span
-                  className={`font-semibold ${
-                    liveEval.ethicsExamPassed ? 'text-emerald-300' : 'text-amber-300'
-                  }`}
-                >
-                  {liveEval.ethicsExamPassed
-                    ? `Lulus (${liveEval.ethicsExamScore ?? 8}/10)`
-                    : 'Belum Lulus'}
-                </span>
-              </div>
+            <div className="px-4 py-4">
               <button
-                type="button"
-                onClick={() => {
-                  setShowEthicsSection(true);
-                  window.setTimeout(() => {
-                    ethicsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 80);
-                }}
-                className="w-full min-h-[40px] px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/45 text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
+                type="submit"
+                className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-bold text-white"
               >
-                <FileCheck2 className="w-4 h-4 shrink-0" />
-                <span>Baca Kode Etik &amp; Ujian</span>
+                Simpan
               </button>
             </div>
-            {!liveEval.isVerified && liveEval.missingRequiredDocs.length > 0 && (
-              <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 space-y-1 text-[11px] text-rose-100">
-                <p className="font-bold text-rose-200">Belum Lengkap:</p>
-                <p>{liveEval.missingRequiredDocs.join(', ')}</p>
+          </form>
+
+          <section className="border-b border-white/[0.12] text-xs">
+            <div className="px-4 pt-4 pb-2 flex items-center gap-2">
+              <ShieldCheck
+                className={`w-4 h-4 ${
+                  liveEval.isVerified ? 'text-emerald-300' : 'text-rose-300'
+                }`}
+              />
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dokumen Verifikasi</h2>
+            </div>
+            <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
+                <span>Status Verifikasi</span>
+                <span
+                  className={`font-semibold text-right ${
+                    liveEval.isVerified ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {liveEval.statusLabel}
+                </span>
               </div>
-            )}
+              {liveEval.skckPendingDeferred && (
+                <div className="px-4 py-2.5 border-l-2 border-l-amber-400 text-xs font-semibold text-amber-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>SKCK Belum Di-upload, batas 2 minggu</span>
+                </div>
+              )}
+              {!liveEval.hasProfilePhoto && (
+                <div className="px-4 py-2.5 border-l-2 border-l-rose-400 text-xs font-semibold text-rose-200 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>Wajib Upload Foto Profil</span>
+                </div>
+              )}
+              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
+                <span>NIK KTP (Terproteksi)</span>
+                <span className="font-mono-num">{maskIdentityNumber(ktpNumber)}</span>
+              </div>
+              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
+                <span>Nomor SIM (Terproteksi)</span>
+                <span className="font-mono-num">{maskIdentityNumber(simNumber)}</span>
+              </div>
+              <div className="px-4 py-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-slate-300">
+                  <span>Ujian Kode Etik Partner</span>
+                  <span
+                    className={`font-semibold ${
+                      liveEval.ethicsExamPassed ? 'text-emerald-300' : 'text-amber-300'
+                    }`}
+                  >
+                    {liveEval.ethicsExamPassed
+                      ? `Lulus (${liveEval.ethicsExamScore ?? 8}/10)`
+                      : 'Belum Lulus'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEthicsSection(true);
+                    window.setTimeout(() => {
+                      ethicsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 80);
+                  }}
+                  className="w-full min-h-[42px] px-3 rounded-md border border-cyan-400/45 hover:bg-white/[0.04] text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <FileCheck2 className="w-4 h-4 shrink-0" />
+                  <span>Baca Kode Etik &amp; Ujian</span>
+                </button>
+              </div>
+              {!liveEval.isVerified && liveEval.missingRequiredDocs.length > 0 && (
+                <div className="px-4 py-3 border-l-2 border-l-rose-400 space-y-1 text-xs text-rose-100">
+                  <p className="font-bold text-rose-200">Belum Lengkap:</p>
+                  <p>{liveEval.missingRequiredDocs.join(', ')}</p>
+                </div>
+              )}
+            </div>
           </section>
 
           {(showEthicsSection ||
@@ -3215,73 +3215,75 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             </div>
           )}
 
-          <section className="rounded-2xl crystal-glass p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Bell className="w-4 h-4 text-pink-300" />
-              <h2 className="font-display text-sm font-semibold text-white">Pengaturan Notifikasi Partner</h2>
+          <section className="border-b border-white/[0.12]">
+            <div className="px-4 pt-4 pb-2 flex items-center gap-2">
+              <Bell className="w-4 h-4 text-slate-400" />
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pengaturan Notifikasi Partner</h2>
             </div>
-            {(
-              [
-                {
-                  key: 'notifyIncomingOrder',
-                  label: 'Notifikasi Pesanan Masuk',
-                  desc: 'Tampilkan peringatan langsung saat ada order Customer terdekat',
-                },
-                {
-                  key: 'notifySoundAlert',
-                  label: 'Nada Peringatan Order',
-                  desc: 'Bunyikan alarm saat mode ONLINE aktif',
-                },
-                {
-                  key: 'notifyStatusUpdate',
-                  label: 'Pembaruan Status & Verifikasi',
-                  desc: 'Terima kabar pencairan dana & status dokumen',
-                },
-              ] as const
-            ).map((item) => {
-              const checked = driverProfile[item.key];
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => updateDriverProfileSettings({ [item.key]: !checked })}
-                  className="w-full flex items-center justify-between gap-3 py-2 text-left border-t border-white/[0.06] first:border-t-0"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">{item.label}</p>
-                    <p className="text-[11px] text-slate-400">{item.desc}</p>
-                  </div>
-                  <span
-                    className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                      checked ? 'bg-violet-500' : 'bg-white/15'
-                    }`}
+            <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+              {(
+                [
+                  {
+                    key: 'notifyIncomingOrder',
+                    label: 'Notifikasi Pesanan Masuk',
+                    desc: 'Tampilkan peringatan langsung saat ada order Customer terdekat',
+                  },
+                  {
+                    key: 'notifySoundAlert',
+                    label: 'Nada Peringatan Order',
+                    desc: 'Bunyikan alarm saat mode ONLINE aktif',
+                  },
+                  {
+                    key: 'notifyStatusUpdate',
+                    label: 'Pembaruan Status & Verifikasi',
+                    desc: 'Terima kabar pencairan dana & status dokumen',
+                  },
+                ] as const
+              ).map((item) => {
+                const checked = driverProfile[item.key];
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => updateDriverProfileSettings({ [item.key]: !checked })}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
                   >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-white leading-snug">{item.label}</p>
+                      <p className="text-xs text-slate-400 leading-snug">{item.desc}</p>
+                    </div>
                     <span
-                      className={`block w-5 h-5 rounded-full bg-white transition-transform ${
-                        checked ? 'translate-x-5' : 'translate-x-0'
+                      className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                        checked ? 'bg-violet-600' : 'bg-white/15'
                       }`}
-                    />
-                  </span>
-                </button>
-              );
-            })}
+                    >
+                      <span
+                        className={`block w-5 h-5 rounded-full bg-white transition-transform ${
+                          checked ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              className="min-h-[48px] rounded-2xl crystal-glass text-xs font-semibold text-white flex items-center justify-center gap-2"
+              className="w-full px-4 min-h-[52px] text-sm font-medium text-white hover:bg-white/[0.04] flex items-center gap-3 text-left"
             >
-              <HelpCircle className="w-4 h-4 text-cyan-300" />
+              <HelpCircle className="w-5 h-5 text-cyan-300 shrink-0" />
               <span>Pusat Bantuan Partner</span>
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="min-h-[48px] rounded-2xl bg-rose-500/15 border border-rose-400/35 text-xs font-semibold text-rose-200 flex items-center justify-center gap-2"
+              className="w-full px-4 min-h-[52px] text-sm font-medium text-rose-300 hover:bg-white/[0.04] flex items-center gap-3 text-left"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-5 h-5 shrink-0" />
               <span>Keluar Akun</span>
             </button>
           </div>
@@ -3289,8 +3291,8 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
       </div>
 
       <ModalSheet open={helpOpen} title="Pusat Bantuan Partner" onClose={() => setHelpOpen(false)}>
-        <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-          <div className="p-3 rounded-xl bg-white/[0.04] space-y-1">
+        <div className="divide-y divide-white/[0.10] text-xs text-slate-300 leading-relaxed">
+          <div className="pb-3 space-y-1">
             <p className="font-semibold text-white flex items-center gap-1.5">
               <FileCheck2 className="w-4 h-4 text-cyan-300" />
               <span>Syarat Menerima Pesanan</span>
@@ -3299,7 +3301,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
               Akun harus memiliki status verifikasi disetujui, peran driver atau customer_driver aktif, dan tombol kerja berada pada posisi ONLINE.
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-white/[0.04] space-y-1">
+          <div className="pt-3 space-y-1">
             <p className="font-semibold text-white">Keamanan Perjalanan</p>
             <p>
               Semua perjalanan dilengkapi pelacakan status langsung dari titik jemput hingga tujuan serta konfirmasi pembayaran sebelum pesanan dinyatakan selesai.

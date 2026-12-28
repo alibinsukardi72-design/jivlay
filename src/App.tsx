@@ -401,8 +401,8 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="fixed inset-0 w-full h-full flex items-center justify-center p-6 bg-[#07091b] text-white">
-          <div className="w-full sm:max-w-md rounded-3xl crystal-surface border border-white/15 p-6 text-center space-y-4">
+        <div className="fixed inset-0 w-full h-full flex items-center justify-center p-6 bg-[#080a1c] text-white">
+          <div className="w-full sm:max-w-md border-y border-white/[0.12] py-6 text-center space-y-4">
             <h2 className="font-display text-lg font-bold">Terjadi Gangguan Koneksi</h2>
             <p className="text-xs text-slate-300 leading-relaxed break-words">
               {this.state.message || 'Muat ulang aplikasi untuk menyambungkan ulang sesi.'}
@@ -410,7 +410,7 @@ class AppErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white"
+              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white"
             >
               Muat Ulang JIVLAY
             </button>
@@ -435,7 +435,7 @@ export default function App() {
       <AppErrorBoundary>
         <Suspense
           fallback={
-            <div className="min-h-screen w-full bg-[#050817] flex items-center justify-center text-sm text-slate-300">
+            <div className="min-h-screen w-full bg-[#080a1c] flex items-center justify-center text-sm text-slate-300">
               Memuat Dasbor Admin JIVLAY...
             </div>
           }

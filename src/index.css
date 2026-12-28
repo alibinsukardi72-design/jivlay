@@ -125,67 +125,51 @@
   overflow-x: hidden;
 }
 
-/* Global Full-Bleed Aurora Rainbow System */
+/* Global Flat Single-Color Background (Facebook-style flat dark theme) */
 .aurora-global-bg {
   background-color: #080a1c;
-  background-image:
-    radial-gradient(ellipse 85% 60% at 8% 4%, rgba(59, 130, 246, 0.36), transparent 58%),
-    radial-gradient(ellipse 75% 55% at 88% 8%, rgba(6, 182, 212, 0.28), transparent 56%),
-    radial-gradient(ellipse 70% 55% at 20% 52%, rgba(16, 185, 129, 0.2), transparent 58%),
-    radial-gradient(ellipse 80% 60% at 78% 55%, rgba(139, 92, 246, 0.34), transparent 60%),
-    radial-gradient(ellipse 85% 60% at 35% 96%, rgba(236, 72, 153, 0.32), transparent 58%),
-    radial-gradient(ellipse 65% 50% at 92% 92%, rgba(245, 158, 11, 0.18), transparent 55%),
-    linear-gradient(145deg, #070b1e 0%, #0d0a24 48%, #150924 100%);
-  background-size: cover;
+  background-image: none;
 }
 
 .aurora-canvas {
-  background: transparent;
+  background: #080a1c;
 }
 
 .crystal-glass {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
 }
 
 .crystal-surface {
-  background: linear-gradient(
-    180deg,
-    rgba(13, 16, 38, 0.62) 0%,
-    rgba(17, 13, 42, 0.58) 100%
-  );
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: #080a1c;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
 }
 
 .aurora-border-glow {
-  border: 1px solid rgba(167, 139, 250, 0.38);
-  box-shadow:
-    0 10px 36px -12px rgba(59, 130, 246, 0.3),
-    0 0 0 1px rgba(236, 72, 153, 0.12) inset;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
 }
 
-/* Unified JIVLAY Pill Chrome (solid opaque dark purple matching theme) */
+/* Kept exclusively for Home topbar pill */
 .jivlay-pill {
   background: #180d30;
   border: 1px solid rgba(196, 181, 253, 0.32);
-  box-shadow:
-    0 8px 24px -8px rgba(7, 4, 24, 0.65),
-    0 0 0 1px rgba(168, 85, 247, 0.08) inset;
+  box-shadow: none;
   border-radius: 9999px;
 }
 
 .jivlay-pill-interactive {
   background: #180d30;
   border: 1px solid rgba(196, 181, 253, 0.32);
-  box-shadow:
-    0 8px 24px -8px rgba(7, 4, 24, 0.65),
-    0 0 0 1px rgba(168, 85, 247, 0.08) inset;
+  box-shadow: none;
   border-radius: 9999px;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .jivlay-pill-interactive:hover {
@@ -194,28 +178,29 @@
 }
 
 .jivlay-caption-pill {
-  background: rgba(24, 13, 48, 0.68);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(196, 181, 253, 0.26);
-  box-shadow: 0 8px 22px -8px rgba(7, 4, 24, 0.65);
-  border-radius: 18px;
+  background: rgba(8, 10, 28, 0.86);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 6px;
 }
 
 .aurora-cta {
-  background: linear-gradient(135deg, #2563eb 0%, #06b6d4 28%, #7c3aed 64%, #ec4899 100%);
-  box-shadow: 0 8px 24px -8px rgba(124, 58, 237, 0.58);
+  background: #6d28d9;
+  box-shadow: none;
 }
 
 .aurora-cta:hover {
-  filter: brightness(1.08);
+  background: #7c3aed;
+  filter: none;
 }
 
 .aurora-text {
-  background: linear-gradient(115deg, #7dd3fc 0%, #6ee7b7 32%, #c4b5fd 66%, #f9a8d4 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #f8fafc;
 }
 
 @layer utilities {

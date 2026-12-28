@@ -279,9 +279,9 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
         className="absolute inset-0 bg-black/65 transition-opacity"
       />
 
-      {/* TikTok-style Bottom Sheet */}
+      {/* Flat Bottom Sheet */}
       <div
-        className="relative w-full sm:max-w-lg rounded-t-[22px] bg-[#16161d] border-t border-white/10 text-white shadow-[0_-16px_48px_rgba(0,0,0,0.65)] pb-[calc(1.25rem+var(--safe-bottom,0px))] overflow-hidden"
+        className="relative w-full sm:max-w-lg bg-[#080a1c] border-t border-white/[0.15] text-white pb-[calc(1.25rem+var(--safe-bottom,0px))] overflow-hidden"
         style={{
           transform: dragY > 0 ? `translateY(${dragY}px)` : 'translateY(0)',
           transition: dragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -577,7 +577,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 placeholder="Tulis isi postingan baru..."
-                className="w-full rounded-xl bg-white/[0.07] border border-white/15 px-3.5 py-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-violet-400 resize-none"
+                className="w-full rounded-md bg-[#080a1c] border border-white/[0.18] px-3.5 py-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-violet-400 resize-none"
               />
               <p className="text-[11px] text-white/45 text-right">{editContent.length}/2000</p>
             </div>
@@ -585,14 +585,14 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
               <button
                 type="button"
                 onClick={() => setView('menu')}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white"
+                className="min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="min-h-[44px] rounded-xl bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-60 text-sm font-bold text-white flex items-center justify-center gap-2"
               >
                 {savingEdit && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Simpan</span>
@@ -640,7 +640,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
             <p className="text-xs text-white/65">
               Pilih alasan mengapa postingan ini melanggar panduan komunitas:
             </p>
-            <div className="divide-y divide-white/10 rounded-xl bg-white/[0.04] overflow-hidden">
+            <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
               {VIDEO_REPORT_REASONS.map((reason) => {
                 const active = selectedReason === reason;
                 return (
@@ -648,8 +648,8 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
                     key={reason}
                     type="button"
                     onClick={() => setSelectedReason(reason)}
-                    className={`w-full px-4 py-3 flex items-center justify-between text-left text-sm transition-colors ${
-                      active ? 'bg-rose-500/20 text-white font-semibold' : 'text-white/85 hover:bg-white/[0.06]'
+                    className={`w-full py-3 flex items-center justify-between text-left text-sm transition-colors ${
+                      active ? 'text-white font-semibold' : 'text-white/85 hover:bg-white/[0.04]'
                     }`}
                   >
                     <span>{reason}</span>
@@ -670,12 +670,12 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
               value={reportDetails}
               onChange={(e) => setReportDetails(e.target.value)}
               placeholder="Catatan tambahan (opsional)..."
-              className="w-full rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400 resize-none"
+              className="w-full rounded-md bg-[#080a1c] border border-white/[0.18] px-3.5 py-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400 resize-none"
             />
             <button
               type="submit"
               disabled={!selectedReason || submittingReport}
-              className="w-full min-h-[46px] rounded-xl bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-45 text-sm font-bold text-white flex items-center justify-center gap-2"
+              className="w-full min-h-[46px] rounded-md bg-[#fe2c55] hover:bg-[#e5234b] disabled:opacity-45 text-sm font-bold text-white flex items-center justify-center gap-2"
             >
               {submittingReport && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Kirim Laporan</span>
@@ -719,7 +719,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
         {/* Real Scannable QR Code View */}
         {view === 'qr' && (
           <div className="px-5 pt-3 pb-2 flex flex-col items-center gap-4 text-center">
-            <div className="p-4 rounded-2xl bg-white shadow-xl flex flex-col items-center gap-2">
+            <div className="p-3 bg-white flex flex-col items-center gap-2">
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
@@ -731,7 +731,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
                   <Loader2 className="w-7 h-7 animate-spin" />
                 </div>
               )}
-              <p className="text-xs font-bold text-slate-900 max-w-[210px] truncate">
+              <p className="text-xs font-bold text-slate-900 max-w-[210px] break-words">
                 {shareExcerpt}
               </p>
               <p className="text-[11px] text-slate-500">
@@ -742,7 +742,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold text-white flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-semibold text-white flex items-center justify-center gap-2"
               >
                 <Copy className="w-4 h-4" />
                 <span>Salin Tautan</span>
@@ -751,7 +751,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
                 type="button"
                 onClick={handleDownloadQr}
                 disabled={!qrDataUrl}
-                className="min-h-[44px] rounded-xl bg-white text-slate-900 hover:bg-white/90 disabled:opacity-50 text-sm font-bold flex items-center justify-center gap-2"
+                className="min-h-[44px] rounded-md bg-white text-slate-900 hover:bg-white/90 disabled:opacity-50 text-sm font-bold flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 <span>Unduh QR</span>

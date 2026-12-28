@@ -79,6 +79,7 @@ export const SettingsScreen: React.FC = () => {
   } = useApp();
   const lang = settings.language;
   const [searchQuery, setSearchQuery] = useState('');
+  const [langPickerOpen, setLangPickerOpen] = useState(false);
 
   const groups: {
     title: string;
@@ -261,70 +262,53 @@ export const SettingsScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={pickText(
-              lang,
-              'Cari pengaturan (privasi, kata sandi, 2FA, bahasa, panduan...)',
-              'Search settings (privacy, password, 2FA, language, guidelines...)',
-              'ابحث في الإعدادات (الخصوصية، كلمة المرور، اللغة...)'
-            )}
-            className="w-full min-h-[46px] ps-10 pe-4 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
-          />
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <div className="px-4 py-3 border-b border-white/[0.12]">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={pickText(
+                lang,
+                'Cari pengaturan (privasi, kata sandi, 2FA, bahasa, panduan...)',
+                'Search settings (privacy, password, 2FA, language, guidelines...)',
+                'ابحث في الإعدادات (الخصوصية، كلمة المرور، اللغة...)'
+              )}
+              className="w-full min-h-[42px] ps-9 pe-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+            />
+          </div>
         </div>
 
-        {/* Quick 3-Language Switcher (Indonesia / English / العربية) */}
-        <section className="rounded-2xl crystal-glass p-3.5 space-y-2.5 border border-violet-400/20">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-white flex items-center gap-2">
+        {/* Single Menu Row for Language Picker */}
+        <section className="border-b border-white/[0.12]">
+          <button
+            type="button"
+            onClick={() => setLangPickerOpen(true)}
+            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <Globe className="w-4 h-4 text-violet-300 shrink-0" />
-              <span>{pickText(lang, 'Bahasa Aplikasi', 'App Language', 'لغة التطبيق')}</span>
-            </p>
-            <span className="text-[11px] text-violet-200/90">
-              {lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'}
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { id: 'id' as const, label: 'Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
-                { id: 'en' as const, label: 'English', toast: 'App language switched to English' },
-                { id: 'ar' as const, label: 'العربية', toast: 'تم تغيير لغة التطبيق إلى العربية' },
-              ]
-            ).map((item) => {
-              const active = settings.language === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    updateSettings({ language: item.id, autoDetectLanguage: false });
-                    showToast(item.toast);
-                  }}
-                  className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold border transition-all ${
-                    active
-                      ? 'border-violet-400 bg-violet-500/30 text-white shadow-[0_0_16px_rgba(139,92,246,0.28)]'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white leading-snug">
+                  {pickText(lang, 'Bahasa Aplikasi', 'App Language', 'لغة التطبيق')}
+                </p>
+                <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                  {lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+          </button>
         </section>
 
         {filteredGroups.map((grp) => (
-          <section key={grp.title} className="space-y-2">
-            <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">
+          <section key={grp.title} className="border-b border-white/[0.12]">
+            <h2 className="px-4 pt-4 pb-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-400">
               {grp.title}
             </h2>
-            <div className="rounded-2xl crystal-glass divide-y divide-white/[0.07] overflow-hidden">
+            <div className="divide-y divide-white/[0.10] border-t border-white/[0.08]">
               {grp.items.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -332,14 +316,16 @@ export const SettingsScreen: React.FC = () => {
                     key={`${grp.title}-${item.screen}-${item.label}`}
                     type="button"
                     onClick={() => navigate({ screen: item.screen })}
-                    className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.05] text-left transition-colors"
+                    className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <Icon className="w-4 h-4 text-violet-300 shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate">{item.label}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-white leading-snug">{item.label}</p>
                         {item.subtitle && (
-                          <p className="text-[11px] text-slate-400 truncate">{item.subtitle}</p>
+                          <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                            {item.subtitle}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -351,15 +337,55 @@ export const SettingsScreen: React.FC = () => {
           </section>
         ))}
 
-        <button
-          type="button"
-          onClick={handleLogoutConfirm}
-          className="w-full min-h-[50px] rounded-2xl bg-rose-500/15 border border-rose-400/30 text-sm font-semibold text-rose-200 flex items-center justify-center gap-2 hover:bg-rose-500/20"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>{pickText(lang, 'Keluar Akun', 'Log Out')}</span>
-        </button>
+        <div className="border-b border-white/[0.12]">
+          <button
+            type="button"
+            onClick={handleLogoutConfirm}
+            className="w-full min-h-[54px] px-4 py-3 text-sm font-semibold text-rose-300 flex items-center gap-3 hover:bg-white/[0.03] text-left"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>{pickText(lang, 'Keluar Akun', 'Log Out')}</span>
+          </button>
+        </div>
       </div>
+
+      <ModalSheet
+        open={langPickerOpen}
+        title={pickText(lang, 'Pilih Bahasa Aplikasi', 'Choose App Language', 'اختر لغة التطبيق')}
+        onClose={() => setLangPickerOpen(false)}
+      >
+        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+          {(
+            [
+              { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
+              { id: 'en' as const, label: 'English', sub: 'EN · International', toast: 'App language switched to English' },
+              { id: 'ar' as const, label: 'العربية', sub: 'AR · RTL', toast: 'تم تغيير لغة التطبيق إلى العربية' },
+            ]
+          ).map((item) => {
+            const active = settings.language === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  updateSettings({ language: item.id, autoDetectLanguage: false });
+                  showToast(item.toast);
+                  setLangPickerOpen(false);
+                }}
+                className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] text-left"
+              >
+                <div>
+                  <p className={`text-sm font-semibold ${active ? 'text-violet-300' : 'text-white'}`}>
+                    {item.label}
+                  </p>
+                  <p className="text-[11px] text-slate-400">{item.sub}</p>
+                </div>
+                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </ModalSheet>
     </div>
   );
 };
@@ -392,11 +418,9 @@ export const SettingsOperationalModeScreen: React.FC = () => {
     return (
       <div className="relative w-full h-full overflow-hidden">
         <TopBar title="Akses Terbatas" subtitle="Halaman tidak tersedia" />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] flex items-center justify-center p-6">
-          <div className="max-w-sm rounded-2xl crystal-glass p-6 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-6 h-6 text-rose-300" />
-            </div>
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+53px)] flex items-center justify-center px-6 bg-[#080a1c]">
+          <div className="max-w-sm text-center space-y-3">
+            <ShieldAlert className="w-8 h-8 text-rose-300 mx-auto" />
             <h2 className="font-display text-base font-bold text-white">
               Halaman Tidak Tersedia
             </h2>
@@ -406,7 +430,7 @@ export const SettingsOperationalModeScreen: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-semibold text-white"
+              className="w-full min-h-[42px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
             >
               Kembali ke Pengaturan
             </button>
@@ -498,42 +522,36 @@ export const SettingsOperationalModeScreen: React.FC = () => {
         subtitle="Kontrol Transisi DEMO ↔ LIVE Production"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
         {/* Current Operational Banner */}
-        <section
-          className={`rounded-2xl p-4 border space-y-2.5 ${
-            isLive
-              ? 'border-emerald-400/35 bg-emerald-500/[0.10]'
-              : 'border-violet-400/35 bg-violet-500/[0.10]'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
+        <section className="border-b border-white/[0.12]">
+          <div className="px-4 py-3.5 flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-white">
               Status Aktif: {isLive ? 'LIVE / PRODUCTION MODE' : 'DEMO / SIMULATION MODE'}
             </span>
             <span
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                isLive ? 'bg-emerald-500/25 text-emerald-200' : 'bg-amber-500/25 text-amber-200'
+              className={`text-[11px] font-bold shrink-0 ${
+                isLive ? 'text-emerald-300' : 'text-amber-300'
               }`}
             >
               {isLive ? 'OPERASIONAL' : 'TERISOLASI'}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-200 pt-1">
-            <div className="rounded-xl bg-black/25 px-3 py-2">
-              <p className="text-slate-400">Sumber Lokasi GPS</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.12] border-t border-white/[0.10] text-xs">
+            <div className="px-4 py-3">
+              <p className="text-slate-400 text-[11px]">Sumber Lokasi GPS</p>
               <p className="font-semibold text-white mt-0.5">
                 {isLive ? 'GPS Perangkat Nyata' : 'Rute Simulasi Virtual'}
               </p>
             </div>
-            <div className="rounded-xl bg-black/25 px-3 py-2">
-              <p className="text-slate-400">Status Saldo &amp; Pembayaran</p>
+            <div className="px-4 py-3">
+              <p className="text-slate-400 text-[11px]">Status Saldo &amp; Pembayaran</p>
               <p className="font-semibold text-white mt-0.5">
                 {isLive ? 'Siap Operasional (LIVE_READY)' : 'Tanpa Potong Saldo (NO_CHARGE)'}
               </p>
             </div>
-            <div className="rounded-xl bg-black/25 px-3 py-2">
-              <p className="text-slate-400">Kirim ke Antrean Nyata</p>
+            <div className="px-4 py-3">
+              <p className="text-slate-400 text-[11px]">Kirim ke Antrean Nyata</p>
               <p className="font-semibold text-white mt-0.5">
                 {isLive ? 'Aktif (Operasional)' : 'Diblokir (Tidak Terkirim)'}
               </p>
@@ -542,17 +560,19 @@ export const SettingsOperationalModeScreen: React.FC = () => {
         </section>
 
         {/* Role Access Control */}
-        <section className="rounded-2xl crystal-glass p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-blue-300" />
-            <h2 className="font-display text-sm font-bold text-white">
-              Hak Akses Peran Pengujian
-            </h2>
+        <section className="border-b border-white/[0.12]">
+          <div className="px-4 pt-4 pb-2 space-y-1">
+            <div className="flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-blue-300" />
+              <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
+                Hak Akses Peran Pengujian
+              </h2>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Pilih peran untuk menguji pembatasan akses. Jika memilih <strong>Pelanggan Biasa</strong>, seluruh akses simulator dan tombol DEMO akan dinonaktifkan dari antarmuka pelanggan.
+            </p>
           </div>
-          <p className="text-xs text-slate-300">
-            Pilih peran untuk menguji pembatasan akses. Jika memilih <strong>Pelanggan Biasa</strong>, seluruh akses simulator dan tombol DEMO akan dinonaktifkan dari antarmuka pelanggan.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
             {roleOptions.map((r) => {
               const active = userRole === r.id;
               return (
@@ -560,14 +580,15 @@ export const SettingsOperationalModeScreen: React.FC = () => {
                   key={r.id}
                   type="button"
                   onClick={() => setUserRole(r.id)}
-                  className={`p-3 rounded-xl border text-left transition-all ${
-                    active
-                      ? 'border-violet-400 bg-violet-500/20 text-white'
-                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
-                  }`}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
                 >
-                  <p className="text-xs font-bold">{r.label}</p>
-                  <p className="text-[11px] text-slate-400 mt-1">{r.desc}</p>
+                  <div>
+                    <p className={`text-xs font-bold ${active ? 'text-violet-300' : 'text-white'}`}>
+                      {r.label}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{r.desc}</p>
+                  </div>
+                  {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
                 </button>
               );
             })}
@@ -575,22 +596,21 @@ export const SettingsOperationalModeScreen: React.FC = () => {
         </section>
 
         {/* Production Readiness Checklist & Real GPS Probe */}
-        <section className="rounded-2xl crystal-glass p-4 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="border-b border-white/[0.12]">
+          <div className="px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-300" />
-              <h2 className="font-display text-sm font-bold text-white">
+              <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
                 Syarat Aktivasi LIVE Production
               </h2>
             </div>
-            <span className="text-[11px] font-mono-num text-violet-300">
+            <span className="text-[11px] font-mono-num text-violet-300 font-semibold">
               {Object.values(readinessChecks).filter(Boolean).length}/4 Terverifikasi
             </span>
           </div>
 
-          {/* Live Device GPS Test */}
-          <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5 min-w-0">
+          <div className="px-4 py-3 border-t border-white/[0.10] flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0 flex-1">
               <p className="text-xs font-semibold text-white flex items-center gap-1.5">
                 <Crosshair className="w-3.5 h-3.5 text-emerald-300" />
                 <span>Pengujian GPS Perangkat Nyata</span>
@@ -605,23 +625,23 @@ export const SettingsOperationalModeScreen: React.FC = () => {
               type="button"
               onClick={handleProbeGps}
               disabled={gpsPending}
-              className="min-h-[38px] px-3.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30"
+              className="min-h-[38px] px-3.5 rounded-md border border-emerald-400/50 text-xs font-semibold text-emerald-200 hover:bg-white/[0.04]"
             >
               {gpsPending ? 'Mengambil GPS...' : 'Ambil & Verifikasi GPS'}
             </button>
           </div>
 
-          <div className="divide-y divide-white/[0.08] rounded-xl bg-white/[0.03] border border-white/10">
+          <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
             {readinessItems.map((item) => {
               const checked = readinessChecks[item.key];
               return (
-                <div key={item.key} className="p-3.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5">
+                <div key={item.key} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 leading-snug">
                       {checked && <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />}
                       <span>{item.title}</span>
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{item.desc}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">{item.desc}</p>
                   </div>
                   <button
                     type="button"
@@ -645,17 +665,19 @@ export const SettingsOperationalModeScreen: React.FC = () => {
         </section>
 
         {/* Mode Transition Buttons */}
-        <section className="rounded-2xl crystal-glass p-4 space-y-3">
-          <h2 className="font-display text-sm font-bold text-white">Transisi Mode Layanan</h2>
+        <section className="px-4 py-4 space-y-2.5 border-b border-white/[0.12]">
+          <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
+            Transisi Mode Layanan
+          </h2>
 
           {!isLive ? (
             <button
               type="button"
               onClick={handleActivateLive}
-              className={`w-full min-h-[48px] rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+              className={`w-full min-h-[44px] rounded-md text-sm font-bold flex items-center justify-center gap-2 ${
                 readinessDone
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                  : 'bg-white/10 border border-white/15 text-slate-300'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  : 'border border-white/[0.18] text-slate-300'
               }`}
             >
               <Power className="w-4 h-4" />
@@ -669,7 +691,7 @@ export const SettingsOperationalModeScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleReenableDemo}
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-bold flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2"
             >
               <Power className="w-4 h-4" />
               <span>Aktifkan Kembali Mode Simulasi (DEMO)</span>
@@ -679,14 +701,14 @@ export const SettingsOperationalModeScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate({ screen: 'mobility-pickup-sim' })}
-            className="w-full min-h-[46px] rounded-xl crystal-glass text-xs sm:text-sm font-semibold text-violet-200 hover:bg-white/[0.08] flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] rounded-md border border-white/[0.16] text-xs sm:text-sm font-semibold text-violet-200 hover:bg-white/[0.04] flex items-center justify-center gap-2"
           >
             <Navigation className="w-4 h-4 text-pink-300" />
             <span>Buka Simulator 3D Penjemputan (Lingkungan Admin)</span>
           </button>
           <a
             href="/admin/videos"
-            className="w-full min-h-[46px] rounded-xl crystal-glass text-xs sm:text-sm font-semibold text-pink-200 hover:bg-white/[0.08] flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] rounded-md border border-white/[0.16] text-xs sm:text-sm font-semibold text-pink-200 hover:bg-white/[0.04] flex items-center justify-center gap-2"
           >
             <ShieldAlert className="w-4 h-4 text-pink-300" />
             <span>Kelola Moderasi di Dashboard Admin (/admin)</span>
@@ -694,43 +716,45 @@ export const SettingsOperationalModeScreen: React.FC = () => {
         </section>
 
         {/* Partition & 5 Logistics Services Summary */}
-        <section className="rounded-2xl crystal-glass p-4 space-y-3">
-          <div className="flex items-center gap-2">
+        <section className="border-b border-white/[0.12]">
+          <div className="px-4 pt-4 pb-2 flex items-center gap-2">
             <Database className="w-4 h-4 text-pink-300" />
-            <h2 className="font-display text-sm font-bold text-white">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
               Isolasi Transaksi &amp; Kesiapan 5 Layanan Logistik
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 p-3">
-              <p className="text-slate-300">Partisi Operasional LIVE</p>
-              <p className="font-mono-num text-lg font-bold text-emerald-200 mt-0.5">
-                {liveTotalCount} transaksi
+          <div className="grid grid-cols-2 divide-x divide-white/[0.12] border-y border-white/[0.10] text-xs">
+            <div className="px-4 py-3.5">
+              <p className="text-slate-400">Partisi Operasional LIVE</p>
+              <p className="font-mono-num text-xl font-bold text-emerald-300 mt-0.5">
+                {liveTotalCount}
               </p>
+              <p className="text-[11px] text-slate-400">transaksi</p>
             </div>
-            <div className="rounded-xl bg-violet-500/10 border border-violet-400/25 p-3">
-              <p className="text-slate-300">Partisi Simulasi DEMO</p>
-              <p className="font-mono-num text-lg font-bold text-violet-200 mt-0.5">
-                {demoTotalCount} transaksi
+            <div className="px-4 py-3.5">
+              <p className="text-slate-400">Partisi Simulasi DEMO</p>
+              <p className="font-mono-num text-xl font-bold text-violet-300 mt-0.5">
+                {demoTotalCount}
               </p>
+              <p className="text-[11px] text-slate-400">transaksi</p>
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="divide-y divide-white/[0.10]">
             {Object.values(LOGISTICS_SERVICES).map((srv) => (
               <div
                 key={srv.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.04] text-xs"
+                className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <Truck className="w-4 h-4 text-blue-300 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{srv.brandTitle}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{srv.capacityLabel}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-white leading-snug">{srv.brandTitle}</p>
+                    <p className="text-[11px] text-slate-400 leading-snug">{srv.capacityLabel}</p>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-semibold text-slate-200 shrink-0">
+                <span className="text-[10px] font-semibold text-slate-300 shrink-0">
                   {isLive ? 'LIVE + Admin Sim' : 'DEMO + LIVE Ready'}
                 </span>
               </div>
@@ -748,9 +772,9 @@ const ToggleRow: React.FC<{
   value: boolean;
   onChange: (next: boolean) => void;
 }> = ({ label, description, value, onChange }) => (
-  <div className="p-4 flex items-center justify-between gap-4">
-    <div className="min-w-0">
-      <p className="text-sm font-medium text-white">{label}</p>
+  <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-medium text-white leading-snug">{label}</p>
       <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{description}</p>
     </div>
     <button
@@ -759,7 +783,7 @@ const ToggleRow: React.FC<{
       aria-checked={value}
       onClick={() => onChange(!value)}
       className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${
-        value ? 'bg-violet-500' : 'bg-white/15'
+        value ? 'bg-violet-600' : 'bg-white/15'
       }`}
     >
       <div
@@ -778,30 +802,50 @@ const AudienceSelectorRow: React.FC<{
   value: PrivacyAudience;
   onChange: (next: PrivacyAudience) => void;
 }> = ({ lang, label, description, value, onChange }) => {
+  const [open, setOpen] = useState(false);
   const options: PrivacyAudience[] = ['everyone', 'followers', 'friends', 'none'];
   return (
-    <div className="p-4 space-y-2.5">
-      <div>
-        <p className="text-sm font-medium text-white">{label}</p>
-        <p className="text-xs text-slate-400 mt-0.5">{description}</p>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {options.map((opt) => (
-          <button
-            key={opt}
-            type="button"
-            onClick={() => onChange(opt)}
-            className={`min-h-[38px] px-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
-              value === opt
-                ? 'aurora-cta text-white font-semibold'
-                : 'bg-white/[0.06] border border-white/10 text-slate-300 hover:bg-white/[0.1]'
-            }`}
-          >
-            {formatAudienceLabel(lang, opt)}
-          </button>
-        ))}
-      </div>
-    </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-white leading-snug">{label}</p>
+          <p className="text-xs text-slate-400 mt-0.5 leading-snug">{description}</p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-xs font-semibold text-violet-300">
+            {formatAudienceLabel(lang, value)}
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-500" />
+        </div>
+      </button>
+      <ModalSheet open={open} title={label} onClose={() => setOpen(false)}>
+        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+          {options.map((opt) => {
+            const active = value === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => {
+                  onChange(opt);
+                  setOpen(false);
+                }}
+                className="w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04]"
+              >
+                <span className={`text-sm font-medium ${active ? 'text-violet-300' : 'text-white'}`}>
+                  {formatAudienceLabel(lang, opt)}
+                </span>
+                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </ModalSheet>
+    </>
   );
 };
 
@@ -891,6 +935,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
   // Live clock for Language & Region preview
   const [nowClock, setNowClock] = useState(() => new Date());
+  const [subLangPickerOpen, setSubLangPickerOpen] = useState(false);
 
   // Storage usage breakdown
   const [storageInfo, setStorageInfo] = useState({
@@ -969,13 +1014,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
         title={titleMap[screen] ?? pickText(lang, 'Pengaturan', 'Settings')}
         subtitle={pickText(lang, 'JIVLAY · Pengaturan Akun', 'JIVLAY · Account Settings')}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-5 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
         {/* 1. ACCOUNT SETTINGS */}
         {screen === 'settings-account' && (
-          <div className="space-y-5">
-            <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-3.5">
+          <div>
+            <section className="px-4 py-4 space-y-3.5 border-b border-white/[0.12]">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-bold text-white">
+                <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
                   {pickText(lang, 'Informasi Pribadi & Kontak', 'Personal Information & Contact')}
                 </h2>
                 <span className="text-[11px] font-semibold text-violet-300">
@@ -992,7 +1037,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     type="text"
                     value={acctName}
                     onChange={(e) => setAcctName(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1001,7 +1046,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     type="text"
                     value={acctUsername}
                     onChange={(e) => setAcctUsername(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1010,7 +1055,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     type="email"
                     value={acctEmail}
                     onChange={(e) => setAcctEmail(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1021,7 +1066,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     type="tel"
                     value={acctPhone}
                     onChange={(e) => setAcctPhone(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                   />
                 </div>
                 <div className="space-y-1 sm:col-span-2">
@@ -1032,7 +1077,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     type="date"
                     value={acctDob}
                     onChange={(e) => setAcctDob(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                   />
                 </div>
               </div>
@@ -1048,35 +1093,35 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     dateOfBirth: acctDob,
                   })
                 }
-                className="w-full min-h-[46px] rounded-xl aurora-cta text-white text-sm font-semibold"
+                className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold"
               >
                 {pickText(lang, 'Simpan Informasi Pribadi', 'Save Personal Information')}
               </button>
             </section>
 
             {/* Account Shortcuts */}
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'settings-password' })}
-                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left"
               >
-                <div className="flex items-center gap-3">
-                  <KeyRound className="w-4 h-4 text-violet-300" />
-                  <span className="text-sm font-medium text-white">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <KeyRound className="w-4 h-4 text-violet-300 shrink-0" />
+                  <span className="text-sm font-medium text-white leading-snug">
                     {pickText(lang, 'Ubah Kata Sandi', 'Change Password')}
                   </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'settings-security' })}
-                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left"
               >
-                <div className="flex items-center gap-3">
-                  <Shield className="w-4 h-4 text-blue-300" />
-                  <span className="text-sm font-medium text-white">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <Shield className="w-4 h-4 text-blue-300 shrink-0" />
+                  <span className="text-sm font-medium text-white leading-snug">
                     {pickText(
                       lang,
                       'Keamanan Akun, Perangkat & Riwayat Login',
@@ -1084,20 +1129,20 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     )}
                   </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => setVerifyOpen(true)}
-                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left"
               >
-                <div className="flex items-center gap-3">
-                  <BadgeCheck className="w-4 h-4 text-cyan-300" />
-                  <div>
-                    <p className="text-sm font-medium text-white">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <BadgeCheck className="w-4 h-4 text-cyan-300 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-white leading-snug">
                       {pickText(lang, 'Verifikasi Akun', 'Account Verification')}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-400 leading-snug">
                       {verificationRequest.status === 'pending'
                         ? pickText(lang, 'Status: Sedang Ditinjau', 'Status: Pending Review')
                         : verificationRequest.status === 'verified'
@@ -1106,20 +1151,20 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={downloadPersonalDataJson}
-                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left"
               >
-                <div className="flex items-center gap-3">
-                  <Download className="w-4 h-4 text-emerald-300" />
-                  <div>
-                    <p className="text-sm font-medium text-white">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <Download className="w-4 h-4 text-emerald-300 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-white leading-snug">
                       {pickText(lang, 'Unduh Data Pribadi (.JSON)', 'Download Personal Data (.JSON)')}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-400 leading-snug">
                       {pickText(
                         lang,
                         'Ekspor profil, pengaturan, postingan & riwayat',
@@ -1128,36 +1173,36 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
             </section>
 
             {/* Devices & Login History Preview inside Account */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
+            <section className="border-b border-white/[0.12]">
+              <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
                   <Laptop className="w-4 h-4 text-blue-300" />
                   <span>{pickText(lang, 'Kelola Perangkat & Riwayat Login', 'Devices & Login History')}</span>
                 </h3>
                 <button
                   type="button"
                   onClick={logoutOtherDevices}
-                  className="text-xs font-semibold text-pink-300 hover:text-white"
+                  className="text-xs font-semibold text-pink-300 hover:text-white shrink-0"
                 >
-                  {pickText(lang, 'Keluar Perangkat Lain', 'Log Out Other Devices')}
+                  {pickText(lang, 'Keluar Perangkat Lain', 'Log Out Others')}
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
                 {deviceSessions.map((sess) => (
                   <div
                     key={sess.id}
-                    className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-2"
+                    className="px-4 py-3 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-white leading-snug">
                         {sess.deviceName} {sess.isCurrent ? `(${pickText(lang, 'Perangkat Ini', 'This Device')})` : ''}
                       </p>
-                      <p className="text-[11px] text-slate-400 truncate">
+                      <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
                         {sess.platform} · {sess.location} · {sess.lastActive}
                       </p>
                     </div>
@@ -1165,7 +1210,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       <button
                         type="button"
                         onClick={() => revokeDeviceSession(sess.id)}
-                        className="min-h-[34px] px-2.5 rounded-lg bg-rose-500/20 text-[11px] font-semibold text-rose-200 shrink-0"
+                        className="min-h-[34px] px-2.5 rounded-md border border-rose-400/40 text-[11px] font-semibold text-rose-200 shrink-0"
                       >
                         {pickText(lang, 'Keluar', 'Revoke')}
                       </button>
@@ -1173,24 +1218,24 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   </div>
                 ))}
               </div>
-              <div className="pt-2 border-t border-white/[0.08] space-y-1.5">
+              <div className="px-4 py-3 border-t border-white/[0.10] space-y-1.5">
                 <p className="text-[11px] font-semibold text-slate-400">
                   {pickText(lang, 'Riwayat Login Terbaru', 'Recent Login History')}
                 </p>
                 {loginHistory.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between text-[11px] text-slate-300">
-                    <span className="truncate">
+                  <div key={item.id} className="flex items-start justify-between gap-2 text-[11px] text-slate-300">
+                    <span className="min-w-0 flex-1 leading-snug">
                       {item.deviceName} · {item.location} ({item.ipLabel})
                     </span>
-                    <span className="text-emerald-300 shrink-0 ml-2">{item.timestamp}</span>
+                    <span className="text-emerald-300 shrink-0">{item.timestamp}</span>
                   </div>
                 ))}
               </div>
             </section>
 
             {/* Deactivate / Permanent Delete */}
-            <section className="rounded-2xl border border-rose-400/25 bg-rose-500/[0.07] p-4 space-y-3">
-              <h3 className="font-display text-sm font-bold text-rose-200">
+            <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-rose-300">
                 {pickText(lang, 'Penonaktifan & Penghapusan Akun', 'Account Deactivation & Deletion')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1211,7 +1256,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       },
                     })
                   }
-                  className="min-h-[44px] px-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-amber-200"
+                  className="min-h-[42px] px-3 rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-amber-200"
                 >
                   {pickText(lang, 'Nonaktifkan Akun Sementara', 'Deactivate Account')}
                 </button>
@@ -1221,7 +1266,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     setDeleteConfirmText('');
                     setDeleteModalOpen(true);
                   }}
-                  className="min-h-[44px] px-3 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-xs font-semibold text-rose-100 flex items-center justify-center gap-1.5"
+                  className="min-h-[42px] px-3 rounded-md border border-rose-400/50 hover:bg-rose-500/10 text-xs font-semibold text-rose-200 flex items-center justify-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{pickText(lang, 'Hapus Akun Permanen', 'Delete Account Permanently')}</span>
@@ -1233,8 +1278,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 2. PRIVACY */}
         {screen === 'settings-privacy' && (
-          <div className="space-y-5">
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+          <div>
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Akun Privat / Publik', 'Private Account')}
                 description={pickText(
@@ -1347,7 +1392,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Activity & Watch History */}
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Sembunyikan Status Aktif', 'Hide Active Status')}
                 description={pickText(
@@ -1368,7 +1413,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 value={settings.saveWatchHistory}
                 onChange={(v) => updateSettings({ saveWatchHistory: v })}
               />
-              <div className="p-4 flex items-center justify-between gap-3">
+              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-white">
                     {pickText(lang, 'Bersihkan Riwayat Tontonan', 'Clear Watch History')}
@@ -1380,7 +1425,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 <button
                   type="button"
                   onClick={clearWatchHistory}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white"
+                  className="min-h-[36px] px-3.5 rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-white shrink-0"
                 >
                   {pickText(lang, 'Hapus Riwayat', 'Clear')}
                 </button>
@@ -1388,22 +1433,24 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Hide Videos / Block / Restrict Accounts */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <h3 className="font-display text-sm font-bold text-white">
-                {pickText(
-                  lang,
-                  'Sembunyikan Video, Blokir & Batasi Akun',
-                  'Hide Videos, Block & Restrict Accounts'
-                )}
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {pickText(
-                  lang,
-                  'Perubahan di bawah langsung menyaring feed Beranda, daftar Video, komentar, serta pesan masuk Anda.',
-                  'Changes below immediately filter your Home feed, Video stream, comments, and direct messages.'
-                )}
-              </p>
-              <div className="space-y-2.5">
+            <section className="border-b border-white/[0.12]">
+              <div className="px-4 pt-4 pb-2 space-y-1">
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
+                  {pickText(
+                    lang,
+                    'Sembunyikan Video, Blokir & Batasi Akun',
+                    'Hide Videos, Block & Restrict Accounts'
+                  )}
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {pickText(
+                    lang,
+                    'Perubahan di bawah langsung menyaring feed Beranda, daftar Video, komentar, serta pesan masuk Anda.',
+                    'Changes below immediately filter your Home feed, Video stream, comments, and direct messages.'
+                  )}
+                </p>
+              </div>
+              <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
                 {peerUsers.map((peer) => {
                   const isBlocked = settings.blockedUserIds.includes(peer.id);
                   const isRestricted = settings.restrictedUserIds.includes(peer.id);
@@ -1411,10 +1458,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   return (
                     <div
                       key={peer.id}
-                      className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-white leading-snug">
                           {peer.name} (@{peer.username})
                         </p>
                         <p className="text-[11px] text-slate-400">
@@ -1431,10 +1478,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         <button
                           type="button"
                           onClick={() => toggleHiddenVideoUser(peer.id)}
-                          className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
+                          className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
                             isVideoHidden
-                              ? 'bg-violet-500/30 border border-violet-400 text-white'
-                              : 'bg-white/[0.07] text-slate-300'
+                              ? 'border-violet-400 text-violet-200'
+                              : 'border-white/[0.16] text-slate-300'
                           }`}
                         >
                           <EyeOff className="w-3 h-3" />
@@ -1449,10 +1496,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                           onClick={() =>
                             isRestricted ? unrestrictUser(peer.id) : restrictUser(peer.id)
                           }
-                          className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
+                          className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
                             isRestricted
-                              ? 'bg-amber-500/30 border border-amber-400 text-amber-100'
-                              : 'bg-white/[0.07] text-slate-300'
+                              ? 'border-amber-400 text-amber-200'
+                              : 'border-white/[0.16] text-slate-300'
                           }`}
                         >
                           <UserMinus className="w-3 h-3" />
@@ -1465,10 +1512,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         <button
                           type="button"
                           onClick={() => (isBlocked ? unblockUser(peer.id) : blockUser(peer.id))}
-                          className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 ${
+                          className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
                             isBlocked
-                              ? 'bg-rose-500/30 border border-rose-400 text-rose-100'
-                              : 'bg-white/[0.07] text-rose-200'
+                              ? 'border-rose-400 text-rose-200'
+                              : 'border-white/[0.16] text-rose-200'
                           }`}
                         >
                           <UserX className="w-3 h-3" />
@@ -1489,13 +1536,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 3. SECURITY */}
         {screen === 'settings-security' && (
-          <div className="space-y-5">
-            {/* Security Checkup Card */}
-            <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-3 border border-blue-400/25">
+          <div>
+            {/* Security Checkup Section */}
+            <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-300" />
-                  <h2 className="font-display text-sm font-bold text-white">
+                  <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-200">
                     {pickText(lang, 'Pemeriksaan Keamanan Akun', 'Security Checkup')}
                   </h2>
                 </div>
@@ -1503,13 +1550,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   {securityScore}%
                 </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="w-full h-1.5 bg-white/10 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-blue-400 via-violet-400 to-emerald-400 transition-all"
+                  className="h-full bg-emerald-500 transition-all"
                   style={{ width: `${securityScore}%` }}
                 />
               </div>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-slate-300 leading-relaxed">
                 {securityScore >= 90
                   ? pickText(
                       lang,
@@ -1525,14 +1572,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <button
                 type="button"
                 onClick={() => setCheckupOpen(true)}
-                className="w-full min-h-[44px] rounded-xl aurora-cta text-xs font-semibold text-white"
+                className="w-full min-h-[42px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white"
               >
                 {pickText(lang, 'Jalankan Pemeriksaan Keamanan Interaktif', 'Run Interactive Security Checkup')}
               </button>
             </section>
 
             {/* 2FA & Alerts */}
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Autentikasi Dua Faktor (2FA)', 'Two-Factor Authentication (2FA)')}
                 description={pickText(
@@ -1547,11 +1594,11 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 }}
               />
               {settings.twoFactorUiEnabled && (
-                <div className="p-4 space-y-3 bg-white/[0.02]">
+                <div className="px-4 py-3.5 space-y-2.5">
                   <p className="text-xs font-semibold text-slate-300">
                     {pickText(lang, 'Metode Verifikasi 2FA', '2FA Verification Method')}
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="divide-y divide-white/[0.08] border-y border-white/[0.10]">
                     {[
                       { id: 'whatsapp_fonnte' as const, label: 'WhatsApp OTP' },
                       { id: 'authenticator' as const, label: 'Authenticator App' },
@@ -1561,22 +1608,23 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         key={m.id}
                         type="button"
                         onClick={() => setupTwoFactorAuth(true, m.id)}
-                        className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold ${
-                          settings.twoFactorMethod === m.id
-                            ? 'aurora-cta text-white'
-                            : 'bg-white/[0.06] border border-white/10 text-slate-300'
-                        }`}
+                        className="w-full min-h-[42px] px-1 flex items-center justify-between text-xs font-semibold"
                       >
-                        {m.label}
+                        <span className={settings.twoFactorMethod === m.id ? 'text-violet-300' : 'text-slate-300'}>
+                          {m.label}
+                        </span>
+                        {settings.twoFactorMethod === m.id && (
+                          <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />
+                        )}
                       </button>
                     ))}
                   </div>
                   {backupCodes.length > 0 && (
-                    <div className="rounded-xl bg-black/30 border border-white/10 p-3 space-y-1">
-                      <p className="text-[11px] font-semibold text-emerald-200">
+                    <div className="border-l-2 border-emerald-400 pl-3 py-1 space-y-1">
+                      <p className="text-[11px] font-semibold text-emerald-300">
                         {pickText(lang, 'Kode Cadangan Darurat (Simpan Aman):', 'Emergency Backup Codes:')}
                       </p>
-                      <p className="font-mono-num text-xs text-white">
+                      <p className="font-mono-num text-xs text-white break-words">
                         {backupCodes.join(' · ')}
                       </p>
                     </div>
@@ -1596,8 +1644,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Recovery Contacts */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <h3 className="font-display text-sm font-bold text-white">
+            <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
                 {pickText(lang, 'Email & Nomor Pemulihan Keamanan', 'Recovery Email & Phone')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1606,14 +1654,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   value={recoveryEmailInput}
                   onChange={(e) => setRecoveryEmailInput(e.target.value)}
                   placeholder="recovery@email.com"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
                 <input
                   type="tel"
                   value={recoveryPhoneInput}
                   onChange={(e) => setRecoveryPhoneInput(e.target.value)}
                   placeholder="0812xxxxxxxx"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
               </div>
               <button
@@ -1627,50 +1675,50 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     pickText(lang, 'Kontak pemulihan diperbarui', 'Recovery contacts saved')
                   );
                 }}
-                className="min-h-[42px] px-4 rounded-xl bg-white/[0.09] hover:bg-white/[0.15] text-xs font-semibold text-white"
+                className="min-h-[40px] px-4 rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-white"
               >
                 {pickText(lang, 'Simpan Kontak Pemulihan', 'Save Recovery Contacts')}
               </button>
             </section>
 
             {/* Active Sessions & Logout All */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
+            <section className="border-b border-white/[0.12]">
+              <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-pink-300" />
                   <span>{pickText(lang, 'Sesi Aktif & Riwayat Perangkat', 'Active Sessions & Device History')}</span>
                 </h3>
                 <button
                   type="button"
                   onClick={logoutOtherDevices}
-                  className="text-xs font-semibold text-rose-300 hover:text-white"
+                  className="text-xs font-semibold text-rose-300 hover:text-white shrink-0"
                 >
                   {pickText(lang, 'Keluar Semua Perangkat Lain', 'Log Out Other Devices')}
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
                 {deviceSessions.map((sess) => (
                   <div
                     key={sess.id}
-                    className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-3"
+                    className="px-4 py-3 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-white leading-snug">
                         {sess.deviceName}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
                         {sess.platform} · {sess.location} · {sess.lastActive}
                       </p>
                     </div>
                     {sess.isCurrent ? (
-                      <span className="px-2 py-1 rounded-lg bg-emerald-500/20 text-[10px] font-bold text-emerald-200 shrink-0">
+                      <span className="text-[11px] font-bold text-emerald-300 shrink-0">
                         {pickText(lang, 'Aktif', 'Current')}
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => revokeDeviceSession(sess.id)}
-                        className="min-h-[34px] px-3 rounded-lg bg-rose-500/20 text-[11px] font-semibold text-rose-100 shrink-0"
+                        className="min-h-[34px] px-3 rounded-md border border-rose-400/40 text-[11px] font-semibold text-rose-200 shrink-0"
                       >
                         {pickText(lang, 'Hentikan', 'Terminate')}
                       </button>
@@ -1678,13 +1726,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   </div>
                 ))}
               </div>
-              <div className="pt-2 border-t border-white/[0.08] space-y-1.5">
+              <div className="px-4 py-3 border-t border-white/[0.10] space-y-1.5">
                 {loginHistory.map((h) => (
-                  <div key={h.id} className="flex items-center justify-between text-[11px] text-slate-300">
-                    <span className="truncate">
+                  <div key={h.id} className="flex items-start justify-between gap-2 text-[11px] text-slate-300">
+                    <span className="min-w-0 flex-1 leading-snug">
                       {h.deviceName} · {h.method} ({h.ipLabel})
                     </span>
-                    <span className="text-slate-400 shrink-0 ml-2">{h.timestamp}</span>
+                    <span className="text-slate-400 shrink-0">{h.timestamp}</span>
                   </div>
                 ))}
               </div>
@@ -1693,9 +1741,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-password' })}
-              className="w-full min-h-[46px] rounded-xl crystal-glass text-sm font-semibold text-white"
+              className="w-full min-h-[52px] px-4 flex items-center justify-between border-b border-white/[0.12] hover:bg-white/[0.03] text-sm font-medium text-white text-left"
             >
-              {pickText(lang, 'Ganti Kata Sandi Akun', 'Change Account Password')}
+              <span>{pickText(lang, 'Ganti Kata Sandi Akun', 'Change Account Password')}</span>
+              <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
             </button>
           </div>
         )}
@@ -1726,9 +1775,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 goBack();
               }
             }}
-            className="space-y-4"
+            className="px-4 py-4 space-y-4"
           >
-            <div className="rounded-2xl crystal-glass p-4 space-y-3">
+            <div className="space-y-3">
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">
                   {pickText(lang, 'Kata Sandi Saat Ini', 'Current Password')}
@@ -1737,7 +1786,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   type="password"
                   value={oldPass}
                   onChange={(e) => setOldPass(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
               </div>
               <div className="space-y-1">
@@ -1748,7 +1797,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   type="password"
                   value={newPass}
                   onChange={(e) => setNewPass(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
               </div>
               <div className="space-y-1">
@@ -1759,14 +1808,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   type="password"
                   value={confirmPass}
                   onChange={(e) => setConfirmPass(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={passPending}
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold disabled:opacity-60"
+              className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold disabled:opacity-60"
             >
               {passPending
                 ? pickText(lang, 'Memproses...', 'Updating...')
@@ -1777,14 +1826,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 4. NOTIFICATIONS (VOICE ALERT + 11 SEPARATE SWITCHES) */}
         {screen === 'settings-notifications' && (
-          <div className="space-y-4">
-            <section className="rounded-2xl crystal-glass p-4 space-y-3 border border-cyan-400/25">
+          <div>
+            <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
               <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-white leading-snug">
                     {pickText(lang, 'Suara Notifikasi JIVLAY', 'JIVLAY Voice Alert', 'صوت إشعار JIVLAY')}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
                     {pickText(
                       lang,
                       'Panggilan singkat satu kata "JIVLAY" tanpa musik saat ada pesanan atau pembaruan penting.',
@@ -1799,7 +1848,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   aria-checked={settings.notifVoiceEnabled}
                   onClick={() => updateSettings({ notifVoiceEnabled: !settings.notifVoiceEnabled })}
                   className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${
-                    settings.notifVoiceEnabled ? 'bg-cyan-500' : 'bg-white/15'
+                    settings.notifVoiceEnabled ? 'bg-cyan-600' : 'bg-white/15'
                   }`}
                 >
                   <div
@@ -1812,32 +1861,30 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
               {settings.notifVoiceEnabled && (
                 <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="divide-y divide-white/[0.08]">
                     <button
                       type="button"
-                      onClick={() => {
-                        updateSettings({ notifVoiceGender: 'male' });
-                      }}
-                      className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
-                        settings.notifVoiceGender === 'male'
-                          ? 'border-cyan-300 bg-cyan-500/20 text-white'
-                          : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
-                      }`}
+                      onClick={() => updateSettings({ notifVoiceGender: 'male' })}
+                      className="w-full min-h-[42px] px-1 flex items-center justify-between text-xs font-semibold"
                     >
-                      {pickText(lang, 'Suara Laki-laki Sopan', 'Polite Male Voice', 'صوت رجالي مهذب')}
+                      <span className={settings.notifVoiceGender === 'male' ? 'text-cyan-300' : 'text-slate-300'}>
+                        {pickText(lang, 'Suara Laki-laki Sopan', 'Polite Male Voice', 'صوت رجالي مهذب')}
+                      </span>
+                      {settings.notifVoiceGender === 'male' && (
+                        <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0" />
+                      )}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        updateSettings({ notifVoiceGender: 'female' });
-                      }}
-                      className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
-                        settings.notifVoiceGender === 'female'
-                          ? 'border-pink-300 bg-pink-500/20 text-white'
-                          : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
-                      }`}
+                      onClick={() => updateSettings({ notifVoiceGender: 'female' })}
+                      className="w-full min-h-[42px] px-1 flex items-center justify-between text-xs font-semibold"
                     >
-                      {pickText(lang, 'Suara Perempuan Ramah', 'Friendly Female Voice', 'صوت نسائي لطيف')}
+                      <span className={settings.notifVoiceGender === 'female' ? 'text-pink-300' : 'text-slate-300'}>
+                        {pickText(lang, 'Suara Perempuan Ramah', 'Friendly Female Voice', 'صوت نسائي لطيف')}
+                      </span>
+                      {settings.notifVoiceGender === 'female' && (
+                        <CheckCircle2 className="w-4 h-4 text-pink-300 shrink-0" />
+                      )}
                     </button>
                   </div>
                   <button
@@ -1848,7 +1895,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         gender: settings.notifVoiceGender,
                       })
                     }
-                    className="w-full min-h-[42px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-cyan-200"
+                    className="w-full min-h-[40px] rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-cyan-200"
                   >
                     {pickText(lang, 'Dengarkan Contoh Suara "JIVLAY"', 'Test "JIVLAY" Voice Alert', 'اختبار صوت "JIVLAY"')}
                   </button>
@@ -1856,7 +1903,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               )}
             </section>
 
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Pengikut Baru', 'New Followers')}
                 description={pickText(lang, 'Beri tahu saat seseorang mulai mengikuti akun Anda', 'Notify when someone follows your account')}
@@ -1934,10 +1981,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 5. LANGUAGE & REGION */}
         {screen === 'settings-language' && (
-          <div className="space-y-5">
-            <section className="rounded-2xl crystal-glass p-4 space-y-3 border border-violet-400/25">
+          <div>
+            <section className="px-4 py-3.5 space-y-1.5 border-b border-white/[0.12]">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-violet-200 flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-violet-300 flex items-center gap-1.5">
                   <Clock className="w-4 h-4" />
                   <span>{pickText(lang, 'Pratinjau Waktu & Tanggal Aktif', 'Live Date & Time Format Preview')}</span>
                 </p>
@@ -1945,7 +1992,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   {formatAppDateTime(nowClock, settings)}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-[11px] text-slate-400 leading-relaxed">
                 {pickText(
                   lang,
                   'Perubahan bahasa langsung berlaku untuk seluruh antarmuka aplikasi JIVLAY dan tersimpan permanen.',
@@ -1954,7 +2001,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               </p>
             </section>
 
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Deteksi Bahasa Perangkat Otomatis', 'Automatic Language Detection')}
                 description={pickText(
@@ -1966,42 +2013,24 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(v) => updateSettings({ autoDetectLanguage: v })}
               />
 
-              <div className="p-4 space-y-2.5">
-                <p className="text-sm font-medium text-white">
-                  {pickText(lang, 'Bahasa Aplikasi', 'Application Language', 'لغة التطبيق')}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {(
-                    [
-                      { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
-                      { id: 'en' as const, label: 'English', sub: 'EN · International', toast: 'App language switched to English' },
-                      { id: 'ar' as const, label: 'العربية', sub: 'AR · RTL', toast: 'تم تغيير لغة التطبيق إلى العربية' },
-                    ]
-                  ).map((item) => {
-                    const active = settings.language === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          updateSettings({ language: item.id, autoDetectLanguage: false });
-                          showToast(item.toast);
-                        }}
-                        className={`p-3 rounded-xl border text-start transition-all ${
-                          active
-                            ? 'border-violet-400 bg-violet-500/25 text-white'
-                            : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
-                        }`}
-                      >
-                        <p className="text-sm font-semibold">{item.label}</p>
-                        <p className="text-[11px] text-slate-400">{item.sub}</p>
-                      </button>
-                    );
-                  })}
+              {/* Single Menu Row for Language Picker */}
+              <button
+                type="button"
+                onClick={() => setSubLangPickerOpen(true)}
+                className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-white leading-snug">
+                    {pickText(lang, 'Bahasa Aplikasi', 'Application Language', 'لغة التطبيق')}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {lang === 'en' ? 'English · International' : lang === 'ar' ? 'العربية · RTL' : 'Bahasa Indonesia · ID'}
+                  </p>
                 </div>
-              </div>
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+              </button>
 
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="px-4 py-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-slate-300">
                     {pickText(lang, 'Negara', 'Country')}
@@ -2016,7 +2045,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         ...(match ? { region: match.defaultRegion } : {}),
                       });
                     }}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
                   >
                     {COUNTRY_OPTIONS.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -2033,7 +2062,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   <select
                     value={settings.region}
                     onChange={(e) => updateSettings({ region: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
+                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
                   >
                     {REGION_TIMEZONES.map((tz) => (
                       <option key={tz.id} value={tz.id}>
@@ -2044,54 +2073,40 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 </div>
               </div>
 
-              <div className="p-4 space-y-3">
+              <div className="px-4 py-3.5 space-y-3">
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     {pickText(lang, 'Format Tanggal', 'Date Format')}
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'] as const).map((fmt) => (
-                      <button
-                        key={fmt}
-                        type="button"
-                        onClick={() => updateSettings({ dateFormat: fmt })}
-                        className={`min-h-[40px] px-2 rounded-xl text-xs font-mono-num font-semibold ${
-                          settings.dateFormat === fmt
-                            ? 'aurora-cta text-white'
-                            : 'bg-white/[0.06] border border-white/10 text-slate-300'
-                        }`}
-                      >
-                        {fmt}
-                      </button>
-                    ))}
-                  </div>
+                  </label>
+                  <select
+                    value={settings.dateFormat}
+                    onChange={(e) =>
+                      updateSettings({
+                        dateFormat: e.target.value as 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD',
+                      })
+                    }
+                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white font-mono-num"
+                  >
+                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                    <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                  </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     {pickText(lang, 'Format Waktu', 'Time Format')}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(
-                      [
-                        { id: '24h' as const, label: pickText(lang, '24 Jam (14:30)', '24-Hour (14:30)') },
-                        { id: '12h' as const, label: pickText(lang, '12 Jam (02:30 PM)', '12-Hour (02:30 PM)') },
-                      ]
-                    ).map((tf) => (
-                      <button
-                        key={tf.id}
-                        type="button"
-                        onClick={() => updateSettings({ timeFormat: tf.id })}
-                        className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold ${
-                          settings.timeFormat === tf.id
-                            ? 'aurora-cta text-white'
-                            : 'bg-white/[0.06] border border-white/10 text-slate-300'
-                        }`}
-                      >
-                        {tf.label}
-                      </button>
-                    ))}
-                  </div>
+                  </label>
+                  <select
+                    value={settings.timeFormat}
+                    onChange={(e) =>
+                      updateSettings({ timeFormat: e.target.value as '24h' | '12h' })
+                    }
+                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
+                  >
+                    <option value="24h">{pickText(lang, '24 Jam (14:30)', '24-Hour (14:30)')}</option>
+                    <option value="12h">{pickText(lang, '12 Jam (02:30 PM)', '12-Hour (02:30 PM)')}</option>
+                  </select>
                 </div>
               </div>
             </section>
@@ -2100,9 +2115,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 6. CONTENT & VIDEO PREFERENCES */}
         {(screen === 'settings-content' || screen === 'settings-video') && (
-          <div className="space-y-5">
+          <div>
             {/* Video Playback */}
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Putar Video Otomatis', 'Autoplay Videos')}
                 description={pickText(
@@ -2123,56 +2138,44 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 value={settings.showVideoCaptions}
                 onChange={(v) => updateSettings({ showVideoCaptions: v })}
               />
-              <div className="p-4 space-y-2.5">
-                <p className="text-sm font-medium text-white">
+              <div className="px-4 py-3.5 space-y-1.5">
+                <label className="block text-sm font-medium text-white">
                   {pickText(lang, 'Kualitas Pemutaran Video', 'Video Playback Quality')}
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['Otomatis', 'Hemat Data', 'Tinggi (HD)'] as const).map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => updateSettings({ videoQuality: q })}
-                      className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold ${
-                        settings.videoQuality === q
-                          ? 'aurora-cta text-white'
-                          : 'bg-white/[0.06] text-slate-300'
-                      }`}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
+                </label>
+                <select
+                  value={settings.videoQuality}
+                  onChange={(e) =>
+                    updateSettings({
+                      videoQuality: e.target.value as 'Otomatis' | 'Hemat Data' | 'Tinggi (HD)',
+                    })
+                  }
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
+                >
+                  <option value="Otomatis">Otomatis</option>
+                  <option value="Hemat Data">Hemat Data</option>
+                  <option value="Tinggi (HD)">Tinggi (HD)</option>
+                </select>
               </div>
             </section>
 
             {/* Recommendation Topics & Sensitivity Filter */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3.5">
-              <h3 className="font-display text-sm font-bold text-white">
+            <section className="px-4 py-4 space-y-3.5 border-b border-white/[0.12]">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
                 {pickText(lang, 'Preferensi Rekomendasi & Filter Konten', 'Recommendations & Content Filter')}
               </h3>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'standard' as const, label: pickText(lang, 'Standar', 'Standard') },
-                    { id: 'strict' as const, label: pickText(lang, 'Ketat', 'Strict') },
-                    { id: 'off' as const, label: pickText(lang, 'Minimal', 'Minimal') },
-                  ]
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => updateSettings({ contentFilterMode: f.id })}
-                    className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold ${
-                      settings.contentFilterMode === f.id
-                        ? 'aurora-cta text-white'
-                        : 'bg-white/[0.06] border border-white/10 text-slate-300'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+              <select
+                value={settings.contentFilterMode}
+                onChange={(e) =>
+                  updateSettings({
+                    contentFilterMode: e.target.value as 'standard' | 'strict' | 'off',
+                  })
+                }
+                className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
+              >
+                <option value="standard">{pickText(lang, 'Standar', 'Standard')}</option>
+                <option value="strict">{pickText(lang, 'Ketat', 'Strict')}</option>
+                <option value="off">{pickText(lang, 'Minimal', 'Minimal')}</option>
+              </select>
 
               <div className="space-y-2">
                 <p className="text-xs font-medium text-slate-300">
@@ -2191,10 +2194,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                             : [...settings.preferredTopics, topic.key];
                           updateSettings({ preferredTopics: next });
                         }}
-                        className={`min-h-[36px] px-3 rounded-xl text-xs font-medium transition-colors ${
+                        className={`min-h-[34px] px-3 rounded-md text-xs font-medium border transition-colors ${
                           active
-                            ? 'bg-violet-500/30 border border-violet-400 text-white'
-                            : 'bg-white/[0.05] border border-white/10 text-slate-300'
+                            ? 'border-violet-400 text-violet-200'
+                            : 'border-white/[0.14] text-slate-300'
                         }`}
                       >
                         {lang === 'en' ? topic.en : lang === 'ar' ? topic.ar : topic.id}
@@ -2206,11 +2209,11 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Hidden Keywords */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <h3 className="font-display text-sm font-bold text-white">
+            <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
                 {pickText(lang, 'Kata Kunci yang Disembunyikan', 'Hidden Keywords')}
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 leading-relaxed">
                 {pickText(
                   lang,
                   'Postingan, video, dan komentar yang mengandung kata ini otomatis disembunyikan.',
@@ -2230,11 +2233,11 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   value={keywordInput}
                   onChange={(e) => setKeywordInput(e.target.value)}
                   placeholder={pickText(lang, 'Masukkan kata kunci...', 'Enter keyword to hide...')}
-                  className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                  className="flex-1 min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
                 />
                 <button
                   type="submit"
-                  className="min-h-[44px] px-4 rounded-xl aurora-cta text-xs font-semibold text-white shrink-0"
+                  className="min-h-[42px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white shrink-0"
                 >
                   {pickText(lang, 'Tambah', 'Add')}
                 </button>
@@ -2246,7 +2249,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       key={kw}
                       type="button"
                       onClick={() => removeHiddenKeyword(kw)}
-                      className="min-h-[32px] px-3 rounded-lg bg-rose-500/20 border border-rose-400/35 text-xs text-rose-100 hover:bg-rose-500/30"
+                      className="min-h-[32px] px-2.5 rounded-md border border-rose-400/40 text-xs text-rose-200 hover:bg-rose-500/10"
                     >
                       {kw} ×
                     </button>
@@ -2256,8 +2259,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* History, Saved, Liked, Not Interested Manager */}
-            <section className="rounded-2xl crystal-glass p-4 space-y-3">
-              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <section className="border-b border-white/[0.12]">
+              <div className="flex overflow-x-auto no-scrollbar border-b border-white/[0.10]">
                 {(
                   [
                     { id: 'history' as const, label: pickText(lang, 'Riwayat Tontonan', 'Watch History') },
@@ -2270,10 +2273,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     key={tab.id}
                     type="button"
                     onClick={() => setContentLibraryTab(tab.id)}
-                    className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    className={`min-h-[42px] px-4 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 ${
                       contentLibraryTab === tab.id
-                        ? 'aurora-cta text-white'
-                        : 'bg-white/[0.06] text-slate-300'
+                        ? 'border-violet-400 text-white'
+                        : 'border-transparent text-slate-400'
                     }`}
                   >
                     {tab.label}
@@ -2282,8 +2285,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               </div>
 
               {contentLibraryTab === 'history' && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                <div className="divide-y divide-white/[0.10]">
+                  <div className="px-4 py-2.5 flex items-center justify-between text-xs text-slate-400">
                     <span>
                       {videoHistoryIds.length} {pickText(lang, 'riwayat video', 'watched videos')}
                     </span>
@@ -2298,7 +2301,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     )}
                   </div>
                   {videoHistoryIds.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-3 text-center">
+                    <p className="text-xs text-slate-400 py-6 text-center">
                       {pickText(lang, 'Riwayat tontonan kosong', 'Watch history is empty')}
                     </p>
                   ) : (
@@ -2310,12 +2313,12 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                           key={v.id}
                           type="button"
                           onClick={() => navigate({ screen: 'video', params: { videoId: v.id } })}
-                          className="w-full p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-between gap-2 text-left"
+                          className="w-full px-4 py-3 hover:bg-white/[0.03] flex items-center justify-between gap-3 text-left"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <History className="w-4 h-4 text-violet-300 shrink-0" />
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-white truncate">{v.title}</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-white leading-snug">{v.title}</p>
                               <p className="text-[11px] text-slate-400">{v.durationSec}s</p>
                             </div>
                           </div>
@@ -2328,9 +2331,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               )}
 
               {contentLibraryTab === 'saved' && (
-                <div className="space-y-2">
+                <div className="divide-y divide-white/[0.10]">
                   {allVideos.filter((v) => v.isSaved).length === 0 ? (
-                    <p className="text-xs text-slate-400 py-3 text-center">
+                    <p className="text-xs text-slate-400 py-6 text-center">
                       {pickText(lang, 'Belum ada video disimpan', 'No saved videos yet')}
                     </p>
                   ) : (
@@ -2339,16 +2342,16 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       .map((v) => (
                         <div
                           key={v.id}
-                          className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2"
+                          className="px-4 py-3 flex items-center justify-between gap-3"
                         >
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-white truncate">{v.title}</p>
-                            <p className="text-[11px] text-slate-400">{v.caption}</p>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-white leading-snug">{v.title}</p>
+                            <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{v.caption}</p>
                           </div>
                           <button
                             type="button"
                             onClick={() => toggleSaveVideo(v.id)}
-                            className="min-h-[34px] px-2.5 rounded-lg bg-white/[0.08] text-[11px] text-rose-200 shrink-0"
+                            className="min-h-[34px] px-2.5 rounded-md border border-white/[0.16] text-[11px] text-rose-200 shrink-0"
                           >
                             {pickText(lang, 'Hapus', 'Remove')}
                           </button>
@@ -2359,10 +2362,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               )}
 
               {contentLibraryTab === 'liked' && (
-                <div className="space-y-2">
+                <div className="divide-y divide-white/[0.10]">
                   {allPosts.filter((p) => p.isLiked).length === 0 &&
                   allVideos.filter((v) => v.isLiked).length === 0 ? (
-                    <p className="text-xs text-slate-400 py-3 text-center">
+                    <p className="text-xs text-slate-400 py-6 text-center">
                       {pickText(lang, 'Belum ada konten yang disukai', 'No liked content yet')}
                     </p>
                   ) : (
@@ -2372,16 +2375,16 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         .map((p) => (
                           <div
                             key={p.id}
-                            className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2"
+                            className="px-4 py-3 flex items-center justify-between gap-3"
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Heart className="w-3.5 h-3.5 text-pink-400 shrink-0" />
-                              <p className="text-xs text-white truncate">{p.content}</p>
+                            <div className="flex items-start gap-2 min-w-0 flex-1">
+                              <Heart className="w-3.5 h-3.5 text-pink-400 shrink-0 mt-0.5" />
+                              <p className="text-xs text-white leading-snug">{p.content}</p>
                             </div>
                             <button
                               type="button"
                               onClick={() => unlikePost(p.id)}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-white/[0.08] text-[11px] text-slate-200 shrink-0"
+                              className="min-h-[32px] px-2.5 rounded-md border border-white/[0.16] text-[11px] text-slate-200 shrink-0"
                             >
                               {pickText(lang, 'Batal Suka', 'Unlike')}
                             </button>
@@ -2392,16 +2395,16 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         .map((v) => (
                           <div
                             key={v.id}
-                            className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2"
+                            className="px-4 py-3 flex items-center justify-between gap-3"
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Heart className="w-3.5 h-3.5 text-pink-400 shrink-0" />
-                              <p className="text-xs text-white truncate">{v.title}</p>
+                            <div className="flex items-start gap-2 min-w-0 flex-1">
+                              <Heart className="w-3.5 h-3.5 text-pink-400 shrink-0 mt-0.5" />
+                              <p className="text-xs text-white leading-snug">{v.title}</p>
                             </div>
                             <button
                               type="button"
                               onClick={() => unlikeVideo(v.id)}
-                              className="min-h-[32px] px-2.5 rounded-lg bg-white/[0.08] text-[11px] text-slate-200 shrink-0"
+                              className="min-h-[32px] px-2.5 rounded-md border border-white/[0.16] text-[11px] text-slate-200 shrink-0"
                             >
                               {pickText(lang, 'Batal Suka', 'Unlike')}
                             </button>
@@ -2413,9 +2416,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               )}
 
               {contentLibraryTab === 'not_interested' && (
-                <div className="space-y-2">
+                <div className="divide-y divide-white/[0.10]">
                   {settings.notInterestedIds.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-3 text-center">
+                    <p className="text-xs text-slate-400 py-6 text-center">
                       {pickText(
                         lang,
                         'Tidak ada konten yang ditandai Tidak Berminat.',
@@ -2431,13 +2434,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       return (
                         <div
                           key={id}
-                          className="p-2.5 rounded-xl bg-white/[0.04] flex items-center justify-between gap-2"
+                          className="px-4 py-3 flex items-center justify-between gap-3"
                         >
-                          <p className="text-xs text-slate-200 truncate">{label}</p>
+                          <p className="text-xs text-slate-200 leading-snug min-w-0 flex-1">{label}</p>
                           <button
                             type="button"
                             onClick={() => restoreNotInterested(id)}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-violet-500/25 text-[11px] font-semibold text-white shrink-0"
+                            className="min-h-[32px] px-2.5 rounded-md border border-violet-400/50 text-[11px] font-semibold text-violet-200 shrink-0"
                           >
                             {pickText(lang, 'Pulihkan', 'Restore')}
                           </button>
@@ -2453,8 +2456,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 7. STORAGE & DATA USAGE */}
         {(screen === 'settings-storage' || screen === 'settings-downloads') && (
-          <div className="space-y-5">
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+          <div>
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <ToggleRow
                 label={pickText(lang, 'Penghemat Data (Data Saver)', 'Data Saver')}
                 description={pickText(
@@ -2470,33 +2473,24 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   })
                 }
               />
-              <div className="p-4 space-y-2.5">
-                <p className="text-sm font-medium text-white flex items-center gap-2">
+              <div className="px-4 py-3.5 space-y-1.5">
+                <label className="text-sm font-medium text-white flex items-center gap-2">
                   <Wifi className="w-4 h-4 text-cyan-300" />
                   <span>{pickText(lang, 'Penggunaan Data Seluler', 'Cellular Data Usage')}</span>
-                </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      { id: 'optimal' as const, label: pickText(lang, 'Optimal', 'Optimal') },
-                      { id: 'data_saver' as const, label: pickText(lang, 'Hemat Kuota', 'Low Data') },
-                      { id: 'wifi_only' as const, label: pickText(lang, 'Wi-Fi Saja', 'Wi-Fi Only') },
-                    ]
-                  ).map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => updateSettings({ cellularDataUsage: mode.id })}
-                      className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold ${
-                        settings.cellularDataUsage === mode.id
-                          ? 'aurora-cta text-white'
-                          : 'bg-white/[0.06] text-slate-300'
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
+                </label>
+                <select
+                  value={settings.cellularDataUsage}
+                  onChange={(e) =>
+                    updateSettings({
+                      cellularDataUsage: e.target.value as 'optimal' | 'data_saver' | 'wifi_only',
+                    })
+                  }
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
+                >
+                  <option value="optimal">{pickText(lang, 'Optimal', 'Optimal')}</option>
+                  <option value="data_saver">{pickText(lang, 'Hemat Kuota', 'Low Data')}</option>
+                  <option value="wifi_only">{pickText(lang, 'Wi-Fi Saja', 'Wi-Fi Only')}</option>
+                </select>
               </div>
               <ToggleRow
                 label={pickText(lang, 'Unduh Hanya via Wi-Fi', 'Download Only via Wi-Fi')}
@@ -2521,39 +2515,39 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Cache & Storage Usage */}
-            <section className="rounded-2xl crystal-glass p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
+            <section className="border-b border-white/[0.12]">
+              <div className="px-4 pt-4 pb-2 flex items-center justify-between">
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
                   <HardDrive className="w-4 h-4 text-violet-300" />
                   <span>{pickText(lang, 'Rincian Penyimpanan & Cache', 'Storage & Cache Breakdown')}</span>
                 </h3>
-                <span className="font-mono-num text-xs font-bold text-violet-200">
+                <span className="font-mono-num text-xs font-bold text-violet-300">
                   {(storageInfo.totalKb / 1024).toFixed(2)} MB
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="rounded-xl bg-white/[0.04] p-3">
-                  <p className="text-slate-400">Cache</p>
-                  <p className="font-mono-num text-sm font-bold text-white mt-0.5">
-                    {storageInfo.cacheKb} KB
+              <div className="grid grid-cols-3 divide-x divide-white/[0.12] border-y border-white/[0.10] text-xs">
+                <div className="px-4 py-3.5 text-center">
+                  <p className="font-mono-num text-base font-bold text-white">
+                    {storageInfo.cacheKb}
                   </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Cache (KB)</p>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] p-3">
-                  <p className="text-slate-400">{pickText(lang, 'Media', 'Media')}</p>
-                  <p className="font-mono-num text-sm font-bold text-white mt-0.5">
-                    {storageInfo.mediaKb} KB
+                <div className="px-4 py-3.5 text-center">
+                  <p className="font-mono-num text-base font-bold text-white">
+                    {storageInfo.mediaKb}
                   </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{pickText(lang, 'Media (KB)', 'Media (KB)')}</p>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] p-3">
-                  <p className="text-slate-400">{pickText(lang, 'Pengaturan', 'Settings')}</p>
-                  <p className="font-mono-num text-sm font-bold text-white mt-0.5">
-                    {storageInfo.settingsKb} KB
+                <div className="px-4 py-3.5 text-center">
+                  <p className="font-mono-num text-base font-bold text-white">
+                    {storageInfo.settingsKb}
                   </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{pickText(lang, 'Pengaturan (KB)', 'Settings (KB)')}</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={async () => {
@@ -2561,7 +2555,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     const updated = await getStorageUsageBreakdown();
                     setStorageInfo(updated);
                   }}
-                  className="min-h-[46px] rounded-xl aurora-cta text-xs font-semibold text-white flex items-center justify-center gap-2"
+                  className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white flex items-center justify-center gap-2"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>{pickText(lang, 'Hapus Cache Aplikasi', 'Clear App Cache')}</span>
@@ -2569,7 +2563,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 <button
                   type="button"
                   onClick={downloadPersonalDataJson}
-                  className="min-h-[46px] rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-white flex items-center justify-center gap-2"
+                  className="min-h-[44px] rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-white flex items-center justify-center gap-2"
                 >
                   <Download className="w-4 h-4 text-emerald-300" />
                   <span>{pickText(lang, 'Ekspor Data Pribadi', 'Export Personal Data')}</span>
@@ -2581,8 +2575,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 8. ABOUT JIVLAY */}
         {screen === 'settings-about' && (
-          <div className="space-y-4">
-            <section className="rounded-2xl crystal-glass p-6 text-center space-y-3 border border-violet-400/25">
+          <div>
+            <section className="px-4 py-6 text-center space-y-3 border-b border-white/[0.12]">
               <JivlayLogo size="md" />
               <h2 className="font-display text-lg font-bold text-white">
                 JIVLAY · v{APP_VERSION_INFO.version}
@@ -2600,41 +2594,80 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               </p>
             </section>
 
-            <section className="rounded-2xl crystal-glass divide-y divide-white/[0.08] overflow-hidden">
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'settings-guidelines' })}
-                className="w-full min-h-[52px] px-4 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[52px] px-4 flex items-center justify-between hover:bg-white/[0.03] text-left"
               >
                 <span className="text-sm font-medium text-white">
                   {pickText(lang, 'Panduan Komunitas (30 Pasal)', 'Community Guidelines (30 Sections)')}
                 </span>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'settings-legal' })}
-                className="w-full min-h-[52px] px-4 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[52px] px-4 flex items-center justify-between hover:bg-white/[0.03] text-left"
               >
                 <span className="text-sm font-medium text-white">
                   {pickText(lang, 'Hukum, Lisensi & Kebijakan Resmi', 'Legal, Licenses & Official Policies')}
                 </span>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'settings-developer-info' })}
-                className="w-full min-h-[52px] px-4 flex items-center justify-between hover:bg-white/[0.05] text-left"
+                className="w-full min-h-[52px] px-4 flex items-center justify-between hover:bg-white/[0.03] text-left"
               >
                 <span className="text-sm font-medium text-white">
                   {pickText(lang, 'Informasi Pengembang & Kontak Resmi', 'Developer Info & Official Contacts')}
                 </span>
-                <ChevronRight className="w-4 h-4 text-slate-500" />
+                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
               </button>
             </section>
           </div>
         )}
       </div>
+
+      {/* Sub-screen Language Picker Modal */}
+      <ModalSheet
+        open={subLangPickerOpen}
+        title={pickText(lang, 'Pilih Bahasa Aplikasi', 'Choose App Language', 'اختر لغة التطبيق')}
+        onClose={() => setSubLangPickerOpen(false)}
+      >
+        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+          {(
+            [
+              { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
+              { id: 'en' as const, label: 'English', sub: 'EN · International', toast: 'App language switched to English' },
+              { id: 'ar' as const, label: 'العربية', sub: 'AR · RTL', toast: 'تم تغيير لغة التطبيق إلى العربية' },
+            ]
+          ).map((item) => {
+            const active = settings.language === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  updateSettings({ language: item.id, autoDetectLanguage: false });
+                  showToast(item.toast);
+                  setSubLangPickerOpen(false);
+                }}
+                className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] text-left"
+              >
+                <div>
+                  <p className={`text-sm font-semibold ${active ? 'text-violet-300' : 'text-white'}`}>
+                    {item.label}
+                  </p>
+                  <p className="text-[11px] text-slate-400">{item.sub}</p>
+                </div>
+                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </ModalSheet>
 
       {/* Account Verification Modal */}
       <ModalSheet
@@ -2662,7 +2695,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               });
               setVerifyOpen(false);
             }}
-            className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white"
+            className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white"
           >
             {pickText(lang, 'Kirim Pengajuan Verifikasi', 'Submit Verification Request')}
           </button>
@@ -2682,12 +2715,12 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             value={verifyFullName}
             onChange={(e) => setVerifyFullName(e.target.value)}
             placeholder={pickText(lang, 'Nama lengkap sesuai identitas resmi', 'Full legal name', 'الاسم الكامل حسب الهوية الرسمية')}
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+            className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
           />
           <select
             value={verifyCat}
             onChange={(e) => setVerifyCat(e.target.value)}
-            className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
+            className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
           >
             <option value="Kreator & Figur Publik">
               {pickText(lang, 'Kreator & Figur Publik', 'Creator & Public Figure', 'صانع محتوى وشخصية عامة')}
@@ -2705,7 +2738,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               'Nomor referensi KTP / Paspor / NIB (disensor aman)',
               'ID / Passport / Business reference number'
             )}
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+            className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
           />
         </div>
       </ModalSheet>
@@ -2716,8 +2749,8 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
         title={pickText(lang, 'Pemeriksaan Keamanan Interaktif', 'Interactive Security Checkup')}
         onClose={() => setCheckupOpen(false)}
       >
-        <div className="space-y-3">
-          <div className="rounded-xl bg-white/[0.05] p-3 flex items-center justify-between gap-3">
+        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+          <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-white">
                 {pickText(lang, '1. Autentikasi Dua Faktor (2FA)', '1. Two-Factor Authentication')}
@@ -2732,13 +2765,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <button
                 type="button"
                 onClick={() => setupTwoFactorAuth(true, settings.twoFactorMethod)}
-                className="min-h-[34px] px-3 rounded-lg aurora-cta text-[11px] font-semibold text-white"
+                className="min-h-[34px] px-3 rounded-md bg-violet-700 text-[11px] font-semibold text-white"
               >
                 {pickText(lang, 'Aktifkan', 'Enable')}
               </button>
             )}
           </div>
-          <div className="rounded-xl bg-white/[0.05] p-3 flex items-center justify-between gap-3">
+          <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-white">
                 {pickText(lang, '2. Peringatan Login Baru', '2. New Login Alerts')}
@@ -2753,13 +2786,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <button
                 type="button"
                 onClick={() => updateSettings({ newLoginAlerts: true })}
-                className="min-h-[34px] px-3 rounded-lg aurora-cta text-[11px] font-semibold text-white"
+                className="min-h-[34px] px-3 rounded-md bg-violet-700 text-[11px] font-semibold text-white"
               >
                 {pickText(lang, 'Aktifkan', 'Enable')}
               </button>
             )}
           </div>
-          <div className="rounded-xl bg-white/[0.05] p-3 flex items-center justify-between gap-3">
+          <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-white">
                 {pickText(lang, '3. Tinjau Perangkat Aktif', '3. Review Active Devices')}
@@ -2772,7 +2805,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <button
                 type="button"
                 onClick={logoutOtherDevices}
-                className="min-h-[34px] px-3 rounded-lg bg-rose-500/25 text-[11px] font-semibold text-rose-100"
+                className="min-h-[34px] px-3 rounded-md border border-rose-400/50 text-[11px] font-semibold text-rose-200"
               >
                 {pickText(lang, 'Bersihkan', 'Log Out Others')}
               </button>
@@ -2797,14 +2830,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               setDeleteModalOpen(false);
               await deleteAccountPermanently();
             }}
-            className="w-full min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-sm font-bold text-white"
+            className="w-full min-h-[44px] rounded-md bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-sm font-bold text-white"
           >
             {pickText(lang, 'Konfirmasi Hapus Permanen', 'Confirm Permanent Deletion')}
           </button>
         }
       >
         <div className="space-y-3">
-          <div className="rounded-xl bg-rose-500/15 border border-rose-400/35 p-3 flex items-start gap-2.5 text-xs text-rose-100">
+          <div className="border-l-2 border-rose-400 pl-3 py-1 flex items-start gap-2.5 text-xs text-rose-200">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               {pickText(
@@ -2819,7 +2852,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             value={deleteConfirmText}
             onChange={(e) => setDeleteConfirmText(e.target.value)}
             placeholder="HAPUS / DELETE"
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-rose-400/35 text-sm text-white uppercase"
+            className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-rose-400/50 text-sm text-white uppercase"
           />
         </div>
       </ModalSheet>

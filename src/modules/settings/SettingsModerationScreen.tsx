@@ -98,8 +98,8 @@ export const SettingsReportScreen: React.FC<{
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
-        <section className="rounded-2xl crystal-glass p-4 space-y-2 border border-amber-400/25">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <section className="px-4 py-4 space-y-2.5 border-b border-white/[0.12]">
           <div className="flex items-start gap-3">
             <ShieldAlert className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs text-slate-200 leading-relaxed">
@@ -123,22 +123,22 @@ export const SettingsReportScreen: React.FC<{
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-guidelines' })}
-              className="min-h-[38px] px-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-violet-200"
+              className="min-h-[36px] px-3 rounded-md border border-white/[0.16] hover:bg-white/[0.04] text-xs font-semibold text-violet-200"
             >
               {pickText(lang, 'Lihat 30 Pasal Panduan Komunitas', 'View 30 Community Guidelines')}
             </button>
             <button
               type="button"
               onClick={() => navigate({ screen: 'settings-moderation' })}
-              className="min-h-[38px] px-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-blue-200"
+              className="min-h-[36px] px-3 rounded-md border border-white/[0.16] hover:bg-white/[0.04] text-xs font-semibold text-blue-200"
             >
               {pickText(lang, 'Status Laporan & Banding', 'Report Status & Appeals')}
             </button>
           </div>
         </section>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="rounded-2xl crystal-glass p-4 space-y-3.5">
+        <form onSubmit={handleSubmit} className="px-4 py-4 space-y-4">
+          <div className="space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">
@@ -149,7 +149,7 @@ export const SettingsReportScreen: React.FC<{
                   onChange={(e) =>
                     setTargetType(e.target.value as ModerationReport['targetType'])
                   }
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
                 >
                   <option value="post">{pickText(lang, 'Postingan Beranda', 'Feed Post')}</option>
                   <option value="video">{pickText(lang, 'Video Pendek / LIVE', 'Short Video / LIVE')}</option>
@@ -166,7 +166,7 @@ export const SettingsReportScreen: React.FC<{
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ModerationReportCategory)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#13172C] border border-white/15 text-sm text-white"
+                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
                 >
                   {REPORT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -190,7 +190,7 @@ export const SettingsReportScreen: React.FC<{
                   'Contoh: Akun @contoh melakukan penipuan tautan OTP',
                   'e.g., Account @example sending OTP phishing links'
                 )}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white"
+                className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
               />
             </div>
 
@@ -207,7 +207,7 @@ export const SettingsReportScreen: React.FC<{
                   'Jelaskan pelanggaran atau kendala teknis secara rinci agar AI & Moderator dapat bertindak cepat...',
                   'Describe the policy breach or issue in detail so AI & Human Moderators can respond accurately...'
                 )}
-                className="w-full p-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white resize-none"
+                className="w-full p-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white resize-none"
               />
             </div>
           </div>
@@ -215,7 +215,7 @@ export const SettingsReportScreen: React.FC<{
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[48px] rounded-xl aurora-cta text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <Send className="w-4 h-4" />
             <span>
@@ -247,10 +247,10 @@ export const SettingsModerationScreen: React.FC = () => {
   const [modNoteDrafts, setModNoteDrafts] = useState<Record<string, string>>({});
 
   const riskBadgeClass = (level: ModerationReport['aiAssessment']['riskLevel']) => {
-    if (level === 'critical') return 'bg-rose-500/20 text-rose-200 border border-rose-400/35';
-    if (level === 'high') return 'bg-amber-500/20 text-amber-200 border border-amber-400/35';
-    if (level === 'medium') return 'bg-blue-500/20 text-blue-200 border border-blue-400/35';
-    return 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35';
+    if (level === 'critical') return 'text-rose-300';
+    if (level === 'high') return 'text-amber-300';
+    if (level === 'medium') return 'text-blue-300';
+    return 'text-emerald-300';
   };
 
   return (
@@ -264,11 +264,11 @@ export const SettingsModerationScreen: React.FC = () => {
         )}
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe space-y-4 pb-24">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
         {/* 3-Layer Overview */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="rounded-2xl crystal-glass p-3.5 border border-blue-400/25 space-y-1">
-            <div className="flex items-center gap-2 text-blue-200 text-xs font-bold">
+        <section className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.12] border-b border-white/[0.12]">
+          <div className="px-4 py-3.5 space-y-1">
+            <div className="flex items-center gap-2 text-blue-300 text-xs font-bold">
               <Bot className="w-4 h-4 shrink-0" />
               <span>{pickText(lang, 'Lapis 1 · Moderasi AI Otomatis', 'Layer 1 · Automated AI')}</span>
             </div>
@@ -280,8 +280,8 @@ export const SettingsModerationScreen: React.FC = () => {
               )}
             </p>
           </div>
-          <div className="rounded-2xl crystal-glass p-3.5 border border-violet-400/25 space-y-1">
-            <div className="flex items-center gap-2 text-violet-200 text-xs font-bold">
+          <div className="px-4 py-3.5 space-y-1">
+            <div className="flex items-center gap-2 text-violet-300 text-xs font-bold">
               <UserCheck className="w-4 h-4 shrink-0" />
               <span>{pickText(lang, 'Lapis 2 · Moderator Manusia', 'Layer 2 · Human Review')}</span>
             </div>
@@ -293,8 +293,8 @@ export const SettingsModerationScreen: React.FC = () => {
               )}
             </p>
           </div>
-          <div className="rounded-2xl crystal-glass p-3.5 border border-pink-400/25 space-y-1">
-            <div className="flex items-center gap-2 text-pink-200 text-xs font-bold">
+          <div className="px-4 py-3.5 space-y-1">
+            <div className="flex items-center gap-2 text-pink-300 text-xs font-bold">
               <Scale className="w-4 h-4 shrink-0" />
               <span>{pickText(lang, 'Lapis 3 · Pelaporan & Banding', 'Layer 3 · Reports & Appeals')}</span>
             </div>
@@ -308,16 +308,16 @@ export const SettingsModerationScreen: React.FC = () => {
           </div>
         </section>
 
-        {/* Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
+        {/* Tabs & Action Bar */}
+        <div className="border-b border-white/[0.12]">
+          <div className="flex overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setActiveTab('my_reports')}
-              className={`min-h-[42px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap ${
+              className={`flex-1 min-h-[44px] px-4 text-xs font-semibold whitespace-nowrap border-b-2 ${
                 activeTab === 'my_reports'
-                  ? 'aurora-cta text-white'
-                  : 'bg-white/[0.06] border border-white/10 text-slate-300'
+                  ? 'border-violet-400 text-white'
+                  : 'border-transparent text-slate-400'
               }`}
             >
               {pickText(
@@ -329,69 +329,67 @@ export const SettingsModerationScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('moderator_queue')}
-              className={`min-h-[42px] px-4 rounded-xl text-xs font-semibold whitespace-nowrap ${
+              className={`flex-1 min-h-[44px] px-4 text-xs font-semibold whitespace-nowrap border-b-2 ${
                 activeTab === 'moderator_queue'
-                  ? 'aurora-cta text-white'
-                  : 'bg-white/[0.06] border border-white/10 text-slate-300'
+                  ? 'border-violet-400 text-white'
+                  : 'border-transparent text-slate-400'
               }`}
             >
               {pickText(lang, 'Antrean Moderator Manusia', 'Human Moderator Queue')}
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate({ screen: 'settings-report' })}
-            className="min-h-[42px] px-4 rounded-xl bg-amber-500/20 border border-amber-400/35 text-xs font-semibold text-amber-100 hover:bg-amber-500/30 flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>{pickText(lang, 'Buat Laporan Baru', 'Submit New Report')}</span>
-          </button>
+          <div className="px-4 py-3 border-t border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'settings-report' })}
+              className="w-full min-h-[40px] px-4 rounded-md border border-amber-400/40 text-xs font-semibold text-amber-200 hover:bg-white/[0.04] flex items-center justify-center gap-1.5"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{pickText(lang, 'Buat Laporan Baru', 'Submit New Report')}</span>
+            </button>
+          </div>
         </div>
 
         {/* Reports List */}
         {moderationReports.length === 0 ? (
-          <div className="rounded-2xl crystal-glass p-6 text-center space-y-2">
+          <div className="px-4 py-10 text-center space-y-2 border-b border-white/[0.12]">
             <ShieldCheck className="w-8 h-8 text-emerald-300 mx-auto" />
             <p className="text-sm font-semibold text-white">
               {pickText(lang, 'Belum ada laporan tercatat', 'No reports recorded yet')}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-white/[0.12] border-b border-white/[0.12]">
             {moderationReports.map((rep) => (
-              <article
-                key={rep.id}
-                className="rounded-2xl crystal-glass p-4 space-y-3 border border-white/10"
-              >
+              <article key={rep.id} className="px-4 py-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-0.5">
+                  <div className="min-w-0 space-y-0.5 flex-1">
                     <p className="text-[11px] font-semibold text-violet-300">
                       {formatReportCategoryLabel(lang, rep.category)} · {rep.createdAt}
                     </p>
-                    <h3 className="font-display text-sm font-bold text-white">
+                    <h3 className="font-display text-sm font-bold text-white leading-snug">
                       {rep.targetTitle}
                     </h3>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-white shrink-0">
+                  <span className="text-[11px] font-semibold text-slate-200 shrink-0">
                     {formatReportStatusLabel(lang, rep.status)}
                   </span>
                 </div>
 
                 <p className="text-xs text-slate-200 leading-relaxed">{rep.description}</p>
 
-                {/* Layer 1 AI Screening Card */}
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 space-y-1.5">
+                {/* Layer 1 AI Screening */}
+                <div className="border-l-2 border-blue-400/70 pl-3 py-0.5 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-blue-200 flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold text-blue-300 flex items-center gap-1.5">
                       <Bot className="w-3.5 h-3.5" />
                       {rep.aiAssessment.engine}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${riskBadgeClass(rep.aiAssessment.riskLevel)}`}>
+                    <span className={`text-[10px] font-bold uppercase ${riskBadgeClass(rep.aiAssessment.riskLevel)}`}>
                       {rep.aiAssessment.riskLevel} · {rep.aiAssessment.confidencePct}%
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300">{rep.aiAssessment.summary}</p>
+                  <p className="text-xs text-slate-300 leading-relaxed">{rep.aiAssessment.summary}</p>
                   <button
                     type="button"
                     onClick={() => navigate({ screen: 'settings-guidelines' })}
@@ -410,8 +408,8 @@ export const SettingsModerationScreen: React.FC = () => {
 
                 {/* Layer 2 Moderator Outcome */}
                 {rep.moderatorReview && (
-                  <div className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/25 p-3 space-y-1">
-                    <p className="text-[11px] font-bold text-emerald-200 flex items-center gap-1.5">
+                  <div className="border-l-2 border-emerald-400/70 pl-3 py-0.5 space-y-1">
+                    <p className="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {rep.moderatorReview.moderatorName} · {rep.moderatorReview.reviewedAt}
                     </p>
@@ -421,14 +419,14 @@ export const SettingsModerationScreen: React.FC = () => {
 
                 {/* Appeal Info */}
                 {rep.appeal && (
-                  <div className="rounded-xl bg-pink-500/[0.08] border border-pink-400/25 p-3 space-y-1">
-                    <p className="text-[11px] font-bold text-pink-200 flex items-center gap-1.5">
+                  <div className="border-l-2 border-pink-400/70 pl-3 py-0.5 space-y-1">
+                    <p className="text-[11px] font-bold text-pink-300 flex items-center gap-1.5">
                       <Gavel className="w-3.5 h-3.5" />
                       {pickText(lang, 'Pengajuan Banding', 'Submitted Appeal')} · {rep.appeal.submittedAt}
                     </p>
                     <p className="text-xs text-slate-200">{rep.appeal.reason}</p>
                     {rep.appeal.resolutionNote && (
-                      <p className="text-xs text-emerald-200 pt-1">
+                      <p className="text-xs text-emerald-300 pt-1">
                         {pickText(lang, 'Hasil Tinjauan Banding:', 'Appeal Resolution:')}{' '}
                         {rep.appeal.resolutionNote}
                       </p>
@@ -446,7 +444,7 @@ export const SettingsModerationScreen: React.FC = () => {
                         setAppealTargetId(rep.id);
                         setAppealReason('');
                       }}
-                      className="min-h-[40px] px-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.13] border border-white/15 text-xs font-semibold text-white"
+                      className="min-h-[38px] px-3.5 rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-white"
                     >
                       {pickText(lang, 'Ajukan Banding Keputusan', 'Submit Formal Appeal')}
                     </button>
@@ -454,7 +452,7 @@ export const SettingsModerationScreen: React.FC = () => {
 
                 {/* Layer 2 Human Moderator Controls */}
                 {activeTab === 'moderator_queue' && (
-                  <div className="pt-2 border-t border-white/[0.08] space-y-2.5">
+                  <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
                     {!canAccessSimulation && (
                       <p className="text-[11px] text-amber-200">
                         {pickText(
@@ -475,7 +473,7 @@ export const SettingsModerationScreen: React.FC = () => {
                         'Catatan keputusan moderator (opsional)...',
                         'Moderator decision note (optional)...'
                       )}
-                      className="w-full min-h-[40px] px-3 rounded-xl bg-white/[0.05] border border-white/10 text-xs text-white"
+                      className="w-full min-h-[40px] px-3 rounded-md bg-transparent border border-white/[0.18] text-xs text-white"
                     />
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -487,7 +485,7 @@ export const SettingsModerationScreen: React.FC = () => {
                             modNoteDrafts[rep.id] ?? ''
                           )
                         }
-                        className="min-h-[38px] px-3 rounded-xl bg-rose-500/25 border border-rose-400/35 text-xs font-semibold text-rose-100 hover:bg-rose-500/35"
+                        className="min-h-[36px] px-3 rounded-md border border-rose-400/50 text-xs font-semibold text-rose-200 hover:bg-white/[0.04]"
                       >
                         {pickText(lang, 'Terapkan Tindakan', 'Apply Enforcement')}
                       </button>
@@ -500,7 +498,7 @@ export const SettingsModerationScreen: React.FC = () => {
                             modNoteDrafts[rep.id] ?? ''
                           )
                         }
-                        className="min-h-[38px] px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30"
+                        className="min-h-[36px] px-3 rounded-md border border-emerald-400/50 text-xs font-semibold text-emerald-200 hover:bg-white/[0.04]"
                       >
                         {pickText(lang, 'Nyatakan Aman', 'Mark No Violation')}
                       </button>
@@ -515,7 +513,7 @@ export const SettingsModerationScreen: React.FC = () => {
                                 modNoteDrafts[rep.id] ?? ''
                               )
                             }
-                            className="min-h-[38px] px-3 rounded-xl bg-blue-500/25 border border-blue-400/35 text-xs font-semibold text-blue-100"
+                            className="min-h-[36px] px-3 rounded-md border border-blue-400/50 text-xs font-semibold text-blue-200 hover:bg-white/[0.04]"
                           >
                             {pickText(lang, 'Setujui Banding', 'Approve Appeal')}
                           </button>
@@ -528,7 +526,7 @@ export const SettingsModerationScreen: React.FC = () => {
                                 modNoteDrafts[rep.id] ?? ''
                               )
                             }
-                            className="min-h-[38px] px-3 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-slate-200"
+                            className="min-h-[36px] px-3 rounded-md border border-white/[0.18] text-xs font-semibold text-slate-200 hover:bg-white/[0.04]"
                           >
                             {pickText(lang, 'Tolak Banding', 'Reject Appeal')}
                           </button>
@@ -556,7 +554,7 @@ export const SettingsModerationScreen: React.FC = () => {
               submitReportAppeal(appealTargetId, appealReason);
               setAppealTargetId(null);
             }}
-            className="w-full min-h-[46px] rounded-xl aurora-cta text-sm font-semibold text-white"
+            className="w-full min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white"
           >
             {pickText(lang, 'Kirim Banding ke Moderator Senior', 'Submit Appeal to Senior Moderator')}
           </button>
@@ -579,7 +577,7 @@ export const SettingsModerationScreen: React.FC = () => {
               'Tuliskan kronologi atau klarifikasi pendukung...',
               'Write supporting clarification or context...'
             )}
-            className="w-full p-3.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white resize-none"
+            className="w-full p-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white resize-none"
           />
         </div>
       </ModalSheet>

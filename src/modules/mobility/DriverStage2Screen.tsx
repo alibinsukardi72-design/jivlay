@@ -112,20 +112,20 @@ const Stage2PhotoBox: React.FC<{
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className={`w-full rounded-2xl border border-dashed p-3 flex items-center gap-3 text-left transition-colors min-h-[70px] ${
+        className={`w-full rounded-md border border-dashed p-3 flex items-center gap-3 text-left transition-colors min-h-[64px] ${
           previewUrl
-            ? 'border-emerald-400/55 bg-emerald-500/[0.08]'
-            : 'border-white/25 bg-white/[0.03] hover:bg-white/[0.07]'
+            ? 'border-emerald-400/50 bg-[#080a1c]'
+            : 'border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.03]'
         }`}
       >
         {previewUrl ? (
           <img
             src={previewUrl}
             alt={label}
-            className="w-16 h-12 rounded-xl object-cover shrink-0 border border-white/15"
+            className="w-16 h-12 rounded-md object-cover shrink-0 border border-white/[0.12]"
           />
         ) : (
-          <div className="w-11 h-11 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-md border border-white/[0.12] flex items-center justify-center shrink-0">
             {required ? (
               <Camera className="w-5 h-5 text-cyan-300" />
             ) : (
@@ -134,7 +134,7 @@ const Stage2PhotoBox: React.FC<{
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-white truncate">
+          <p className="text-sm font-semibold text-white leading-snug break-words">
             {loading ? 'Memproses foto...' : label}{' '}
             {required && !previewUrl && <span className="text-rose-300">*</span>}
           </p>
@@ -342,85 +342,86 @@ export const DriverStage2Screen: React.FC<{
 
   if (compliance.stage2Complete) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
         <TopBar
           title="Dokumen & Kepatuhan Partner"
           subtitle="Tahap 1 & Tahap 2 Lengkap"
-          variant="floating-pill"
         />
-        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
-          <div className="w-full max-w-xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
-            <div className="rounded-3xl crystal-glass aurora-border-glow p-5 space-y-2.5">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
-                  <ShieldCheck className="w-6 h-6" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-base font-bold text-white">Akun Partner Aktif Penuh</p>
-                  <p className="text-xs text-emerald-300">
-                    Tahap 1, Tahap 2 (PM 118), dan Training Online telah lengkap terverifikasi.
-                  </p>
-                </div>
+        <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
+          <div className="w-full max-w-2xl mx-auto">
+            <div className="px-4 py-4 border-b border-white/[0.12] flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-base font-bold text-white leading-snug">Akun Partner Aktif Penuh</p>
+                <p className="text-xs text-emerald-300 leading-snug">
+                  Tahap 1, Tahap 2 (PM 118), dan Training Online telah lengkap terverifikasi.
+                </p>
               </div>
             </div>
 
-            <section className="rounded-2xl crystal-glass p-4 space-y-2.5 text-xs">
-              <h2 className="font-display text-sm font-semibold text-white">Ringkasan Dokumen Resmi</h2>
-              <div className="flex justify-between gap-2 text-slate-300">
-                <span>Nama Lengkap</span>
-                <span className="font-semibold text-white">{driverProfile.fullName}</span>
-              </div>
-              <div className="flex justify-between gap-2 text-slate-300">
-                <span>NIK KTP</span>
-                <span className="font-mono-num text-white">{maskIdentityNumber(driverProfile.ktpNumber)}</span>
-              </div>
-              <div className="flex justify-between gap-2 text-slate-300">
-                <span>Kendaraan / Plat</span>
-                <span className="font-semibold text-white text-right">
-                  {driverProfile.vehicleModel} · {driverProfile.plateNumber}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2 text-slate-300">
-                <span>SKCK &amp; KK</span>
-                <span className="font-semibold text-emerald-300">Terverifikasi</span>
-              </div>
-              <div className="flex justify-between gap-2 text-slate-300">
-                <span>Kontak Darurat</span>
-                <span className="text-white">{driverProfile.emergencyContactName || '-'}</span>
-              </div>
-              <div className="flex justify-between gap-2 text-slate-300">
-                <span>Nilai Training Online</span>
-                <span className="font-mono-num font-bold text-emerald-300">
-                  {driverProfile.trainingScore ?? 80}/100 (Lulus)
-                </span>
-              </div>
-              {driverProfile.bankName && (
-                <div className="flex justify-between gap-2 text-slate-300">
-                  <span>Rekening Bank</span>
-                  <span className="font-mono-num text-white">
-                    {driverProfile.bankName} · {maskIdentityNumber(driverProfile.bankAccountNumber || '')}
+            <section className="border-b border-white/[0.12]">
+              <h2 className="px-4 pt-4 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Ringkasan Dokumen Resmi
+              </h2>
+              <div className="divide-y divide-white/[0.10] text-xs">
+                <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                  <span>Nama Lengkap</span>
+                  <span className="font-semibold text-white text-right">{driverProfile.fullName}</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                  <span>NIK KTP</span>
+                  <span className="font-mono-num text-white text-right">{maskIdentityNumber(driverProfile.ktpNumber)}</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                  <span>Kendaraan / Plat</span>
+                  <span className="font-semibold text-white text-right">
+                    {driverProfile.vehicleModel} · {driverProfile.plateNumber}
                   </span>
                 </div>
-              )}
-              {compliance.kespRequired && (
-                <div className="flex justify-between gap-2 text-slate-300 pt-2 border-t border-white/[0.08]">
-                  <span>Izin KESP (Mobil Penumpang)</span>
-                  <span
-                    className={`font-semibold ${
-                      compliance.kespComplete ? 'text-emerald-300' : 'text-amber-200'
-                    }`}
-                  >
-                    {compliance.kespComplete
-                      ? 'Terunggah'
-                      : `Menyusul · Sisa ${compliance.kespDaysRemaining} Hari`}
+                <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                  <span>SKCK &amp; KK</span>
+                  <span className="font-semibold text-emerald-300">Terverifikasi</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                  <span>Kontak Darurat</span>
+                  <span className="text-white text-right">{driverProfile.emergencyContactName || '-'}</span>
+                </div>
+                <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                  <span>Nilai Training Online</span>
+                  <span className="font-mono-num font-bold text-emerald-300">
+                    {driverProfile.trainingScore ?? 80}/100 (Lulus)
                   </span>
                 </div>
-              )}
+                {driverProfile.bankName && (
+                  <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                    <span>Rekening Bank</span>
+                    <span className="font-mono-num text-white text-right">
+                      {driverProfile.bankName} · {maskIdentityNumber(driverProfile.bankAccountNumber || '')}
+                    </span>
+                  </div>
+                )}
+                {compliance.kespRequired && (
+                  <div className="px-4 py-3 flex justify-between gap-3 text-slate-300">
+                    <span>Izin KESP (Mobil Penumpang)</span>
+                    <span
+                      className={`font-semibold text-right ${
+                        compliance.kespComplete ? 'text-emerald-300' : 'text-amber-200'
+                      }`}
+                    >
+                      {compliance.kespComplete
+                        ? 'Terunggah'
+                        : `Menyusul · Sisa ${compliance.kespDaysRemaining} Hari`}
+                    </span>
+                  </div>
+                )}
+              </div>
             </section>
 
             {compliance.kespRequired && !compliance.kespComplete && (
-              <section className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 space-y-3">
-                <p className="text-xs font-bold text-amber-200">
+              <section className="px-4 py-4 border-b border-white/[0.12] border-l-2 border-l-amber-400 space-y-3">
+                <p className="text-xs font-bold text-amber-200 leading-snug">
                   Unggah KESP Mobil Penumpang (Maks. 3 Bulan · Sisa {compliance.kespDaysRemaining} Hari)
                 </p>
                 <Stage2PhotoBox
@@ -460,13 +461,15 @@ export const DriverStage2Screen: React.FC<{
               </section>
             )}
 
-            <button
-              type="button"
-              onClick={() => navigate({ screen: 'mobility-driver' })}
-              className="w-full min-h-[48px] rounded-xl aurora-cta text-sm font-semibold text-white"
-            >
-              Buka Dashboard Partner
-            </button>
+            <div className="px-4 py-4">
+              <button
+                type="button"
+                onClick={() => navigate({ screen: 'mobility-driver' })}
+                className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white"
+              >
+                Buka Dashboard Partner
+              </button>
+            </div>
           </div>
         </div>
         {footerSlot}
@@ -475,7 +478,7 @@ export const DriverStage2Screen: React.FC<{
   }
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title="Lengkapi Dokumen Tahap 2"
         subtitle={
@@ -483,17 +486,16 @@ export const DriverStage2Screen: React.FC<{
             ? 'Terkunci Otomatis · Batas 14 Hari Habis'
             : `Sisa ${compliance.stage2DaysRemaining} Hari · Kepatuhan PM 118`
         }
-        variant="floating-pill"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] pb-24 pl-safe pr-safe">
-        <form onSubmit={(e) => void handleSubmitStage2(e)} className="w-full max-w-2xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
+        <form onSubmit={(e) => void handleSubmitStage2(e)} className="w-full max-w-2xl mx-auto">
           {/* Deadline Warning Banner */}
           <div
-            className={`rounded-2xl border p-4 flex items-start gap-3 ${
+            className={`px-4 py-3.5 border-b border-white/[0.12] border-l-2 flex items-start gap-3 ${
               compliance.stage2Locked
-                ? 'border-rose-400/50 bg-rose-500/15 text-rose-100'
-                : 'border-amber-400/45 bg-amber-500/15 text-amber-100'
+                ? 'border-l-rose-400 text-rose-100'
+                : 'border-l-amber-400 text-amber-100'
             }`}
           >
             <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -503,7 +505,7 @@ export const DriverStage2Screen: React.FC<{
                   ? 'Akun Partner Terkunci Otomatis'
                   : `Lengkapi Dokumen · Sisa ${compliance.stage2DaysRemaining} Hari`}
               </p>
-              <p>
+              <p className="text-slate-300">
                 {compliance.stage2Locked
                   ? 'Batas waktu 14 hari sudah berakhir. Lengkapi seluruh poin Tahap 2 di bawah agar akun langsung aktif kembali.'
                   : `Anda tetap bisa Online sambil melengkapi Tahap 2 sebelum ${compliance.stage2DeadlineLabel || 'batas 14 hari'}.`}
@@ -512,8 +514,8 @@ export const DriverStage2Screen: React.FC<{
           </div>
 
           {/* 1. SKCK */}
-          <section className="rounded-2xl crystal-glass p-4 space-y-3">
-            <h2 className="text-sm font-bold text-cyan-200">1. Foto SKCK Asli *</h2>
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">1. Foto SKCK Asli *</h2>
             <Stage2PhotoBox
               label="Foto SKCK Asli"
               hint="Surat Keterangan Catatan Kepolisian yang masih berlaku & terbaca"
@@ -523,8 +525,8 @@ export const DriverStage2Screen: React.FC<{
           </section>
 
           {/* 2. KK */}
-          <section className="rounded-2xl crystal-glass p-4 space-y-3">
-            <h2 className="text-sm font-bold text-cyan-200">2. Foto Kartu Keluarga (KK) *</h2>
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">2. Foto Kartu Keluarga (KK) *</h2>
             <Stage2PhotoBox
               label="Foto KK Asli"
               hint="Pastikan seluruh tabel anggota keluarga pada KK terlihat jelas"
@@ -534,26 +536,26 @@ export const DriverStage2Screen: React.FC<{
           </section>
 
           {/* 3. Kontak Darurat + KTP */}
-          <section className="rounded-2xl crystal-glass p-4 space-y-3">
-            <h2 className="text-sm font-bold text-cyan-200 flex items-center gap-2">
-              <Users className="w-4 h-4" />
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <Users className="w-4 h-4 text-cyan-300" />
               <span>3. Kontak Darurat &amp; KTP Kontak Darurat *</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
                 value={emergencyContactName}
                 onChange={(e) => setEmergencyContactName(e.target.value)}
                 placeholder="Nama lengkap kontak"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder:text-slate-500"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
               />
               <select
                 value={emergencyContactRelation}
                 onChange={(e) => setEmergencyContactRelation(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#0e142d] border border-white/15 text-sm text-white"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
               >
                 {RELATION_OPTIONS.map((rel) => (
-                  <option key={rel} value={rel} className="bg-[#0e142d] text-white">
+                  <option key={rel} value={rel} className="bg-[#080a1c] text-white">
                     {rel}
                   </option>
                 ))}
@@ -564,7 +566,7 @@ export const DriverStage2Screen: React.FC<{
                 value={emergencyContactPhone}
                 onChange={(e) => setEmergencyContactPhone(formatIndonesianPhoneInput(e.target.value))}
                 placeholder="No. HP aktif (+62 8...)"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm font-mono-num text-white placeholder:text-slate-500"
               />
             </div>
             <Stage2PhotoBox
@@ -576,19 +578,19 @@ export const DriverStage2Screen: React.FC<{
           </section>
 
           {/* 4. Rekening Bank */}
-          <section className="rounded-2xl crystal-glass p-4 space-y-3">
-            <h2 className="text-sm font-bold text-cyan-200 flex items-center gap-2">
-              <CreditCard className="w-4 h-4" />
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-cyan-300" />
               <span>4. Rekening Bank Pencairan *</span>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#0e142d] border border-white/15 text-sm text-white"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
               >
                 {BANK_OPTIONS.map((b) => (
-                  <option key={b} value={b} className="bg-[#0e142d] text-white">
+                  <option key={b} value={b} className="bg-[#080a1c] text-white">
                     {b}
                   </option>
                 ))}
@@ -601,31 +603,29 @@ export const DriverStage2Screen: React.FC<{
                   setBankAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 24))
                 }
                 placeholder="Nomor rekening"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm font-mono-num text-white placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={bankAccountHolder}
                 onChange={(e) => setBankAccountHolder(e.target.value)}
                 placeholder="Nama pemilik rekening"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.05] border border-white/15 text-sm text-white placeholder:text-slate-500"
+                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
               />
             </div>
           </section>
 
           {/* 5. Training Online 10 Menit (Nilai minimal 80) */}
-          <section className="rounded-2xl crystal-glass p-4 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-cyan-200 flex items-center gap-2">
-                <BookOpen className="w-4 h-4" />
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-cyan-300" />
                 <span>5. Training Online 10 Menit (Nilai ≥ 80) *</span>
               </h2>
               {quizSubmitted && (
                 <span
-                  className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                    trainingPassed
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                      : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                  className={`text-xs font-bold ${
+                    trainingPassed ? 'text-emerald-300' : 'text-rose-300'
                   }`}
                 >
                   Nilai: {trainingScore} {trainingPassed ? '(Lulus)' : '(Ulangi)'}
@@ -633,7 +633,7 @@ export const DriverStage2Screen: React.FC<{
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="divide-y divide-white/[0.10] border-y border-white/[0.10]">
               {TRAINING_MODULES.map((mod, idx) => (
                 <button
                   key={mod.title}
@@ -641,73 +641,73 @@ export const DriverStage2Screen: React.FC<{
                   onClick={() =>
                     setModulesRead((prev) => prev.map((v, i) => (i === idx ? true : v)))
                   }
-                  className={`w-full rounded-xl border p-3 text-left transition-colors ${
-                    modulesRead[idx]
-                      ? 'border-emerald-400/35 bg-emerald-500/[0.08]'
-                      : 'border-white/10 bg-white/[0.03]'
+                  className={`w-full py-3 text-left transition-colors ${
+                    modulesRead[idx] ? 'text-emerald-200' : 'text-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-white">{mod.title}</p>
-                    <span className="text-[10px] text-slate-300 flex items-center gap-1 shrink-0">
+                    <p className="text-xs font-bold text-white leading-snug">{mod.title}</p>
+                    <span className="text-[11px] text-slate-400 flex items-center gap-1 shrink-0">
                       {modulesRead[idx] ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                       ) : (
                         mod.duration
                       )}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed mt-1">{mod.body}</p>
+                  <p className="text-xs text-slate-300 leading-relaxed mt-1">{mod.body}</p>
                 </button>
               ))}
             </div>
 
             {!allModulesRead && (
-              <p className="text-[11px] text-amber-200">
-                Ketuk setiap kartu materi di atas untuk menandai sudah dibaca sebelum mengerjakan kuis.
+              <p className="text-xs text-amber-200 leading-snug">
+                Ketuk setiap materi di atas untuk menandai sudah dibaca sebelum mengerjakan kuis.
               </p>
             )}
 
-            <div className="space-y-3 pt-2 border-t border-white/10">
+            <div className="space-y-4 pt-2">
               <p className="text-xs font-bold text-white">
                 Kuis Evaluasi Kode Etik Partner ({PARTNER_ETHICS_TOTAL_QUESTIONS} Soal · Minimal{' '}
                 {PARTNER_ETHICS_PASS_CORRECT}/{PARTNER_ETHICS_TOTAL_QUESTIONS})
               </p>
-              {PARTNER_ETHICS_EXAM_QUESTIONS.map((item, qIdx) => (
-                <div key={item.id} className="space-y-1.5">
-                  <p className="text-xs text-slate-200 font-medium">
-                    {qIdx + 1}. {item.q}
-                  </p>
-                  <div className="space-y-1.5">
-                    {item.options.map((opt, oIdx) => {
-                      const selected = quizAnswers[qIdx] === oIdx;
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => {
-                            setQuizAnswers((prev) => prev.map((v, i) => (i === qIdx ? oIdx : v)));
-                            setModulesRead((prev) =>
-                              prev.every(Boolean) ? prev : prev.map(() => true)
-                            );
-                          }}
-                          className={`w-full px-3 py-2 rounded-xl border text-left text-xs transition-colors ${
-                            selected
-                              ? 'border-cyan-300 bg-cyan-500/20 text-white font-semibold'
-                              : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.06]'
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
+              <div className="divide-y divide-white/[0.10]">
+                {PARTNER_ETHICS_EXAM_QUESTIONS.map((item, qIdx) => (
+                  <div key={item.id} className="py-3 first:pt-0 space-y-2">
+                    <p className="text-xs text-slate-100 font-medium leading-relaxed">
+                      {qIdx + 1}. {item.q}
+                    </p>
+                    <div className="divide-y divide-white/[0.08] border border-white/[0.12] rounded-md overflow-hidden">
+                      {item.options.map((opt, oIdx) => {
+                        const selected = quizAnswers[qIdx] === oIdx;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              setQuizAnswers((prev) => prev.map((v, i) => (i === qIdx ? oIdx : v)));
+                              setModulesRead((prev) =>
+                                prev.every(Boolean) ? prev : prev.map(() => true)
+                              );
+                            }}
+                            className={`w-full px-3 py-2.5 text-left text-xs leading-snug transition-colors ${
+                              selected
+                                ? 'bg-violet-700/35 text-white font-semibold border-l-2 border-l-cyan-300'
+                                : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.04]'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={handleGradeQuiz}
-                className="w-full min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-white"
+                className="w-full min-h-[44px] rounded-md border border-white/[0.20] hover:bg-white/[0.05] text-xs font-bold text-white"
               >
                 {quizSubmitted ? 'Nilai Ulang Kuis Training' : 'Periksa Nilai Kuis'}
               </button>
@@ -716,13 +716,13 @@ export const DriverStage2Screen: React.FC<{
 
           {/* 6. KESP Mobil Penumpang (Opsional — Maks 3 Bulan) */}
           {compliance.kespRequired && (
-            <section className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.07] p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-amber-200">
+            <section className="px-4 py-4 border-b border-white/[0.12] border-l-2 border-l-amber-400 space-y-2.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-amber-200">
                 6. KESP Mobil Penumpang (Menyusul Maks. 3 Bulan)
               </h2>
-              <p className="text-[11px] text-amber-100/90 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed">
                 Khusus mobil penumpang, dokumen KESP dapat menyusul maksimal 3 bulan (Sisa{' '}
-                <strong>{compliance.kespDaysRemaining} Hari</strong>). Boleh dikosongkan hari ini.
+                <strong className="text-amber-200">{compliance.kespDaysRemaining} Hari</strong>). Boleh dikosongkan hari ini.
               </p>
               <Stage2PhotoBox
                 label="Foto Dokumen KESP (Opsional Sekarang)"
@@ -735,19 +735,19 @@ export const DriverStage2Screen: React.FC<{
           )}
 
           {warning && (
-            <div className="rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs text-amber-100">
+            <div className="px-4 py-3 border-b border-white/[0.12] border-l-2 border-l-amber-400 text-xs text-amber-100">
               {warning}
             </div>
           )}
 
           {serverError && (
-            <div className="rounded-2xl border border-rose-400/40 bg-rose-500/15 p-3.5 text-xs text-rose-100">
+            <div className="px-4 py-3 border-b border-white/[0.12] border-l-2 border-l-rose-400 text-xs text-rose-100">
               {serverError}
             </div>
           )}
 
           {aiResult && !aiResult.approved && (
-            <div className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 space-y-2 text-xs text-rose-100">
+            <div className="px-4 py-3.5 border-b border-white/[0.12] border-l-2 border-l-rose-400 space-y-2 text-xs text-rose-100">
               <p className="font-bold text-rose-200 flex items-center gap-1.5">
                 <XCircle className="w-4 h-4" />
                 <span>Perbaiki Poin Berikut:</span>
@@ -760,27 +760,29 @@ export const DriverStage2Screen: React.FC<{
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className={`w-full min-h-[52px] rounded-2xl text-sm font-bold flex items-center justify-center gap-2 ${
-              missingStage2.length === 0
-                ? 'aurora-cta text-white'
-                : 'bg-white/10 border border-white/15 text-slate-300'
-            } disabled:opacity-60`}
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Memeriksa Dokumen Tahap 2...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                <span>Kirim &amp; Verifikasi Tahap 2 AI</span>
-              </>
-            )}
-          </button>
+          <div className="px-4 py-4">
+            <button
+              type="submit"
+              disabled={submitting}
+              className={`w-full min-h-[48px] rounded-md text-sm font-bold flex items-center justify-center gap-2 ${
+                missingStage2.length === 0
+                  ? 'bg-violet-700 hover:bg-violet-600 text-white'
+                  : 'border border-white/[0.18] text-slate-300'
+              } disabled:opacity-60`}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Memeriksa Dokumen Tahap 2...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  <span>Kirim &amp; Verifikasi Tahap 2 AI</span>
+                </>
+              )}
+            </button>
+          </div>
         </form>
       </div>
 

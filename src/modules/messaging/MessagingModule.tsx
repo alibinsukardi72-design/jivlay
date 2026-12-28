@@ -42,26 +42,28 @@ export const InboxScreen: React.FC = () => {
   }, [conversations, search, settings.blockedUserIds, users]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <TopBar
         title={pickText(lang, 'Kotak Masuk', 'Inbox', 'صندوق الوارد')}
         subtitle={pickText(lang, 'Percakapan Sosial & Layanan', 'Social & Service Messages', 'الرسائل الاجتماعية والخدمات')}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pb-safe pl-safe pr-safe space-y-4">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={pickText(lang, 'Cari percakapan...', 'Search conversations...', 'ابحث في المحادثات...')}
-            className="w-full min-h-[44px] ps-10 pe-4 rounded-xl crystal-glass text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
-          />
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+        <div className="px-4 py-3 border-b border-white/[0.10]">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={pickText(lang, 'Cari percakapan...', 'Search conversations...', 'ابحث في المحادثات...')}
+              className="w-full min-h-[42px] ps-9 pe-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+        <div className="divide-y divide-white/[0.10]">
           {filtered.length === 0 ? (
-            <div className="col-span-full rounded-2xl crystal-glass p-6 text-center text-sm text-slate-400">
+            <div className="px-4 py-10 text-center text-sm text-slate-400">
               {pickText(lang, 'Belum ada percakapan.', 'No conversations yet.', 'لا توجد محادثات بعد.')}
             </div>
           ) : (
@@ -76,12 +78,12 @@ export const InboxScreen: React.FC = () => {
                     markConversationRead(conv.id);
                     navigate({ screen: 'chat-room', params: { conversationId: conv.id } });
                   }}
-                  className="w-full rounded-2xl crystal-glass hover:bg-white/[0.07] p-3.5 flex items-center gap-3.5 text-start transition-colors"
+                  className="w-full px-4 py-3.5 flex items-center gap-3.5 text-start bg-[#080a1c] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
                 >
                   <Avatar user={partner} size="md" />
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-white truncate">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-white break-words leading-snug">
                         {partner?.name ?? pickText(lang, 'Pengguna JIVLAY', 'JIVLAY User', 'مستخدم JIVLAY')}
                       </p>
                       <span className="text-[11px] text-slate-400 shrink-0">
@@ -89,16 +91,16 @@ export const InboxScreen: React.FC = () => {
                       </span>
                     </div>
                     {conv.contextLabel && (
-                      <p className="text-[11px] text-violet-300 truncate">{conv.contextLabel}</p>
+                      <p className="text-[11px] text-violet-300 break-words">{conv.contextLabel}</p>
                     )}
-                    <p className="text-xs text-slate-300 truncate">
+                    <p className="text-xs text-slate-300 break-words leading-relaxed">
                       {lastMsg
                         ? lastMsg.text || pickText(lang, '[Lampiran Foto]', '[Photo Attachment]', '[مرفق صورة]')
                         : pickText(lang, 'Mulai percakapan...', 'Start a conversation...', 'ابدأ محادثة...')}
                     </p>
                   </div>
                   {conv.unreadCount > 0 && (
-                    <span className="min-w-[22px] h-[22px] px-1.5 rounded-full aurora-cta text-[11px] font-bold text-white flex items-center justify-center font-mono-num">
+                    <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-violet-700 text-[11px] font-bold text-white flex items-center justify-center font-mono-num shrink-0">
                       {conv.unreadCount}
                     </span>
                   )}
@@ -224,9 +226,9 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
 
   if (!conversation) {
     return (
-      <div className="relative w-full h-full overflow-hidden">
+      <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
         <TopBar title={pickText(lang, 'Ruang Percakapan', 'Chat Room', 'غرفة المحادثة')} />
-        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+4.75rem)] p-6 text-center text-sm text-slate-400">
+        <div className="w-full h-full pt-[calc(var(--safe-top,0px)+53px)] p-6 text-center text-sm text-slate-400">
           {pickText(lang, 'Percakapan tidak ditemukan.', 'Conversation not found.', 'لم يتم العثور على المحادثة.')}
         </div>
       </div>
@@ -285,7 +287,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
   };
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden">
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c]">
       <TopBar
         title={partner?.name ?? pickText(lang, 'Percakapan', 'Chat', 'محادثة')}
         subtitle={conversation.contextLabel ?? `@${partner?.username ?? 'user'}`}
@@ -296,7 +298,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
                 type="button"
                 onClick={() => void startCall('voice')}
                 aria-label={pickText(lang, 'Telepon privat', 'Private voice call', 'مكالمة صوتية خاصة')}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-cyan-200 hover:bg-white/[0.1]"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md text-cyan-300 hover:bg-white/[0.06]"
               >
                 <Phone className="w-4 h-4" />
               </button>
@@ -304,7 +306,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
                 type="button"
                 onClick={() => void startCall('video')}
                 aria-label={pickText(lang, 'Video call privat', 'Private video call', 'مكالمة فيديو خاصة')}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-violet-200 hover:bg-white/[0.1]"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md text-violet-300 hover:bg-white/[0.06]"
               >
                 <Video className="w-4 h-4" />
               </button>
@@ -317,7 +319,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
                   })
                 }
                 aria-label={pickText(lang, 'Laporkan akun', 'Report account', 'الإبلاغ عن الحساب')}
-                className="min-w-[36px] min-h-[40px] flex items-center justify-center text-rose-200 hover:text-rose-100"
+                className="min-w-[36px] min-h-[40px] flex items-center justify-center text-rose-300 hover:text-rose-200"
               >
                 <Flag className="w-4 h-4" />
               </button>
@@ -328,7 +330,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
 
       {/* Full-screen Masked In-App Voice / Video Call Overlay */}
       {activeCallMode && partner && (
-        <div className="fixed inset-0 z-50 bg-[#050819]/96 backdrop-blur-xl flex flex-col items-center justify-between pt-[calc(var(--safe-top,0px)+2rem)] pb-[calc(var(--safe-bottom,0px)+2.5rem)] px-6">
+        <div className="fixed inset-0 z-50 bg-[#080a1c] flex flex-col items-center justify-between pt-[calc(var(--safe-top,0px)+2rem)] pb-[calc(var(--safe-bottom,0px)+2.5rem)] px-6">
           <div className="flex flex-col items-center gap-2 text-center">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
               <ShieldCheck className="w-4 h-4" />
@@ -346,7 +348,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
 
           <div className="w-full max-w-sm flex flex-col items-center justify-center gap-4">
             {activeCallMode === 'video' ? (
-              <div className="relative w-full aspect-[3/4] max-h-[46vh] rounded-3xl overflow-hidden border border-white/15 bg-black/50 flex items-center justify-center">
+              <div className="relative w-full aspect-[3/4] max-h-[46vh] rounded-lg overflow-hidden border border-white/[0.15] bg-black flex items-center justify-center">
                 <video
                   ref={localVideoRef}
                   autoPlay
@@ -362,7 +364,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
                 )}
               </div>
             ) : (
-              <div className="p-6 rounded-full bg-cyan-500/15 border border-cyan-400/35">
+              <div className="p-4 rounded-full border border-white/[0.16] bg-[#080a1c]">
                 <Avatar user={partner} size="xl" />
               </div>
             )}
@@ -377,8 +379,8 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
               type="button"
               onClick={toggleMute}
               aria-label={micMuted ? 'Nyalakan mikrofon' : 'Matikan mikrofon'}
-              className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${
-                micMuted ? 'bg-amber-500/30 text-amber-100 border border-amber-400/50' : 'crystal-glass text-white'
+              className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors border ${
+                micMuted ? 'bg-amber-900/40 text-amber-100 border-amber-400/50' : 'bg-[#080a1c] border-white/[0.20] text-white'
               }`}
             >
               {micMuted ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
@@ -389,8 +391,8 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
                 type="button"
                 onClick={toggleCam}
                 aria-label={camEnabled ? 'Matikan kamera' : 'Nyalakan kamera'}
-                className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors ${
-                  !camEnabled ? 'bg-amber-500/30 text-amber-100 border border-amber-400/50' : 'crystal-glass text-white'
+                className={`w-14 h-14 rounded-full flex items-center justify-center transition-colors border ${
+                  !camEnabled ? 'bg-amber-900/40 text-amber-100 border-amber-400/50' : 'bg-[#080a1c] border-white/[0.20] text-white'
                 }`}
               >
                 {camEnabled ? <Video className="w-6 h-6" /> : <VideoOff className="w-6 h-6" />}
@@ -401,7 +403,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
               type="button"
               onClick={endCall}
               aria-label="Akhiri panggilan"
-              className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-600/30"
+              className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center"
             >
               <PhoneOff className="w-7 h-7" />
             </button>
@@ -409,7 +411,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
         </div>
       )}
 
-      <div className="scroll-area flex-1 pt-[calc(var(--safe-top,0px)+4.75rem)] p-4 sm:p-6 pl-safe pr-safe w-full space-y-3">
+      <div className="scroll-area flex-1 pt-[calc(var(--safe-top,0px)+53px)] p-4 sm:p-6 w-full space-y-3 bg-[#080a1c]">
         {displayedMessages.length === 0 ? (
           <p className="text-center text-xs text-slate-400 py-8">
             {pickText(
@@ -425,20 +427,20 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
             return (
               <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[80%] sm:max-w-md rounded-2xl p-3 space-y-2 ${
+                  className={`max-w-[80%] sm:max-w-md rounded-lg p-3 space-y-2 ${
                     isMe
-                      ? 'aurora-cta text-white rounded-be-sm'
-                      : 'crystal-glass text-slate-100 rounded-bs-sm'
+                      ? 'bg-violet-700 text-white'
+                      : 'bg-[#080a1c] border border-white/[0.16] text-slate-100'
                   }`}
                 >
                   {msg.imageUrl && (
                     <SmartImage
                       src={msg.imageUrl}
                       alt={pickText(lang, 'Lampiran foto chat', 'Chat photo attachment', 'مرفق صورة المحادثة')}
-                      className="w-full max-h-56 rounded-xl object-cover"
+                      className="w-full max-h-56 rounded-md object-cover"
                     />
                   )}
-                  {msg.text && <p className="text-sm leading-relaxed">{msg.text}</p>}
+                  {msg.text && <p className="text-sm leading-relaxed break-words">{msg.text}</p>}
                   <p className={`text-[10px] text-end ${isMe ? 'text-white/75' : 'text-slate-400'}`}>
                     {msg.timestamp}
                   </p>
@@ -453,7 +455,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
       {/* Input Bar */}
       <form
         onSubmit={handleSend}
-        className="sticky bottom-0 pb-safe pl-safe pr-safe border-t border-white/[0.10] crystal-surface px-3.5 py-2.5"
+        className="sticky bottom-0 pb-safe border-t border-white/[0.12] bg-[#080a1c] px-3.5 py-2.5"
       >
         <div className="w-full flex items-center gap-2">
           <input
@@ -467,7 +469,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
             type="button"
             onClick={() => fileRef.current?.click()}
             aria-label={pickText(lang, 'Lampirkan foto perangkat', 'Attach photo from device', 'إرفاق صورة من الجهاز')}
-            className="min-w-[44px] min-h-[44px] rounded-xl crystal-glass flex items-center justify-center text-slate-200 hover:bg-white/[0.08]"
+            className="min-w-[44px] min-h-[44px] rounded-md border border-white/[0.16] bg-[#080a1c] flex items-center justify-center text-slate-200 hover:bg-white/[0.05] shrink-0"
           >
             <ImageIcon className="w-5 h-5 text-violet-300" />
           </button>
@@ -476,12 +478,12 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={pickText(lang, 'Tulis pesan...', 'Write a message...', 'اكتب رسالة...')}
-            className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+            className="flex-1 min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
           />
           <button
             type="submit"
             aria-label={pickText(lang, 'Kirim pesan', 'Send message', 'إرسال الرسالة')}
-            className="min-w-[44px] min-h-[44px] rounded-xl aurora-cta text-white flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-white flex items-center justify-center shrink-0"
           >
             <Send className={`w-4 h-4 ${lang === 'ar' ? '-scale-x-100' : ''}`} />
           </button>

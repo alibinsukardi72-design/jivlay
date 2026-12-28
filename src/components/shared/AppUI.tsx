@@ -19,31 +19,8 @@ import {
 export const GlobalAuroraBackground: React.FC = () => (
   <div
     aria-hidden="true"
-    className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 overflow-hidden aurora-global-bg"
-  >
-    {/* Harmonious Aurora Rainbow Silk Ribbons */}
-    <div
-      className="absolute -top-[22%] -left-[18%] w-[75vw] h-[75vw] max-w-[900px] max-h-[900px] rounded-full blur-[90px] opacity-45"
-      style={{
-        background:
-          'radial-gradient(circle, rgba(56,189,248,0.48) 0%, rgba(59,130,246,0.28) 45%, transparent 72%)',
-      }}
-    />
-    <div
-      className="absolute top-[10%] right-[-16%] w-[70vw] h-[70vw] max-w-[820px] max-h-[820px] rounded-full blur-[95px] opacity-40"
-      style={{
-        background:
-          'radial-gradient(circle, rgba(16,185,129,0.34) 0%, rgba(139,92,246,0.34) 48%, transparent 74%)',
-      }}
-    />
-    <div
-      className="absolute -bottom-[24%] left-[12%] w-[80vw] h-[75vw] max-w-[920px] max-h-[860px] rounded-full blur-[95px] opacity-45"
-      style={{
-        background:
-          'radial-gradient(circle, rgba(236,72,153,0.42) 0%, rgba(168,85,247,0.28) 46%, rgba(245,158,11,0.16) 72%, transparent 82%)',
-      }}
-    />
-  </div>
+    className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 bg-[#080a1c]"
+  />
 );
 
 export const JivlayLogo: React.FC<{ size?: 'sm' | 'md' | 'lg'; showWordmark?: boolean }> = ({
@@ -195,64 +172,32 @@ export const TopBar: React.FC<{
   rightSlot?: React.ReactNode;
   transparent?: boolean;
   variant?: 'default' | 'floating-pill';
-}> = ({ title, subtitle, onBack, rightSlot, variant = 'default' }) => {
+}> = ({ title, subtitle, onBack, rightSlot }) => {
   const { goBack, settings } = useApp();
 
-  if (variant === 'floating-pill') {
-    return (
-      <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 px-3 sm:px-5 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] w-full pointer-events-none">
-        <div className="pointer-events-auto flex items-center justify-between gap-2.5 min-h-[48px] px-2 sm:px-3 py-1 w-full jivlay-pill">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={onBack ?? goBack}
-              aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-              className="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 flex items-center justify-center text-white transition-all shrink-0"
-            >
-              <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
-            </button>
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-sm sm:text-base font-bold text-white truncate leading-tight">
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="text-[11px] text-violet-100/80 truncate leading-tight">{subtitle}</p>
-              )}
-            </div>
-          </div>
-          {rightSlot && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              {rightSlot}
-            </div>
-          )}
-        </div>
-      </header>
-    );
-  }
-
   return (
-    <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 w-full bg-transparent border-0 shadow-none pointer-events-none">
-      <div className="flex items-center justify-between gap-2 min-h-[48px] w-full max-w-full min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0 max-w-full pointer-events-auto jivlay-pill pl-1 pr-3.5 py-1">
+    <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full bg-[#080a1c] border-b border-white/[0.12]">
+      <div className="flex items-center justify-between gap-2 min-h-[52px] px-2 sm:px-4 py-1.5 w-full max-w-full min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={onBack ?? goBack}
             aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:scale-95 flex items-center justify-center text-white transition-all shrink-0"
+            className="w-10 h-10 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors shrink-0"
           >
-            <ArrowLeft className={`w-4.5 h-4.5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
-          <div className="min-w-0">
-            <h1 className="font-display text-sm sm:text-base font-semibold text-white truncate leading-tight">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[15px] sm:text-base font-bold text-white leading-snug break-words">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-[11px] text-violet-100/75 truncate leading-tight">{subtitle}</p>
+              <p className="text-[11px] text-slate-400 leading-tight break-words">{subtitle}</p>
             )}
           </div>
         </div>
         {rightSlot && (
-          <div className="flex items-center gap-1.5 shrink-0 pointer-events-auto jivlay-pill px-2 py-1 min-h-[44px]">
+          <div className="flex items-center gap-1 shrink-0">
             {rightSlot}
           </div>
         )}
@@ -299,28 +244,28 @@ export const ModalSheet: React.FC<{
 
   const sheetNode = (
     <div
-      className="fixed inset-0 w-full h-full z-50 flex items-end sm:items-center justify-center bg-[#07091b]/65 backdrop-blur-md p-0 sm:p-4"
+      className="fixed inset-0 w-full h-full z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl crystal-surface border border-white/15 shadow-2xl overflow-hidden pb-safe">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.10]">
-          <h2 className="font-display text-base font-semibold text-white truncate pe-2">
+      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg bg-[#080a1c] border-t sm:border border-white/[0.14] overflow-hidden pb-safe">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.12]">
+          <h2 className="font-display text-base font-semibold text-white leading-snug pe-2">
             {title}
           </h2>
           <button
             type="button"
             onClick={handleClose}
             aria-label={pickText(settings.language, 'Tutup modal', 'Close dialog', 'إغلاق النافذة')}
-            className="min-w-[44px] min-h-[44px] -me-2 flex items-center justify-center rounded-xl text-slate-300 hover:bg-white/[0.08] transition-colors"
+            className="min-w-[40px] min-h-[40px] -me-1 flex items-center justify-center rounded-md text-slate-300 hover:bg-white/[0.08] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="scroll-area flex-1 px-5 py-4">{children}</div>
+        <div className="scroll-area flex-1 px-4 py-4">{children}</div>
         {footer && (
-          <div className="px-5 py-3.5 border-t border-white/[0.10] bg-white/[0.03]">
+          <div className="px-4 py-3 border-t border-white/[0.12] bg-[#080a1c]">
             {footer}
           </div>
         )}
@@ -337,11 +282,11 @@ export const ConfirmDialogOverlay: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 w-full h-full z-[70] flex items-center justify-center bg-[#07091b]/70 backdrop-blur-md p-4"
+      className="fixed inset-0 w-full h-full z-[70] flex items-center justify-center bg-black/75 p-4"
       role="alertdialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-sm rounded-2xl crystal-surface border border-white/15 p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-lg bg-[#080a1c] border border-white/[0.16] p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-display text-base font-semibold text-white">
             {confirmDialog.title}
@@ -350,24 +295,24 @@ export const ConfirmDialogOverlay: React.FC = () => {
             type="button"
             onClick={closeConfirmDialog}
             aria-label={pickText(settings.language, 'Tutup konfirmasi', 'Close dialog', 'إغلاق التأكيد')}
-            className="min-w-[36px] min-h-[36px] -mt-1 -me-1 flex items-center justify-center rounded-lg text-slate-400 hover:bg-white/10"
+            className="min-w-[36px] min-h-[36px] -mt-1 -me-1 flex items-center justify-center rounded-md text-slate-400 hover:bg-white/10"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <p className="mt-2 text-sm text-slate-300 leading-relaxed">{confirmDialog.message}</p>
-        <div className="mt-5 flex items-center justify-end gap-2.5">
+        <div className="mt-5 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={closeConfirmDialog}
-            className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.08] transition-colors whitespace-nowrap"
+            className="min-h-[42px] px-4 py-2 rounded-md border border-white/[0.14] text-sm font-medium text-slate-200 hover:bg-white/[0.08] transition-colors whitespace-nowrap"
           >
             {confirmDialog.cancelLabel ?? pickText(settings.language, 'Batal', 'Cancel', 'إلغاء')}
           </button>
           <button
             type="button"
             onClick={confirmDialog.onConfirm}
-            className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white aurora-cta transition-all whitespace-nowrap"
+            className="min-h-[42px] px-4 py-2 rounded-md text-sm font-semibold text-white bg-violet-700 hover:bg-violet-600 transition-colors whitespace-nowrap"
           >
             {confirmDialog.confirmLabel}
           </button>
@@ -383,7 +328,7 @@ export const ToastOverlay: React.FC = () => {
 
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pt-safe pointer-events-none px-4 w-full max-w-md flex justify-center">
-      <div className="px-4 py-2.5 rounded-xl crystal-surface aurora-border-glow text-xs sm:text-sm font-medium text-white shadow-xl text-center">
+      <div className="px-4 py-2.5 rounded-md bg-[#180d30] border border-white/[0.18] text-xs sm:text-sm font-medium text-white text-center">
         {toastMessage}
       </div>
     </div>
@@ -478,13 +423,13 @@ export const DesktopSidebar: React.FC = () => {
   const lang = settings.language;
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-e border-white/[0.12] bg-[#0b0e24]/45 backdrop-blur-2xl p-4 justify-between">
-      <div className="space-y-6">
-        <div className="px-2 pt-1">
+    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-e border-white/[0.12] bg-[#080a1c] justify-between">
+      <div className="flex flex-col">
+        <div className="px-4 py-3.5 border-b border-white/[0.12]">
           <JivlayLogo size="sm" />
         </div>
 
-        <nav className="space-y-1" aria-label={pickText(lang, 'Menu Desktop', 'Desktop Menu', 'قائمة سطح المكتب')}>
+        <nav className="divide-y divide-white/[0.08]" aria-label={pickText(lang, 'Menu Desktop', 'Desktop Menu', 'قائمة سطح المكتب')}>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeMainTab === item.id;
@@ -493,16 +438,16 @@ export const DesktopSidebar: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => switchTab(item.id)}
-                className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all active:scale-[0.98] whitespace-nowrap ${
+                className={`w-full min-h-[46px] flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'crystal-glass aurora-border-glow text-white'
+                    ? 'bg-white/[0.09] text-white border-s-2 border-violet-400'
                     : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                 }`}
               >
                 <Icon
                   active={active}
                   className={`${
-                    item.id === 'customer' || item.id === 'rider' ? 'w-7 h-7' : 'w-6 h-6'
+                    item.id === 'customer' || item.id === 'rider' ? 'w-6 h-6' : 'w-5 h-5'
                   } shrink-0`}
                 />
                 <span>{navLabel(lang, item)}</span>
@@ -511,11 +456,11 @@ export const DesktopSidebar: React.FC = () => {
           })}
         </nav>
 
-        <div className="pt-4 border-t border-white/[0.08] space-y-1">
+        <div className="border-t border-white/[0.12] divide-y divide-white/[0.08]">
           <button
             type="button"
             onClick={() => navigate({ screen: 'messages' })}
-            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
+            className="w-full min-h-[44px] flex items-center justify-between px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
             <span>{pickText(lang, 'Pesan', 'Messages', 'الرسائل')}</span>
             {unreadMessagesCount > 0 && (
@@ -527,7 +472,7 @@ export const DesktopSidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate({ screen: 'notifications' })}
-            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
+            className="w-full min-h-[44px] flex items-center justify-between px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
             <span>{pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}</span>
             {unreadNotificationsCount > 0 && (
@@ -539,7 +484,7 @@ export const DesktopSidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate({ screen: 'settings' })}
-            className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
+            className="w-full min-h-[44px] flex items-center justify-between px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
             <span>{pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}</span>
           </button>
@@ -549,12 +494,12 @@ export const DesktopSidebar: React.FC = () => {
       <button
         type="button"
         onClick={() => switchTab('profile')}
-        className="flex items-center gap-3 p-2.5 rounded-xl crystal-glass hover:bg-white/[0.08] transition-colors text-left"
+        className="flex items-center gap-3 px-4 py-3 border-t border-white/[0.12] hover:bg-white/[0.05] transition-colors text-left"
       >
         <Avatar user={currentUser} size="sm" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white truncate">{currentUser.name}</p>
-          <p className="text-xs text-slate-400 truncate">@{currentUser.username}</p>
+          <p className="text-sm font-semibold text-white leading-snug break-words">{currentUser.name}</p>
+          <p className="text-xs text-slate-400 break-words">@{currentUser.username}</p>
         </div>
       </button>
     </aside>
@@ -573,8 +518,8 @@ export const DemoNoticeBanner: React.FC<{ text: string; compact?: boolean }> = (
   compact = false,
 }) => (
   <div
-    className={`rounded-xl border border-violet-400/20 bg-violet-500/[0.07] text-slate-200 ${
-      compact ? 'px-3 py-2 text-xs' : 'px-4 py-3 text-xs sm:text-sm'
+    className={`border-y border-white/[0.12] bg-transparent text-slate-300 ${
+      compact ? 'px-4 py-2 text-xs' : 'px-4 py-3 text-xs sm:text-sm'
     }`}
   >
     {text}
