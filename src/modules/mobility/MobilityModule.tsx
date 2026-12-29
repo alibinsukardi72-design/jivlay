@@ -22,22 +22,16 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import refPcxScooterWhiteImg from '../../assets/images/ref_pcx_scooter_white_1798185934487.jpg';
-import refJivFoodWhiteImg from '../../assets/images/ref_jivfood_white_1797852541455.jpg';
-import refJivKurirBoxClosedImg from '../../assets/images/ref_jivkurir_box_closed_1798185934813.jpg';
-import whiteMobilLImg from '../../assets/images/white_mobil_l_1797858015017.jpg';
-import whiteMobilXlImg from '../../assets/images/white_mobil_xl_1797858015065.jpg';
-import whitePickupBakImg from '../../assets/images/white_pickup_bak_1797858016595.jpg';
-import whitePickupBoxImg from '../../assets/images/white_pickup_box_1797858015785.jpg';
-import refMobilVanGranmaxImg from '../../assets/images/ref_mobil_van_granmax_1798185937387.jpg';
-import whiteEngkelImg from '../../assets/images/white_engkel_1797858018212.jpg';
-import refElfMinibusSilverImg from '../../assets/images/ref_elf_minibus_silver_1798185937402.jpg';
-import bgMotorCityImg from '../../assets/images/bg_motor_city_1798543587441.jpg';
-import bgHighwayOfficeImg from '../../assets/images/bg_highway_office_1798543588368.jpg';
-import bgRestaurantFoodImg from '../../assets/images/bg_restaurant_food_1798543588450.jpg';
-import bgWarehouseCourierImg from '../../assets/images/bg_warehouse_courier_1798543589859.jpg';
-import bgLogisticsHubImg from '../../assets/images/bg_logistics_hub_1798543589879.jpg';
-import bgHighwayTravelImg from '../../assets/images/bg_highway_travel_1798543590141.jpg';
+import cardMotorImg from '../../assets/images/service-cards/motor.png';
+import cardJivFoodImg from '../../assets/images/service-cards/jivfood.png';
+import cardJivKurirImg from '../../assets/images/service-cards/jivkurir.png';
+import cardMobilLImg from '../../assets/images/service-cards/mobil_l.png';
+import cardMobilXlImg from '../../assets/images/service-cards/mobil_xl.png';
+import cardPickupBakImg from '../../assets/images/service-cards/pickup_bak.png';
+import cardPickupBoxImg from '../../assets/images/service-cards/pickup_box.png';
+import cardMobilVanImg from '../../assets/images/service-cards/mobil_van.png';
+import cardEngkelImg from '../../assets/images/service-cards/engkel.png';
+import cardElfImg from '../../assets/images/service-cards/elf.png';
 import payCashImg from '../../assets/images/pay_icon_cash_1797844497922.jpg';
 import payJivpayImg from '../../assets/images/pay_icon_jivpay_1797844498432.jpg';
 import {
@@ -186,9 +180,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Motor',
     adminLabel: 'JIVLAY Motor',
     capacity: '1 Orang',
-    image: refPcxScooterWhiteImg,
-    bgImage: bgMotorCityImg,
-    imgFilterClass: '-scale-x-100',
+    image: cardMotorImg,
+    bgImage: cardMotorImg,
     rideType: 'ojek',
     fareMultiplier: 1,
     baseExtra: 0,
@@ -200,8 +193,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Mobil L',
     adminLabel: 'JIVLAY Mobil L',
     capacity: '4 Orang',
-    image: whiteMobilLImg,
-    bgImage: bgHighwayOfficeImg,
+    image: cardMobilLImg,
+    bgImage: cardMobilLImg,
     rideType: 'mobil',
     fareMultiplier: 1.25,
     baseExtra: 4000,
@@ -213,8 +206,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'JIVFood',
     adminLabel: 'JIVFood',
     capacity: '',
-    image: refJivFoodWhiteImg,
-    bgImage: bgRestaurantFoodImg,
+    image: cardJivFoodImg,
+    bgImage: cardJivFoodImg,
     rideType: 'ojek',
     fareMultiplier: 1,
     baseExtra: 4000,
@@ -226,8 +219,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'JIVKurir',
     adminLabel: 'JIVKurir',
     capacity: '',
-    image: refJivKurirBoxClosedImg,
-    bgImage: bgWarehouseCourierImg,
+    image: cardJivKurirImg,
+    bgImage: cardJivKurirImg,
     rideType: 'ojek',
     fareMultiplier: 1.05,
     baseExtra: 5000,
@@ -239,8 +232,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Mobil XL',
     adminLabel: 'JIVLAY Mobil XL',
     capacity: '6 Orang',
-    image: whiteMobilXlImg,
-    bgImage: bgHighwayOfficeImg,
+    image: cardMobilXlImg,
+    bgImage: cardMobilXlImg,
     rideType: 'mobil',
     fareMultiplier: 1.55,
     baseExtra: 10000,
@@ -252,8 +245,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Pickup Bak',
     adminLabel: 'JIVLAY Pickup Bak Kecil',
     capacity: '800 kg',
-    image: whitePickupBakImg,
-    bgImage: bgLogisticsHubImg,
+    image: cardPickupBakImg,
+    bgImage: cardPickupBakImg,
     rideType: 'mobil',
     fareMultiplier: 1.8,
     baseExtra: 18000,
@@ -265,8 +258,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Pickup Box',
     adminLabel: 'JIVLAY Pickup Box Kecil',
     capacity: '1 Ton',
-    image: whitePickupBoxImg,
-    bgImage: bgWarehouseCourierImg,
+    image: cardPickupBoxImg,
+    bgImage: cardPickupBoxImg,
     rideType: 'mobil',
     fareMultiplier: 1.95,
     baseExtra: 24000,
@@ -278,8 +271,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Mobil Van',
     adminLabel: 'JIVLAY Mobil Van',
     capacity: 'Gran Max tertutup 600 kg',
-    image: refMobilVanGranmaxImg,
-    bgImage: bgLogisticsHubImg,
+    image: cardMobilVanImg,
+    bgImage: cardMobilVanImg,
     rideType: 'mobil',
     fareMultiplier: 2.1,
     baseExtra: 30000,
@@ -291,8 +284,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Elf',
     adminLabel: 'JIVLAY Elf 12 Orang',
     capacity: '12 Orang',
-    image: refElfMinibusSilverImg,
-    bgImage: bgHighwayTravelImg,
+    image: cardElfImg,
+    bgImage: cardElfImg,
     rideType: 'mobil',
     fareMultiplier: 2.8,
     baseExtra: 58000,
@@ -304,8 +297,8 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     label: 'Engkel',
     adminLabel: 'JIVLAY Engkel',
     capacity: '2 Ton',
-    image: whiteEngkelImg,
-    bgImage: bgLogisticsHubImg,
+    image: cardEngkelImg,
+    bgImage: cardEngkelImg,
     rideType: 'mobil',
     fareMultiplier: 2.6,
     baseExtra: 48000,
@@ -1362,7 +1355,7 @@ const CustomerGojekBooking: React.FC = () => {
               <div
                 role="radiogroup"
                 aria-label="Pilih Layanan dan Kendaraan"
-                className="grid grid-cols-2 gap-2.5 p-3 bg-transparent"
+                className="grid grid-cols-2 gap-2 p-2.5 bg-transparent"
               >
                 {FUTURISTIC_VEHICLES.map((item) => {
                   const isSelected = selectedVehicleId === item.id;
@@ -1372,61 +1365,31 @@ const CustomerGojekBooking: React.FC = () => {
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
+                      aria-label={item.capacity ? `${item.label} ${item.capacity}` : item.label}
                       onClick={() => setSelectedVehicleId(item.id)}
-                      className={`jivlay-keep-light-text relative rounded-xl overflow-hidden px-3 py-3 text-left flex flex-col justify-between min-h-[146px] sm:min-h-[158px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
-                        isSelected
-                          ? 'ring-2 ring-inset ring-violet-500 shadow-[0_0_16px_rgba(139,92,246,0.35)]'
-                          : 'ring-1 ring-inset ring-white/20 hover:ring-violet-400/70'
-                      }`}
+                      className="relative block w-full aspect-[257/150] rounded-[12px] overflow-hidden p-0 m-0 bg-transparent transition-transform duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                     >
-                      {/* Atmospheric full-card background scene */}
                       <img
-                        src={item.bgImage}
-                        alt=""
-                        aria-hidden="true"
+                        src={item.image}
+                        alt={item.capacity ? `${item.label} ${item.capacity}` : item.label}
                         draggable={false}
                         referrerPolicy="no-referrer"
-                        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+                        className="block w-full h-full object-fill select-none pointer-events-none"
                       />
-                      {/* Soft dark bottom gradient overlay so service name & details stay crisp */}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/32 to-black/10 pointer-events-none"
-                      />
-
                       {isSelected && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-2 right-2 z-20 w-6 h-6 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/40"
-                        >
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </span>
-                      )}
-
-                      <div className="relative z-10 flex-1 w-full flex items-center justify-center mb-2">
-                        <div className="rounded-lg bg-white/85 backdrop-blur-sm px-2.5 py-1.5 shadow-sm flex items-center justify-center max-w-full">
-                          <img
-                            src={item.image}
-                            alt={item.label}
-                            referrerPolicy="no-referrer"
-                            className={`max-h-[54px] sm:max-h-[62px] w-auto max-w-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] ${
-                              item.imgFilterClass ?? ''
-                            }`}
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-[12px] ring-[2.5px] ring-inset ring-violet-500"
                           />
-                        </div>
-                      </div>
-                      <div className="relative z-10 shrink-0">
-                        <span className="block font-display text-sm font-bold leading-tight break-words text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                          {item.label}
-                        </span>
-                        {item.capacity ? (
-                          <span className="block text-[11px] font-medium text-white/90 leading-snug mt-0.5 break-words drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                            {item.capacity}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/50"
+                          >
+                            <Check className="w-3 h-3 stroke-[3]" />
                           </span>
-                        ) : (
-                          <span aria-hidden="true" className="block h-[14px]" />
-                        )}
-                      </div>
+                        </>
+                      )}
                     </button>
                   );
                 })}
@@ -1955,14 +1918,13 @@ const CustomerGojekBooking: React.FC = () => {
                       aria-hidden="true"
                       className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/48 to-black/68 pointer-events-none"
                     />
-                    <div className="relative z-10 w-16 h-12 rounded-lg bg-white/88 backdrop-blur-sm flex items-center justify-center overflow-hidden shrink-0 p-1 shadow-sm">
+                    <div className="relative z-10 w-24 aspect-[257/150] rounded-lg overflow-hidden shrink-0">
                       <img
                         src={item.image}
                         alt={item.label}
+                        draggable={false}
                         referrerPolicy="no-referrer"
-                        className={`max-h-10 w-auto object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] ${
-                          item.imgFilterClass ?? ''
-                        }`}
+                        className="w-full h-full object-fill block select-none pointer-events-none"
                       />
                     </div>
                     <div className="relative z-10 min-w-0 flex-1">
