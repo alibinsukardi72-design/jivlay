@@ -24,9 +24,102 @@ import {
 const LIGHT_WALLPAPERS = BUILTIN_WALLPAPERS.filter((w) => w.tone === 'light');
 const DARK_WALLPAPERS = BUILTIN_WALLPAPERS.filter((w) => w.tone === 'dark');
 
-function wallpaperTitle(def: WallpaperDef, lang: 'id' | 'en' | 'ar'): string {
-  return lang === 'en' ? def.labelEn : lang === 'ar' ? def.labelAr : def.labelId;
-}
+const PortraitThumbnail: React.FC<{
+  def: WallpaperDef;
+  active: boolean;
+  onSelect: () => void;
+}> = ({ def, active, onSelect }) => {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className="group flex flex-col gap-1 text-left focus:outline-none w-full"
+    >
+      <div
+        className={`relative w-full aspect-[9/16] rounded-md overflow-hidden border transition-colors flex items-center justify-center ${
+          active
+            ? 'border-violet-400 ring-2 ring-violet-400/50'
+            : 'border-white/[0.16] group-hover:border-violet-400/70'
+        }`}
+        style={{ backgroundColor: def.baseColor }}
+      >
+        {!failed ? (
+          <img
+            src={def.thumbSrc}
+            alt={def.label}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="w-full h-full object-cover object-center select-none pointer-events-none"
+          />
+        ) : (
+          <span className="px-1.5 text-center text-[10px] leading-tight text-slate-400 break-all select-none">
+            {def.id}
+          </span>
+        )}
+        {active && (
+          <span className="absolute top-1.5 end-1.5 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center jivlay-keep-light-text">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+          </span>
+        )}
+      </div>
+      <span className="text-[10.5px] leading-tight text-slate-300 line-clamp-1">
+        {def.label}
+      </span>
+    </button>
+  );
+};
+
+const FullSizePreview: React.FC<{
+  selection: WallpaperSelection;
+}> = ({ selection }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (selection.type === 'builtin') {
+    const def = BUILTIN_WALLPAPERS.find((w) => w.id === selection.id);
+    if (!def) return null;
+    return (
+      <div
+        className="w-full max-w-[180px] mx-auto aspect-[9/16] rounded-lg overflow-hidden border border-white/[0.18] flex items-center justify-center"
+        style={{ backgroundColor: def.baseColor }}
+      >
+        {!failed ? (
+          <img
+            src={def.src}
+            alt={def.label}
+            onError={() => setFailed(true)}
+            className="w-full h-full object-cover object-center"
+          />
+        ) : (
+          <span className="px-2 text-center text-xs text-slate-400 break-all">
+            {def.id}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  if (selection.type === 'custom') {
+    return (
+      <div className="w-full max-w-[180px] mx-auto aspect-[9/16] rounded-lg overflow-hidden border border-white/[0.18]">
+        <img
+          src={selection.dataUrl}
+          alt=""
+          className="w-full h-full object-cover object-center"
+          style={{
+            objectPosition: `${selection.posX}% ${selection.posY}%`,
+            transform: `scale(${selection.scale})`,
+            transformOrigin: `${selection.posX}% ${selection.posY}%`,
+          }}
+        />
+      </div>
+    );
+  }
+
+  return null;
+};
 
 export const WallpaperPickerModal: React.FC<{
   open: boolean;
@@ -206,52 +299,23 @@ export const WallpaperPickerModal: React.FC<{
         className="hidden"
       />
 
-      {/* Step 3: Exactly two scope choices */}
+      {/* Step 3: Exactly two solid gradient pills with bold white text */}
       {pendingSelection ? (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-lg border border-white/[0.14] h-40 w-full relative">
-            {pendingSelection.type === 'builtin' ? (
-              (() => {
-                const def = BUILTIN_WALLPAPERS.find((w) => w.id === pendingSelection.id);
-                return def ? (
-                  <div
-                    className="w-full h-full"
-                    style={{
-                      backgroundColor: def.baseColor,
-                      backgroundImage: def.cssImage,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      backgroundRepeat: 'no-repeat',
-                    }}
-                  />
-                ) : null;
-              })()
-            ) : pendingSelection.type === 'custom' ? (
-              <img
-                src={pendingSelection.dataUrl}
-                alt=""
-                className="w-full h-full object-cover"
-                style={{
-                  objectPosition: `${pendingSelection.posX}% ${pendingSelection.posY}%`,
-                  transform: `scale(${pendingSelection.scale})`,
-                  transformOrigin: `${pendingSelection.posX}% ${pendingSelection.posY}%`,
-                }}
-              />
-            ) : null}
-          </div>
+        <div className="space-y-5">
+          <FullSizePreview selection={pendingSelection} />
 
-          <div className="divide-y divide-white/[0.12] -mx-4 border-y border-white/[0.12]">
+          <div className="flex flex-col gap-3">
             <button
               type="button"
               onClick={() => handleConfirmScope('all')}
-              className="w-full min-h-[54px] px-4 py-3 text-left text-sm font-semibold text-white hover:bg-white/[0.04] transition-colors"
+              className="w-full min-h-[50px] px-5 py-3 rounded-full jivlay-apply-pill font-bold text-sm text-white text-center active:scale-[0.98] transition-transform"
             >
               {pickText(lang, 'Terapkan ke semua halaman', 'Apply to all pages', 'تطبيق على جميع الصفحات')}
             </button>
             <button
               type="button"
               onClick={() => handleConfirmScope('dashboard')}
-              className="w-full min-h-[54px] px-4 py-3 text-left text-sm font-semibold text-white hover:bg-white/[0.04] transition-colors"
+              className="w-full min-h-[50px] px-5 py-3 rounded-full jivlay-apply-pill jivlay-apply-pill-alt font-bold text-sm text-white text-center active:scale-[0.98] transition-transform"
             >
               {pickText(
                 lang,
@@ -263,7 +327,7 @@ export const WallpaperPickerModal: React.FC<{
           </div>
         </div>
       ) : customDraft ? (
-        /* Step 2: Gallery photo reposition & zoom */
+        /* Step 2: Portrait 9:16 gallery photo reposition & zoom */
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <button
@@ -290,22 +354,22 @@ export const WallpaperPickerModal: React.FC<{
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative w-full h-72 rounded-lg overflow-hidden border border-white/[0.16] touch-none select-none cursor-grab active:cursor-grabbing"
+            className="relative w-full max-w-[200px] mx-auto aspect-[9/16] rounded-lg overflow-hidden border border-white/[0.18] touch-none select-none cursor-grab active:cursor-grabbing"
           >
             <img
               src={customDraft.dataUrl}
               alt=""
               draggable={false}
-              className="w-full h-full object-cover pointer-events-none"
+              className="w-full h-full object-cover object-center pointer-events-none"
               style={{
                 objectPosition: `${customDraft.posX}% ${customDraft.posY}%`,
                 transform: `scale(${customDraft.scale})`,
                 transformOrigin: `${customDraft.posX}% ${customDraft.posY}%`,
               }}
             />
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-black/65 text-[11px] text-white inline-flex items-center gap-1 pointer-events-none jivlay-keep-light-text">
-              <Move className="w-3 h-3" />
-              <span>{pickText(lang, 'Geser untuk mengatur posisi', 'Drag to reposition', 'اسحب لضبط الموضع')}</span>
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-black/70 text-[10px] text-white inline-flex items-center gap-1 pointer-events-none whitespace-nowrap jivlay-keep-light-text">
+              <Move className="w-3 h-3 shrink-0" />
+              <span>{pickText(lang, 'Geser posisi', 'Drag', 'اسحب')}</span>
             </div>
           </div>
 
@@ -350,20 +414,20 @@ export const WallpaperPickerModal: React.FC<{
                 tone: customDraft.tone,
               })
             }
-            className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white transition-colors"
+            className="w-full min-h-[48px] rounded-full jivlay-apply-pill font-bold text-sm text-white transition-transform active:scale-[0.98]"
           >
             {pickText(lang, 'Terapkan', 'Apply', 'تطبيق')}
           </button>
         </div>
       ) : (
-        /* Step 1: Picker Grid (Gallery + 7 Light + 7 Dark + Restore default) */
+        /* Step 1: Portrait Picker Grid (Gallery + 7 Light + 7 Dark + Restore default) */
         <div className="space-y-5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               disabled={processingPhoto}
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 min-h-[44px] px-3 rounded-md bg-violet-700 hover:bg-violet-600 text-xs sm:text-sm font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full min-h-[46px] px-4 rounded-full jivlay-apply-pill font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <ImageIcon className="w-4 h-4 shrink-0" />
               <span>
@@ -377,7 +441,7 @@ export const WallpaperPickerModal: React.FC<{
               type="button"
               onClick={handleRestoreDefault}
               disabled={!hasCustomActive}
-              className="min-h-[44px] px-3 rounded-md border border-white/[0.18] text-xs font-semibold text-slate-200 hover:bg-white/[0.05] inline-flex items-center gap-1.5 shrink-0 disabled:opacity-45"
+              className="w-full min-h-[42px] px-4 rounded-full border border-white/[0.18] text-xs font-semibold text-slate-200 hover:bg-white/[0.05] inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>{pickText(lang, 'Kembalikan bawaan', 'Restore default', 'استعادة الافتراضي')}</span>
@@ -388,42 +452,15 @@ export const WallpaperPickerModal: React.FC<{
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               {pickText(lang, 'Wallpaper Terang (7)', 'Light Wallpapers (7)', 'خلفيات فاتحة (7)')}
             </h3>
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-              {LIGHT_WALLPAPERS.map((def) => {
-                const active = isActiveId(def.id);
-                return (
-                  <button
-                    key={def.id}
-                    type="button"
-                    onClick={() => setPendingSelection({ type: 'builtin', id: def.id })}
-                    className={`group flex flex-col gap-1 text-left focus:outline-none`}
-                  >
-                    <div
-                      className={`relative w-full aspect-[3/4] rounded-md overflow-hidden border transition-colors ${
-                        active
-                          ? 'border-violet-400 ring-2 ring-violet-400/50'
-                          : 'border-white/[0.16] group-hover:border-violet-400/70'
-                      }`}
-                      style={{
-                        backgroundColor: def.baseColor,
-                        backgroundImage: def.cssImage,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
-                      }}
-                    >
-                      {active && (
-                        <span className="absolute top-1.5 end-1.5 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center jivlay-keep-light-text">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[10.5px] leading-tight text-slate-300 line-clamp-2">
-                      {wallpaperTitle(def, lang)}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-3 gap-2.5">
+              {LIGHT_WALLPAPERS.map((def) => (
+                <PortraitThumbnail
+                  key={def.id}
+                  def={def}
+                  active={isActiveId(def.id)}
+                  onSelect={() => setPendingSelection({ type: 'builtin', id: def.id })}
+                />
+              ))}
             </div>
           </section>
 
@@ -431,42 +468,15 @@ export const WallpaperPickerModal: React.FC<{
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               {pickText(lang, 'Wallpaper Gelap (7)', 'Dark Wallpapers (7)', 'خلفيات داكنة (7)')}
             </h3>
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-              {DARK_WALLPAPERS.map((def) => {
-                const active = isActiveId(def.id);
-                return (
-                  <button
-                    key={def.id}
-                    type="button"
-                    onClick={() => setPendingSelection({ type: 'builtin', id: def.id })}
-                    className="group flex flex-col gap-1 text-left focus:outline-none"
-                  >
-                    <div
-                      className={`relative w-full aspect-[3/4] rounded-md overflow-hidden border transition-colors ${
-                        active
-                          ? 'border-violet-400 ring-2 ring-violet-400/50'
-                          : 'border-white/[0.16] group-hover:border-violet-400/70'
-                      }`}
-                      style={{
-                        backgroundColor: def.baseColor,
-                        backgroundImage: def.cssImage,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
-                      }}
-                    >
-                      {active && (
-                        <span className="absolute top-1.5 end-1.5 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center jivlay-keep-light-text">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[10.5px] leading-tight text-slate-300 line-clamp-2">
-                      {wallpaperTitle(def, lang)}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-3 gap-2.5">
+              {DARK_WALLPAPERS.map((def) => (
+                <PortraitThumbnail
+                  key={def.id}
+                  def={def}
+                  active={isActiveId(def.id)}
+                  onSelect={() => setPendingSelection({ type: 'builtin', id: def.id })}
+                />
+              ))}
             </div>
           </section>
         </div>

@@ -30,6 +30,21 @@ export const GlobalAuroraBackground: React.FC<{
   const config = useWallpaperConfig();
   const { resolvedTheme } = useThemeMode();
 
+  const active = resolveActiveWallpaper(config, screen, userMode);
+  const hasActiveWallpaper = !hideWallpaper && active.type !== 'default';
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (hasActiveWallpaper) {
+      document.documentElement.dataset.hasWallpaper = 'true';
+    } else {
+      delete document.documentElement.dataset.hasWallpaper;
+    }
+    return () => {
+      delete document.documentElement.dataset.hasWallpaper;
+    };
+  }, [hasActiveWallpaper]);
+
   if (hideWallpaper) {
     return (
       <div
@@ -39,43 +54,49 @@ export const GlobalAuroraBackground: React.FC<{
     );
   }
 
-  const active = resolveActiveWallpaper(config, screen, userMode);
-
   if (active.type === 'builtin') {
     const def = getBuiltinWallpaper(active.id);
     if (def) {
-      const needsDarkScrim = resolvedTheme === 'dark' && def.tone === 'light';
-      const needsLightScrim = resolvedTheme === 'light' && def.tone === 'dark';
+      const overlayColor =
+        resolvedTheme === 'dark'
+          ? def.tone === 'light'
+            ? 'rgba(11, 16, 38, 0.62)'
+            : 'rgba(11, 16, 38, 0.40)'
+          : def.tone === 'dark'
+            ? 'rgba(250, 246, 249, 0.62)'
+            : 'rgba(250, 246, 249, 0.45)';
+
       return (
         <div
           aria-hidden="true"
           className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0"
           style={{
             backgroundColor: def.baseColor,
-            backgroundImage: def.cssImage,
+            backgroundImage: `url("${def.src}")`,
             backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
-            backgroundPosition: 'center',
+            backgroundPosition: 'center center',
           }}
         >
-          {(needsDarkScrim || needsLightScrim) && (
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundColor: needsDarkScrim
-                  ? 'rgba(11, 16, 38, 0.44)'
-                  : 'rgba(250, 246, 249, 0.50)',
-              }}
-            />
-          )}
+          <div
+            className="absolute inset-0"
+            style={{ backgroundColor: overlayColor }}
+          />
         </div>
       );
     }
   }
 
   if (active.type === 'custom') {
-    const needsDarkScrim = resolvedTheme === 'dark' && active.tone === 'light';
-    const needsLightScrim = resolvedTheme === 'light' && active.tone === 'dark';
+    const overlayColor =
+      resolvedTheme === 'dark'
+        ? active.tone === 'light'
+          ? 'rgba(11, 16, 38, 0.62)'
+          : 'rgba(11, 16, 38, 0.40)'
+        : active.tone === 'dark'
+          ? 'rgba(250, 246, 249, 0.62)'
+          : 'rgba(250, 246, 249, 0.45)';
+
     return (
       <div
         aria-hidden="true"
@@ -86,7 +107,7 @@ export const GlobalAuroraBackground: React.FC<{
           src={active.dataUrl}
           alt=""
           draggable={false}
-          className="w-full h-full object-cover select-none"
+          className="w-full h-full object-cover object-center select-none"
           style={{
             objectPosition: `${active.posX}% ${active.posY}%`,
             transform: `scale(${active.scale})`,
@@ -95,15 +116,7 @@ export const GlobalAuroraBackground: React.FC<{
         />
         <div
           className="absolute inset-0"
-          style={{
-            backgroundColor: needsDarkScrim
-              ? 'rgba(11, 16, 38, 0.48)'
-              : needsLightScrim
-                ? 'rgba(250, 246, 249, 0.52)'
-                : resolvedTheme === 'dark'
-                  ? 'rgba(11, 16, 38, 0.22)'
-                  : 'rgba(250, 246, 249, 0.22)',
-          }}
+          style={{ backgroundColor: overlayColor }}
         />
       </div>
     );

@@ -106,7 +106,7 @@ export const SettingsScreen: React.FC = () => {
     }
     if (target.type === 'builtin') {
       const def = getBuiltinWallpaper(target.id);
-      if (def) return lang === 'en' ? def.labelEn : lang === 'ar' ? def.labelAr : def.labelId;
+      if (def) return def.label;
     }
     return pickText(lang, 'Aurora Bawaan', 'Default Aurora', 'أورورا افتراضية');
   })();

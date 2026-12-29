@@ -345,6 +345,43 @@ html.light .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([
   color: #ffffff;
 }
 
+/* Mandatory solid gradient pills with bold white text for Wallpaper apply choices */
+.jivlay-apply-pill,
+html.dark .jivlay-apply-pill,
+html.light .jivlay-apply-pill {
+  background-color: #6d28d9;
+  background-image: linear-gradient(135deg, #6d28d9 0%, #c026d3 100%);
+  color: #ffffff !important;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28);
+}
+
+.jivlay-apply-pill-alt,
+html.dark .jivlay-apply-pill-alt,
+html.light .jivlay-apply-pill-alt {
+  background-color: #2563eb;
+  background-image: linear-gradient(135deg, #4f46e5 0%, #0891b2 100%);
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+}
+
+.jivlay-apply-pill:hover,
+html.light .jivlay-apply-pill:hover {
+  filter: brightness(1.06);
+  color: #ffffff !important;
+}
+
+/* Subtle text shadow on all text over an active wallpaper (never during video playback) */
+html.dark[data-has-wallpaper="true"] main :is(h1, h2, h3, h4, p, span, label, a, button):not(.jivlay-keep-light-text):not(input):not(textarea):not(select) {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+html.light[data-has-wallpaper="true"] main :is(h1, h2, h3, h4, p, span, label, a, button):not(.jivlay-keep-light-text):not(.jivlay-apply-pill):not(input):not(textarea):not(select) {
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.78);
+}
+
 .jivlay-caption-pill {
   background: rgba(8, 10, 28, 0.86);
   backdrop-filter: none;
