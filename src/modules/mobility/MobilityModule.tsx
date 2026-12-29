@@ -32,11 +32,15 @@ import whitePickupBoxImg from '../../assets/images/white_pickup_box_179785801578
 import refMobilVanGranmaxImg from '../../assets/images/ref_mobil_van_granmax_1798185937387.jpg';
 import whiteEngkelImg from '../../assets/images/white_engkel_1797858018212.jpg';
 import refElfMinibusSilverImg from '../../assets/images/ref_elf_minibus_silver_1798185937402.jpg';
-import jivlayAuroraServicesBg from '../../assets/images/jivlay_aurora_services_bg_1798185936201.jpg';
+import bgMotorCityImg from '../../assets/images/bg_motor_city_1798543587441.jpg';
+import bgHighwayOfficeImg from '../../assets/images/bg_highway_office_1798543588368.jpg';
+import bgRestaurantFoodImg from '../../assets/images/bg_restaurant_food_1798543588450.jpg';
+import bgWarehouseCourierImg from '../../assets/images/bg_warehouse_courier_1798543589859.jpg';
+import bgLogisticsHubImg from '../../assets/images/bg_logistics_hub_1798543589879.jpg';
+import bgHighwayTravelImg from '../../assets/images/bg_highway_travel_1798543590141.jpg';
 import payCashImg from '../../assets/images/pay_icon_cash_1797844497922.jpg';
 import payJivpayImg from '../../assets/images/pay_icon_jivpay_1797844498432.jpg';
 import {
-  JivlayLogo,
   TopBar,
 } from '../../components/shared/AppUI';
 import {
@@ -154,6 +158,7 @@ interface FuturisticVehicleOption {
   adminLabel: string;
   capacity: string;
   image: string;
+  bgImage: string;
   imgFilterClass?: string;
   rideType: 'ojek' | 'mobil';
   fareMultiplier: number;
@@ -182,6 +187,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Motor',
     capacity: '1 Orang',
     image: refPcxScooterWhiteImg,
+    bgImage: bgMotorCityImg,
     imgFilterClass: '-scale-x-100',
     rideType: 'ojek',
     fareMultiplier: 1,
@@ -195,6 +201,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Mobil L',
     capacity: '4 Orang',
     image: whiteMobilLImg,
+    bgImage: bgHighwayOfficeImg,
     rideType: 'mobil',
     fareMultiplier: 1.25,
     baseExtra: 4000,
@@ -207,6 +214,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVFood',
     capacity: '',
     image: refJivFoodWhiteImg,
+    bgImage: bgRestaurantFoodImg,
     rideType: 'ojek',
     fareMultiplier: 1,
     baseExtra: 4000,
@@ -219,6 +227,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVKurir',
     capacity: '',
     image: refJivKurirBoxClosedImg,
+    bgImage: bgWarehouseCourierImg,
     rideType: 'ojek',
     fareMultiplier: 1.05,
     baseExtra: 5000,
@@ -231,6 +240,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Mobil XL',
     capacity: '6 Orang',
     image: whiteMobilXlImg,
+    bgImage: bgHighwayOfficeImg,
     rideType: 'mobil',
     fareMultiplier: 1.55,
     baseExtra: 10000,
@@ -243,6 +253,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Pickup Bak Kecil',
     capacity: '800 kg',
     image: whitePickupBakImg,
+    bgImage: bgLogisticsHubImg,
     rideType: 'mobil',
     fareMultiplier: 1.8,
     baseExtra: 18000,
@@ -255,6 +266,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Pickup Box Kecil',
     capacity: '1 Ton',
     image: whitePickupBoxImg,
+    bgImage: bgWarehouseCourierImg,
     rideType: 'mobil',
     fareMultiplier: 1.95,
     baseExtra: 24000,
@@ -267,6 +279,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Mobil Van',
     capacity: 'Gran Max tertutup 600 kg',
     image: refMobilVanGranmaxImg,
+    bgImage: bgLogisticsHubImg,
     rideType: 'mobil',
     fareMultiplier: 2.1,
     baseExtra: 30000,
@@ -279,6 +292,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Elf 12 Orang',
     capacity: '12 Orang',
     image: refElfMinibusSilverImg,
+    bgImage: bgHighwayTravelImg,
     rideType: 'mobil',
     fareMultiplier: 2.8,
     baseExtra: 58000,
@@ -291,6 +305,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     adminLabel: 'JIVLAY Engkel',
     capacity: '2 Ton',
     image: whiteEngkelImg,
+    bgImage: bgLogisticsHubImg,
     rideType: 'mobil',
     fareMultiplier: 2.6,
     baseExtra: 48000,
@@ -1011,11 +1026,21 @@ const CustomerGojekBooking: React.FC = () => {
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div className="flex flex-col items-start min-w-0 leading-none">
-              <JivlayLogo size="sm" />
-              <span className="text-[11px] font-medium text-slate-400 mt-0.5 pl-[42px]">
-                Mau ke mana hari ini?
-              </span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/assets/aistudio/Screenshot_20261216-120930_bddc8f6c.png"
+                alt="JIVLAY"
+                draggable={false}
+                className="w-10 h-10 rounded-xl object-cover ring-1 ring-white/25 shadow-sm shrink-0"
+              />
+              <div className="flex flex-col items-start min-w-0 leading-none">
+                <span className="font-display text-[19px] font-extrabold tracking-[0.06em] text-white leading-tight">
+                  JIVLAY
+                </span>
+                <span className="text-[11px] font-medium text-slate-400 leading-tight mt-0.5">
+                  Mau ke mana hari ini?
+                </span>
+              </div>
             </div>
           </div>
 
@@ -1337,7 +1362,7 @@ const CustomerGojekBooking: React.FC = () => {
               <div
                 role="radiogroup"
                 aria-label="Pilih Layanan dan Kendaraan"
-                className="grid grid-cols-2 gap-px bg-white/[0.10]"
+                className="grid grid-cols-2 gap-2.5 p-3 bg-transparent"
               >
                 {FUTURISTIC_VEHICLES.map((item) => {
                   const isSelected = selectedVehicleId === item.id;
@@ -1348,41 +1373,54 @@ const CustomerGojekBooking: React.FC = () => {
                       role="radio"
                       aria-checked={isSelected}
                       onClick={() => setSelectedVehicleId(item.id)}
-                      className={`relative px-3 py-3 text-left flex flex-col justify-between min-h-[132px] sm:min-h-[144px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                      className={`jivlay-keep-light-text relative rounded-xl overflow-hidden px-3 py-3 text-left flex flex-col justify-between min-h-[146px] sm:min-h-[158px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                         isSelected
-                          ? 'bg-violet-950/60'
-                          : 'bg-[#080a1c] hover:bg-white/[0.03]'
+                          ? 'ring-2 ring-inset ring-violet-500 shadow-[0_0_16px_rgba(139,92,246,0.35)]'
+                          : 'ring-1 ring-inset ring-white/20 hover:ring-violet-400/70'
                       }`}
                     >
+                      {/* Atmospheric full-card background scene */}
+                      <img
+                        src={item.bgImage}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+                      />
+                      {/* Soft dark bottom gradient overlay so service name & details stay crisp */}
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/32 to-black/10 pointer-events-none"
+                      />
+
                       {isSelected && (
                         <span
                           aria-hidden="true"
-                          className="absolute top-2 right-2 z-20 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center"
+                          className="absolute top-2 right-2 z-20 w-6 h-6 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/40"
                         >
-                          <Check className="w-3 h-3 stroke-[3]" />
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </span>
                       )}
 
-                      <div className="flex-1 min-h-[72px] w-full flex items-center justify-center mb-2 rounded-md bg-white px-2 py-1">
-                        <img
-                          src={item.image}
-                          alt={item.label}
-                          referrerPolicy="no-referrer"
-                          className={`max-h-[64px] sm:max-h-[74px] w-auto max-w-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] ${
-                            item.imgFilterClass ?? ''
-                          }`}
-                        />
+                      <div className="relative z-10 flex-1 w-full flex items-center justify-center mb-2">
+                        <div className="rounded-lg bg-white/85 backdrop-blur-sm px-2.5 py-1.5 shadow-sm flex items-center justify-center max-w-full">
+                          <img
+                            src={item.image}
+                            alt={item.label}
+                            referrerPolicy="no-referrer"
+                            className={`max-h-[54px] sm:max-h-[62px] w-auto max-w-full object-contain mix-blend-multiply brightness-[1.03] contrast-[1.05] ${
+                              item.imgFilterClass ?? ''
+                            }`}
+                          />
+                        </div>
                       </div>
-                      <div className="shrink-0">
-                        <span
-                          className={`block font-display text-sm font-bold leading-tight break-words ${
-                            isSelected ? 'text-emerald-300' : 'text-white'
-                          }`}
-                        >
+                      <div className="relative z-10 shrink-0">
+                        <span className="block font-display text-sm font-bold leading-tight break-words text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                           {item.label}
                         </span>
                         {item.capacity ? (
-                          <span className="block text-[11px] font-medium text-slate-400 leading-snug mt-0.5 break-words">
+                          <span className="block text-[11px] font-medium text-white/90 leading-snug mt-0.5 break-words drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                             {item.capacity}
                           </span>
                         ) : (
@@ -1888,7 +1926,7 @@ const CustomerGojekBooking: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="overflow-y-auto divide-y divide-white/[0.10]">
+            <div className="overflow-y-auto p-2.5 space-y-2">
               {FUTURISTIC_VEHICLES.map((item) => {
                 const active = selectedVehicleId === item.id;
                 return (
@@ -1899,11 +1937,25 @@ const CustomerGojekBooking: React.FC = () => {
                       setSelectedVehicleId(item.id);
                       setAllServicesOpen(false);
                     }}
-                    className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
-                      active ? 'bg-violet-950/50' : 'bg-[#080a1c] hover:bg-white/[0.03]'
+                    className={`jivlay-keep-light-text relative w-full rounded-xl overflow-hidden px-3 py-2.5 flex items-center gap-3 text-left transition-all ${
+                      active
+                        ? 'ring-2 ring-inset ring-violet-500'
+                        : 'ring-1 ring-inset ring-white/20 hover:ring-violet-400/70'
                     }`}
                   >
-                    <div className="w-16 h-12 rounded-md bg-white flex items-center justify-center overflow-hidden shrink-0 p-1">
+                    <img
+                      src={item.bgImage}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/48 to-black/68 pointer-events-none"
+                    />
+                    <div className="relative z-10 w-16 h-12 rounded-lg bg-white/88 backdrop-blur-sm flex items-center justify-center overflow-hidden shrink-0 p-1 shadow-sm">
                       <img
                         src={item.image}
                         alt={item.label}
@@ -1913,16 +1965,22 @@ const CustomerGojekBooking: React.FC = () => {
                         }`}
                       />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className={`text-sm font-bold break-words ${active ? 'text-emerald-300' : 'text-white'}`}>
+                    <div className="relative z-10 min-w-0 flex-1">
+                      <p className="text-sm font-bold break-words text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                         {item.label}
                       </p>
-                      <p className="text-xs text-slate-400 break-words">
+                      <p className="text-xs text-white/90 break-words drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
                         {item.capacity || item.adminLabel}
                       </p>
                     </div>
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 ${active ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-white/30'}`}>
-                      {active && <Check className="w-3 h-3 stroke-[3]" />}
+                    <span
+                      className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center border shrink-0 ${
+                        active
+                          ? 'bg-violet-600 border-violet-400 text-white'
+                          : 'border-white/50 bg-black/30'
+                      }`}
+                    >
+                      {active && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                     </span>
                   </button>
                 );
