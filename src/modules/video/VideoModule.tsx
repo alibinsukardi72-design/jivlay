@@ -508,7 +508,7 @@ export const VideoFeedScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col lg:flex-row items-stretch justify-center overflow-hidden bg-black">
+    <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col lg:flex-row items-stretch justify-center overflow-hidden bg-black jivlay-keep-light-text">
       {/* Fullscreen Vertical Swipe/Scroll Video Player Container */}
       <div className="relative w-full h-full min-w-0 min-h-0 flex-1 overflow-hidden bg-black">
         {/* Flat Top Overlay Navigation (z-30, Back + Underline Tabs + Actions) */}

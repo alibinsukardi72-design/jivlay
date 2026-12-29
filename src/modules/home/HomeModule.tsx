@@ -354,7 +354,7 @@ export const HomeScreen: React.FC = () => {
               >
                 <Bell className="w-5 h-5 shrink-0" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-1 end-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-violet-500 text-[9px] font-bold text-white flex items-center justify-center leading-none font-mono-num ring-1 ring-[#180d30]">
+                  <span className="absolute top-1 end-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-violet-500 text-[9px] font-bold text-white flex items-center justify-center leading-none font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
                     {unreadNotificationsCount}
                   </span>
                 )}
@@ -374,7 +374,7 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
         <div className="w-full max-w-full px-0 pt-0.5 pb-0 grid grid-cols-1 lg:grid-cols-12 gap-0 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full">
@@ -903,7 +903,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           if (textBg && textBg.id !== 'none' && !post.imageUrl && !linkedVideo) {
             return (
               <div
-                className={`min-h-[180px] w-full rounded-none p-6 flex items-center justify-center shadow-none ${textBg.cardClass}`}
+                className={`min-h-[180px] w-full rounded-none p-6 flex items-center justify-center shadow-none jivlay-keep-light-text ${textBg.cardClass}`}
               >
                 <p
                   className={`text-base leading-relaxed text-center whitespace-pre-line break-words ${
@@ -944,7 +944,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
             onClick={onOpenVideo}
             className="w-full block relative rounded-none overflow-hidden border-0 group text-left"
           >
-            <div className="aspect-[16/10] sm:aspect-[16/9] w-full relative">
+            <div className="aspect-[16/10] sm:aspect-[16/9] w-full relative jivlay-keep-light-text">
               <SmartImage
                 src={linkedVideo.thumbnailUrl}
                 alt={linkedVideo.title}

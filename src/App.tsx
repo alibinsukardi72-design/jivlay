@@ -5,7 +5,6 @@
 
 import React, { Suspense, lazy, useEffect } from 'react';
 import {
-  BottomNav,
   ConfirmDialogOverlay,
   DesktopSidebar,
   GlobalAuroraBackground,
@@ -16,6 +15,7 @@ import { CreatePostScreen, GlobalSearchScreen, HomeScreen } from './modules/home
 import { AppProvider, useApp } from './state/AppContext';
 import { AppScreenId } from './types/jivlay';
 import { initGlobalFullscreen } from './utils/fullscreen';
+import { initThemeListener } from './utils/theme';
 
 const StandaloneAdminPage = lazy(() =>
   import('./modules/admin/StandaloneAdminPage').then((m) => ({ default: m.StandaloneAdminPage }))
@@ -192,7 +192,7 @@ const FULLSCREEN_DASHBOARD_SCREENS = new Set<AppScreenId>([
 ]);
 
 const JivlayRouter: React.FC = () => {
-  const { currentRoute, isAuthenticated } = useApp();
+  const { currentRoute, isAuthenticated, activeUserMode } = useApp();
   const { screen, params } = currentRoute;
 
   const isPublicLegalScreen =
@@ -201,8 +201,6 @@ const JivlayRouter: React.FC = () => {
     !isPublicLegalScreen &&
     (screen === 'splash' || screen === 'onboarding' || screen === 'auth' || !isAuthenticated);
   const isFullscreenDashboard = FULLSCREEN_DASHBOARD_SCREENS.has(screen);
-  const showBottomNav =
-    !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard && screen === 'home';
   const showDesktopSidebar = !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard;
   const isVideoFullscreen = !isAuthStage && screen === 'video';
 
@@ -347,7 +345,11 @@ const JivlayRouter: React.FC = () => {
 
   return (
     <div className="jivlay-fullscreen-shell flex overflow-hidden">
-      <GlobalAuroraBackground />
+      <GlobalAuroraBackground
+        screen={screen}
+        userMode={activeUserMode}
+        hideWallpaper={isVideoFullscreen}
+      />
       {isAuthStage ? (
         <main className="relative z-10 flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden">
           <div className="jivlay-fullscreen-screen">
@@ -378,7 +380,6 @@ const JivlayRouter: React.FC = () => {
               <div className="jivlay-fullscreen-screen">{renderScreen()}</div>
             </Suspense>
           </main>
-          {showBottomNav && <BottomNav translucent={isVideoFullscreen} />}
         </>
       )}
     </div>
@@ -401,7 +402,7 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="fixed inset-0 w-full h-full flex items-center justify-center p-6 bg-[#080a1c] text-white">
+        <div className="fixed inset-0 w-full h-full flex items-center justify-center p-6 aurora-global-bg text-white">
           <div className="w-full sm:max-w-md border-y border-white/[0.12] py-6 text-center space-y-4">
             <h2 className="font-display text-lg font-bold">Terjadi Gangguan Koneksi</h2>
             <p className="text-xs text-slate-300 leading-relaxed break-words">
@@ -426,6 +427,10 @@ export default function App() {
   const isAdminRoute = isAdminPathname();
 
   useEffect(() => {
+    return initThemeListener();
+  }, []);
+
+  useEffect(() => {
     if (isAdminRoute) return;
     return initGlobalFullscreen();
   }, [isAdminRoute]);
@@ -435,7 +440,7 @@ export default function App() {
       <AppErrorBoundary>
         <Suspense
           fallback={
-            <div className="min-h-screen w-full bg-[#080a1c] flex items-center justify-center text-sm text-slate-300">
+            <div className="min-h-screen w-full aurora-global-bg flex items-center justify-center text-sm text-slate-300">
               Memuat Dasbor Admin JIVLAY...
             </div>
           }

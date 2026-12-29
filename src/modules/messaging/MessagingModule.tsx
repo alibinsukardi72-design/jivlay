@@ -330,7 +330,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
 
       {/* Full-screen Masked In-App Voice / Video Call Overlay */}
       {activeCallMode && partner && (
-        <div className="fixed inset-0 z-50 bg-[#080a1c] flex flex-col items-center justify-between pt-[calc(var(--safe-top,0px)+2rem)] pb-[calc(var(--safe-bottom,0px)+2.5rem)] px-6">
+        <div className="fixed inset-0 z-50 aurora-global-bg flex flex-col items-center justify-between pt-[calc(var(--safe-top,0px)+2rem)] pb-[calc(var(--safe-bottom,0px)+2.5rem)] px-6">
           <div className="flex flex-col items-center gap-2 text-center">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
               <ShieldCheck className="w-4 h-4" />
@@ -455,7 +455,7 @@ export const ChatRoomScreen: React.FC<{ conversationId: string }> = ({ conversat
       {/* Input Bar */}
       <form
         onSubmit={handleSend}
-        className="sticky bottom-0 pb-safe border-t border-white/[0.12] bg-[#080a1c] px-3.5 py-2.5"
+        className="sticky bottom-0 pb-safe border-t border-white/[0.12] jivlay-sticky-bar px-3.5 py-2.5"
       >
         <div className="w-full flex items-center gap-2">
           <input

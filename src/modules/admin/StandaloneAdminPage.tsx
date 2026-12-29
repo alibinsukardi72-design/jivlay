@@ -684,7 +684,7 @@ export const StandaloneAdminPage: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#080a1c] text-white flex items-center justify-center p-6">
+      <div className="min-h-screen w-full aurora-global-bg text-white flex items-center justify-center p-6">
         <p className="text-sm text-slate-200">Memverifikasi sesi halaman /admin...</p>
       </div>
     );
@@ -693,7 +693,7 @@ export const StandaloneAdminPage: React.FC = () => {
   // Logged out -> Admin Login page ONLY (no redirect to main app login)
   if (!user) {
     return (
-      <div className="min-h-screen w-full bg-[#080a1c] text-white flex items-center justify-center p-4">
+      <div className="min-h-screen w-full aurora-global-bg text-white flex items-center justify-center p-4">
         <div className="w-full max-w-md space-y-5">
           <div className="space-y-1.5 pb-4 border-b border-white/[0.12]">
             <JivlayLogo size="md" />
@@ -778,7 +778,7 @@ export const StandaloneAdminPage: React.FC = () => {
   // Logged in but NOT admin -> exact "Akses Ditolak - Hanya Admin" screen, NO redirect
   if (!isAdmin) {
     return (
-      <div className="min-h-screen w-full bg-[#080a1c] text-white flex items-center justify-center p-4">
+      <div className="min-h-screen w-full aurora-global-bg text-white flex items-center justify-center p-4">
         <div className="w-full max-w-md py-6 border-y border-white/[0.12] text-center space-y-4">
           <ShieldAlert className="w-10 h-10 text-rose-300 mx-auto" />
           <h1 className="text-xl font-bold text-rose-200">Akses Ditolak - Hanya Admin</h1>
@@ -799,9 +799,9 @@ export const StandaloneAdminPage: React.FC = () => {
 
   // Authenticated as Ali Sukardi / Active Admin -> Isolated Admin Dashboard
   return (
-    <div className="min-h-screen w-full bg-[#080a1c] text-white overflow-x-auto">
+    <div className="min-h-screen w-full aurora-global-bg text-white overflow-x-auto">
       <div className="w-full min-w-[320px]">
-        <header className="w-full border-b border-white/[0.12] bg-[#080a1c] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="w-full border-b border-white/[0.12] jivlay-topbar px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <JivlayLogo size="sm" />
             <div className="border-l border-white/[0.12] pl-3 min-w-0">
@@ -1503,7 +1503,7 @@ export const StandaloneAdminPage: React.FC = () => {
 
       {confirmDelete && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="w-full max-w-md border border-white/[0.18] bg-[#080a1c] p-6 space-y-4">
+          <div className="w-full max-w-md border border-white/[0.18] jivlay-sheet p-6 space-y-4">
             <h2 className="text-base font-bold text-white">
               Konfirmasi Hapus {confirmDelete.kind === 'user' ? 'User' : 'Konten'}
             </h2>

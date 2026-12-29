@@ -1184,7 +1184,7 @@ const CustomerGojekBooking: React.FC = () => {
 
               {activeSearchField && (
                 <div className="mt-3 border-t border-white/[0.10] max-h-60 overflow-y-auto divide-y divide-white/[0.08]">
-                  <div className="flex items-center justify-between py-2 text-[11px] text-slate-400 sticky top-0 bg-[#080a1c] z-10">
+                  <div className="flex items-center justify-between py-2 text-[11px] text-slate-400 sticky top-0 jivlay-sticky-bar z-10">
                     <span>
                       {searchingPlace
                         ? 'Mencari alamat...'
@@ -1657,9 +1657,9 @@ const CustomerGojekBooking: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Peta Interaktif JIVLAY"
-          className="fixed inset-0 z-50 flex flex-col bg-[#080a1c]"
+          className="fixed inset-0 z-50 flex flex-col aurora-global-bg"
         >
-          <div className="shrink-0 pt-[var(--safe-top,0px)] border-b border-white/[0.12] bg-[#080a1c]">
+          <div className="shrink-0 pt-[var(--safe-top,0px)] border-b border-white/[0.12] jivlay-topbar">
             <div className="px-2 py-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1">
                 <button
@@ -1763,9 +1763,9 @@ const CustomerGojekBooking: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Konfirmasi Titik Jemput di Peta"
-          className="fixed inset-0 z-50 flex flex-col bg-[#080a1c]"
+          className="fixed inset-0 z-50 flex flex-col aurora-global-bg"
         >
-          <div className="shrink-0 min-h-[52px] px-2 pt-[var(--safe-top,0px)] flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
+          <div className="shrink-0 min-h-[52px] px-2 pt-[var(--safe-top,0px)] flex items-center gap-2 border-b border-white/[0.12] jivlay-topbar">
             <button
               type="button"
               onClick={() => setPickupConfirmOpen(false)}
@@ -1938,9 +1938,9 @@ const CustomerGojekBooking: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={`Detail ${PAYMENT_BRAND_LABELS[previewPaymentBrand]}`}
-          className="fixed inset-0 z-50 flex flex-col bg-[#080a1c] text-white"
+          className="fixed inset-0 z-50 flex flex-col aurora-global-bg text-white"
         >
-          <div className="shrink-0 min-h-[52px] px-2 sm:px-4 pt-[var(--safe-top,0px)] flex items-center gap-2 bg-[#080a1c] border-b border-white/[0.12]">
+          <div className="shrink-0 min-h-[52px] px-2 sm:px-4 pt-[var(--safe-top,0px)] flex items-center gap-2 jivlay-topbar border-b border-white/[0.12]">
             <button
               type="button"
               onClick={() => setPreviewPaymentBrand(null)}

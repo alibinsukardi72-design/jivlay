@@ -325,7 +325,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-[70] w-full h-full bg-black flex flex-col justify-between pt-safe pb-safe pl-safe pr-safe"
+      className="fixed inset-0 z-[70] w-full h-full bg-black jivlay-keep-light-text flex flex-col justify-between pt-safe pb-safe pl-safe pr-safe"
       role="dialog"
       aria-modal="true"
       aria-label="Kamera Perangkat"

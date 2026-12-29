@@ -1,9 +1,28 @@
 <!doctype html>
-<html lang="id" class="dark w-full h-full m-0 p-0 overflow-hidden">
+<html lang="id" class="w-full h-full m-0 p-0 overflow-hidden">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#080a1c" />
+    <meta name="theme-color" content="#0B1026" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('jivlay_theme_mode');
+          if (mode !== 'dark' && mode !== 'light' && mode !== 'system') mode = 'system';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.classList.remove('dark', 'light');
+          root.classList.add(resolved);
+          root.dataset.themeMode = mode;
+          root.style.colorScheme = resolved;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B1026' : '#FAF6F9');
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,7 +44,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="w-full h-full m-0 p-0 overflow-hidden aurora-global-bg text-slate-100 antialiased selection:bg-violet-500/30 selection:text-white">
+  <body class="w-full h-full m-0 p-0 overflow-hidden aurora-global-bg antialiased selection:bg-violet-500/30 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

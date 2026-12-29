@@ -6,7 +6,13 @@ import {
 } from 'lucide-react';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
-import { AppLanguage, MainTab, UserProfile } from '../../types/jivlay';
+import { ActiveUserMode, AppLanguage, AppScreenId, MainTab, UserProfile } from '../../types/jivlay';
+import { useThemeMode } from '../../utils/theme';
+import {
+  getBuiltinWallpaper,
+  resolveActiveWallpaper,
+  useWallpaperConfig,
+} from '../../utils/wallpaper';
 import {
   AuroraCustomerCrown3DIcon,
   AuroraHelmet3DIcon,
@@ -16,12 +22,100 @@ import {
   AuroraVideo3DIcon,
 } from './AuroraNavIcons';
 
-export const GlobalAuroraBackground: React.FC = () => (
-  <div
-    aria-hidden="true"
-    className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 bg-[#080a1c]"
-  />
-);
+export const GlobalAuroraBackground: React.FC<{
+  screen?: AppScreenId;
+  userMode?: ActiveUserMode;
+  hideWallpaper?: boolean;
+}> = ({ screen = 'home', userMode = 'customer', hideWallpaper = false }) => {
+  const config = useWallpaperConfig();
+  const { resolvedTheme } = useThemeMode();
+
+  if (hideWallpaper) {
+    return (
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 bg-black"
+      />
+    );
+  }
+
+  const active = resolveActiveWallpaper(config, screen, userMode);
+
+  if (active.type === 'builtin') {
+    const def = getBuiltinWallpaper(active.id);
+    if (def) {
+      const needsDarkScrim = resolvedTheme === 'dark' && def.tone === 'light';
+      const needsLightScrim = resolvedTheme === 'light' && def.tone === 'dark';
+      return (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0"
+          style={{
+            backgroundColor: def.baseColor,
+            backgroundImage: def.cssImage,
+            backgroundRepeat: 'no-repeat',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          {(needsDarkScrim || needsLightScrim) && (
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundColor: needsDarkScrim
+                  ? 'rgba(11, 16, 38, 0.44)'
+                  : 'rgba(250, 246, 249, 0.50)',
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+  }
+
+  if (active.type === 'custom') {
+    const needsDarkScrim = resolvedTheme === 'dark' && active.tone === 'light';
+    const needsLightScrim = resolvedTheme === 'light' && active.tone === 'dark';
+    return (
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 overflow-hidden"
+        style={{ backgroundColor: resolvedTheme === 'dark' ? '#0B1026' : '#FAF6F9' }}
+      >
+        <img
+          src={active.dataUrl}
+          alt=""
+          draggable={false}
+          className="w-full h-full object-cover select-none"
+          style={{
+            objectPosition: `${active.posX}% ${active.posY}%`,
+            transform: `scale(${active.scale})`,
+            transformOrigin: `${active.posX}% ${active.posY}%`,
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundColor: needsDarkScrim
+              ? 'rgba(11, 16, 38, 0.48)'
+              : needsLightScrim
+                ? 'rgba(250, 246, 249, 0.52)'
+                : resolvedTheme === 'dark'
+                  ? 'rgba(11, 16, 38, 0.22)'
+                  : 'rgba(250, 246, 249, 0.22)',
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 aurora-global-bg"
+    />
+  );
+};
 
 export const JivlayLogo: React.FC<{ size?: 'sm' | 'md' | 'lg'; showWordmark?: boolean }> = ({
   size = 'md',
@@ -117,7 +211,7 @@ export const Avatar: React.FC<{
 
   return (
     <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br ${grad} flex items-center justify-center font-display font-semibold text-white ring-1 ring-white/25 shrink-0 select-none ${className}`}
+      className={`${sizeClass} rounded-full bg-gradient-to-br ${grad} flex items-center justify-center font-display font-semibold text-white jivlay-keep-light-text ring-1 ring-white/25 shrink-0 select-none ${className}`}
       aria-label={user?.name ?? 'Avatar'}
     >
       {initials}
@@ -139,7 +233,7 @@ export const SmartImage: React.FC<{
       <div
         role="img"
         aria-label={fallbackLabel ?? alt}
-        className={`flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#1b0f3f] via-[#2d1358] to-[#3f1459] text-white p-3 select-none ${className}`}
+        className={`flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#1b0f3f] via-[#2d1358] to-[#3f1459] text-white jivlay-keep-light-text p-3 select-none ${className}`}
       >
         <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-pink-600 flex items-center justify-center font-display font-extrabold text-xl text-white shadow-lg border border-fuchsia-300/40">
           J
@@ -176,7 +270,7 @@ export const TopBar: React.FC<{
   const { goBack, settings } = useApp();
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full bg-[#080a1c] border-b border-white/[0.12]">
+    <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full jivlay-topbar border-b border-white/[0.12]">
       <div className="flex items-center justify-between gap-2 min-h-[52px] px-2 sm:px-4 py-1.5 w-full max-w-full min-w-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <button
@@ -249,7 +343,7 @@ export const ModalSheet: React.FC<{
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg bg-[#080a1c] border-t sm:border border-white/[0.14] overflow-hidden pb-safe">
+      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg jivlay-sheet border-t sm:border border-white/[0.14] overflow-hidden pb-safe">
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.12]">
           <h2 className="font-display text-base font-semibold text-white leading-snug pe-2">
             {title}
@@ -265,7 +359,7 @@ export const ModalSheet: React.FC<{
         </div>
         <div className="scroll-area flex-1 px-4 py-4">{children}</div>
         {footer && (
-          <div className="px-4 py-3 border-t border-white/[0.12] bg-[#080a1c]">
+          <div className="px-4 py-3 border-t border-white/[0.12] jivlay-sheet">
             {footer}
           </div>
         )}
@@ -286,7 +380,7 @@ export const ConfirmDialogOverlay: React.FC = () => {
       role="alertdialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-sm rounded-lg bg-[#080a1c] border border-white/[0.16] p-5">
+      <div className="w-full max-w-sm rounded-lg jivlay-sheet border border-white/[0.16] p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-display text-base font-semibold text-white">
             {confirmDialog.title}
@@ -328,7 +422,7 @@ export const ToastOverlay: React.FC = () => {
 
   return (
     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pt-safe pointer-events-none px-4 w-full max-w-md flex justify-center">
-      <div className="px-4 py-2.5 rounded-md bg-[#180d30] border border-white/[0.18] text-xs sm:text-sm font-medium text-white text-center">
+      <div className="px-4 py-2.5 rounded-md jivlay-toast border border-white/[0.18] text-xs sm:text-sm font-medium text-center">
         {toastMessage}
       </div>
     </div>
@@ -369,7 +463,7 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
   return (
     <nav
       aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation', 'التنقل الرئيسي')}
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#180d30] border-t border-violet-300/25 pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)] pr-[var(--safe-right,0px)]"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t border-violet-300/25 pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)] pr-[var(--safe-right,0px)]"
     >
       <div className="w-full px-1 py-1 grid grid-cols-5 items-center gap-0.5">
         {NAV_ITEMS.map((item) => {
@@ -423,7 +517,7 @@ export const DesktopSidebar: React.FC = () => {
   const lang = settings.language;
 
   return (
-    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-e border-white/[0.12] bg-[#080a1c] justify-between">
+    <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full border-e border-white/[0.12] jivlay-sidebar justify-between">
       <div className="flex flex-col">
         <div className="px-4 py-3.5 border-b border-white/[0.12]">
           <JivlayLogo size="sm" />

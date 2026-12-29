@@ -18,11 +18,13 @@ import {
   Heart,
   HelpCircle,
   History,
+  Image as ImageIcon,
   Info,
   KeyRound,
   Laptop,
   Lock,
   LogOut,
+  Moon,
   Navigation,
   PlaySquare,
   Power,
@@ -32,6 +34,8 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Sun,
+  SunMoon,
   Trash2,
   Truck,
   UserCheck,
@@ -64,6 +68,9 @@ import {
 } from '../../state/operationalMode';
 import { AppLanguage, AppScreenId, PrivacyAudience } from '../../types/jivlay';
 import { playJivlayVoiceAlert } from '../../utils/jivlaySound';
+import { ThemeMode, useThemeMode } from '../../utils/theme';
+import { getBuiltinWallpaper, useWallpaperConfig } from '../../utils/wallpaper';
+import { WallpaperPickerModal } from './WallpaperPickerModal';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -80,6 +87,29 @@ export const SettingsScreen: React.FC = () => {
   const lang = settings.language;
   const [searchQuery, setSearchQuery] = useState('');
   const [langPickerOpen, setLangPickerOpen] = useState(false);
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
+  const [wallpaperPickerOpen, setWallpaperPickerOpen] = useState(false);
+  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
+  const wallpaperConfig = useWallpaperConfig();
+
+  const currentThemeLabel =
+    themeMode === 'light'
+      ? pickText(lang, 'Mode Terang', 'Light Mode', 'الوضع الفاتح')
+      : themeMode === 'dark'
+        ? pickText(lang, 'Mode Gelap', 'Dark Mode', 'الوضع الداكن')
+        : pickText(lang, 'Ikuti HP', 'Follow Device', 'اتبع الجهاز');
+
+  const currentWallpaperLabel = (() => {
+    const target = wallpaperConfig.dashboard ?? wallpaperConfig.all;
+    if (target.type === 'custom') {
+      return pickText(lang, 'Foto Galeri', 'Gallery Photo', 'صورة من المعرض');
+    }
+    if (target.type === 'builtin') {
+      const def = getBuiltinWallpaper(target.id);
+      if (def) return lang === 'en' ? def.labelEn : lang === 'ar' ? def.labelAr : def.labelId;
+    }
+    return pickText(lang, 'Aurora Bawaan', 'Default Aurora', 'أورورا افتراضية');
+  })();
 
   const groups: {
     title: string;
@@ -282,7 +312,7 @@ export const SettingsScreen: React.FC = () => {
         </div>
 
         {/* Single Menu Row for Language Picker */}
-        <section className="border-b border-white/[0.12]">
+        <section className="border-b border-white/[0.12] divide-y divide-white/[0.10]">
           <button
             type="button"
             onClick={() => setLangPickerOpen(true)}
@@ -296,6 +326,44 @@ export const SettingsScreen: React.FC = () => {
                 </p>
                 <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
                   {lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setThemePickerOpen(true)}
+            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <SunMoon className="w-4 h-4 text-violet-300 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white leading-snug">
+                  {pickText(lang, 'Tampilan', 'Appearance', 'المظهر')}
+                </p>
+                <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                  {currentThemeLabel}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setWallpaperPickerOpen(true)}
+            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <ImageIcon className="w-4 h-4 text-violet-300 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white leading-snug">
+                  {pickText(lang, 'Wallpaper', 'Wallpaper', 'الخلفية')}
+                </p>
+                <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                  {currentWallpaperLabel}
                 </p>
               </div>
             </div>
@@ -386,6 +454,86 @@ export const SettingsScreen: React.FC = () => {
           })}
         </div>
       </ModalSheet>
+
+      <ModalSheet
+        open={themePickerOpen}
+        title={pickText(lang, 'Pilih Tampilan', 'Choose Appearance', 'اختر المظهر')}
+        onClose={() => setThemePickerOpen(false)}
+      >
+        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+          {(
+            [
+              {
+                id: 'light' as ThemeMode,
+                label: pickText(lang, 'Mode Terang', 'Light Mode', 'الوضع الفاتح'),
+                sub: pickText(
+                  lang,
+                  'Aurora putih mutiara dengan sentuhan pink lembut',
+                  'Pearl-white aurora with soft pink tint',
+                  'أورورا بيضاء لؤلؤية بلمسة وردية ناعمة'
+                ),
+                toast: pickText(lang, 'Tampilan diubah ke Mode Terang', 'Switched to Light Mode'),
+                icon: Sun,
+              },
+              {
+                id: 'dark' as ThemeMode,
+                label: pickText(lang, 'Mode Gelap', 'Dark Mode', 'الوضع الداكن'),
+                sub: pickText(
+                  lang,
+                  'Aurora ungu tua ke biru tua yang tenang',
+                  'Deep purple to blue aurora wash',
+                  'أورورا بنفسجية داكنة وزرقاء هادئة'
+                ),
+                toast: pickText(lang, 'Tampilan diubah ke Mode Gelap', 'Switched to Dark Mode'),
+                icon: Moon,
+              },
+              {
+                id: 'system' as ThemeMode,
+                label: pickText(lang, 'Ikuti HP', 'Follow Device', 'اتبع الجهاز'),
+                sub: pickText(
+                  lang,
+                  'Otomatis menyesuaikan mode terang atau gelap HP',
+                  'Automatically follows your device appearance',
+                  'يتبع وضع جهازك تلقائيًا'
+                ),
+                toast: pickText(lang, 'Tampilan mengikuti mode HP', 'Appearance set to follow device'),
+                icon: Smartphone,
+              },
+            ]
+          ).map((item) => {
+            const active = themeMode === item.id;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setThemeMode(item.id);
+                  showToast(item.toast);
+                  setThemePickerOpen(false);
+                }}
+                className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <Icon className="w-4 h-4 text-violet-300 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-sm font-semibold ${active ? 'text-violet-300' : 'text-white'}`}>
+                      {item.label}
+                    </p>
+                    <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{item.sub}</p>
+                  </div>
+                </div>
+                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </ModalSheet>
+
+      <WallpaperPickerModal
+        open={wallpaperPickerOpen}
+        onClose={() => setWallpaperPickerOpen(false)}
+      />
     </div>
   );
 };

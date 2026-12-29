@@ -8,7 +8,8 @@
     box-sizing: border-box;
   }
 
-  :root {
+  :root,
+  html.dark {
     --font-display: "Outfit", system-ui, sans-serif;
     --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -19,6 +20,68 @@
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
+
+    /* JIVLAY Dark Aurora Clouds (deep dark indigo #0B1026 + soft glowing rainbow aurora clouds) */
+    --jivlay-base: #0B1026;
+    --jivlay-aurora:
+      radial-gradient(62% 38% at 14% 16%, rgba(168, 85, 247, 0.22) 0%, rgba(168, 85, 247, 0) 70%),
+      radial-gradient(56% 36% at 82% 18%, rgba(236, 72, 153, 0.16) 0%, rgba(236, 72, 153, 0) 70%),
+      radial-gradient(64% 40% at 52% 46%, rgba(56, 189, 248, 0.17) 0%, rgba(56, 189, 248, 0) 72%),
+      radial-gradient(52% 34% at 18% 78%, rgba(52, 211, 153, 0.14) 0%, rgba(52, 211, 153, 0) 70%),
+      radial-gradient(54% 34% at 84% 82%, rgba(251, 146, 60, 0.13) 0%, rgba(251, 146, 60, 0) 70%),
+      linear-gradient(160deg, #0B1026 0%, #0D1432 52%, #130E2B 100%);
+
+    /* Opaque mode-aware chrome */
+    --jivlay-pill-bg: #261a52;
+    --jivlay-pill-grad: linear-gradient(135deg, #2d1b69 0%, #7a217f 100%);
+    --jivlay-pill-grad-hover: linear-gradient(135deg, #3a2385 0%, #922898 100%);
+    --jivlay-pill-hover: #352470;
+    --jivlay-pill-border: rgba(216, 180, 254, 0.36);
+    --jivlay-bar-bg: #121536;
+    --jivlay-sheet-bg: #131433;
+    --jivlay-toast-bg: #251952;
+    --jivlay-input-bg: rgba(18, 22, 54, 0.68);
+
+    --jivlay-divider: rgba(226, 214, 255, 0.14);
+    --jivlay-divider-strong: rgba(226, 214, 255, 0.22);
+    --jivlay-hover: rgba(255, 255, 255, 0.06);
+
+    --jivlay-text: #f8f7ff;
+    --jivlay-text-secondary: #e2ddf5;
+    --jivlay-text-muted: #c2badb;
+    --jivlay-thumb: rgba(196, 181, 253, 0.30);
+  }
+
+  html.light {
+    /* JIVLAY Light Aurora Clouds (dominant pearl white #FAF6F9 + whisper-soft mother-of-pearl rainbow clouds) */
+    --jivlay-base: #FAF6F9;
+    --jivlay-aurora:
+      radial-gradient(60% 36% at 14% 16%, rgba(167, 216, 255, 0.24) 0%, rgba(167, 216, 255, 0) 70%),
+      radial-gradient(54% 34% at 86% 18%, rgba(209, 196, 255, 0.22) 0%, rgba(209, 196, 255, 0) 70%),
+      radial-gradient(52% 32% at 20% 56%, rgba(180, 240, 222, 0.22) 0%, rgba(180, 240, 222, 0) 70%),
+      radial-gradient(50% 32% at 82% 62%, rgba(255, 214, 186, 0.20) 0%, rgba(255, 214, 186, 0) 70%),
+      radial-gradient(48% 30% at 50% 84%, rgba(248, 200, 224, 0.17) 0%, rgba(248, 200, 224, 0) 70%),
+      linear-gradient(160deg, #FAF6F9 0%, #FCF9FB 50%, #F7F6FA 100%);
+
+    /* Opaque mode-aware chrome (pearl white soft iridescent) */
+    --jivlay-pill-bg: #f0e8fa;
+    --jivlay-pill-grad: linear-gradient(135deg, #eae2fb 0%, #fbe7f3 100%);
+    --jivlay-pill-grad-hover: linear-gradient(135deg, #e0d4f8 0%, #f8d9ec 100%);
+    --jivlay-pill-hover: #e6daf5;
+    --jivlay-pill-border: rgba(109, 40, 217, 0.22);
+    --jivlay-bar-bg: #F6F1F6;
+    --jivlay-sheet-bg: #F8F3F8;
+    --jivlay-toast-bg: #EFE7F7;
+    --jivlay-input-bg: rgba(255, 255, 255, 0.78);
+
+    --jivlay-divider: rgba(74, 43, 118, 0.14);
+    --jivlay-divider-strong: rgba(74, 43, 118, 0.22);
+    --jivlay-hover: rgba(88, 28, 135, 0.06);
+
+    --jivlay-text: #1b1230;
+    --jivlay-text-secondary: #34284f;
+    --jivlay-text-muted: #4e416a;
+    --jivlay-thumb: rgba(109, 40, 217, 0.24);
   }
 
   html {
@@ -33,8 +96,8 @@
     overflow: hidden;
     overflow-x: hidden;
     overscroll-behavior: none;
-    background-color: #080a1c;
-    color: #f8fafc;
+    background-color: var(--jivlay-base);
+    color: var(--jivlay-text);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -53,8 +116,12 @@
     overflow-x: hidden;
     overscroll-behavior: none;
     font-family: var(--font-sans);
-    background-color: #080a1c;
-    color: #f8fafc;
+    background-color: var(--jivlay-base);
+    background-image: var(--jivlay-aurora);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-size: cover;
+    color: var(--jivlay-text);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -85,6 +152,11 @@
   .font-mono-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  option {
+    background-color: var(--jivlay-sheet-bg);
+    color: var(--jivlay-text);
   }
 }
 
@@ -125,14 +197,20 @@
   overflow-x: hidden;
 }
 
-/* Global Flat Single-Color Background (Facebook-style flat dark theme) */
+/* Fixed JIVLAY Soft Aurora Background (stays pinned while content scrolls) */
 .aurora-global-bg {
-  background-color: #080a1c;
-  background-image: none;
+  background-color: var(--jivlay-base);
+  background-image: var(--jivlay-aurora);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
 }
 
 .aurora-canvas {
-  background: #080a1c;
+  background-color: var(--jivlay-base);
+  background-image: var(--jivlay-aurora);
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 .crystal-glass {
@@ -144,37 +222,127 @@
 }
 
 .crystal-surface {
-  background: #080a1c;
+  background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--jivlay-divider);
   box-shadow: none;
 }
 
 .aurora-border-glow {
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--jivlay-divider);
   box-shadow: none;
 }
 
-/* Kept exclusively for Home topbar pill */
+/* Semantic Opaque Surfaces (bars, pill, bottom nav, sheets, toasts) */
+.jivlay-topbar {
+  background-color: var(--jivlay-bar-bg);
+  border-bottom-color: var(--jivlay-divider-strong);
+}
+
+.jivlay-sticky-bar {
+  background-color: var(--jivlay-bar-bg);
+  border-color: var(--jivlay-divider-strong);
+}
+
+.jivlay-bottom-nav {
+  background-color: var(--jivlay-pill-bg);
+  border-top-color: var(--jivlay-pill-border);
+}
+
+.jivlay-sidebar {
+  background-color: var(--jivlay-bar-bg);
+  border-color: var(--jivlay-divider);
+}
+
+.jivlay-sheet {
+  background-color: var(--jivlay-sheet-bg);
+  border-color: var(--jivlay-divider-strong);
+}
+
+.jivlay-toast {
+  background-color: var(--jivlay-toast-bg);
+  border-color: var(--jivlay-pill-border);
+  color: var(--jivlay-text);
+}
+
+/* Home topbar pill & reusable two-color gradient pills — smooth, opaque, mode-aware */
 .jivlay-pill {
-  background: #180d30;
-  border: 1px solid rgba(196, 181, 253, 0.32);
+  background-color: var(--jivlay-pill-bg);
+  background-image: var(--jivlay-pill-grad);
+  border: 1px solid var(--jivlay-pill-border);
   box-shadow: none;
   border-radius: 9999px;
 }
 
 .jivlay-pill-interactive {
-  background: #180d30;
-  border: 1px solid rgba(196, 181, 253, 0.32);
+  background-color: var(--jivlay-pill-bg);
+  background-image: var(--jivlay-pill-grad);
+  border: 1px solid var(--jivlay-pill-border);
   box-shadow: none;
   border-radius: 9999px;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: filter 150ms ease, border-color 150ms ease;
 }
 
 .jivlay-pill-interactive:hover {
-  background: #241348;
-  border-color: rgba(216, 180, 254, 0.48);
+  background-image: var(--jivlay-pill-grad-hover);
+  border-color: var(--jivlay-divider-strong);
+}
+
+/* Smooth two-color gradient applied to every rounded-full pill & chip */
+.rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):is(
+  [class*="px-1"],
+  [class*="px-2"],
+  [class*="px-3"],
+  [class*="px-4"],
+  [class*="px-5"]
+) {
+  background-image: linear-gradient(135deg, #5b21b6 0%, #be185d 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+html.light .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):is(
+  [class*="px-1"],
+  [class*="px-2"],
+  [class*="px-3"],
+  [class*="px-4"],
+  [class*="px-5"]
+) {
+  background-image: linear-gradient(135deg, #e9d5ff 0%, #fce7f3 100%);
+  color: #2e1065;
+  border-color: rgba(109, 40, 217, 0.22);
+}
+
+/* Harmonized semantic two-color gradients for colored pills/badges */
+.rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
+html.light .rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
+  background-image: linear-gradient(135deg, #e11d48 0%, #db2777 100%);
+  color: #ffffff;
+}
+
+.rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
+html.light .rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
+  background-image: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+}
+
+.rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
+html.light .rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
+  background-image: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+  color: #ffffff;
+}
+
+.rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
+html.light .rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
+  background-image: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+  color: #ffffff;
+}
+
+.rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
+html.light .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
+  background-image: linear-gradient(135deg, #6d28d9 0%, #c026d3 100%);
+  color: #ffffff;
 }
 
 .jivlay-caption-pill {
@@ -200,7 +368,489 @@
   background: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
-  color: #f8fafc;
+  color: var(--jivlay-text);
+}
+
+/* Reveal the fixed aurora behind flat full-page wrappers in both modes */
+html.dark .bg-\[\#080a1c\],
+html.light .bg-\[\#080a1c\],
+html.dark .bg-\[\#070a1c\],
+html.light .bg-\[\#070a1c\],
+html.dark .bg-\[\#030516\],
+html.light .bg-\[\#030516\] {
+  background-color: transparent;
+}
+
+html.dark .bg-\[\#080a1c\]\/80,
+html.dark .bg-\[\#080a1c\]\/90,
+html.dark .bg-\[\#080a1c\]\/95,
+html.dark .bg-\[\#0b0e24\]\/88 {
+  background-color: rgba(25, 14, 53, 0.94);
+}
+
+html.light .bg-\[\#080a1c\]\/80,
+html.light .bg-\[\#080a1c\]\/90,
+html.light .bg-\[\#080a1c\]\/95,
+html.light .bg-\[\#0b0e24\]\/88 {
+  background-color: rgba(246, 235, 245, 0.95);
+}
+
+html.dark .bg-\[\#180d30\],
+html.light .bg-\[\#180d30\] {
+  background-color: var(--jivlay-pill-bg);
+}
+
+/* Re-assert opaque surfaces over transparent #080a1c mapping */
+html.dark .jivlay-topbar,
+html.light .jivlay-topbar,
+html.dark .jivlay-sticky-bar,
+html.light .jivlay-sticky-bar,
+html.dark .jivlay-sidebar,
+html.light .jivlay-sidebar {
+  background-color: var(--jivlay-bar-bg);
+}
+
+html.dark .jivlay-bottom-nav,
+html.light .jivlay-bottom-nav {
+  background-color: var(--jivlay-pill-bg);
+}
+
+html.dark .jivlay-sheet,
+html.light .jivlay-sheet {
+  background-color: var(--jivlay-sheet-bg);
+}
+
+html.dark .jivlay-toast,
+html.light .jivlay-toast {
+  background-color: var(--jivlay-toast-bg);
+}
+
+/* Keep form inputs softly legible over the aurora background */
+html.dark :is(input, select, textarea).bg-\[\#080a1c\],
+html.light :is(input, select, textarea).bg-\[\#080a1c\] {
+  background-color: var(--jivlay-input-bg);
+}
+
+/* Dark mode: boost muted text & soften hairlines over the deep aurora */
+html.dark .text-slate-400 {
+  color: #bfb7da;
+}
+
+html.dark .text-slate-500 {
+  color: #aba1cc;
+}
+
+html.dark .text-slate-300 {
+  color: #ded8f2;
+}
+
+html.dark .placeholder\:text-slate-400::placeholder,
+html.dark .placeholder\:text-slate-500::placeholder {
+  color: #a89ec9;
+}
+
+html.dark .border-white\/\[0\.08\],
+html.dark .border-white\/\[0\.10\],
+html.dark .border-white\/\[0\.12\],
+html.dark .border-white\/10 {
+  border-color: var(--jivlay-divider);
+}
+
+html.dark .border-white\/\[0\.14\],
+html.dark .border-white\/\[0\.15\],
+html.dark .border-white\/\[0\.16\],
+html.dark .border-white\/\[0\.18\],
+html.dark .border-white\/\[0\.20\],
+html.dark .border-white\/\[0\.22\],
+html.dark .border-white\/15 {
+  border-color: var(--jivlay-divider-strong);
+}
+
+html.dark .divide-white\/\[0\.08\] > :not(:last-child),
+html.dark .divide-white\/\[0\.10\] > :not(:last-child),
+html.dark .divide-white\/\[0\.12\] > :not(:last-child),
+html.dark .divide-white\/10 > :not(:last-child) {
+  border-color: var(--jivlay-divider);
+}
+
+/* Light mode: high-contrast dark plum ink, crisp soft hairlines, readable accents */
+html.light .text-white {
+  color: #1b1230;
+}
+
+html.light .text-white\/90 {
+  color: rgba(27, 18, 48, 0.92);
+}
+
+html.light .text-white\/85 {
+  color: rgba(27, 18, 48, 0.88);
+}
+
+html.light .text-white\/75,
+html.light .text-white\/70 {
+  color: #3a2d55;
+}
+
+html.light .text-white\/65 {
+  color: #4b3d67;
+}
+
+html.light .text-white\/45,
+html.light .text-white\/40,
+html.light .text-white\/35,
+html.light .text-white\/30 {
+  color: #6b5b87;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #24193d;
+}
+
+html.light .text-slate-300 {
+  color: #392c54;
+}
+
+html.light .text-slate-400 {
+  color: #51416b;
+}
+
+html.light .text-slate-500 {
+  color: #61507b;
+}
+
+html.light .placeholder\:text-slate-400::placeholder,
+html.light .placeholder\:text-slate-500::placeholder,
+html.light .placeholder\:text-white\/40::placeholder {
+  color: #6b5b87;
+}
+
+html.light .text-violet-100,
+html.light .text-violet-100\/80,
+html.light .text-violet-100\/75,
+html.light .text-violet-200,
+html.light .text-violet-200\/80 {
+  color: #4c1d95;
+}
+
+html.light .text-violet-300,
+html.light .text-violet-400 {
+  color: #6d28d9;
+}
+
+html.light .text-pink-100,
+html.light .text-pink-200 {
+  color: #9d174d;
+}
+
+html.light .text-pink-300,
+html.light .text-pink-400,
+html.light .text-pink-500 {
+  color: #be185d;
+}
+
+html.light .text-rose-100,
+html.light .text-rose-200 {
+  color: #9f1239;
+}
+
+html.light .text-rose-300,
+html.light .text-rose-400,
+html.light .text-rose-500,
+html.light .text-red-400 {
+  color: #be123c;
+}
+
+html.light .text-amber-100,
+html.light .text-amber-200,
+html.light .text-amber-200\/80 {
+  color: #92400e;
+}
+
+html.light .text-amber-300,
+html.light .text-amber-300\/90,
+html.light .text-amber-400,
+html.light .text-yellow-300 {
+  color: #b45309;
+}
+
+html.light .text-emerald-50,
+html.light .text-emerald-100,
+html.light .text-emerald-200,
+html.light .text-emerald-200\/80 {
+  color: #065f46;
+}
+
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #047857;
+}
+
+html.light .text-cyan-100,
+html.light .text-cyan-200,
+html.light .text-cyan-300 {
+  color: #0e7490;
+}
+
+html.light .text-sky-200,
+html.light .text-sky-300 {
+  color: #0369a1;
+}
+
+html.light .text-blue-200,
+html.light .text-blue-300,
+html.light .text-blue-400 {
+  color: #1d4ed8;
+}
+
+html.light .hover\:text-white:hover {
+  color: #1b1230;
+}
+
+html.light .hover\:text-slate-200:hover {
+  color: #24193d;
+}
+
+html.light .hover\:text-amber-300:hover {
+  color: #b45309;
+}
+
+/* Light mode borders & dividers */
+html.light .border-white\/\[0\.08\],
+html.light .border-white\/\[0\.10\],
+html.light .border-white\/\[0\.12\],
+html.light .border-white\/10 {
+  border-color: var(--jivlay-divider);
+}
+
+html.light .border-white\/\[0\.14\],
+html.light .border-white\/\[0\.15\],
+html.light .border-white\/\[0\.16\],
+html.light .border-white\/\[0\.18\],
+html.light .border-white\/\[0\.2\],
+html.light .border-white\/\[0\.20\],
+html.light .border-white\/\[0\.22\],
+html.light .border-white\/\[0\.25\],
+html.light .border-white\/15,
+html.light .border-white\/25,
+html.light .border-white\/30 {
+  border-color: var(--jivlay-divider-strong);
+}
+
+html.light .border-violet-300\/25,
+html.light .border-violet-100\/40 {
+  border-color: var(--jivlay-pill-border);
+}
+
+html.light .divide-white\/\[0\.08\] > :not(:last-child),
+html.light .divide-white\/\[0\.10\] > :not(:last-child),
+html.light .divide-white\/\[0\.12\] > :not(:last-child),
+html.light .divide-white\/10 > :not(:last-child) {
+  border-color: var(--jivlay-divider);
+}
+
+/* Light mode subtle translucent white fills & hovers */
+html.light .bg-white\/\[0\.03\],
+html.light .bg-white\/\[0\.04\],
+html.light .bg-white\/\[0\.05\],
+html.light .bg-white\/\[0\.06\] {
+  background-color: rgba(88, 28, 135, 0.055);
+}
+
+html.light .bg-white\/\[0\.07\],
+html.light .bg-white\/\[0\.08\],
+html.light .bg-white\/\[0\.09\],
+html.light .bg-white\/\[0\.10\],
+html.light .bg-white\/\[0\.12\],
+html.light .bg-white\/10,
+html.light .bg-white\/15,
+html.light .bg-white\/20,
+html.light .bg-white\/25 {
+  background-color: rgba(88, 28, 135, 0.09);
+}
+
+html.light .hover\:bg-white\/\[0\.03\]:hover,
+html.light .hover\:bg-white\/\[0\.04\]:hover,
+html.light .hover\:bg-white\/\[0\.05\]:hover,
+html.light .hover\:bg-white\/\[0\.06\]:hover,
+html.light .hover\:bg-white\/\[0\.08\]:hover,
+html.light .hover\:bg-white\/\[0\.10\]:hover,
+html.light .hover\:bg-white\/\[0\.12\]:hover,
+html.light .hover\:bg-white\/10:hover,
+html.light .hover\:bg-white\/15:hover,
+html.light .hover\:bg-white\/20:hover {
+  background-color: rgba(88, 28, 135, 0.08);
+}
+
+/* Light mode soft tinted chips / badges */
+html.light .bg-violet-500\/25 {
+  background-color: rgba(124, 58, 237, 0.14);
+}
+
+html.light .ring-violet-300\/35 {
+  --tw-ring-color: rgba(109, 40, 217, 0.28);
+}
+
+html.light .jivlay-bottom-nav .text-white {
+  color: #3b0764;
+}
+
+html.light .jivlay-bottom-nav .text-violet-100\/80 {
+  color: #5b4675;
+}
+
+html.light .jivlay-keep-light-text,
+html.light .jivlay-keep-light-text.text-white,
+html.light .jivlay-keep-light-text .text-white,
+html.light :is(
+  .aurora-cta,
+  .bg-violet-500,
+  .bg-violet-600,
+  .bg-violet-700,
+  .bg-violet-800,
+  .bg-fuchsia-500,
+  .bg-fuchsia-600,
+  .bg-fuchsia-700,
+  .bg-pink-600,
+  .bg-pink-700,
+  .bg-rose-600,
+  .bg-rose-700,
+  .bg-red-600,
+  .bg-red-700,
+  .bg-emerald-600,
+  .bg-emerald-700,
+  .bg-amber-600,
+  .bg-sky-600,
+  .bg-blue-600,
+  .bg-cyan-600,
+  .bg-indigo-600,
+  .bg-\[\#e5234b\],
+  .bg-\[\#fe2c55\],
+  .bg-\[\#064e3b\],
+  .bg-\[\#065f46\],
+  .bg-slate-900,
+  .bg-slate-950,
+  .bg-slate-800\/70,
+  .bg-slate-700\/80,
+  .bg-black,
+  .bg-black\/45,
+  .bg-black\/50,
+  .bg-black\/55,
+  .bg-black\/60,
+  .bg-black\/65,
+  .bg-black\/70,
+  .bg-black\/75,
+  .bg-black\/80,
+  .bg-black\/90
+).text-white,
+html.light :is(
+  .aurora-cta,
+  .bg-violet-500,
+  .bg-violet-600,
+  .bg-violet-700,
+  .bg-violet-800,
+  .bg-fuchsia-500,
+  .bg-fuchsia-600,
+  .bg-fuchsia-700,
+  .bg-pink-600,
+  .bg-pink-700,
+  .bg-rose-600,
+  .bg-rose-700,
+  .bg-red-600,
+  .bg-red-700,
+  .bg-emerald-600,
+  .bg-emerald-700,
+  .bg-amber-600,
+  .bg-sky-600,
+  .bg-blue-600,
+  .bg-cyan-600,
+  .bg-indigo-600,
+  .bg-\[\#e5234b\],
+  .bg-\[\#fe2c55\],
+  .bg-\[\#064e3b\],
+  .bg-\[\#065f46\],
+  .bg-slate-900,
+  .bg-slate-950,
+  .bg-slate-800\/70,
+  .bg-slate-700\/80,
+  .bg-black,
+  .bg-black\/45,
+  .bg-black\/50,
+  .bg-black\/55,
+  .bg-black\/60,
+  .bg-black\/65,
+  .bg-black\/70,
+  .bg-black\/75,
+  .bg-black\/80,
+  .bg-black\/90
+) .text-white {
+  color: #ffffff;
+}
+
+html.light .jivlay-keep-light-text .text-white\/90 {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+html.light .jivlay-keep-light-text .text-white\/85 {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+html.light .jivlay-keep-light-text .text-white\/75,
+html.light .jivlay-keep-light-text .text-white\/70 {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+html.light .jivlay-keep-light-text .text-violet-100\/80,
+html.light .jivlay-keep-light-text .text-violet-100\/75,
+html.light .jivlay-keep-light-text .text-violet-100 {
+  color: rgba(237, 233, 254, 0.9);
+}
+
+html.light .jivlay-keep-light-text .text-slate-200,
+html.light .jivlay-keep-light-text .text-slate-300 {
+  color: rgba(241, 245, 249, 0.92);
+}
+
+html.light .jivlay-keep-light-text .text-amber-300,
+html.light .jivlay-keep-light-text .text-yellow-300 {
+  color: #fcd34d;
+}
+
+html.light .jivlay-keep-light-text .text-emerald-300 {
+  color: #6ee7b7;
+}
+
+html.light .jivlay-keep-light-text .text-cyan-300 {
+  color: #67e8f9;
+}
+
+html.light .jivlay-keep-light-text .text-pink-300 {
+  color: #f9a8d4;
+}
+
+html.light .jivlay-keep-light-text .text-violet-200,
+html.light .jivlay-keep-light-text .text-violet-300 {
+  color: #ddd6fe;
+}
+
+html.light .jivlay-keep-light-text .border-white\/\[0\.12\],
+html.light .jivlay-keep-light-text .border-white\/15,
+html.light .jivlay-keep-light-text .border-white\/25,
+html.light .jivlay-keep-light-text .border-white\/30 {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+html.light .jivlay-keep-light-text .hover\:text-white:hover {
+  color: #ffffff;
+}
+
+html.light .jivlay-keep-light-text .hover\:bg-white\/\[0\.08\]:hover,
+html.light .jivlay-keep-light-text .hover\:bg-white\/\[0\.12\]:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+html.light :is(.bg-violet-600, .bg-violet-700, .bg-rose-600, .bg-rose-700, .bg-emerald-600, .bg-emerald-700, .bg-pink-600, .bg-black\/75, .bg-black\/70, .bg-black\/65, .bg-black\/60, .bg-black\/55, .bg-black\/50).hover\:text-white:hover {
+  color: #ffffff;
 }
 
 @layer utilities {
@@ -239,7 +889,7 @@
 }
 
 .scroll-area::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--jivlay-thumb);
   border-radius: 9999px;
 }
 

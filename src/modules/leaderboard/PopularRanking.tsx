@@ -494,22 +494,6 @@ export const LeaderboardScreen: React.FC = () => {
       {/* Single shared vertical scroll container */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[calc(var(--safe-bottom,0px)+2rem)] bg-[#080a1c]">
         <div className="w-full divide-y divide-white/[0.10]">
-          {/* Plain Motivational Text */}
-          <div className="px-4 sm:px-6 py-3.5 text-center space-y-0.5">
-            <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">
-              Setelah perjalanan selesai, Anda mendapatkan 1 poin.
-            </p>
-            <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">
-              Peringkat 3 teratas akan mendapatkan hadiah dari JIVLAY.
-            </p>
-            <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">
-              Pemenang ditentukan saat penguncian setiap tanggal 1 pukul 18.00.
-            </p>
-            <p className="text-[11px] text-slate-400 leading-relaxed pt-0.5">
-              Hadiah dapat berubah setiap periode mengikuti perkembangan JIVLAY.
-            </p>
-          </div>
-
           {/* Pemenang Periode Lalu */}
           <section aria-label="Pemenang Periode Lalu" className="px-2 sm:px-4 py-3.5">
             <div className="text-center mb-2.5">

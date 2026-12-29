@@ -129,7 +129,7 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
       <DriverIncomingOfferModal />
       <nav
         aria-label="Navigasi Partner Mobility"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-[#080a1c] border-t border-white/[0.12] pb-[var(--safe-bottom,0px)]"
+        className="fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t border-white/[0.12] pb-[var(--safe-bottom,0px)]"
       >
         <div className="mx-auto w-full max-w-[680px] grid grid-cols-5 items-center">
           {DRIVER_NAV_ITEMS.map((item) => {
