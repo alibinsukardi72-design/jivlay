@@ -168,7 +168,7 @@ export const SettingsScreen: React.FC = () => {
           {
             screen: 'settings-language',
             label: pickText(lang, 'Bahasa dan Wilayah', 'Language & Region', 'اللغة والمنطقة'),
-            subtitle: `${lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'} · ${settings.country} · ${settings.dateFormat}`,
+            subtitle: `${lang === 'en' ? 'Inggris' : lang === 'ar' ? 'Arab' : 'Indonesia'} · ${settings.country} · ${settings.dateFormat}`,
             icon: Globe,
           },
           {
@@ -337,7 +337,7 @@ export const SettingsScreen: React.FC = () => {
                   {pickText(lang, 'Bahasa Aplikasi', 'App Language', 'لغة التطبيق')}
                 </p>
                 <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
-                  {lang === 'en' ? 'English' : lang === 'ar' ? 'العربية' : 'Bahasa Indonesia'}
+                  {lang === 'en' ? 'Inggris' : lang === 'ar' ? 'Arab' : 'Indonesia'}
                 </p>
               </div>
             </div>
@@ -431,15 +431,15 @@ export const SettingsScreen: React.FC = () => {
 
       <ModalSheet
         open={langPickerOpen}
-        title={pickText(lang, 'Pilih Bahasa Aplikasi', 'Choose App Language', 'اختر لغة التطبيق')}
+        title="Pilih Bahasa"
         onClose={() => setLangPickerOpen(false)}
       >
-        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+        <div className="space-y-2">
           {(
             [
-              { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
-              { id: 'en' as const, label: 'English', sub: 'EN · International', toast: 'App language switched to English' },
-              { id: 'ar' as const, label: 'العربية', sub: 'AR · RTL', toast: 'تم تغيير لغة التطبيق إلى العربية' },
+              { id: 'id' as const, label: 'Indonesia', sub: 'Bahasa Indonesia (ID)', toast: 'Bahasa aplikasi diubah ke Indonesia' },
+              { id: 'en' as const, label: 'Inggris', sub: 'Bahasa Inggris (EN)', toast: 'Bahasa aplikasi diubah ke Inggris' },
+              { id: 'ar' as const, label: 'Arab', sub: 'Bahasa Arab (AR)', toast: 'Bahasa aplikasi diubah ke Arab' },
             ]
           ).map((item) => {
             const active = settings.language === item.id;
@@ -452,15 +452,21 @@ export const SettingsScreen: React.FC = () => {
                   showToast(item.toast);
                   setLangPickerOpen(false);
                 }}
-                className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] text-left"
+                className={`w-full min-h-[56px] px-5 py-3 rounded-full flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.98] ${
+                  active
+                    ? 'jivlay-apply-pill jivlay-keep-light-text'
+                    : 'jivlay-pill'
+                }`}
               >
-                <div>
-                  <p className={`text-sm font-semibold ${active ? 'text-violet-300' : 'text-white'}`}>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm font-bold leading-snug ${active ? 'text-white' : 'text-white'}`}>
                     {item.label}
                   </p>
-                  <p className="text-[11px] text-slate-400">{item.sub}</p>
+                  <p className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-white/90' : 'text-slate-300'}`}>
+                    {item.sub}
+                  </p>
                 </div>
-                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+                {active && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
               </button>
             );
           })}
@@ -472,7 +478,7 @@ export const SettingsScreen: React.FC = () => {
         title={pickText(lang, 'Pilih Tampilan', 'Choose Appearance', 'اختر المظهر')}
         onClose={() => setThemePickerOpen(false)}
       >
-        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+        <div className="space-y-2">
           {(
             [
               {
@@ -524,18 +530,24 @@ export const SettingsScreen: React.FC = () => {
                   showToast(item.toast);
                   setThemePickerOpen(false);
                 }}
-                className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] text-left"
+                className={`w-full min-h-[60px] px-5 py-3 rounded-full flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.98] ${
+                  active
+                    ? 'jivlay-apply-pill jivlay-keep-light-text'
+                    : 'jivlay-pill'
+                }`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <Icon className="w-4 h-4 text-violet-300 shrink-0" />
+                  <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-violet-300'}`} />
                   <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-semibold ${active ? 'text-violet-300' : 'text-white'}`}>
+                    <p className={`text-sm font-bold leading-snug ${active ? 'text-white' : 'text-white'}`}>
                       {item.label}
                     </p>
-                    <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{item.sub}</p>
+                    <p className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-white/90' : 'text-slate-300'}`}>
+                      {item.sub}
+                    </p>
                   </div>
                 </div>
-                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+                {active && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
               </button>
             );
           })}
@@ -2184,7 +2196,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     {pickText(lang, 'Bahasa Aplikasi', 'Application Language', 'لغة التطبيق')}
                   </p>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    {lang === 'en' ? 'English · International' : lang === 'ar' ? 'العربية · RTL' : 'Bahasa Indonesia · ID'}
+                    {lang === 'en' ? 'Inggris · EN' : lang === 'ar' ? 'Arab · AR' : 'Indonesia · ID'}
                   </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
@@ -2793,15 +2805,15 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
       {/* Sub-screen Language Picker Modal */}
       <ModalSheet
         open={subLangPickerOpen}
-        title={pickText(lang, 'Pilih Bahasa Aplikasi', 'Choose App Language', 'اختر لغة التطبيق')}
+        title="Pilih Bahasa"
         onClose={() => setSubLangPickerOpen(false)}
       >
-        <div className="divide-y divide-white/[0.10] -mx-4 border-y border-white/[0.12]">
+        <div className="space-y-2">
           {(
             [
-              { id: 'id' as const, label: 'Bahasa Indonesia', sub: 'ID · Indonesia', toast: 'Bahasa aplikasi diubah ke Bahasa Indonesia' },
-              { id: 'en' as const, label: 'English', sub: 'EN · International', toast: 'App language switched to English' },
-              { id: 'ar' as const, label: 'العربية', sub: 'AR · RTL', toast: 'تم تغيير لغة التطبيق إلى العربية' },
+              { id: 'id' as const, label: 'Indonesia', sub: 'Bahasa Indonesia (ID)', toast: 'Bahasa aplikasi diubah ke Indonesia' },
+              { id: 'en' as const, label: 'Inggris', sub: 'Bahasa Inggris (EN)', toast: 'Bahasa aplikasi diubah ke Inggris' },
+              { id: 'ar' as const, label: 'Arab', sub: 'Bahasa Arab (AR)', toast: 'Bahasa aplikasi diubah ke Arab' },
             ]
           ).map((item) => {
             const active = settings.language === item.id;
@@ -2814,15 +2826,21 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   showToast(item.toast);
                   setSubLangPickerOpen(false);
                 }}
-                className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.04] text-left"
+                className={`w-full min-h-[56px] px-5 py-3 rounded-full flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.98] ${
+                  active
+                    ? 'jivlay-apply-pill jivlay-keep-light-text'
+                    : 'jivlay-pill'
+                }`}
               >
-                <div>
-                  <p className={`text-sm font-semibold ${active ? 'text-violet-300' : 'text-white'}`}>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm font-bold leading-snug ${active ? 'text-white' : 'text-white'}`}>
                     {item.label}
                   </p>
-                  <p className="text-[11px] text-slate-400">{item.sub}</p>
+                  <p className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-white/90' : 'text-slate-300'}`}>
+                    {item.sub}
+                  </p>
                 </div>
-                {active && <CheckCircle2 className="w-4 h-4 text-violet-300 shrink-0" />}
+                {active && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
               </button>
             );
           })}

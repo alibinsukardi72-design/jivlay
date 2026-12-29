@@ -383,7 +383,7 @@ export const HomeScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setComposerOpen(true)}
-                  className="flex-1 min-h-[42px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-start text-sm text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] transition-colors"
+                  className="flex-1 min-h-[42px] px-4 rounded-full jivlay-status-pill text-start text-sm hover:brightness-98 transition-all"
                 >
                   {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
                 </button>
@@ -398,7 +398,7 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'video-upload' })}
-                className="text-violet-300 hover:text-white font-bold text-start"
+                className="px-3.5 py-1.5 rounded-full jivlay-pill text-white font-bold text-start transition-transform active:scale-[0.98]"
               >
                 {pickText(lang, 'Unggah Video 60d', 'Upload 60s Video', 'رفع فيديو 60ث')}
               </button>
@@ -475,7 +475,7 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchTab('customer')}
-                className="w-full min-h-[42px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white flex items-center justify-center gap-1.5"
+                className="w-full min-h-[44px] px-5 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98]"
               >
                 <span>{pickText(lang, 'Buka Customer', 'Open Customer', 'فتح قسم العميل')}</span>
                 <ArrowRight className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
@@ -495,7 +495,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleSubmitComposerSheet}
-              className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold transition-colors"
+              className="w-full min-h-[46px] px-5 rounded-full jivlay-apply-pill jivlay-keep-light-text text-white text-sm font-bold transition-transform active:scale-[0.98]"
             >
               Buat Postingan
             </button>
@@ -1249,7 +1249,7 @@ export const GlobalSearchScreen: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={pickText(lang, 'Cari pengguna, video, atau postingan...', 'Search users, videos, or posts...', 'ابحث عن مستخدمين أو فيديوهات أو منشورات...')}
               autoFocus
-              className="w-full min-h-[44px] ps-9 pe-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+              className="w-full min-h-[44px] ps-10 pe-4 rounded-full jivlay-search-pill text-sm text-white focus:outline-none"
             />
           </div>
         </div>

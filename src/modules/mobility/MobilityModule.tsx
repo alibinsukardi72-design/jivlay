@@ -1111,7 +1111,7 @@ const CustomerGojekBooking: React.FC = () => {
                         setActiveSearchField('pickup');
                       }}
                       placeholder="Ketik alamat titik jemput..."
-                      className="w-full min-h-[38px] px-2.5 rounded-md bg-[#080a1c] border border-white/[0.14] text-sm font-semibold text-white placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-violet-400"
+                      className="w-full min-h-[40px] px-4 rounded-full jivlay-search-pill text-sm font-semibold text-white focus:outline-none"
                     />
                   </div>
                   {pickup ? (
@@ -1170,7 +1170,7 @@ const CustomerGojekBooking: React.FC = () => {
                         setActiveSearchField('destination');
                       }}
                       placeholder="Mau ke mana?"
-                      className="w-full min-h-[38px] px-2.5 rounded-md bg-[#080a1c] border border-white/[0.14] text-sm font-semibold text-white placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-violet-400"
+                      className="w-full min-h-[40px] px-4 rounded-full jivlay-search-pill text-sm font-semibold text-white focus:outline-none"
                     />
                   </div>
                   {destination ? (
@@ -1609,10 +1609,10 @@ const CustomerGojekBooking: React.FC = () => {
               <button
                 type="submit"
                 disabled={!canSubmitOrder || resolvingOrderCoords}
-                className={`w-full min-h-[48px] px-5 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+                className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
                   canSubmitOrder && !resolvingOrderCoords
-                    ? 'bg-violet-700 hover:bg-violet-600 text-white'
-                    : 'bg-white/[0.08] text-slate-400 cursor-not-allowed'
+                    ? 'jivlay-apply-pill active:scale-[0.98]'
+                    : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
                 }`}
               >
                 <span>
@@ -1630,10 +1630,10 @@ const CustomerGojekBooking: React.FC = () => {
         <button
           type="submit"
           disabled={!canSubmitOrder || resolvingOrderCoords}
-          className={`w-full min-h-[46px] px-5 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+          className={`w-full min-h-[46px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
             canSubmitOrder && !resolvingOrderCoords
-              ? 'bg-violet-700 hover:bg-violet-600 text-white'
-              : 'bg-white/[0.08] text-slate-400 cursor-not-allowed'
+              ? 'jivlay-apply-pill active:scale-[0.98]'
+              : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
           }`}
         >
           <span>

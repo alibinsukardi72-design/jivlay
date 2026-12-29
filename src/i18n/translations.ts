@@ -242,13 +242,13 @@ export const TOPIC_PREFERENCE_OPTIONS = [
 ] as const;
 
 export const LANGUAGE_LABELS: Record<AppLanguage, string> = {
-  id: 'Bahasa Indonesia',
-  en: 'English',
-  ar: 'العربية',
+  id: 'Indonesia',
+  en: 'Inggris',
+  ar: 'Arab',
 };
 
 export const LANGUAGE_SHORT_LABELS: Record<AppLanguage, string> = {
   id: 'ID',
   en: 'EN',
-  ar: 'العربية',
+  ar: 'AR',
 };

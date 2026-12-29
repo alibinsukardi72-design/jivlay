@@ -32,11 +32,11 @@
       linear-gradient(160deg, #0B1026 0%, #0D1432 52%, #130E2B 100%);
 
     /* Opaque mode-aware chrome */
-    --jivlay-pill-bg: #261a52;
-    --jivlay-pill-grad: linear-gradient(135deg, #2d1b69 0%, #7a217f 100%);
-    --jivlay-pill-grad-hover: linear-gradient(135deg, #3a2385 0%, #922898 100%);
-    --jivlay-pill-hover: #352470;
-    --jivlay-pill-border: rgba(216, 180, 254, 0.36);
+    --jivlay-pill-bg: #581c87;
+    --jivlay-pill-grad: linear-gradient(135deg, #6b21a8 0%, #be185d 100%);
+    --jivlay-pill-grad-hover: linear-gradient(135deg, #7e22ce 0%, #db2777 100%);
+    --jivlay-pill-hover: #6b21a8;
+    --jivlay-pill-border: rgba(244, 114, 182, 0.45);
     --jivlay-bar-bg: #121536;
     --jivlay-sheet-bg: #131433;
     --jivlay-toast-bg: #251952;
@@ -64,11 +64,11 @@
       linear-gradient(160deg, #FAF6F9 0%, #FCF9FB 50%, #F7F6FA 100%);
 
     /* Opaque mode-aware chrome (pearl white soft iridescent) */
-    --jivlay-pill-bg: #f0e8fa;
-    --jivlay-pill-grad: linear-gradient(135deg, #eae2fb 0%, #fbe7f3 100%);
-    --jivlay-pill-grad-hover: linear-gradient(135deg, #e0d4f8 0%, #f8d9ec 100%);
-    --jivlay-pill-hover: #e6daf5;
-    --jivlay-pill-border: rgba(109, 40, 217, 0.22);
+    --jivlay-pill-bg: #f5d0fe;
+    --jivlay-pill-grad: linear-gradient(135deg, #fbcfe8 0%, #ddd6fe 100%);
+    --jivlay-pill-grad-hover: linear-gradient(135deg, #f9a8d4 0%, #c4b5fd 100%);
+    --jivlay-pill-hover: #f0abfc;
+    --jivlay-pill-border: rgba(124, 58, 237, 0.34);
     --jivlay-bar-bg: #F6F1F6;
     --jivlay-sheet-bg: #F8F3F8;
     --jivlay-toast-bg: #EFE7F7;
@@ -246,15 +246,15 @@
 }
 
 .jivlay-bottom-nav {
-  background-color: rgba(15, 18, 44, 0.72);
+  background-color: rgba(26, 18, 54, 0.76);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-top-color: rgba(226, 214, 255, 0.18);
+  border-top-color: rgba(226, 214, 255, 0.20);
 }
 
 html.light .jivlay-bottom-nav {
-  background-color: rgba(250, 246, 249, 0.72);
-  border-top-color: rgba(109, 40, 217, 0.16);
+  background-color: rgba(242, 234, 255, 0.78);
+  border-top-color: rgba(109, 40, 217, 0.18);
 }
 
 .jivlay-sidebar {
@@ -280,6 +280,7 @@ html.light .jivlay-bottom-nav {
   border: 1px solid var(--jivlay-pill-border);
   box-shadow: none;
   border-radius: 9999px !important;
+  color: #ffffff;
 }
 
 .jivlay-pill-interactive {
@@ -288,7 +289,39 @@ html.light .jivlay-bottom-nav {
   border: 1px solid var(--jivlay-pill-border);
   box-shadow: none;
   border-radius: 9999px !important;
+  color: #ffffff;
   transition: filter 150ms ease, border-color 150ms ease;
+}
+
+html.light .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt),
+html.light .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt) :is(span:not(.jivlay-badge-count), p, svg),
+html.light .jivlay-pill-interactive,
+html.light .jivlay-pill-interactive :is(span:not(.jivlay-badge-count), p, svg) {
+  color: #2e1065 !important;
+}
+
+html.dark .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt),
+html.dark .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt) :is(span, p),
+html.dark .jivlay-pill-interactive,
+html.dark .jivlay-pill-interactive :is(span, p) {
+  color: #ffffff !important;
+}
+
+/* Status composer capsule: clear soft pink fill with dark ink (light) / deep berry gradient with white ink (dark) */
+.jivlay-status-pill {
+  border-radius: 9999px !important;
+  background-color: #fbcfe8 !important;
+  background-image: linear-gradient(135deg, #fbcfe8 0%, #e9d5ff 100%) !important;
+  border: 1px solid rgba(219, 39, 119, 0.35) !important;
+  color: #2e1065 !important;
+  font-weight: 600 !important;
+}
+
+html.dark .jivlay-status-pill {
+  background-color: #5b1b59 !important;
+  background-image: linear-gradient(135deg, #6b1d68 0%, #4c1d95 100%) !important;
+  border: 1px solid rgba(244, 114, 182, 0.45) !important;
+  color: #ffffff !important;
 }
 
 .jivlay-pill-interactive:hover {
@@ -296,83 +329,91 @@ html.light .jivlay-bottom-nav {
   border-color: var(--jivlay-divider-strong);
 }
 
-/* Smooth two-color gradient applied to every rounded-full pill & chip */
-.rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):is(
+/* Smooth two-color gradient applied to generic rounded-full pills & chips (never overriding bold apply/CTA pills) */
+.rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-status-pill):is(
   [class*="px-1"],
   [class*="px-2"],
   [class*="px-3"],
   [class*="px-4"],
-  [class*="px-5"]
+  [class*="px-5"],
+  [class*="px-6"]
 ) {
-  background-image: linear-gradient(135deg, #5b21b6 0%, #be185d 100%);
+  background-image: linear-gradient(135deg, #6b21a8 0%, #be185d 100%);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(244, 114, 182, 0.35);
 }
 
-html.light .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):is(
+html.light .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-status-pill):not(.jivlay-keep-light-text):is(
   [class*="px-1"],
   [class*="px-2"],
   [class*="px-3"],
   [class*="px-4"],
-  [class*="px-5"]
+  [class*="px-5"],
+  [class*="px-6"]
 ) {
-  background-image: linear-gradient(135deg, #e9d5ff 0%, #fce7f3 100%);
+  background-image: linear-gradient(135deg, #fbcfe8 0%, #ddd6fe 100%);
   color: #2e1065;
-  border-color: rgba(109, 40, 217, 0.22);
+  border-color: rgba(124, 58, 237, 0.32);
 }
 
-/* Harmonized semantic two-color gradients for colored pills/badges */
-.rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
-html.light .rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
-  background-image: linear-gradient(135deg, #e11d48 0%, #db2777 100%);
-  color: #ffffff;
+/* Harmonized semantic two-color gradients for bold colored pills/badges — always crisp white text */
+.rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.light .rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, #e11d48 0%, #db2777 100%) !important;
+  color: #ffffff !important;
 }
 
-.rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
-html.light .rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
-  background-image: linear-gradient(135deg, #059669 0%, #0d9488 100%);
-  color: #ffffff;
+.rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.light .rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+  color: #ffffff !important;
 }
 
-.rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
-html.light .rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
-  background-image: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
-  color: #ffffff;
+.rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.light .rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, #d97706 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
 }
 
-.rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
-html.light .rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
-  background-image: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
-  color: #ffffff;
+.rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.light .rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, #2563eb 0%, #0891b2 100%) !important;
+  color: #ffffff !important;
 }
 
-.rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]),
-html.light .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"]) {
-  background-image: linear-gradient(135deg, #6d28d9 0%, #c026d3 100%);
-  color: #ffffff;
+.rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.light .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, #ec4899 0%, #7c3aed 100%) !important;
+  color: #ffffff !important;
 }
 
-/* Mandatory solid gradient pills with bold white text for Wallpaper apply choices */
+/* Bold primary pills & CTAs: vibrant #EC4899 -> #7C3AED with crisp bold white text (Buka Customer, Pesan Sekarang, Buat Postingan, active choices) */
 .jivlay-apply-pill,
 html.dark .jivlay-apply-pill,
 html.light .jivlay-apply-pill {
-  background-color: #6d28d9;
-  background-image: linear-gradient(135deg, #6d28d9 0%, #c026d3 100%);
+  background-color: #ec4899 !important;
+  background-image: linear-gradient(135deg, #EC4899 0%, #7C3AED 100%) !important;
   color: #ffffff !important;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28);
+  font-weight: 700 !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.32) !important;
   border-radius: 9999px !important;
+}
+
+.jivlay-apply-pill :is(span, p, svg),
+html.dark .jivlay-apply-pill :is(span, p, svg),
+html.light .jivlay-apply-pill :is(span, p, svg) {
+  color: #ffffff !important;
 }
 
 .jivlay-apply-pill-alt,
 html.dark .jivlay-apply-pill-alt,
 html.light .jivlay-apply-pill-alt {
-  background-color: #2563eb;
-  background-image: linear-gradient(135deg, #4f46e5 0%, #0891b2 100%);
+  background-color: #4f46e5 !important;
+  background-image: linear-gradient(135deg, #4F46E5 0%, #0891B2 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.30) !important;
 }
 
 .jivlay-apply-pill:hover,
@@ -459,13 +500,13 @@ html.light .jivlay-sidebar {
 }
 
 html.dark .jivlay-bottom-nav {
-  background-color: rgba(15, 18, 44, 0.72);
+  background-color: rgba(26, 18, 54, 0.76);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
 html.light .jivlay-bottom-nav {
-  background-color: rgba(250, 246, 249, 0.72);
+  background-color: rgba(242, 234, 255, 0.78);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -801,8 +842,6 @@ html.light :is(
   .bg-black\/55,
   .bg-black\/60,
   .bg-black\/65,
-  .bg-black\/70,
-  .bg-black\/75,
   .bg-black\/80,
   .bg-black\/90
 ).text-white,
@@ -842,12 +881,114 @@ html.light :is(
   .bg-black\/55,
   .bg-black\/60,
   .bg-black\/65,
-  .bg-black\/70,
-  .bg-black\/75,
   .bg-black\/80,
   .bg-black\/90
 ) .text-white {
   color: #ffffff;
+}
+
+/* Force clear high-contrast ink inside light-mode modal popups (.jivlay-sheet) */
+html.light .jivlay-sheet :is(h1, h2, h3, h4, .text-white) {
+  color: #1b1230;
+}
+
+html.light .jivlay-sheet :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-white\/70, .text-white\/75, .text-white\/85, .text-white\/90) {
+  color: #374151;
+}
+
+html.light .jivlay-sheet :is(.text-violet-300, .text-violet-400) {
+  color: #5b21b6;
+}
+
+/* Keep solid colorful pills/CTAs crisp bold white inside light-mode popups */
+html.light .jivlay-sheet :is(.jivlay-apply-pill, .aurora-cta, .bg-violet-600, .bg-violet-700, .bg-emerald-600, .bg-emerald-700, .bg-rose-600, .bg-rose-700, .bg-red-600, .bg-pink-600, .bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-amber-600),
+html.light .jivlay-sheet :is(.jivlay-apply-pill, .aurora-cta, .bg-violet-600, .bg-violet-700, .bg-emerald-600, .bg-emerald-700, .bg-rose-600, .bg-rose-700, .bg-red-600, .bg-pink-600, .bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-amber-600) :is(.text-white, .text-white\/90, p, span, svg) {
+  color: #ffffff !important;
+}
+
+/* Inactive gradient pills inside light-mode popups keep crisp dark ink */
+html.light .jivlay-sheet .jivlay-pill:not(.jivlay-apply-pill) :is(.text-white, p) {
+  color: #1b1230;
+}
+
+html.light .jivlay-sheet .jivlay-pill:not(.jivlay-apply-pill) .text-slate-300 {
+  color: #374151;
+}
+
+/* Global capsule shape & colorful gradient rules for all action/CTA buttons */
+:is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, #EC4899 0%, #7C3AED 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+:is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) :is(span, p, svg) {
+  color: #ffffff !important;
+}
+
+:is(button, a):is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+:is(button, a):is(.bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-cyan-600) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, #4f46e5 0%, #0891b2 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+:is(button, a):is(.bg-rose-600, .bg-rose-700, .bg-pink-600, .bg-pink-700, .bg-red-600, .bg-red-700) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, #e11d48 0%, #db2777 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+:is(button, a):is(.bg-amber-500, .bg-amber-600) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Search & status capsule gradient inputs */
+.jivlay-search-pill,
+input[type="search"] {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, #2a1b57 0%, #4c1e6e 100%) !important;
+  background-color: #2a1b57 !important;
+  border: 1px solid rgba(216, 180, 254, 0.42) !important;
+  color: #ffffff !important;
+}
+
+.jivlay-search-pill::placeholder,
+input[type="search"]::placeholder {
+  color: #d8cef0 !important;
+}
+
+html.light .jivlay-search-pill,
+html.light input[type="search"] {
+  background-image: linear-gradient(135deg, #ede0ff 0%, #ffe1f0 100%) !important;
+  background-color: #ede0ff !important;
+  border: 1px solid rgba(109, 40, 217, 0.30) !important;
+  color: #1b1230 !important;
+}
+
+html.light .jivlay-search-pill::placeholder,
+html.light input[type="search"]::placeholder {
+  color: #4b3d67 !important;
+}
+
+/* Ensure rounded-full pills never appear plain white, plain gray, or transparent */
+button.rounded-full.bg-transparent:not(.jivlay-bottom-nav-btn):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+.rounded-full:is(.bg-white, .bg-slate-100, .bg-slate-200, .bg-gray-100, .bg-gray-200, .bg-white\/5, .bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.08\], .bg-white\/10, .bg-white\/15, .bg-white\/20):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  border-radius: 9999px !important;
+  background-image: var(--jivlay-pill-grad);
+  border-color: var(--jivlay-pill-border);
 }
 
 html.light .jivlay-keep-light-text .text-white\/90 {
