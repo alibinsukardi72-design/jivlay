@@ -49,7 +49,7 @@ export const GlobalAuroraBackground: React.FC<{
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 bg-black"
+        className="fixed inset-0 w-full h-full pointer-events-none z-0 bg-black"
       />
     );
   }
@@ -69,17 +69,18 @@ export const GlobalAuroraBackground: React.FC<{
       return (
         <div
           aria-hidden="true"
-          className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0"
-          style={{
-            backgroundColor: def.baseColor,
-            backgroundImage: `url("${def.src}")`,
-            backgroundRepeat: 'no-repeat',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center center',
-          }}
+          className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
+          style={{ backgroundColor: def.baseColor }}
         >
+          <img
+            src={def.src}
+            alt=""
+            draggable={false}
+            decoding="async"
+            className="w-full h-full object-cover object-center select-none pointer-events-none"
+          />
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 w-full h-full"
             style={{ backgroundColor: overlayColor }}
           />
         </div>
@@ -100,14 +101,14 @@ export const GlobalAuroraBackground: React.FC<{
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 overflow-hidden"
+        className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
         style={{ backgroundColor: resolvedTheme === 'dark' ? '#0B1026' : '#FAF6F9' }}
       >
         <img
           src={active.dataUrl}
           alt=""
           draggable={false}
-          className="w-full h-full object-cover object-center select-none"
+          className="w-full h-full object-cover object-center select-none pointer-events-none"
           style={{
             objectPosition: `${active.posX}% ${active.posY}%`,
             transform: `scale(${active.scale})`,
@@ -115,7 +116,7 @@ export const GlobalAuroraBackground: React.FC<{
           }}
         />
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 w-full h-full"
           style={{ backgroundColor: overlayColor }}
         />
       </div>
@@ -125,7 +126,7 @@ export const GlobalAuroraBackground: React.FC<{
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 w-[100vw] h-[100dvh] min-w-[100vw] min-h-[100dvh] pointer-events-none z-0 aurora-global-bg"
+      className="fixed inset-0 w-full h-full pointer-events-none z-0 aurora-global-bg"
     />
   );
 };

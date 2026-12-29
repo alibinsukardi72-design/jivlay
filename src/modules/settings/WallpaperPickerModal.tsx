@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -9,6 +10,7 @@ import {
 import { ModalSheet } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
+import { useThemeMode } from '../../utils/theme';
 import {
   BUILTIN_WALLPAPERS,
   WallpaperDef,
@@ -72,53 +74,126 @@ const PortraitThumbnail: React.FC<{
   );
 };
 
-const FullSizePreview: React.FC<{
+const FullScreenWallpaperPreview: React.FC<{
   selection: WallpaperSelection;
-}> = ({ selection }) => {
+  resolvedTheme: 'light' | 'dark';
+  lang: 'id' | 'en' | 'ar';
+  onBack: () => void;
+  onApply: (scope: WallpaperScope) => void;
+}> = ({ selection, resolvedTheme, lang, onBack, onApply }) => {
   const [failed, setFailed] = useState(false);
 
-  if (selection.type === 'builtin') {
-    const def = BUILTIN_WALLPAPERS.find((w) => w.id === selection.id);
-    if (!def) return null;
-    return (
-      <div
-        className="w-full max-w-[180px] mx-auto aspect-[9/16] rounded-lg overflow-hidden border border-white/[0.18] flex items-center justify-center"
-        style={{ backgroundColor: def.baseColor }}
-      >
-        {!failed ? (
-          <img
-            src={def.src}
-            alt={def.label}
-            onError={() => setFailed(true)}
-            className="w-full h-full object-cover object-center"
-          />
-        ) : (
-          <span className="px-2 text-center text-xs text-slate-400 break-all">
-            {def.id}
-          </span>
-        )}
-      </div>
-    );
-  }
+  const builtinDef =
+    selection.type === 'builtin'
+      ? BUILTIN_WALLPAPERS.find((w) => w.id === selection.id)
+      : undefined;
 
-  if (selection.type === 'custom') {
-    return (
-      <div className="w-full max-w-[180px] mx-auto aspect-[9/16] rounded-lg overflow-hidden border border-white/[0.18]">
+  const tone: WallpaperTone =
+    selection.type === 'builtin'
+      ? builtinDef?.tone ?? 'dark'
+      : selection.type === 'custom'
+        ? selection.tone
+        : 'dark';
+
+  const baseColor =
+    selection.type === 'builtin'
+      ? builtinDef?.baseColor ?? '#0B1026'
+      : resolvedTheme === 'dark'
+        ? '#0B1026'
+        : '#FAF6F9';
+
+  const overlayColor =
+    resolvedTheme === 'dark'
+      ? tone === 'light'
+        ? 'rgba(11, 16, 38, 0.62)'
+        : 'rgba(11, 16, 38, 0.40)'
+      : tone === 'dark'
+        ? 'rgba(250, 246, 249, 0.62)'
+        : 'rgba(250, 246, 249, 0.45)';
+
+  const node = (
+    <div
+      className="fixed inset-0 z-[90] w-full h-full overflow-hidden select-none"
+      style={{ backgroundColor: baseColor }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={pickText(lang, 'Pratinjau Wallpaper', 'Wallpaper Preview', 'معاينة الخلفية')}
+    >
+      {selection.type === 'builtin' && builtinDef && !failed ? (
+        <img
+          src={builtinDef.src}
+          alt={builtinDef.label}
+          draggable={false}
+          onError={() => setFailed(true)}
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+        />
+      ) : selection.type === 'custom' ? (
         <img
           src={selection.dataUrl}
           alt=""
-          className="w-full h-full object-cover object-center"
+          draggable={false}
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
           style={{
             objectPosition: `${selection.posX}% ${selection.posY}%`,
             transform: `scale(${selection.scale})`,
             transformOrigin: `${selection.posX}% ${selection.posY}%`,
           }}
         />
-      </div>
-    );
-  }
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-slate-300">
+          {builtinDef?.id ?? ''}
+        </div>
+      )}
 
-  return null;
+      {/* Mandatory contrast overlay preview */}
+      <div
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        style={{ backgroundColor: overlayColor }}
+      />
+
+      {/* Top back bar */}
+      <div className="absolute top-0 left-0 right-0 pt-[calc(var(--safe-top,0px)+0.75rem)] px-3 flex items-center gap-2 z-10">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={pickText(lang, 'Kembali', 'Back', 'رجوع')}
+          className="w-10 h-10 rounded-full bg-black/55 text-white border border-white/25 flex items-center justify-center active:scale-95 transition-transform shrink-0 jivlay-keep-light-text"
+        >
+          <ArrowLeft className={`w-5 h-5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+        </button>
+        {builtinDef && (
+          <span className="px-3 py-1 rounded-full bg-black/55 border border-white/20 text-xs font-semibold text-white jivlay-keep-light-text">
+            {builtinDef.label}
+          </span>
+        )}
+      </div>
+
+      {/* Bottom solid gradient pills with bold white text */}
+      <div className="absolute bottom-0 left-0 right-0 px-4 pt-6 pb-[calc(var(--safe-bottom,0px)+1.5rem)] flex flex-col gap-3 z-10 max-w-md mx-auto w-full">
+        <button
+          type="button"
+          onClick={() => onApply('all')}
+          className="w-full min-h-[50px] px-5 py-3 rounded-full jivlay-apply-pill font-bold text-sm text-white text-center active:scale-[0.98] transition-transform jivlay-keep-light-text"
+        >
+          {pickText(lang, 'Terapkan ke semua halaman', 'Apply to all pages', 'تطبيق على جميع الصفحات')}
+        </button>
+        <button
+          type="button"
+          onClick={() => onApply('dashboard')}
+          className="w-full min-h-[50px] px-5 py-3 rounded-full jivlay-apply-pill jivlay-apply-pill-alt font-bold text-sm text-white text-center active:scale-[0.98] transition-transform jivlay-keep-light-text"
+        >
+          {pickText(
+            lang,
+            'Terapkan ke dashboard saja',
+            'Apply to dashboard only',
+            'تطبيق على لوحة التحكم فقط'
+          )}
+        </button>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 };
 
 export const WallpaperPickerModal: React.FC<{
@@ -126,6 +201,7 @@ export const WallpaperPickerModal: React.FC<{
   onClose: () => void;
 }> = ({ open, onClose }) => {
   const { settings, showToast, activeUserMode } = useApp();
+  const { resolvedTheme } = useThemeMode();
   const lang = settings.language;
   const config = useWallpaperConfig();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -299,33 +375,15 @@ export const WallpaperPickerModal: React.FC<{
         className="hidden"
       />
 
-      {/* Step 3: Exactly two solid gradient pills with bold white text */}
-      {pendingSelection ? (
-        <div className="space-y-5">
-          <FullSizePreview selection={pendingSelection} />
-
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => handleConfirmScope('all')}
-              className="w-full min-h-[50px] px-5 py-3 rounded-full jivlay-apply-pill font-bold text-sm text-white text-center active:scale-[0.98] transition-transform"
-            >
-              {pickText(lang, 'Terapkan ke semua halaman', 'Apply to all pages', 'تطبيق على جميع الصفحات')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleConfirmScope('dashboard')}
-              className="w-full min-h-[50px] px-5 py-3 rounded-full jivlay-apply-pill jivlay-apply-pill-alt font-bold text-sm text-white text-center active:scale-[0.98] transition-transform"
-            >
-              {pickText(
-                lang,
-                'Terapkan ke dashboard saja',
-                'Apply to dashboard only',
-                'تطبيق على لوحة التحكم فقط'
-              )}
-            </button>
-          </div>
-        </div>
+      {/* Full-screen portrait preview with solid gradient apply pills */}
+      {pendingSelection && open ? (
+        <FullScreenWallpaperPreview
+          selection={pendingSelection}
+          resolvedTheme={resolvedTheme}
+          lang={lang}
+          onBack={() => setPendingSelection(null)}
+          onApply={handleConfirmScope}
+        />
       ) : customDraft ? (
         /* Step 2: Portrait 9:16 gallery photo reposition & zoom */
         <div className="space-y-4">
