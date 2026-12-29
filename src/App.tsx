@@ -5,6 +5,7 @@
 
 import React, { Suspense, lazy, useEffect } from 'react';
 import {
+  BottomNav,
   ConfirmDialogOverlay,
   DesktopSidebar,
   GlobalAuroraBackground,
@@ -203,6 +204,8 @@ const JivlayRouter: React.FC = () => {
   const isFullscreenDashboard = FULLSCREEN_DASHBOARD_SCREENS.has(screen);
   const showDesktopSidebar = !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard;
   const isVideoFullscreen = !isAuthStage && screen === 'video';
+  const showBottomNav =
+    !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard && !isVideoFullscreen;
 
   const renderScreen = () => {
     switch (screen) {
@@ -380,6 +383,7 @@ const JivlayRouter: React.FC = () => {
               <div className="jivlay-fullscreen-screen">{renderScreen()}</div>
             </Suspense>
           </main>
+          {showBottomNav && <BottomNav />}
         </>
       )}
     </div>

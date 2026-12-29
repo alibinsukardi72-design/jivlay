@@ -323,38 +323,38 @@ export const HomeScreen: React.FC = () => {
             </div>
           </button>
 
-          <div className="flex-1 min-w-0 min-h-[48px] py-1 px-1.5 pl-2.5 sm:pl-3 jivlay-pill flex items-center justify-between gap-1 pointer-events-auto">
+          <div className="jivlay-top-pill flex-1 min-w-0 px-1 pl-2 sm:pl-3 jivlay-pill flex items-center justify-between gap-0.5 pointer-events-auto">
             <button
               type="button"
               onClick={() => navigate({ screen: 'leaderboard' })}
               aria-label={pickText(lang, 'Buka halaman Peringkat Populer', 'Open Popular Rankings', 'فتح صفحة التصنيف الشائع')}
-              className="min-w-0 min-h-[40px] px-1.5 sm:px-2.5 py-0.5 rounded-full flex items-center gap-1.5 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer text-start"
+              className="jivlay-top-pill-btn min-w-0 px-1.5 sm:px-2 rounded-full flex items-center gap-1 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer text-start"
             >
-              <Trophy className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-300 shrink-0" />
-              <span className="leading-tight">
+              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+              <span className="jivlay-top-pill-label">
                 Pengguna Populer
               </span>
             </button>
 
-            <div className="flex items-center gap-0.5 min-[360px]:gap-1 shrink-0">
+            <div className="flex items-center gap-0 shrink-0">
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'search' })}
                 aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
-                className="w-8 min-[360px]:w-9 sm:w-10 min-h-[40px] rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="jivlay-top-pill-icon w-7 min-[360px]:w-8 sm:w-9 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
-                <Search className="w-5 h-5 shrink-0" />
+                <Search className="w-[18px] h-[18px] shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'notifications' })}
                 aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
-                className="relative w-8 min-[360px]:w-9 sm:w-10 min-h-[40px] rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="jivlay-top-pill-icon relative w-7 min-[360px]:w-8 sm:w-9 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
-                <Bell className="w-5 h-5 shrink-0" />
+                <Bell className="w-[18px] h-[18px] shrink-0" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="jivlay-badge-count absolute top-0.5 end-0 rounded-full bg-violet-500 text-white flex items-center justify-center font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
+                  <span className="jivlay-badge-count absolute -top-0.5 -end-0.5 rounded-full bg-violet-500 text-white flex items-center justify-center font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
                     {unreadNotificationsCount}
                   </span>
                 )}
@@ -364,9 +364,9 @@ export const HomeScreen: React.FC = () => {
                 type="button"
                 onClick={() => navigate({ screen: 'settings' })}
                 aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
-                className="w-8 min-[360px]:w-9 sm:w-10 min-h-[40px] rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="jivlay-top-pill-icon w-7 min-[360px]:w-8 sm:w-9 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
-                <Menu className="w-5 h-5 shrink-0" />
+                <Menu className="w-[18px] h-[18px] shrink-0" />
               </button>
             </div>
           </div>
@@ -374,7 +374,7 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+1.5rem)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+72px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
         <div className="w-full max-w-full px-0 pt-0.5 pb-0 grid grid-cols-1 lg:grid-cols-12 gap-0 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full">
@@ -969,37 +969,37 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           </button>
         )}
 
-        {/* Action Footer */}
-        <div className="px-3 sm:px-4 pt-2 border-t border-white/[0.08] w-full max-w-full min-w-0 flex items-center justify-between gap-1 sm:gap-2">
+        {/* Action Footer — 3 equal single-line columns (15px medium, no wrap) */}
+        <div className="jivlay-post-action-bar px-1.5 sm:px-3 pt-2 border-t border-white/[0.08] w-full max-w-full min-w-0 grid grid-cols-3 gap-0.5">
           <button
             type="button"
             onClick={onToggleLike}
-            className={`flex-1 min-w-0 min-h-[40px] px-1 sm:px-3 rounded-md flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+            className={`jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 transition-colors ${
               post.isLiked ? 'text-pink-400' : 'text-slate-300 hover:bg-white/[0.05]'
             }`}
           >
-            <Heart className={`w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0 ${post.isLiked ? 'fill-pink-400' : ''}`} />
-            <span className="font-mono-num shrink-0">{post.likes}</span>
+            <Heart className={`w-[15px] h-[15px] shrink-0 ${post.isLiked ? 'fill-pink-400' : ''}`} />
+            <span className="font-mono-num">{post.likes}</span>
             <span>{pickText(lang, 'Suka', 'Like')}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenComments}
-            className="flex-1 min-w-0 min-h-[40px] px-1 sm:px-3 rounded-md flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.05] whitespace-nowrap transition-colors"
+            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
-            <MessageSquare className="w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0" />
-            <span className="font-mono-num shrink-0">{post.comments.length}</span>
+            <MessageSquare className="w-[15px] h-[15px] shrink-0" />
+            <span className="font-mono-num">{post.comments.length}</span>
             <span>{pickText(lang, 'Komentar', 'Comment')}</span>
           </button>
 
           <button
             type="button"
             onClick={onShare}
-            className="flex-1 min-w-0 min-h-[40px] px-1 sm:px-3 rounded-md flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-white/[0.05] whitespace-nowrap transition-colors"
+            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-slate-300 hover:bg-white/[0.05] transition-colors"
           >
-            <Share2 className="w-[15px] h-[15px] sm:w-4 sm:h-4 shrink-0" />
-            <span className="font-mono-num shrink-0">{post.shares}</span>
+            <Share2 className="w-[15px] h-[15px] shrink-0" />
+            <span className="font-mono-num">{post.shares}</span>
             <span>{pickText(lang, 'Bagikan', 'Share')}</span>
           </button>
         </div>

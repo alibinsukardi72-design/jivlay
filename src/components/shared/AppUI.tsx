@@ -477,9 +477,9 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
   return (
     <nav
       aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation', 'التنقل الرئيسي')}
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t border-violet-300/25 pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)] pr-[var(--safe-right,0px)]"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)] pr-[var(--safe-right,0px)]"
     >
-      <div className="w-full px-1 py-1 grid grid-cols-5 items-center gap-0.5">
+      <div className="w-full px-1 py-1.5 grid grid-cols-5 items-center gap-0.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeMainTab === item.id;
@@ -489,25 +489,21 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
               type="button"
               onClick={() => switchTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`min-w-0 min-h-[40px] px-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 border-0 shadow-none select-none touch-manipulation transition-colors duration-150 ease-out active:scale-95 focus-visible:outline-none ${
+              className={`jivlay-bottom-nav-btn min-w-0 min-h-[46px] px-0.5 py-1 rounded-xl flex flex-col items-center justify-center gap-1 border-0 shadow-none select-none touch-manipulation transition-colors duration-150 ease-out active:scale-95 focus-visible:outline-none ${
                 active
-                  ? 'bg-violet-500/25 ring-1 ring-inset ring-violet-300/35'
-                  : 'bg-transparent hover:bg-white/[0.06]'
+                  ? 'jivlay-bottom-nav-active bg-violet-600/15'
+                  : 'jivlay-bottom-nav-inactive bg-transparent hover:bg-white/[0.06]'
               }`}
             >
               <Icon
                 active={active}
                 className={`${
-                  item.id === 'customer' || item.id === 'rider' ? 'w-[22px] h-[22px]' : 'w-[19px] h-[19px]'
+                  item.id === 'customer' || item.id === 'rider' ? 'w-[22px] h-[22px]' : 'w-[20px] h-[20px]'
                 } shrink-0 transition-transform duration-150 ease-out ${
-                  active ? 'scale-105' : 'opacity-90'
+                  active ? 'scale-105' : 'opacity-80'
                 }`}
               />
-              <span
-                className={`text-[9.5px] leading-none whitespace-nowrap truncate max-w-full ${
-                  active ? 'font-bold text-white' : 'font-medium text-violet-100/80'
-                }`}
-              >
+              <span className="jivlay-bottom-nav-label leading-none text-center">
                 {navLabel(settings.language, item)}
               </span>
             </button>
