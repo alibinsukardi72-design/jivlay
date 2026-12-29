@@ -658,7 +658,6 @@ const CustomerGojekBooking: React.FC = () => {
   const [mapPinMode, setMapPinMode] = useState<'pickup' | 'destination'>('pickup');
   const [pickupConfirmOpen, setPickupConfirmOpen] = useState(false);
   const [resolvingOrderCoords, setResolvingOrderCoords] = useState(false);
-  const [allServicesOpen, setAllServicesOpen] = useState(false);
 
   useEffect(() => {
     setDirtyGuard(Boolean(pickup.trim() || destination.trim()));
@@ -1338,18 +1337,10 @@ const CustomerGojekBooking: React.FC = () => {
           <div className="lg:col-span-7">
             {/* Section Header + 2-Column Flat Hairline Service Grid */}
             <section className="bg-[#080a1c] border-b border-white/[0.10]">
-              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.10]">
-                <h2 className="font-display text-sm sm:text-base font-bold text-white">
+              <div className="px-4 py-2.5 border-b border-white/[0.10]">
+                <h2 className="font-display text-sm font-bold text-white">
                   Pilih Layanan
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setAllServicesOpen(true)}
-                  className="min-h-[32px] inline-flex items-center gap-0.5 text-xs font-semibold text-violet-300 hover:text-white whitespace-nowrap shrink-0"
-                >
-                  <span>Lihat Semua</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
               </div>
 
               <div
@@ -1859,95 +1850,6 @@ const CustomerGojekBooking: React.FC = () => {
                 ? 'Memperbarui alamat...'
                 : 'Konfirmasi Titik Jemput & Pesan'}
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* Bottom Sheet: Semua Layanan */}
-      {allServicesOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Semua Layanan JIVLAY"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0"
-          onClick={() => setAllServicesOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[82dvh] flex flex-col bg-[#080a1c] border-t sm:border border-white/[0.14] overflow-hidden pb-safe sm:pb-0"
-          >
-            <div className="px-4 py-3 border-b border-white/[0.12] flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-white">
-                Semua Layanan ({FUTURISTIC_VEHICLES.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAllServicesOpen(false)}
-                aria-label="Tutup daftar layanan"
-                className="w-9 h-9 rounded-md hover:bg-white/[0.06] flex items-center justify-center text-slate-300"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="overflow-y-auto p-2.5 space-y-2">
-              {FUTURISTIC_VEHICLES.map((item) => {
-                const active = selectedVehicleId === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedVehicleId(item.id);
-                      setAllServicesOpen(false);
-                    }}
-                    className={`jivlay-keep-light-text relative w-full rounded-xl overflow-hidden px-3 py-2.5 flex items-center gap-3 text-left transition-all ${
-                      active
-                        ? 'ring-2 ring-inset ring-violet-500'
-                        : 'ring-1 ring-inset ring-white/20 hover:ring-violet-400/70'
-                    }`}
-                  >
-                    <img
-                      src={item.bgImage}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/48 to-black/68 pointer-events-none"
-                    />
-                    <div className="relative z-10 w-24 aspect-[257/150] rounded-lg overflow-hidden shrink-0">
-                      <img
-                        src={item.image}
-                        alt={item.label}
-                        draggable={false}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-fill block select-none pointer-events-none"
-                      />
-                    </div>
-                    <div className="relative z-10 min-w-0 flex-1">
-                      <p className="text-sm font-bold break-words text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                        {item.label}
-                      </p>
-                      <p className="text-xs text-white/90 break-words drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                        {item.capacity || item.adminLabel}
-                      </p>
-                    </div>
-                    <span
-                      className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center border shrink-0 ${
-                        active
-                          ? 'bg-violet-600 border-violet-400 text-white'
-                          : 'border-white/50 bg-black/30'
-                      }`}
-                    >
-                      {active && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
       )}
