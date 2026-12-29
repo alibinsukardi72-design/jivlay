@@ -285,22 +285,22 @@ export const TopBar: React.FC<{
 
   return (
     <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full jivlay-topbar border-b border-white/[0.12]">
-      <div className="flex items-center justify-between gap-2 min-h-[52px] px-2 sm:px-4 py-1.5 w-full max-w-full min-w-0">
+      <div className="flex items-center justify-between gap-2 min-h-[56px] px-2 sm:px-4 py-2 w-full max-w-full min-w-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={onBack ?? goBack}
             aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="w-10 h-10 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors shrink-0"
+            className="w-10 min-h-[40px] rounded-md hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors shrink-0"
           >
             <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[15px] sm:text-base font-bold text-white leading-snug break-words">
+            <h1 className="font-display text-[20px] font-bold text-white leading-snug break-words">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-[11px] text-slate-400 leading-tight break-words">{subtitle}</p>
+              <p className="text-[15px] font-medium text-slate-400 leading-snug break-words">{subtitle}</p>
             )}
           </div>
         </div>

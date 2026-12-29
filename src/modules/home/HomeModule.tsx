@@ -323,25 +323,25 @@ export const HomeScreen: React.FC = () => {
             </div>
           </button>
 
-          <div className="flex-1 min-w-0 h-[46px] px-1 pl-2 sm:pl-3 jivlay-pill flex items-center justify-between gap-1 pointer-events-auto overflow-hidden">
+          <div className="flex-1 min-w-0 min-h-[48px] py-1 px-1.5 pl-2.5 sm:pl-3 jivlay-pill flex items-center justify-between gap-1 pointer-events-auto">
             <button
               type="button"
               onClick={() => navigate({ screen: 'leaderboard' })}
               aria-label={pickText(lang, 'Buka halaman Peringkat Populer', 'Open Popular Rankings', 'فتح صفحة التصنيف الشائع')}
-              className="min-w-0 h-full px-1 sm:px-2.5 rounded-full flex items-center gap-1 sm:gap-1.5 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer"
+              className="min-w-0 min-h-[40px] px-1.5 sm:px-2.5 py-0.5 rounded-full flex items-center gap-1.5 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer text-start"
             >
-              <Trophy className="w-3.5 h-3.5 min-[360px]:w-4 min-[360px]:h-4 sm:w-[18px] sm:h-[18px] text-amber-300 shrink-0" />
-              <span className="text-[12px] min-[360px]:text-[14px] sm:text-[15px] font-semibold leading-none whitespace-nowrap">
+              <Trophy className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-300 shrink-0" />
+              <span className="leading-tight">
                 Pengguna Populer
               </span>
             </button>
 
-            <div className="flex items-center gap-0.5 min-[360px]:gap-1 shrink-0 h-full">
+            <div className="flex items-center gap-0.5 min-[360px]:gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'search' })}
                 aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
-                className="w-8 min-[360px]:w-9 sm:w-10 h-full rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="w-8 min-[360px]:w-9 sm:w-10 min-h-[40px] rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
                 <Search className="w-5 h-5 shrink-0" />
               </button>
@@ -350,11 +350,11 @@ export const HomeScreen: React.FC = () => {
                 type="button"
                 onClick={() => navigate({ screen: 'notifications' })}
                 aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
-                className="relative w-8 min-[360px]:w-9 sm:w-10 h-full rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="relative w-8 min-[360px]:w-9 sm:w-10 min-h-[40px] rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
                 <Bell className="w-5 h-5 shrink-0" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-1 end-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-violet-500 text-[9px] font-bold text-white flex items-center justify-center leading-none font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
+                  <span className="jivlay-badge-count absolute top-0.5 end-0 rounded-full bg-violet-500 text-white flex items-center justify-center font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
                     {unreadNotificationsCount}
                   </span>
                 )}
@@ -364,7 +364,7 @@ export const HomeScreen: React.FC = () => {
                 type="button"
                 onClick={() => navigate({ screen: 'settings' })}
                 aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
-                className="w-8 min-[360px]:w-9 sm:w-10 h-full rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
+                className="w-8 min-[360px]:w-9 sm:w-10 min-h-[40px] rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
               >
                 <Menu className="w-5 h-5 shrink-0" />
               </button>
@@ -393,12 +393,14 @@ export const HomeScreen: React.FC = () => {
             </section>
 
             {/* Feed Header */}
-            <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 text-xs text-slate-400 border-b border-white/[0.10]">
-              <span>{pickText(lang, 'Aliran Beranda', 'Home Feed', 'آخر المنشورات')}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-3 border-b border-white/[0.10]">
+              <h2 className="jivlay-section-title text-white">
+                {pickText(lang, 'Aliran Beranda', 'Home Feed', 'آخر المنشورات')}
+              </h2>
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'video-upload' })}
-                className="text-violet-300 hover:text-white font-medium"
+                className="text-violet-300 hover:text-white font-bold text-start"
               >
                 {pickText(lang, 'Unggah Video 60d', 'Upload 60s Video', 'رفع فيديو 60ث')}
               </button>

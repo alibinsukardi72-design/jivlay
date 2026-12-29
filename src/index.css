@@ -1042,3 +1042,217 @@ html.light :is(.bg-violet-600, .bg-violet-700, .bg-rose-600, .bg-rose-700, .bg-e
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   GLOBAL WHATSAPP-SCALE TYPOGRAPHY (ALL SCREENS)
+   - Body, usernames, menus, post content: 17-18px, weight 500 (medium)
+   - Small text (time, caption, status): min 15px, weight 500, dark gray (light) / crisp gray (dark)
+   - Page & section headings (e.g. "Aliran Beranda"): 20px, weight 700 (bold)
+   - Buttons & pills: 17px, weight 700 (bold)
+   - Comfortable spacing & safe wrapping (never shrink, clip, or overflow)
+   ============================================================================ */
+
+body {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* 1. Body text, usernames, menu items, post text: 17-18px, medium 500 */
+.text-sm,
+.text-\[13\.5px\],
+.text-\[14px\],
+.text-\[15px\] {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.text-sm:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[13\.5px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[14px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[15px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold) {
+  font-weight: 500;
+}
+
+.text-base {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.text-base:not(.font-semibold):not(.font-bold):not(.font-extrabold) {
+  font-weight: 500;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select {
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+/* 2. Small text (timestamps, captions, statuses): min 15px, medium 500 */
+.text-xs,
+.text-\[12px\],
+.text-\[11px\],
+.text-\[10\.5px\],
+.text-\[10px\],
+.text-\[9\.5px\],
+.text-\[9px\] {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.text-xs:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[12px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[11px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[10\.5px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[10px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[9\.5px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-\[9px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold) {
+  font-weight: 500;
+}
+
+/* Small muted gray colors: dark gray on light backgrounds, crisp readable gray on dark backgrounds */
+html.light .text-slate-400,
+html.light .text-slate-500,
+html.light .text-white\/45,
+html.light .text-white\/40,
+html.light .text-white\/35,
+html.light .text-white\/30 {
+  color: #374151;
+}
+
+html.light .text-slate-300 {
+  color: #2f3747;
+}
+
+html.dark .text-slate-400 {
+  color: #d1d5db;
+}
+
+html.dark .text-slate-500 {
+  color: #cbd5e1;
+}
+
+/* Compact unread count badge on bell icon so it never covers the bell */
+.jivlay-badge-count {
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+}
+
+/* 3. Page & section headings (including "Aliran Beranda"): 20px, bold 700 */
+:is(h1, h2, h3, .text-lg, .text-xl, .jivlay-section-title):not(.text-2xl):not(.text-3xl):not(.text-4xl) {
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* 4. Buttons & pills: 17px, bold 700 (keep multi-line menu-row cards with <p> hierarchical) */
+button:not(:has(p)):not(.jivlay-badge-count),
+button:not(:has(p)) > span:not(.jivlay-badge-count),
+a.rounded-full,
+a.rounded-full > span,
+.jivlay-apply-pill,
+.jivlay-apply-pill > span,
+.jivlay-pill > button:not(:has(p)) > span:not(.jivlay-badge-count),
+.rounded-full:not(.jivlay-badge-count):is(
+  [class*="px-1"],
+  [class*="px-2"],
+  [class*="px-3"],
+  [class*="px-4"],
+  [class*="px-5"]
+) {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* Menu-row buttons containing <p> (e.g. Settings, Inbox, Lists): keep title 17px medium & subtitle 15px medium */
+button:has(p) p:first-child {
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+button:has(p) p:first-child.font-semibold,
+button:has(p) p:first-child.font-bold {
+  font-weight: 700;
+}
+
+button:has(p) p:not(:first-child) {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+/* Comfortable line spacing inside paragraphs & list items */
+p,
+li {
+  line-height: 1.5;
+}
+
+/* 5. Allow long text to wrap cleanly — never shrink, clip, or overflow horizontally */
+.truncate,
+.line-clamp-1,
+.line-clamp-2,
+.line-clamp-3 {
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+:is(p, h1, h2, h3, label, li, button, a, .rounded-full) .whitespace-nowrap:not(.jivlay-badge-count):not([class*="cqw"]),
+:is(button, a, label, .rounded-full).whitespace-nowrap:not(.jivlay-badge-count):not([class*="cqw"]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+button,
+a,
+p,
+h1,
+h2,
+h3,
+label,
+li {
+  overflow-wrap: break-word;
+}
+
+/* Allow pill/button containers to expand vertically when text wraps */
+button,
+.jivlay-pill,
+.jivlay-pill-interactive,
+.jivlay-apply-pill {
+  height: auto;
+}
+
+/* Preserve full clearance under wrapped 20px bold TopBars & Home pill header */
+.pt-\[calc\(var\(--safe-top\,0px\)\+53px\)\] {
+  padding-top: calc(var(--safe-top, 0px) + 78px);
+}
+
+.pt-\[calc\(var\(--safe-top\,0px\)\+3\.25rem\)\] {
+  padding-top: calc(var(--safe-top, 0px) + 4.75rem);
+}
+
+header.jivlay-topbar {
+  min-height: 58px;
+}
+
+header.jivlay-topbar > div {
+  min-height: 56px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
