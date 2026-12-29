@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeft,
   BadgeCheck,
   Bell,
   BookOpen,
@@ -74,6 +75,7 @@ import { WallpaperPickerModal } from './WallpaperPickerModal';
 
 export const SettingsScreen: React.FC = () => {
   const {
+    goBack,
     navigate,
     openConfirmDialog,
     closeConfirmDialog,
@@ -282,17 +284,27 @@ export const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      <TopBar
-        title={pickText(lang, 'Pusat Pengaturan JIVLAY', 'Jivlay Settings Center')}
-        subtitle={pickText(
-          lang,
-          'Akun, Privasi, Keamanan, Komunitas & Preferensi Lengkap',
-          'Account, Privacy, Security, Guidelines & Preferences'
-        )}
-      />
+    <div className="relative w-full h-full flex flex-col overflow-hidden">
+      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+6px)] pb-2 px-3 bg-transparent border-0">
+        <div className="relative flex items-center justify-center min-h-[36px] w-full">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
+            className="jivlay-settings-back absolute start-0 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/[0.10] active:scale-95 transition-colors shrink-0"
+          >
+            <ArrowLeft className={`w-5 h-5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+          </button>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+          <div className="jivlay-pill jivlay-settings-title-pill inline-flex items-center justify-center px-5 w-fit max-w-[calc(100%-84px)]">
+            <span className="jivlay-settings-title-text">
+              {pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <div className="scroll-area flex-1 min-h-0 w-full pt-2 pb-[calc(var(--safe-bottom,0px)+54px)] lg:pb-10 bg-[#080a1c]">
         <div className="px-4 py-3 border-b border-white/[0.12]">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />

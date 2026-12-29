@@ -374,7 +374,7 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+72px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+52px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
         <div className="w-full max-w-full px-0 pt-0.5 pb-0 grid grid-cols-1 lg:grid-cols-12 gap-0 items-start">
           {/* Primary Social Feed Column */}
           <div className="lg:col-span-8 min-w-0 max-w-full">

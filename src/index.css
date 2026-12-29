@@ -1289,21 +1289,49 @@ header.jivlay-topbar > div {
    ============================================================================ */
 
 .jivlay-bottom-nav-btn {
-  font-size: 11.5px !important;
-  line-height: 1.1 !important;
+  font-size: 12px !important;
+  line-height: 1.05 !important;
   font-weight: 600 !important;
   height: auto !important;
+  min-height: 0 !important;
 }
 
 .jivlay-bottom-nav-btn > .jivlay-bottom-nav-label {
-  font-size: 11.5px !important;
-  line-height: 1.15 !important;
+  font-size: 12px !important;
+  line-height: 1.05 !important;
   font-weight: 600 !important;
   white-space: nowrap !important;
 }
 
 .jivlay-bottom-nav-active > .jivlay-bottom-nav-label {
   font-weight: 700 !important;
+}
+
+.jivlay-settings-back {
+  height: 34px !important;
+  min-height: 34px !important;
+  width: 34px !important;
+  padding: 0 !important;
+}
+
+.jivlay-settings-title-pill {
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.jivlay-settings-title-text {
+  font-size: 17px !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  color: #1b1230;
+}
+
+html.dark .jivlay-settings-title-text {
+  color: #ffffff;
 }
 
 .jivlay-top-pill {
@@ -1348,9 +1376,9 @@ header.jivlay-topbar > div {
   overflow-wrap: normal !important;
 }
 
-/* Keep extra room above BottomNav across scrolled pages */
+/* Keep scroll clearance matched tightly to the slimmer BottomNav */
 .pb-\[calc\(var\(--safe-bottom\,0px\)\+49px\)\] {
-  padding-bottom: calc(var(--safe-bottom, 0px) + 74px);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 52px);
 }
 
 
