@@ -307,12 +307,12 @@ export const HomeScreen: React.FC = () => {
     <div className="relative w-full max-w-full h-full overflow-hidden">
       {/* Unified Floating Pill Top Bar */}
       <header className="absolute top-0 left-0 right-0 z-30 pt-[calc(var(--safe-top,0px)+0.125rem)] pb-0 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] sm:px-5 bg-transparent border-0 shadow-none pointer-events-none">
-        <div className="w-full max-w-full min-w-0 min-h-[46px] flex items-center gap-0">
+        <div className="w-full max-w-full min-w-0 min-h-[46px] flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => switchTab('profile')}
             aria-label={pickText(lang, 'Buka profil saya', 'Open my profile', 'فتح ملفي الشخصي')}
-            className="relative z-10 min-h-[44px] min-w-0 max-w-[40%] shrink-0 flex items-center gap-2 p-1 sm:pe-3.5 jivlay-pill-interactive active:scale-95 pointer-events-auto"
+            className="relative z-10 min-h-[44px] min-w-0 max-w-[40%] shrink-0 flex items-center gap-2 p-1 sm:pe-3.5 rounded-full jivlay-pill-interactive active:scale-95 pointer-events-auto"
           >
             <Avatar user={currentUser} size="sm" />
             <div className="text-start hidden sm:block min-w-0">
@@ -323,52 +323,50 @@ export const HomeScreen: React.FC = () => {
             </div>
           </button>
 
-          <div className="jivlay-top-pill flex-1 min-w-0 px-1 pl-2 sm:pl-3 jivlay-pill flex items-center justify-between gap-0.5 pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'leaderboard' })}
+            aria-label={pickText(lang, 'Buka halaman Peringkat Populer', 'Open Popular Rankings', 'فتح صفحة التصنيف الشائع')}
+            className="jivlay-pill jivlay-top-pill w-fit min-w-0 shrink px-2.5 sm:px-3.5 rounded-full flex items-center justify-center gap-1 text-white active:scale-95 transition-all cursor-pointer pointer-events-auto"
+          >
+            <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+            <span className="jivlay-top-pill-label truncate">
+              Pengguna Populer
+            </span>
+          </button>
+
+          <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
             <button
               type="button"
-              onClick={() => navigate({ screen: 'leaderboard' })}
-              aria-label={pickText(lang, 'Buka halaman Peringkat Populer', 'Open Popular Rankings', 'فتح صفحة التصنيف الشائع')}
-              className="jivlay-top-pill-btn min-w-0 px-1.5 sm:px-2 rounded-full flex items-center gap-1 bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer text-start"
+              onClick={() => navigate({ screen: 'search' })}
+              aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
+              className="jivlay-pill jivlay-top-circle-icon w-[32px] h-[32px] min-[380px]:w-[34px] min-[380px]:h-[34px] rounded-full flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
             >
-              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
-              <span className="jivlay-top-pill-label">
-                Pengguna Populer
-              </span>
+              <Search className="w-[16px] h-[16px] min-[380px]:w-[17px] min-[380px]:h-[17px] shrink-0" />
             </button>
 
-            <div className="flex items-center gap-0 shrink-0">
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'search' })}
-                aria-label={pickText(lang, 'Pencarian', 'Search', 'بحث')}
-                className="jivlay-top-pill-icon w-7 min-[360px]:w-8 sm:w-9 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-              >
-                <Search className="w-[18px] h-[18px] shrink-0" />
-              </button>
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'notifications' })}
+              aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
+              className="jivlay-pill jivlay-top-circle-icon relative w-[32px] h-[32px] min-[380px]:w-[34px] min-[380px]:h-[34px] rounded-full flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
+            >
+              <Bell className="w-[16px] h-[16px] min-[380px]:w-[17px] min-[380px]:h-[17px] shrink-0" />
+              {unreadNotificationsCount > 0 && (
+                <span className="jivlay-badge-count absolute -top-0.5 -end-0.5 rounded-full bg-violet-500 text-white flex items-center justify-center font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </button>
 
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'notifications' })}
-                aria-label={pickText(lang, 'Notifikasi', 'Notifications', 'الإشعارات')}
-                className="jivlay-top-pill-icon relative w-7 min-[360px]:w-8 sm:w-9 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-              >
-                <Bell className="w-[18px] h-[18px] shrink-0" />
-                {unreadNotificationsCount > 0 && (
-                  <span className="jivlay-badge-count absolute -top-0.5 -end-0.5 rounded-full bg-violet-500 text-white flex items-center justify-center font-mono-num ring-1 ring-[var(--jivlay-pill-bg)]">
-                    {unreadNotificationsCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'settings' })}
-                aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
-                className="jivlay-top-pill-icon w-7 min-[360px]:w-8 sm:w-9 rounded-full flex items-center justify-center bg-transparent text-white hover:bg-white/[0.12] active:scale-95 transition-all shrink-0"
-              >
-                <Menu className="w-[18px] h-[18px] shrink-0" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'settings' })}
+              aria-label={pickText(lang, 'Buka Pengaturan', 'Open Settings', 'فتح الإعدادات')}
+              className="jivlay-pill jivlay-top-circle-icon w-[32px] h-[32px] min-[380px]:w-[34px] min-[380px]:h-[34px] rounded-full flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
+            >
+              <Menu className="w-[16px] h-[16px] min-[380px]:w-[17px] min-[380px]:h-[17px] shrink-0" />
+            </button>
           </div>
         </div>
       </header>

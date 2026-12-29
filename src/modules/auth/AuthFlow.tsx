@@ -227,7 +227,7 @@ export const OnboardingScreen: React.FC = () => {
       <button
         type="button"
         onClick={openLogin}
-        className="w-full max-w-[min(420px,calc(100vw-24px))] shrink-0 min-h-[50px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-white flex flex-col items-center justify-center leading-tight cursor-pointer"
+        className="w-full max-w-[min(420px,calc(100vw-24px))] shrink-0 min-h-[50px] px-6 rounded-full bg-violet-700 hover:bg-violet-600 text-white flex flex-col items-center justify-center leading-tight cursor-pointer"
       >
         <span className="text-sm font-extrabold tracking-wide flex items-center gap-1.5">
           <LogIn className="w-4 h-4" />

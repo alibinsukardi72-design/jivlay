@@ -279,7 +279,7 @@ html.light .jivlay-bottom-nav {
   background-image: var(--jivlay-pill-grad);
   border: 1px solid var(--jivlay-pill-border);
   box-shadow: none;
-  border-radius: 9999px;
+  border-radius: 9999px !important;
 }
 
 .jivlay-pill-interactive {
@@ -287,7 +287,7 @@ html.light .jivlay-bottom-nav {
   background-image: var(--jivlay-pill-grad);
   border: 1px solid var(--jivlay-pill-border);
   box-shadow: none;
-  border-radius: 9999px;
+  border-radius: 9999px !important;
   transition: filter 150ms ease, border-color 150ms ease;
 }
 
@@ -363,6 +363,7 @@ html.light .jivlay-apply-pill {
   border: 1px solid rgba(255, 255, 255, 0.28);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28);
+  border-radius: 9999px !important;
 }
 
 .jivlay-apply-pill-alt,
@@ -395,7 +396,7 @@ html.light[data-has-wallpaper="true"] main :is(h1, h2, h3, h4, p, span, label, a
   -webkit-backdrop-filter: none;
   border: 0;
   box-shadow: none;
-  border-radius: 6px;
+  border-radius: 9999px !important;
 }
 
 .aurora-cta {
@@ -1320,6 +1321,7 @@ header.jivlay-topbar > div {
   max-height: 34px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
+  border-radius: 9999px !important;
 }
 
 .jivlay-settings-title-text {
@@ -1340,6 +1342,41 @@ html.dark .jivlay-settings-title-text {
   max-height: 34px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
+  border-radius: 9999px !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.jivlay-top-pill > .jivlay-top-pill-label,
+.jivlay-top-pill-btn > .jivlay-top-pill-label {
+  font-size: 15px !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.jivlay-top-circle-icon {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 !important;
+  line-height: 0 !important;
+  border-radius: 9999px !important;
+  aspect-ratio: 1 / 1;
+}
+
+@media (min-width: 380px) {
+  .jivlay-top-circle-icon {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+  }
 }
 
 .jivlay-top-pill-btn {
@@ -1347,13 +1384,7 @@ html.dark .jivlay-settings-title-text {
   min-height: 28px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
-  font-size: 15px !important;
-  line-height: 1 !important;
-  font-weight: 700 !important;
-  white-space: nowrap !important;
-}
-
-.jivlay-top-pill-btn > .jivlay-top-pill-label {
+  border-radius: 9999px !important;
   font-size: 15px !important;
   line-height: 1 !important;
   font-weight: 700 !important;
@@ -1364,6 +1395,7 @@ html.dark .jivlay-settings-title-text {
   height: 28px !important;
   min-height: 28px !important;
   padding: 0 !important;
+  border-radius: 9999px !important;
 }
 
 .jivlay-post-action-btn,
