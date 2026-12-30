@@ -43,6 +43,8 @@ import {
   UserCog,
   UserMinus,
   UserX,
+  Vibrate,
+  Volume2,
   Wifi,
 } from 'lucide-react';
 import {
@@ -67,8 +69,14 @@ import {
   ProductionReadinessChecks,
   isProductionReadinessComplete,
 } from '../../state/operationalMode';
+import { getCurrentUserAdminRole } from '../../services/firebaseService';
 import { AppLanguage, AppScreenId, PrivacyAudience } from '../../types/jivlay';
-import { playJivlayVoiceAlert } from '../../utils/jivlaySound';
+import {
+  OrderIncomingSoundStyle,
+  playJivlayVoiceAlert,
+  previewIncomingOrderAlert,
+  stopIncomingOrderAlertLoop,
+} from '../../utils/jivlaySound';
 import { ThemeMode, useThemeMode } from '../../utils/theme';
 import { getBuiltinWallpaper, useWallpaperConfig } from '../../utils/wallpaper';
 import { WallpaperPickerModal } from './WallpaperPickerModal';
@@ -1117,6 +1125,26 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
     totalKb: 976,
   });
 
+  // Admin/Moderator role detection for extra notification toggles
+  const [adminRole, setAdminRole] = useState<'super_admin' | 'moderator' | 'other' | null>(null);
+  const [isTestingOrderAlert, setIsTestingOrderAlert] = useState(false);
+
+  useEffect(() => {
+    if (screen !== 'settings-notifications') {
+      stopIncomingOrderAlertLoop();
+      setIsTestingOrderAlert(false);
+      return;
+    }
+    let mounted = true;
+    void getCurrentUserAdminRole().then((role) => {
+      if (mounted) setAdminRole(role);
+    });
+    return () => {
+      mounted = false;
+      stopIncomingOrderAlertLoop();
+    };
+  }, [screen, currentUser.id]);
+
   useEffect(() => {
     setAcctName(currentUser.name);
     setAcctUsername(currentUser.username);
@@ -1996,9 +2024,412 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
           </form>
         )}
 
-        {/* 4. NOTIFICATIONS (VOICE ALERT + 11 SEPARATE SWITCHES) */}
+        {/* 4. NOTIFICATIONS (PARTNER MOBILITY TOP + ADMIN/MOD + EXISTING SOCIAL) */}
         {screen === 'settings-notifications' && (
           <div>
+            {/* === BAGIAN 1: NOTIFIKASI PARTNER (MOBILITY) === */}
+            <section className="border-b-4 border-white/[0.08]">
+              <div className="px-4 pt-4 pb-2.5 border-b border-white/[0.10] flex items-center gap-2">
+                <Truck className="w-4 h-4 text-emerald-300 shrink-0" />
+                <h2 className="text-sm font-bold text-white tracking-tight">
+                  {pickText(lang, 'Notifikasi Partner (Mobility)', 'Partner Notifications (Mobility)', 'إشعارات الشريك (التنقل)')}
+                </h2>
+              </div>
+
+              <div className="divide-y divide-white/[0.10]">
+                {/* Order Masuk + Separate Sound & Vibration controls */}
+                <div>
+                  <ToggleRow
+                    label={pickText(lang, 'Order Masuk', 'Incoming Orders', 'طلبات واردة')}
+                    description={pickText(
+                      lang,
+                      'Bunyi keras berulang + getar sampai diterima/ditolak, seperti Gojek/Grab.',
+                      'Loud repeating sound and vibration until accepted or declined.',
+                      'صوت متكرر عالٍ واهتزاز حتى القبول أو الرفض.'
+                    )}
+                    value={settings.notifPartnerOrderIncoming}
+                    onChange={(v) => {
+                      updateSettings({ notifPartnerOrderIncoming: v });
+                      if (!v) {
+                        stopIncomingOrderAlertLoop();
+                        setIsTestingOrderAlert(false);
+                      }
+                    }}
+                  />
+
+                  {settings.notifPartnerOrderIncoming && (
+                    <div className="px-4 pb-4 space-y-3 border-t border-white/[0.06] pt-3 bg-white/[0.02]">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Volume2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                          <span className="text-xs font-semibold text-white">
+                            {pickText(lang, 'Bunyi Order Masuk', 'Incoming Order Sound', 'صوت الطلب الوارد')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.notifPartnerOrderIncomingSound}
+                          onClick={() =>
+                            updateSettings({
+                              notifPartnerOrderIncomingSound: !settings.notifPartnerOrderIncomingSound,
+                            })
+                          }
+                          className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                            settings.notifPartnerOrderIncomingSound ? 'bg-emerald-500' : 'bg-white/15'
+                          }`}
+                        >
+                          <div
+                            className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                              settings.notifPartnerOrderIncomingSound ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Vibrate className="w-4 h-4 text-amber-300 shrink-0" />
+                          <span className="text-xs font-semibold text-white">
+                            {pickText(lang, 'Getar Order Masuk', 'Incoming Order Vibration', 'اهتزاز الطلب الوارد')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.notifPartnerOrderIncomingVibrate}
+                          onClick={() =>
+                            updateSettings({
+                              notifPartnerOrderIncomingVibrate: !settings.notifPartnerOrderIncomingVibrate,
+                            })
+                          }
+                          className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                            settings.notifPartnerOrderIncomingVibrate ? 'bg-emerald-500' : 'bg-white/15'
+                          }`}
+                        >
+                          <div
+                            className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                              settings.notifPartnerOrderIncomingVibrate ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-3 pt-1 border-t border-white/[0.06]">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-white leading-snug">
+                            {pickText(
+                              lang,
+                              'Tetap bunyi walau HP mode senyap',
+                              'Keep ringing in silent mode',
+                              'الاستمرار بالرنين في الوضع الصامت'
+                            )}
+                          </p>
+                          <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                            {pickText(
+                              lang,
+                              'Menggunakan kanal pemutaran prioritas agar tetap berbunyi saat diizinkan perangkat & browser.',
+                              'Uses priority playback audio channel when permitted by device and browser.',
+                              'يستخدم قناة تشغيل ذات أولوية عند سماح الجهاز والمتصفح.'
+                            )}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.notifPartnerOrderIncomingSilentOverride}
+                          onClick={() =>
+                            updateSettings({
+                              notifPartnerOrderIncomingSilentOverride:
+                                !settings.notifPartnerOrderIncomingSilentOverride,
+                            })
+                          }
+                          className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 mt-0.5 ${
+                            settings.notifPartnerOrderIncomingSilentOverride
+                              ? 'bg-emerald-500'
+                              : 'bg-white/15'
+                          }`}
+                        >
+                          <div
+                            className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                              settings.notifPartnerOrderIncomingSilentOverride
+                                ? 'translate-x-5'
+                                : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {settings.notifPartnerOrderIncomingSound && (
+                        <div className="space-y-1 pt-1 border-t border-white/[0.06]">
+                          <p className="text-[11px] font-semibold text-slate-300">
+                            {pickText(lang, 'Pilihan Bunyi Order Masuk', 'Incoming Order Ringtone', 'نغمة الطلب الوارد')}
+                          </p>
+                          <div className="divide-y divide-white/[0.06]">
+                            {(
+                              [
+                                {
+                                  id: 'dering_tegas',
+                                  label: pickText(
+                                    lang,
+                                    'Dering Keras Berulang (Standar Order)',
+                                    'Loud Repeating Ring (Standard)',
+                                    'رنين عالٍ متكرر (قياسي)'
+                                  ),
+                                },
+                                {
+                                  id: 'sirine_cepat',
+                                  label: pickText(
+                                    lang,
+                                    'Dering Cepat (Order Ramai)',
+                                    'Fast Urgent Ring (Busy Hours)',
+                                    'رنين سريع (أوقات الذروة)'
+                                  ),
+                                },
+                                {
+                                  id: 'suara_jivlay',
+                                  label: pickText(
+                                    lang,
+                                    'Suara "JIVLAY" Berulang',
+                                    'Repeating "JIVLAY" Voice',
+                                    'صوت "JIVLAY" متكرر'
+                                  ),
+                                },
+                              ] as { id: OrderIncomingSoundStyle; label: string }[]
+                            ).map((opt) => {
+                              const selected = settings.notifPartnerOrderIncomingSoundStyle === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateSettings({ notifPartnerOrderIncomingSoundStyle: opt.id })
+                                  }
+                                  className="w-full min-h-[38px] px-1 flex items-center justify-between text-xs font-semibold"
+                                >
+                                  <span className={selected ? 'text-emerald-300' : 'text-slate-300'}>
+                                    {opt.label}
+                                  </span>
+                                  {selected && (
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isTestingOrderAlert) {
+                            stopIncomingOrderAlertLoop();
+                            setIsTestingOrderAlert(false);
+                            return;
+                          }
+                          setIsTestingOrderAlert(true);
+                          previewIncomingOrderAlert(
+                            {
+                              soundEnabled: settings.notifPartnerOrderIncomingSound,
+                              vibrateEnabled: settings.notifPartnerOrderIncomingVibrate,
+                              allowInSilentMode: settings.notifPartnerOrderIncomingSilentOverride,
+                              soundStyle: settings.notifPartnerOrderIncomingSoundStyle,
+                            },
+                            () => setIsTestingOrderAlert(false)
+                          );
+                        }}
+                        disabled={
+                          !settings.notifPartnerOrderIncomingSound &&
+                          !settings.notifPartnerOrderIncomingVibrate
+                        }
+                        className="w-full min-h-[42px] px-4 rounded-full jivlay-apply-pill font-bold text-xs text-white flex items-center justify-center gap-2 disabled:opacity-45"
+                      >
+                        <Volume2 className="w-4 h-4 shrink-0" />
+                        <span>
+                          {isTestingOrderAlert
+                            ? pickText(lang, 'Hentikan Tes Order Masuk', 'Stop Order Alert Test', 'إيقاف الاختبار')
+                            : pickText(lang, 'Tes Bunyi & Getar Order Masuk', 'Test Order Sound & Vibrate', 'اختبار الصوت والاهتزاز')}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <ToggleRow
+                  label={pickText(lang, 'Order Dibatalkan Penumpang', 'Order Cancelled by Passenger', 'إلغاء الطلب من الراكب')}
+                  description={pickText(
+                    lang,
+                    'Pemberitahuan segera jika penumpang membatalkan pesanan aktif',
+                    'Immediate alert when a passenger cancels an order'
+                  )}
+                  value={settings.notifPartnerOrderCancelled}
+                  onChange={(v) => updateSettings({ notifPartnerOrderCancelled: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Chat dari Penumpang', 'Passenger Chat', 'دردشة من الراكب')}
+                  description={pickText(
+                    lang,
+                    'Beri tahu saat ada pesan baru dari penumpang selama order berlangsung',
+                    'Notify when a passenger sends a chat message'
+                  )}
+                  value={settings.notifPartnerPassengerChat}
+                  onChange={(v) => updateSettings({ notifPartnerPassengerChat: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Panggilan dari Penumpang', 'Passenger Call', 'مكالمة من الراكب')}
+                  description={pickText(
+                    lang,
+                    'Peringatan panggilan masuk dari penumpang terkait penjemputan',
+                    'Incoming call alert from your passenger'
+                  )}
+                  value={settings.notifPartnerPassengerCall}
+                  onChange={(v) => updateSettings({ notifPartnerPassengerCall: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Pembayaran Masuk ke Saldo', 'Payment Credited to Balance', 'إيداع الدفع في الرصيد')}
+                  description={pickText(
+                    lang,
+                    'Beri tahu saat hasil perjalanan selesai masuk ke saldo utama partner',
+                    'Notify when completed trip earnings enter your main balance'
+                  )}
+                  value={settings.notifPartnerPaymentToBalance}
+                  onChange={(v) => updateSettings({ notifPartnerPaymentToBalance: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Bonus Jivlay Masuk', 'Jivlay Bonus Received', 'استلام مكافأة Jivlay')}
+                  description={pickText(
+                    lang,
+                    'Beri tahu setiap Bonus Jivlay 2% bertambah dari perjalanan selesai',
+                    'Notify when 2% Jivlay Bonus is added after a trip'
+                  )}
+                  value={settings.notifPartnerBonusReceived}
+                  onChange={(v) => updateSettings({ notifPartnerBonusReceived: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Saldo Kurang / Pengingat Top Up', 'Low Balance / Top Up Reminder', 'انخفاض الرصيد / تذكير بالشحن')}
+                  description={pickText(
+                    lang,
+                    'Pengingat saat saldo kurang untuk mengambil order tertentu',
+                    'Remind when balance is too low to accept certain orders'
+                  )}
+                  value={settings.notifPartnerLowBalance}
+                  onChange={(v) => updateSettings({ notifPartnerLowBalance: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Top Up Berhasil', 'Top Up Successful', 'نجاح شحن الرصيد')}
+                  description={pickText(
+                    lang,
+                    'Konfirmasi saat pengisian saldo partner berhasil masuk',
+                    'Confirm when your balance top up succeeds'
+                  )}
+                  value={settings.notifPartnerTopUpSuccess}
+                  onChange={(v) => updateSettings({ notifPartnerTopUpSuccess: v })}
+                />
+                <ToggleRow
+                  label={pickText(lang, 'Penarikan Saldo/Bonus Berhasil', 'Balance/Bonus Withdrawal Successful', 'نجاح سحب الرصيد/المكافأة')}
+                  description={pickText(
+                    lang,
+                    'Konfirmasi saat pencairan saldo atau Bonus Jivlay ke rekening selesai',
+                    'Confirm when a balance or Jivlay Bonus withdrawal completes'
+                  )}
+                  value={settings.notifPartnerWithdrawalSuccess}
+                  onChange={(v) => updateSettings({ notifPartnerWithdrawalSuccess: v })}
+                />
+                <ToggleRow
+                  label={pickText(
+                    lang,
+                    'Akun & Dokumen (verifikasi, peringatan, suspend)',
+                    'Account & Documents (verification, warnings, suspension)',
+                    'الحساب والمستندات (التحقق، التنبيهات، الإيقاف)'
+                  )}
+                  description={pickText(
+                    lang,
+                    'Status verifikasi KTP/SIM/STNK, peringatan, atau perubahan status akun partner',
+                    'Updates on document verification, warnings, or account suspension'
+                  )}
+                  value={settings.notifPartnerAccountDocs}
+                  onChange={(v) => updateSettings({ notifPartnerAccountDocs: v })}
+                />
+                <ToggleRow
+                  label={pickText(
+                    lang,
+                    'Info Promo & Order Ramai di Sekitar',
+                    'Promo Info & Busy Zones Nearby',
+                    'العروض ومناطق الطلب المرتفع القريبة'
+                  )}
+                  description={pickText(
+                    lang,
+                    'Informasi area ramai pesanan dan program promo partner di sekitar Anda',
+                    'Updates on high-demand zones and partner promos near you'
+                  )}
+                  value={settings.notifPartnerPromoHotZone}
+                  onChange={(v) => updateSettings({ notifPartnerPromoHotZone: v })}
+                />
+              </div>
+            </section>
+
+            {/* === BAGIAN KHUSUS SUPER ADMIN & MODERATOR === */}
+            {(adminRole === 'super_admin' || adminRole === 'moderator') && (
+              <section className="border-b-4 border-white/[0.08]">
+                <div className="px-4 pt-4 pb-2.5 border-b border-white/[0.10] flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-pink-300 shrink-0" />
+                  <h2 className="text-sm font-bold text-white tracking-tight">
+                    {pickText(
+                      lang,
+                      adminRole === 'super_admin'
+                        ? 'Notifikasi Super Admin'
+                        : 'Notifikasi Moderator',
+                      adminRole === 'super_admin'
+                        ? 'Super Admin Notifications'
+                        : 'Moderator Notifications',
+                      adminRole === 'super_admin' ? 'إشعارات المشرف العام' : 'إشعارات المشرف'
+                    )}
+                  </h2>
+                </div>
+                <div className="divide-y divide-white/[0.10]">
+                  <ToggleRow
+                    label={pickText(lang, 'Partner Baru Mendaftar', 'New Partner Registration', 'تسجيل شريك جديد')}
+                    description={pickText(
+                      lang,
+                      'Pemberitahuan saat ada calon partner baru mendaftar untuk diverifikasi',
+                      'Notify when a new partner registers for verification'
+                    )}
+                    value={settings.notifAdminNewPartner}
+                    onChange={(v) => updateSettings({ notifAdminNewPartner: v })}
+                  />
+                  <ToggleRow
+                    label={pickText(lang, 'Laporan Masuk', 'Incoming Reports', 'البلاغات الواردة')}
+                    description={pickText(
+                      lang,
+                      'Pemberitahuan laporan pengguna, konten, atau kendala perjalanan yang masuk',
+                      'Notify when new user, content, or trip reports arrive'
+                    )}
+                    value={settings.notifAdminIncomingReport}
+                    onChange={(v) => updateSettings({ notifAdminIncomingReport: v })}
+                  />
+                  <ToggleRow
+                    label={pickText(lang, 'Penarikan Besar', 'Large Withdrawals', 'طلبات سحب كبيرة')}
+                    description={pickText(
+                      lang,
+                      'Peringatan untuk peninjauan permintaan penarikan dalam jumlah besar',
+                      'Alert to review large withdrawal requests'
+                    )}
+                    value={settings.notifAdminLargeWithdrawal}
+                    onChange={(v) => updateSettings({ notifAdminLargeWithdrawal: v })}
+                  />
+                </div>
+              </section>
+            )}
+
+            {/* === BAGIAN LAMA: NOTIFIKASI SOSIAL & UMUM (TIDAK DIHAPUS) === */}
+            <div className="px-4 pt-4 pb-2.5 border-b border-white/[0.10] flex items-center gap-2">
+              <Bell className="w-4 h-4 text-cyan-300 shrink-0" />
+              <h2 className="text-sm font-bold text-white tracking-tight">
+                {pickText(lang, 'Notifikasi Sosial & Umum', 'Social & General Notifications', 'الإشعارات الاجتماعية والعامة')}
+              </h2>
+            </div>
+
             <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">

@@ -300,6 +300,28 @@ export interface AppSettingsState {
   recoveryEmail: string;
   recoveryPhone: string;
 
+  // Partner (Mobility) Notifications — all default ON
+  notifPartnerOrderIncoming: boolean;
+  notifPartnerOrderIncomingSound: boolean;
+  notifPartnerOrderIncomingVibrate: boolean;
+  notifPartnerOrderIncomingSilentOverride: boolean;
+  notifPartnerOrderIncomingSoundStyle: 'dering_tegas' | 'sirine_cepat' | 'suara_jivlay';
+  notifPartnerOrderCancelled: boolean;
+  notifPartnerPassengerChat: boolean;
+  notifPartnerPassengerCall: boolean;
+  notifPartnerPaymentToBalance: boolean;
+  notifPartnerBonusReceived: boolean;
+  notifPartnerLowBalance: boolean;
+  notifPartnerTopUpSuccess: boolean;
+  notifPartnerWithdrawalSuccess: boolean;
+  notifPartnerAccountDocs: boolean;
+  notifPartnerPromoHotZone: boolean;
+
+  // Super Admin & Moderator Notifications — all default ON
+  notifAdminNewPartner: boolean;
+  notifAdminIncomingReport: boolean;
+  notifAdminLargeWithdrawal: boolean;
+
   // Notifications (11 dedicated categories + legacy compatibility)
   notifNewFollower: boolean;
   notifLikes: boolean;

@@ -2064,6 +2064,28 @@ export async function checkIsCurrentUserAdmin(): Promise<boolean> {
   }
 }
 
+export async function getCurrentUserAdminRole(): Promise<
+  'super_admin' | 'moderator' | 'other' | null
+> {
+  const user = auth?.currentUser;
+  if (!user) return null;
+  if (user.emailVerified && user.email?.toLowerCase() === OWNER_ADMIN_EMAIL) {
+    return 'super_admin';
+  }
+  if (!db) return null;
+  try {
+    const snap = await getDoc(doc(db, 'admin_users', user.uid));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    if (data?.status !== 'active') return null;
+    if (data?.role === 'super_admin') return 'super_admin';
+    if (data?.role === 'moderator') return 'moderator';
+    return 'other';
+  } catch {
+    return null;
+  }
+}
+
 export async function recordShareEventDoc(
   targetType: 'post' | 'video',
   targetId: string,

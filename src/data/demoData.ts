@@ -227,6 +227,28 @@ export const INITIAL_SETTINGS: AppSettingsState = {
   recoveryEmail: 'raka.pratama@jivlay.app',
   recoveryPhone: '081298765432',
 
+  // Partner (Mobility) Notifications (default ON)
+  notifPartnerOrderIncoming: true,
+  notifPartnerOrderIncomingSound: true,
+  notifPartnerOrderIncomingVibrate: true,
+  notifPartnerOrderIncomingSilentOverride: true,
+  notifPartnerOrderIncomingSoundStyle: 'dering_tegas',
+  notifPartnerOrderCancelled: true,
+  notifPartnerPassengerChat: true,
+  notifPartnerPassengerCall: true,
+  notifPartnerPaymentToBalance: true,
+  notifPartnerBonusReceived: true,
+  notifPartnerLowBalance: true,
+  notifPartnerTopUpSuccess: true,
+  notifPartnerWithdrawalSuccess: true,
+  notifPartnerAccountDocs: true,
+  notifPartnerPromoHotZone: true,
+
+  // Super Admin & Moderator Notifications (default ON)
+  notifAdminNewPartner: true,
+  notifAdminIncomingReport: true,
+  notifAdminLargeWithdrawal: true,
+
   // Notifications
   notifNewFollower: true,
   notifLikes: true,

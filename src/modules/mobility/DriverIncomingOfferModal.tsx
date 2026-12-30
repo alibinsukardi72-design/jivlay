@@ -1,20 +1,52 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Clock, Lock, MapPin, Navigation, Wallet, XCircle, Check } from 'lucide-react';
 import { Avatar } from '../../components/shared/AppUI';
 import { formatRupiah } from '../../data/demoData';
 import { useApp } from '../../state/AppContext';
+import {
+  startIncomingOrderAlertLoop,
+  stopIncomingOrderAlertLoop,
+} from '../../utils/jivlaySound';
 import { InsufficientBalanceModal } from './InsufficientBalanceModal';
 
 export const DriverIncomingOfferModal: React.FC = () => {
   const {
     incomingOrderOffer,
     driverProfile,
+    settings,
     acceptDriverOrder,
     dismissIncomingOrder,
     navigate,
   } = useApp();
 
   const [balancePopupOpen, setBalancePopupOpen] = useState(false);
+
+  const isVisible = Boolean(incomingOrderOffer && driverProfile.isOnline);
+  const orderId = incomingOrderOffer?.id ?? null;
+
+  useEffect(() => {
+    if (!isVisible || !orderId || !settings.notifPartnerOrderIncoming) {
+      stopIncomingOrderAlertLoop();
+      return;
+    }
+    startIncomingOrderAlertLoop({
+      soundEnabled: settings.notifPartnerOrderIncomingSound,
+      vibrateEnabled: settings.notifPartnerOrderIncomingVibrate,
+      allowInSilentMode: settings.notifPartnerOrderIncomingSilentOverride,
+      soundStyle: settings.notifPartnerOrderIncomingSoundStyle,
+    });
+    return () => {
+      stopIncomingOrderAlertLoop();
+    };
+  }, [
+    isVisible,
+    orderId,
+    settings.notifPartnerOrderIncoming,
+    settings.notifPartnerOrderIncomingSound,
+    settings.notifPartnerOrderIncomingVibrate,
+    settings.notifPartnerOrderIncomingSilentOverride,
+    settings.notifPartnerOrderIncomingSoundStyle,
+  ]);
 
   if (!incomingOrderOffer || !driverProfile.isOnline) {
     return null;
