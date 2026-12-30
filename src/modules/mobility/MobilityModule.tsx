@@ -28,7 +28,7 @@ import cardJivKurirImg from '../../assets/images/service-cards/jivkurir.png';
 import cardMobilLImg from '../../assets/images/service-cards/mobil_l.png';
 import cardMobilXlImg from '../../assets/images/service-cards/mobil_xl.png';
 import cardPickupBakImg from '../../assets/images/service-cards/pickup_bak.png';
-import cardPickupBoxImg from '../../assets/images/service-cards/pickup_box.png';
+import cardPickupBoxImg from '../../assets/images/pickup_box_card_v2_1798645084719.jpg';
 import cardMobilVanImg from '../../assets/images/service-cards/mobil_van.png';
 import cardEngkelImg from '../../assets/images/service-cards/engkel.png';
 import cardElfImg from '../../assets/images/service-cards/elf.png';
@@ -257,7 +257,7 @@ const FUTURISTIC_VEHICLES: FuturisticVehicleOption[] = [
     group: 'vehicle',
     label: 'Pickup Box',
     adminLabel: 'JIVLAY Pickup Box Kecil',
-    capacity: '1 Ton',
+    capacity: '800 kg',
     image: cardPickupBoxImg,
     bgImage: cardPickupBoxImg,
     rideType: 'mobil',
