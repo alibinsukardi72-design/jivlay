@@ -14,6 +14,7 @@ export const DriverTripCompleteScreen: React.FC = () => {
   const {
     lastCompletedDriverOrder,
     driverOrders,
+    driverProfile,
     toggleDriverOnline,
     navigate,
   } = useApp();
@@ -45,6 +46,14 @@ export const DriverTripCompleteScreen: React.FC = () => {
     );
   }
 
+  const commissionPct = Number((summaryOrder.platformFeeRate * 100).toFixed(2)) || 8;
+  const bonusPct = summaryOrder.bonusPercent ?? 2;
+  const bonusAmount =
+    typeof summaryOrder.bonusAmount === 'number'
+      ? summaryOrder.bonusAmount
+      : Math.round(summaryOrder.grossFare * (bonusPct / 100));
+  const cumulativeBonus = Math.max(0, Math.floor(driverProfile.bonusBalance ?? 0));
+
   const handleReactivateOnline = async () => {
     await toggleDriverOnline(true);
     navigate({ screen: 'mobility-driver' });
@@ -73,59 +82,45 @@ export const DriverTripCompleteScreen: React.FC = () => {
                 {summaryOrder.serviceType} · Penumpang: {summaryOrder.customerName}
               </p>
             </div>
-
-            <div className="pt-1 space-y-0.5">
-              <p className="text-xs text-slate-400">Total Pendapatan Bersih Driver</p>
-              <p className="font-mono-num text-3xl font-extrabold text-white">
-                {formatRupiah(summaryOrder.driverNetIncome)}
-              </p>
-            </div>
           </section>
 
-          {/* Financial & Trip Breakdown */}
+          {/* Rincian Selesai Perjalanan — Bonus Jivlay terpisah, TANPA total gabungan */}
           <section className="border-b border-white/[0.12] text-xs">
             <h2 className="px-4 pt-4 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Rincian Pendapatan &amp; Perjalanan
+              Rincian Selesai Perjalanan
             </h2>
-            {Number(summaryOrder.surgePercent) > 0 && Number(summaryOrder.surgeBonus) > 0 && (
-              <div className="px-4 py-2.5 border-y border-white/[0.10] border-l-2 border-l-amber-400 text-xs font-semibold text-amber-100">
-                Order Jam Sibuk +{summaryOrder.surgePercent}% - Bonus{' '}
-                {formatRupiah(Number(summaryOrder.surgeBonus))}
-              </div>
-            )}
             <div className="divide-y divide-white/[0.10]">
-              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
-                <span>ID Perjalanan</span>
-                <span className="font-mono-num font-semibold text-white text-right">
-                  {summaryOrder.customerOrderId || summaryOrder.id}
-                </span>
-              </div>
-              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
-                <span>Total Ongkos</span>
-                <span className="font-mono-num font-semibold text-white">
+              <div className="px-4 py-3 flex justify-between gap-2 text-slate-200">
+                <span>Pendapatan</span>
+                <span className="font-mono-num font-bold text-white">
                   {formatRupiah(summaryOrder.grossFare)}
                 </span>
               </div>
-              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
-                <span>
-                  Komisi Terpotong ({Number((summaryOrder.platformFeeRate * 100).toFixed(2))}%)
-                </span>
+              <div className="px-4 py-3 flex justify-between gap-2 text-slate-200">
+                <span>Komisi {commissionPct}%</span>
                 <span className="font-mono-num font-semibold text-rose-300">
                   -{formatRupiah(summaryOrder.platformFee)}
                 </span>
               </div>
-              <div className="px-4 py-3 flex justify-between gap-2 text-slate-300">
-                <span>Masuk Wallet Admin</span>
-                <span className="font-mono-num font-semibold text-violet-300">
-                  +{formatRupiah(summaryOrder.platformFee)}
-                </span>
-              </div>
               <div className="px-4 py-3 flex justify-between gap-2 text-sm font-bold text-white">
-                <span>Masuk Wallet Driver</span>
+                <span>Masuk Saldo</span>
                 <span className="font-mono-num text-emerald-300">
-                  +{formatRupiah(summaryOrder.driverNetIncome)}
+                  {formatRupiah(summaryOrder.driverNetIncome)}
                 </span>
               </div>
+              <div className="px-4 py-3 flex justify-between gap-2 text-sm font-bold text-amber-200 bg-amber-500/[0.06]">
+                <span>Bonus Jivlay {bonusPct}%</span>
+                <span className="font-mono-num text-amber-300">
+                  +{formatRupiah(bonusAmount)}
+                </span>
+              </div>
+            </div>
+
+            <div className="px-4 py-2.5 border-t border-white/[0.10] text-[11px] text-slate-400 space-y-1">
+              <p>Komisi terpotong otomatis dari saldo setelah perjalanan selesai.</p>
+              <p className="text-amber-200 font-semibold">
+                Bonus Jivlay Anda: {formatRupiah(cumulativeBonus)}
+              </p>
             </div>
 
             <div className="border-t border-white/[0.10] grid grid-cols-3 divide-x divide-white/[0.10] text-center">

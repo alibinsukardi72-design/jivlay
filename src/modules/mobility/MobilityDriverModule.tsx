@@ -5,6 +5,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  ArrowRightLeft,
   Bell,
   Bike,
   Camera,
@@ -17,7 +18,9 @@ import {
   Crosshair,
   ExternalLink,
   FileCheck2,
+  Gift,
   HelpCircle,
+  Landmark,
   LayoutDashboard,
   LocateFixed,
   Lock,
@@ -77,6 +80,7 @@ import {
 } from '../../utils/paymentGateway';
 import {
   requestDriverAutoWithdrawal,
+  subscribeDriverBonusWithdrawals,
   subscribeDriverWithdrawals,
 } from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
@@ -87,6 +91,7 @@ import {
   DriverWithdrawalRecord,
 } from '../../types/jivlay';
 import { DriverIncomingOfferModal } from './DriverIncomingOfferModal';
+import { InsufficientBalanceModal } from './InsufficientBalanceModal';
 import { PartnerCodeOfConductSection } from './PartnerCodeOfConductSection';
 import { DriverStage2Screen } from './DriverStage2Screen';
 
@@ -803,11 +808,30 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
     navigate,
   } = useApp();
 
+  const [blockedOrder, setBlockedOrder] = useState<DriverOrderRequest | null>(null);
+
   const isApproved = driverProfile.verificationStatus === 'approved';
   const searchingOrders = driverOrders.filter((o) => o.status === 'searching' && !o.isSimulation);
+  const currentSaldo = Math.max(0, Math.floor(driverProfile.availableBalance));
+  const currentBonus = Math.max(0, Math.floor(driverProfile.bonusBalance ?? 0));
 
-  const handleAccept = (orderId: string) => {
-    const ok = acceptDriverOrder(orderId);
+  const getOrderRequiredCommission = (ord: DriverOrderRequest) =>
+    Math.max(
+      0,
+      Math.round(
+        ord.platformFee > 0
+          ? ord.platformFee
+          : ord.grossFare * Math.max(0, ord.platformFeeRate || 0.08)
+      )
+    );
+
+  const handleAccept = (order: DriverOrderRequest) => {
+    const reqComm = getOrderRequiredCommission(order);
+    if (currentSaldo < reqComm) {
+      setBlockedOrder(order);
+      return;
+    }
+    const ok = acceptDriverOrder(order.id);
     if (ok) {
       navigate({ screen: 'mobility-driver-active' });
     }
@@ -956,13 +980,24 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
                     >
                       TOLAK PESANAN
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAccept(order.id)}
-                      className="min-h-[44px] rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-bold text-white"
-                    >
-                      TERIMA PESANAN
-                    </button>
+                    {(() => {
+                      const reqComm = getOrderRequiredCommission(order);
+                      const insufficient = currentSaldo < reqComm;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleAccept(order)}
+                          className={`min-h-[44px] rounded-md text-xs font-bold flex items-center justify-center gap-1.5 ${
+                            insufficient
+                              ? 'bg-slate-600/80 hover:bg-slate-600 text-amber-200 border border-amber-400/40'
+                              : 'bg-violet-700 hover:bg-violet-600 text-white'
+                          }`}
+                        >
+                          {insufficient && <Lock className="w-3.5 h-3.5" />}
+                          <span>TERIMA PESANAN</span>
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
@@ -970,6 +1005,17 @@ export const MobilityDriverOrdersScreen: React.FC = () => {
           )}
         </div>
       </div>
+
+      <InsufficientBalanceModal
+        open={Boolean(blockedOrder)}
+        onClose={() => setBlockedOrder(null)}
+        currentBalance={currentSaldo}
+        requiredCommission={blockedOrder ? getOrderRequiredCommission(blockedOrder) : 0}
+        commissionPercentLabel={
+          blockedOrder ? Number(((blockedOrder.platformFeeRate || 0.08) * 100).toFixed(2)) : 8
+        }
+        bonusBalance={currentBonus}
+      />
 
       <DriverBottomBar activeScreen="mobility-driver-orders" />
     </div>
@@ -1867,21 +1913,27 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               </div>
             )}
             <div className="flex justify-between gap-2">
-              <span className="text-slate-400">Tarif Kotor</span>
+              <span className="text-slate-400">Pendapatan</span>
               <span className="font-mono-num text-white">{formatRupiah(activeDriverOrder.grossFare)}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-400">
-                Komisi JIVLAY ({Math.round(activeDriverOrder.platformFeeRate * 100)}%)
+                Komisi {Number(((activeDriverOrder.platformFeeRate || 0.08) * 100).toFixed(2))}%
               </span>
               <span className="font-mono-num text-rose-300">
                 -{formatRupiah(activeDriverOrder.platformFee)}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-slate-400">Pendapatan Bersih Partner</span>
+              <span className="text-slate-400">Masuk Saldo</span>
               <span className="font-mono-num font-bold text-emerald-300">
                 {formatRupiah(activeDriverOrder.driverNetIncome)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-amber-200">Bonus Jivlay 2%</span>
+              <span className="font-mono-num font-bold text-amber-300">
+                +{formatRupiah(activeDriverOrder.bonusAmount ?? Math.round(activeDriverOrder.grossFare * 0.02))}
               </span>
             </div>
           </div>
@@ -2083,6 +2135,8 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
     firebaseUid,
     navigate,
     showToast,
+    transferBonusToSaldo,
+    withdrawBonusToBank,
   } = useApp();
 
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
@@ -2092,12 +2146,21 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [payoutError, setPayoutError] = useState<string | null>(null);
   const [withdrawals, setWithdrawals] = useState<DriverWithdrawalRecord[]>([]);
+  const [bonusWithdrawals, setBonusWithdrawals] = useState<DriverWithdrawalRecord[]>([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(true);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<DriverOrderRequest | null>(null);
+
+  // Tarik Bonus modal state (ONLY 2 options: Pindahkan ke Saldo / Tarik ke Rekening)
+  const [bonusModalOpen, setBonusModalOpen] = useState(false);
+  const [bonusMode, setBonusMode] = useState<'choice' | 'to_saldo' | 'to_bank'>('choice');
+  const [bonusInputAmount, setBonusInputAmount] = useState('');
+  const [bonusSubmitting, setBonusSubmitting] = useState(false);
+  const [bonusError, setBonusError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!firebaseUid) {
       setWithdrawals([]);
+      setBonusWithdrawals([]);
       setWithdrawalsLoading(false);
       return;
     }
@@ -2113,7 +2176,13 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
         setPayoutError(msg);
       }
     );
-    return () => unsub();
+    const unsubBonus = subscribeDriverBonusWithdrawals(firebaseUid, (items) => {
+      setBonusWithdrawals(items);
+    });
+    return () => {
+      unsub();
+      unsubBonus();
+    };
   }, [firebaseUid]);
 
   const savedBankName = (driverProfile.bankName || '').trim();
@@ -2126,6 +2195,11 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
   const hasProcessingWithdrawal = useMemo(
     () => withdrawals.some((w) => w.status === 'processing'),
     [withdrawals]
+  );
+
+  const allWithdrawals = useMemo(
+    () => [...bonusWithdrawals, ...withdrawals].sort((a, b) => b.createdAtMs - a.createdAtMs),
+    [bonusWithdrawals, withdrawals]
   );
 
   const completedOrders = useMemo(
@@ -2146,6 +2220,8 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
 
   const numericAmount = Number(payoutAmount.replace(/\D/g, '')) || 0;
   const availableBalance = Math.max(0, Math.floor(driverProfile.availableBalance));
+  const bonusBalance = Math.max(0, Math.floor(driverProfile.bonusBalance ?? 0));
+  const numericBonusAmount = Number(bonusInputAmount.replace(/\D/g, '')) || 0;
 
   const openWithdrawModal = () => {
     if (hasProcessingWithdrawal) {
@@ -2156,6 +2232,65 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
     setPayoutStep('amount');
     setPayoutAmount(availableBalance >= 10000 ? String(availableBalance) : '');
     setPayoutModalOpen(true);
+  };
+
+  const openBonusModal = () => {
+    setBonusError(null);
+    setBonusMode('choice');
+    setBonusInputAmount('');
+    setBonusModalOpen(true);
+  };
+
+  const handleTransferBonusSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBonusError(null);
+    if (numericBonusAmount <= 0) {
+      setBonusError('Masukkan nominal lebih dari Rp 0.');
+      return;
+    }
+    if (numericBonusAmount > bonusBalance) {
+      setBonusError('Nominal tidak boleh melebihi Bonus Jivlay Anda.');
+      return;
+    }
+    setBonusSubmitting(true);
+    try {
+      const ok = await transferBonusToSaldo(numericBonusAmount);
+      if (ok) {
+        setBonusModalOpen(false);
+        setBonusMode('choice');
+        setBonusInputAmount('');
+      }
+    } finally {
+      setBonusSubmitting(false);
+    }
+  };
+
+  const handleWithdrawBonusBankSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBonusError(null);
+    if (!hasSavedBankAccount) {
+      setBonusError('Data rekening bank belum lengkap di Profil Partner.');
+      return;
+    }
+    if (numericBonusAmount < 10000) {
+      setBonusError('Minimal penarikan Bonus Jivlay ke rekening adalah Rp 10.000.');
+      return;
+    }
+    if (numericBonusAmount > bonusBalance) {
+      setBonusError('Nominal penarikan tidak boleh melebihi Bonus Jivlay Anda.');
+      return;
+    }
+    setBonusSubmitting(true);
+    try {
+      const ok = await withdrawBonusToBank(numericBonusAmount);
+      if (ok) {
+        setBonusModalOpen(false);
+        setBonusMode('choice');
+        setBonusInputAmount('');
+      }
+    } finally {
+      setBonusSubmitting(false);
+    }
   };
 
   const handleProceedConfirm = (e: React.FormEvent) => {
@@ -2244,29 +2379,47 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
 
       <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
         <div className="w-full max-w-3xl mx-auto">
-          {/* Balance Section */}
-          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <p className="text-xs text-slate-400">Saldo Partner Tersedia</p>
-                <p className="font-mono-num text-2xl sm:text-3xl font-bold text-white">
-                  {formatRupiah(availableBalance)}
-                </p>
-                <p className="text-xs text-slate-400 leading-snug">
-                  {hasSavedBankAccount
-                    ? `Transfer otomatis ke ${savedBankName} · ${savedBankAccountNumber}`
-                    : 'Lengkapi rekening bank di Profil Partner untuk tarik otomatis'}
-                </p>
+          {/* Balance & Separate Bonus Jivlay Section — HANYA 2 PILIHAN: Tarik Saldo / Tarik Bonus */}
+          <section className="px-4 py-4 border-b border-white/[0.12] space-y-3.5">
+            <div className="space-y-0.5">
+              <p className="text-xs text-slate-400">Saldo Partner Tersedia</p>
+              <p className="font-mono-num text-2xl sm:text-3xl font-bold text-white">
+                {formatRupiah(availableBalance)}
+              </p>
+              <p className="text-xs text-slate-400 leading-snug">
+                {hasSavedBankAccount
+                  ? `Transfer otomatis ke ${savedBankName} · ${savedBankAccountNumber}`
+                  : 'Lengkapi rekening bank di Profil Partner untuk tarik otomatis'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.08] px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Gift className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="text-xs font-bold text-amber-200 truncate">
+                  Bonus Jivlay Anda: {formatRupiah(bonusBalance)}
+                </span>
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 disabled={hasProcessingWithdrawal || availableBalance < 10000}
                 onClick={openWithdrawModal}
-                className="min-h-[42px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white shrink-0 disabled:opacity-50"
+                className="min-h-[42px] px-4 rounded-full bg-gradient-to-r from-[#EC4899] to-[#7C3AED] text-xs font-bold text-white disabled:opacity-50"
               >
                 {hasProcessingWithdrawal ? 'Sedang Diproses...' : 'Tarik Saldo'}
               </button>
+              <button
+                type="button"
+                onClick={openBonusModal}
+                className="min-h-[42px] px-4 rounded-full bg-gradient-to-r from-amber-500 to-pink-500 text-xs font-bold text-white"
+              >
+                Tarik Bonus
+              </button>
             </div>
+
             {hasProcessingWithdrawal && (
               <div className="border-l-2 border-l-amber-400 pl-3 py-1 text-xs text-amber-100">
                 Masih ada penarikan yang sedang diproses otomatis. Anda dapat menarik lagi setelah selesai.
@@ -2311,12 +2464,12 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
               <div className="px-2 py-3">
                 <p className="font-mono-num text-sm font-bold text-rose-300 break-words">-{formatRupiah(totalFee)}</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Komisi ({totalGross > 0 ? Math.round((totalFee / totalGross) * 100) : 5}%)
+                  Komisi ({totalGross > 0 ? Math.round((totalFee / totalGross) * 100) : 8}%)
                 </p>
               </div>
               <div className="px-2 py-3">
                 <p className="font-mono-num text-sm font-bold text-emerald-300 break-words">{formatRupiah(totalNet)}</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Bersih</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Masuk Saldo</p>
               </div>
             </div>
           </section>
@@ -2372,15 +2525,16 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
               <div className="px-4 py-6 text-center text-xs text-slate-400">
                 Memuat riwayat pencairan...
               </div>
-            ) : withdrawals.length === 0 ? (
+            ) : allWithdrawals.length === 0 ? (
               <div className="px-4 py-6 text-center text-xs text-slate-400">
                 Belum ada riwayat pencairan
               </div>
             ) : (
               <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
-                {withdrawals.map((wd) => {
+                {allWithdrawals.map((wd) => {
                   const st = renderWithdrawalStatus(wd);
                   const failText = wd.failureReason || wd.rejectionReason;
+                  const isBonusWd = wd.provider === 'Bonus Jivlay';
                   return (
                     <div
                       key={wd.id}
@@ -2389,6 +2543,7 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-semibold text-white leading-snug break-words">
+                            {isBonusWd ? 'Bonus Jivlay · ' : 'Saldo · '}
                             {wd.bankName} · {wd.bankAccountNumber}
                           </p>
                           <p className="text-[11px] text-slate-400 leading-snug break-words">
@@ -2444,23 +2599,32 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between gap-2">
-                <span className="text-slate-400">Tarif Perjalanan</span>
+                <span className="text-slate-400">Pendapatan</span>
                 <span className="font-mono-num text-white">
                   {formatRupiah(selectedOrderDetail.grossFare)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-400">
-                  Komisi JIVLAY ({Math.round(selectedOrderDetail.platformFeeRate * 100)}%)
+                  Komisi {Number(((selectedOrderDetail.platformFeeRate || 0.08) * 100).toFixed(2))}%
                 </span>
                 <span className="font-mono-num text-rose-300">
                   -{formatRupiah(selectedOrderDetail.platformFee)}
                 </span>
               </div>
-              <div className="flex justify-between gap-2 font-bold text-white pt-1.5 border-t border-white/[0.10]">
-                <span>Pendapatan Bersih</span>
+              <div className="flex justify-between gap-2 font-bold text-white">
+                <span>Masuk Saldo</span>
                 <span className="font-mono-num text-emerald-300">
                   {formatRupiah(selectedOrderDetail.driverNetIncome)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2 font-bold text-amber-200">
+                <span>Bonus Jivlay {selectedOrderDetail.bonusPercent ?? 2}%</span>
+                <span className="font-mono-num text-amber-300">
+                  +{formatRupiah(
+                    selectedOrderDetail.bonusAmount ??
+                      Math.round(selectedOrderDetail.grossFare * 0.02)
+                  )}
                 </span>
               </div>
               <div className="flex justify-between gap-2 pt-1">
@@ -2611,6 +2775,210 @@ const MobilityDriverEarningsScreenInner: React.FC = () => {
             </div>
           </div>
         )}
+      </ModalSheet>
+
+      {/* Modal Tarik Bonus — HANYA 2 PILIHAN: Pindahkan ke Saldo / Tarik ke Rekening */}
+      <ModalSheet
+        open={bonusModalOpen}
+        title={
+          bonusMode === 'to_saldo'
+            ? 'Pindahkan Bonus ke Saldo'
+            : bonusMode === 'to_bank'
+              ? 'Tarik Bonus ke Rekening'
+              : 'Tarik Bonus'
+        }
+        onClose={() => {
+          if (!bonusSubmitting) {
+            setBonusModalOpen(false);
+            setBonusMode('choice');
+            setBonusError(null);
+          }
+        }}
+      >
+        <div className="space-y-4 text-xs">
+          <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2.5 flex items-center justify-between">
+            <span className="text-amber-200 font-semibold">Bonus Jivlay Anda</span>
+            <span className="font-mono-num font-bold text-amber-300">
+              {formatRupiah(bonusBalance)}
+            </span>
+          </div>
+
+          {bonusMode === 'choice' && (
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setBonusError(null);
+                  setBonusInputAmount(bonusBalance > 0 ? String(bonusBalance) : '');
+                  setBonusMode('to_saldo');
+                }}
+                className="w-full p-3.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-left flex items-center gap-3 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-r from-[#EC4899] to-[#7C3AED] flex items-center justify-center shrink-0">
+                  <ArrowRightLeft className="w-4 h-4 text-white" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-white text-sm">Pindahkan ke Saldo</p>
+                  <p className="text-[11px] text-slate-300">
+                    Untuk modal menerima order lagi
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBonusError(null);
+                  setBonusInputAmount(bonusBalance >= 10000 ? String(bonusBalance) : '');
+                  setBonusMode('to_bank');
+                }}
+                className="w-full p-3.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-left flex items-center gap-3 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-r from-amber-500 to-pink-500 flex items-center justify-center shrink-0">
+                  <Landmark className="w-4 h-4 text-white" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-white text-sm">Tarik ke Rekening</p>
+                  <p className="text-[11px] text-slate-300">
+                    Minimum Rp 10.000 · Boleh sampai Rp 0 atau sisakan sebagian
+                  </p>
+                </div>
+              </button>
+            </div>
+          )}
+
+          {bonusMode === 'to_saldo' && (
+            <form onSubmit={handleTransferBonusSubmit} className="space-y-3.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-slate-300">Nominal Dipindahkan</label>
+                  <button
+                    type="button"
+                    onClick={() => setBonusInputAmount(String(bonusBalance))}
+                    className="text-cyan-300 font-semibold hover:underline"
+                  >
+                    Semua ({formatRupiah(bonusBalance)})
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={bonusBalance}
+                  step={1}
+                  value={bonusInputAmount}
+                  onChange={(e) => setBonusInputAmount(e.target.value)}
+                  placeholder="Masukkan nominal bebas"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white"
+                />
+                <p className="text-[11px] text-slate-400">
+                  Boleh pindahkan semua sampai Rp 0 atau sisakan sebagian.
+                </p>
+              </div>
+              {bonusError && (
+                <p className="text-xs text-rose-300 font-semibold">{bonusError}</p>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={bonusSubmitting}
+                  onClick={() => {
+                    setBonusMode('choice');
+                    setBonusError(null);
+                  }}
+                  className="min-h-[42px] rounded-full border border-white/20 text-xs font-semibold text-slate-200"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="submit"
+                  disabled={bonusSubmitting || bonusBalance <= 0}
+                  className="min-h-[42px] rounded-full bg-gradient-to-r from-[#EC4899] to-[#7C3AED] text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {bonusSubmitting ? 'Memproses...' : 'Pindahkan Sekarang'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {bonusMode === 'to_bank' && (
+            !hasSavedBankAccount ? (
+              <div className="space-y-3">
+                <p className="text-amber-200 leading-relaxed">
+                  Lengkapi Nama Bank, Nomor Rekening, dan Nama Pemilik di Profil Partner terlebih dahulu.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBonusModalOpen(false);
+                    navigate({ screen: 'mobility-driver-profile' });
+                  }}
+                  className="w-full min-h-[44px] rounded-full bg-gradient-to-r from-[#EC4899] to-[#7C3AED] text-xs font-bold text-white"
+                >
+                  Lengkapi Rekening di Profil Partner
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleWithdrawBonusBankSubmit} className="space-y-3.5">
+                <div className="border-b border-white/[0.10] pb-2.5 space-y-0.5">
+                  <p className="text-slate-400">Rekening Tujuan</p>
+                  <p className="font-bold text-white text-sm">{savedBankName}</p>
+                  <p className="font-mono-num text-cyan-300">{savedBankAccountNumber}</p>
+                  <p className="text-slate-300">a.n. {savedBankAccountHolder}</p>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-slate-300">Nominal Penarikan</label>
+                    <button
+                      type="button"
+                      onClick={() => setBonusInputAmount(String(bonusBalance))}
+                      className="text-cyan-300 font-semibold hover:underline"
+                    >
+                      Tarik Semua ({formatRupiah(bonusBalance)})
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    required
+                    min={10000}
+                    max={bonusBalance}
+                    step={1}
+                    value={bonusInputAmount}
+                    onChange={(e) => setBonusInputAmount(e.target.value)}
+                    placeholder="Minimal Rp 10.000"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white"
+                  />
+                  <p className="text-[11px] text-slate-400">
+                    Minimum Rp 10.000 · Nominal bebas di atas minimum, boleh sampai Rp 0 atau sisakan sebagian.
+                  </p>
+                </div>
+                {bonusError && (
+                  <p className="text-xs text-rose-300 font-semibold">{bonusError}</p>
+                )}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={bonusSubmitting}
+                    onClick={() => {
+                      setBonusMode('choice');
+                      setBonusError(null);
+                    }}
+                    className="min-h-[42px] rounded-full border border-white/20 text-xs font-semibold text-slate-200"
+                  >
+                    Kembali
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bonusSubmitting || bonusBalance < 10000}
+                    className="min-h-[42px] rounded-full bg-gradient-to-r from-amber-500 to-pink-500 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    {bonusSubmitting ? 'Memproses...' : 'Tarik Bonus'}
+                  </button>
+                </div>
+              </form>
+            )
+          )}
+        </div>
       </ModalSheet>
 
       <DriverBottomBar activeScreen="mobility-driver-earnings" />

@@ -1070,6 +1070,10 @@ service cloud.firestore {
         incoming().driverId == driverId &&
         isNewCommissionByCaller(incoming().lastTripId) &&
         incoming().availableBalance == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+        incoming().availableBalance >= 0 &&
+        incoming().get('bonusBalance', 0) == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.get('bonusAmount', 0) &&
+        incoming().get('bonusBalance', 0) >= 0 &&
+        incoming().get('totalBonusEarned', 0) == incoming().get('bonusBalance', 0) &&
         incoming().totalEarnings == incoming().availableBalance &&
         incoming().totalCommissions == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.commissionAmount &&
         incoming().totalGrossFare == getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
@@ -1080,12 +1084,16 @@ service cloud.firestore {
           isOwner(driverId) &&
           incoming().driverId == driverId &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'driverId', 'availableBalance', 'totalEarnings',
-            'totalCommissions', 'totalGrossFare', 'totalTrips',
+            'driverId', 'availableBalance', 'bonusBalance', 'totalBonusEarned',
+            'totalEarnings', 'totalCommissions', 'totalGrossFare', 'totalTrips',
             'lastTripId', 'updatedAt'
           ]) &&
           isNewCommissionByCaller(incoming().lastTripId) &&
           incoming().availableBalance == existing().get('availableBalance', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
+          incoming().availableBalance >= 0 &&
+          incoming().get('bonusBalance', 0) == existing().get('bonusBalance', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.get('bonusAmount', 0) &&
+          incoming().get('bonusBalance', 0) >= 0 &&
+          incoming().get('totalBonusEarned', 0) == existing().get('totalBonusEarned', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.get('bonusAmount', 0) &&
           incoming().totalEarnings == existing().get('totalEarnings', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.driverNetAmount &&
           incoming().totalCommissions == existing().get('totalCommissions', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.commissionAmount &&
           incoming().totalGrossFare == existing().get('totalGrossFare', 0) + getAfter(/databases/$(database)/documents/commissions/$(incoming().lastTripId)).data.grossFare &&
@@ -1093,12 +1101,54 @@ service cloud.firestore {
           incoming().updatedAt == request.time
         ) ||
         (
+          // Transfer Bonus Jivlay -> Saldo (untuk modal menerima order lagi)
+          isOwner(driverId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'availableBalance', 'bonusBalance', 'totalBonusTransferred', 'lastBonusActionId', 'updatedAt'
+          ]) &&
+          incoming().availableBalance is number &&
+          incoming().bonusBalance is number &&
+          incoming().bonusBalance >= 0 &&
+          incoming().availableBalance >= existing().get('availableBalance', 0) &&
+          incoming().bonusBalance < existing().get('bonusBalance', 0) &&
+          (incoming().availableBalance + incoming().bonusBalance) == (existing().get('availableBalance', 0) + existing().get('bonusBalance', 0)) &&
+          incoming().totalBonusTransferred == existing().get('totalBonusTransferred', 0) + (existing().get('bonusBalance', 0) - incoming().bonusBalance) &&
+          incoming().lastBonusActionId is string &&
+          isValidId(incoming().lastBonusActionId) &&
+          !exists(/databases/$(database)/documents/wallet_transactions/$(incoming().lastBonusActionId)) &&
+          existsAfter(/databases/$(database)/documents/wallet_transactions/$(incoming().lastBonusActionId)) &&
+          getAfter(/databases/$(database)/documents/wallet_transactions/$(incoming().lastBonusActionId)).data.ownerId == driverId &&
+          getAfter(/databases/$(database)/documents/wallet_transactions/$(incoming().lastBonusActionId)).data.txType == 'bonus_to_balance' &&
+          getAfter(/databases/$(database)/documents/wallet_transactions/$(incoming().lastBonusActionId)).data.amount == (existing().get('bonusBalance', 0) - incoming().bonusBalance) &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
+          // Tarik Bonus Jivlay -> Rekening (minimum Rp10.000, saldo utama tidak disentuh)
+          isOwner(driverId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bonusBalance', 'totalBonusWithdrawn', 'lastBonusWithdrawalId', 'updatedAt'
+          ]) &&
+          incoming().bonusBalance is number &&
+          incoming().bonusBalance >= 0 &&
+          (existing().get('bonusBalance', 0) - incoming().bonusBalance) >= 10000 &&
+          incoming().totalBonusWithdrawn == existing().get('totalBonusWithdrawn', 0) + (existing().get('bonusBalance', 0) - incoming().bonusBalance) &&
+          incoming().lastBonusWithdrawalId is string &&
+          isValidId(incoming().lastBonusWithdrawalId) &&
+          !exists(/databases/$(database)/documents/bonus_withdrawals/$(incoming().lastBonusWithdrawalId)) &&
+          existsAfter(/databases/$(database)/documents/bonus_withdrawals/$(incoming().lastBonusWithdrawalId)) &&
+          getAfter(/databases/$(database)/documents/bonus_withdrawals/$(incoming().lastBonusWithdrawalId)).data.driverId == driverId &&
+          getAfter(/databases/$(database)/documents/bonus_withdrawals/$(incoming().lastBonusWithdrawalId)).data.amount == (existing().get('bonusBalance', 0) - incoming().bonusBalance) &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
           hasRole(['super_admin', 'finance_admin']) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'availableBalance', 'heldBalance', 'totalWithdrawn', 'updatedAt'
+            'availableBalance', 'heldBalance', 'totalWithdrawn', 'bonusBalance', 'totalBonusWithdrawn', 'updatedAt'
           ]) &&
           incoming().get('availableBalance', 0) is number &&
           incoming().get('availableBalance', 0) >= 0 &&
+          incoming().get('bonusBalance', 0) is number &&
+          incoming().get('bonusBalance', 0) >= 0 &&
           incoming().get('heldBalance', 0) is number &&
           incoming().get('heldBalance', 0) >= 0 &&
           incoming().get('totalWithdrawn', 0) is number &&
@@ -1106,6 +1156,27 @@ service cloud.firestore {
           incoming().updatedAt == request.time
         )
       );
+      allow delete: if false;
+    }
+
+    match /bonus_withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && (
+        canReadPlatformWallet() ||
+        (isSignedIn() && (resource == null || existing().driverId == request.auth.uid))
+      );
+      allow list: if canReadPlatformWallet() ||
+        (isSignedIn() && existing().driverId == request.auth.uid);
+      allow create: if isValidId(withdrawalId) &&
+        isSignedIn() &&
+        incoming().driverId == request.auth.uid &&
+        incoming().amount is number &&
+        incoming().amount >= 10000 &&
+        incoming().status == 'processing' &&
+        incoming().bankName is string && incoming().bankName.size() >= 1 && incoming().bankName.size() <= 80 &&
+        incoming().bankAccountNumber is string && incoming().bankAccountNumber.size() >= 4 && incoming().bankAccountNumber.size() <= 40 &&
+        incoming().bankAccountHolder is string && incoming().bankAccountHolder.size() >= 1 && incoming().bankAccountHolder.size() <= 100 &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(withdrawalId) && hasRole(['super_admin', 'finance_admin']);
       allow delete: if false;
     }
 
@@ -1121,14 +1192,34 @@ service cloud.firestore {
           isSignedIn() &&
           incoming().ownerId == request.auth.uid &&
           incoming().walletType == 'driver' &&
-          incoming().txType in ['trip_earning', 'commission_deduction'] &&
+          incoming().txType in ['trip_earning', 'commission_deduction', 'bonus_earned'] &&
           isNewCommissionByCaller(incoming().tripId) &&
           (
             (incoming().txType == 'trip_earning' &&
               incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.driverNetAmount) ||
             (incoming().txType == 'commission_deduction' &&
-              incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.commissionAmount)
+              incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.commissionAmount) ||
+            (incoming().txType == 'bonus_earned' &&
+              incoming().amount == getAfter(/databases/$(database)/documents/commissions/$(incoming().tripId)).data.get('bonusAmount', 0))
           ) &&
+          incoming().createdAt == request.time
+        ) ||
+        (
+          isSignedIn() &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().walletType == 'driver' &&
+          incoming().txType == 'bonus_to_balance' &&
+          incoming().amount is number &&
+          incoming().amount > 0 &&
+          incoming().createdAt == request.time
+        ) ||
+        (
+          isSignedIn() &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().walletType == 'driver' &&
+          incoming().txType == 'bonus_withdrawal' &&
+          incoming().amount is number &&
+          incoming().amount >= 10000 &&
           incoming().createdAt == request.time
         ) ||
         (
@@ -1194,6 +1285,8 @@ service cloud.firestore {
         math.abs(incoming().commissionAmount - (incoming().grossFare * incoming().commissionPercent / 100)) <= 1 &&
         incoming().adminWalletCredit == incoming().commissionAmount &&
         incoming().driverNetAmount == incoming().grossFare - incoming().commissionAmount &&
+        (!('bonusPercent' in incoming()) || (incoming().bonusPercent is number && incoming().bonusPercent == 2)) &&
+        (!('bonusAmount' in incoming()) || (incoming().bonusAmount is number && incoming().bonusAmount >= 0 && math.abs(incoming().bonusAmount - (incoming().grossFare * 2 / 100)) <= 1)) &&
         incoming().status == 'settled' &&
         incoming().createdAt == request.time;
       allow update, delete: if false;

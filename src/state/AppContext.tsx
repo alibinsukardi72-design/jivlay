@@ -74,10 +74,13 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured, isRealtimeDatabaseConfigured } from '../config/firebase';
 import {
   DEFAULT_PRICING_CONFIG,
+  PARTNER_BONUS_PERCENT,
   PricingConfig,
   addKomentarDoc,
   assignTripDriverDoc,
   completeDriverTripAndSettleCommission,
+  requestDriverBonusWithdrawal,
+  transferDriverBonusToBalance,
   createNotifikasiDoc,
   createPaymentRecordDoc,
   createPostinganDoc,
@@ -466,6 +469,8 @@ interface AppContextValue {
     totalQuestions: number;
   }) => Promise<void>;
   requestDriverPayout: (amount: number, bankLabel: string) => boolean;
+  transferBonusToSaldo: (amount: number) => Promise<boolean>;
+  withdrawBonusToBank: (amount: number) => Promise<boolean>;
   openDriverCustomerChat: (order: DriverOrderRequest) => void;
   openCustomerDriverChat: (ride: RideBooking) => void;
   activeRide: RideBooking | null;
@@ -833,6 +838,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           reviewCount: 0,
           totalTrips: 0,
           availableBalance: 0,
+          bonusBalance: 0,
           simulationBalance: 0,
           notifyIncomingOrder: true,
           notifySoundAlert: true,
@@ -1716,6 +1722,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDriverProfile((prev) => ({
         ...prev,
         availableBalance: wallet.availableBalance,
+        bonusBalance: wallet.bonusBalance,
         totalTrips: Math.max(prev.totalTrips, wallet.totalTrips),
       }));
     });
@@ -4431,6 +4438,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return false;
       }
 
+      // PER-ORDER BALANCE LOCK: never allow negative balance / debt
+      const requiredCommission = Math.max(
+        0,
+        Math.round(
+          target.platformFee > 0
+            ? target.platformFee
+            : target.grossFare * Math.max(0, target.platformFeeRate || 0.08)
+        )
+      );
+      if (Math.max(0, driverProfile.availableBalance) < requiredCommission) {
+        showToast(
+          'Mohon maaf, saldo Anda tidak cukup untuk mengambil pesanan ini. Silakan isi ulang saldo Anda.'
+        );
+        return false;
+      }
+
       setIncomingOrderOfferId(null);
       const assignedDriverPhone = driverProfile.phone || '';
       setDriverOrders((prev) =>
@@ -4487,6 +4510,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [
       activeDriverOrder,
       driverOrders,
+      driverProfile.availableBalance,
       driverProfile.fullName,
       driverProfile.id,
       driverProfile.isOnline,
@@ -4714,6 +4738,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let settledFeeRate = target.platformFeeRate;
       let settledCommissionAmount = target.platformFee;
       let settledDriverNet = target.driverNetIncome;
+      let settledBonusPercent = PARTNER_BONUS_PERCENT;
+      let settledBonusAmount = Math.round(target.grossFare * (PARTNER_BONUS_PERCENT / 100));
       let alreadySettled = false;
 
       if (firebaseUid && isFirebaseReady()) {
@@ -4730,6 +4756,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           settledFeeRate = settlement.commissionPercent / 100;
           settledCommissionAmount = settlement.commissionAmount;
           settledDriverNet = settlement.driverNetAmount;
+          settledBonusPercent = settlement.bonusPercent;
+          settledBonusAmount = settlement.bonusAmount;
           alreadySettled = settlement.alreadySettled;
         } catch (err) {
           const message =
@@ -4759,6 +4787,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         platformFeeRate: settledFeeRate,
         platformFee: settledCommissionAmount,
         driverNetIncome: settledDriverNet,
+        bonusPercent: settledBonusPercent,
+        bonusAmount: settledBonusAmount,
         status: 'completed',
         tripStage: 'TRIP_COMPLETED',
         completedAt: `Hari ini · ${completedTime}`,
@@ -4778,7 +4808,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const pctLabel = Number((settledFeeRate * 100).toFixed(2));
       void showJivlaySystemNotification(
         'Perjalanan selesai',
-        `Komisi ${pctLabel}% (Rp ${settledCommissionAmount.toLocaleString('id-ID')}) masuk Wallet Admin. Bersih Rp ${settledDriverNet.toLocaleString('id-ID')}.`,
+        `Masuk Saldo Rp ${settledDriverNet.toLocaleString('id-ID')} · Komisi ${pctLabel}% (-Rp ${settledCommissionAmount.toLocaleString('id-ID')}) · Bonus Jivlay ${settledBonusPercent}% (+Rp ${settledBonusAmount.toLocaleString('id-ID')}).`,
         { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
       );
       setNotifications((prev) => [
@@ -4786,7 +4816,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           id: `notif-done-${Date.now()}`,
           category: 'mobility',
           title: 'Perjalanan selesai',
-          body: `Bersih Rp ${settledDriverNet.toLocaleString('id-ID')} · Komisi ${pctLabel}% (Rp ${settledCommissionAmount.toLocaleString('id-ID')}) masuk Wallet Admin.`,
+          body: `Masuk Saldo Rp ${settledDriverNet.toLocaleString('id-ID')} · Bonus Jivlay ${settledBonusPercent}% (+Rp ${settledBonusAmount.toLocaleString('id-ID')})`,
           detailText: `ID ${canonicalTripId} · ${completedOrder.pickupLabel} → ${completedOrder.destinationLabel}`,
           timestamp: 'Baru saja',
           isRead: false,
@@ -4795,13 +4825,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
       ]);
       logActivity(
-        `Menyelesaikan perjalanan ${canonicalTripId} (Total Rp ${completedOrder.grossFare.toLocaleString('id-ID')}, Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')}, Bersih Partner Rp ${settledDriverNet.toLocaleString('id-ID')})`,
+        `Menyelesaikan perjalanan ${canonicalTripId} (Pendapatan Rp ${completedOrder.grossFare.toLocaleString('id-ID')}, Komisi -Rp ${settledCommissionAmount.toLocaleString('id-ID')}, Masuk Saldo Rp ${settledDriverNet.toLocaleString('id-ID')}, Bonus Jivlay +Rp ${settledBonusAmount.toLocaleString('id-ID')})`,
         'Perjalanan Partner'
       );
       showToast(
         alreadySettled
           ? 'Perjalanan sudah pernah diselesaikan & komisi telah tercatat.'
-          : `Selesai! Komisi Rp ${settledCommissionAmount.toLocaleString('id-ID')} masuk Wallet Admin, bersih Rp ${settledDriverNet.toLocaleString('id-ID')} masuk Wallet Partner.`
+          : `Selesai! Masuk Saldo Rp ${settledDriverNet.toLocaleString('id-ID')} · Bonus Jivlay +Rp ${settledBonusAmount.toLocaleString('id-ID')}.`
       );
       navigate({ screen: 'mobility-driver-complete' });
       return true;
@@ -4996,6 +5026,103 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return true;
     },
     [driverProfile.availableBalance, logActivity, showToast]
+  );
+
+  const transferBonusToSaldo = useCallback(
+    async (amount: number): Promise<boolean> => {
+      const cleanAmount = Math.floor(Number(amount) || 0);
+      const currentBonus = Math.max(0, Math.floor(driverProfile.bonusBalance ?? 0));
+      if (cleanAmount <= 0 || cleanAmount > currentBonus) {
+        showToast('Nominal pemindahan bonus tidak valid atau melebihi Bonus Jivlay Anda.');
+        return false;
+      }
+      if (!firebaseUid || !isFirebaseReady()) {
+        showToast('Login Firebase diperlukan untuk memindahkan Bonus Jivlay ke Saldo.');
+        return false;
+      }
+      try {
+        const res = await transferDriverBonusToBalance(cleanAmount);
+        setDriverProfile((prev) => ({
+          ...prev,
+          availableBalance: res.newAvailableBalance,
+          bonusBalance: res.newBonusBalance,
+        }));
+        logActivity(
+          `Memindahkan Bonus Jivlay ke Saldo Rp ${cleanAmount.toLocaleString('id-ID')}`,
+          'Partner Mobility'
+        );
+        showToast(
+          `Bonus Jivlay Rp ${cleanAmount.toLocaleString('id-ID')} berhasil dipindahkan ke Saldo.`
+        );
+        return true;
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : 'Gagal memindahkan Bonus Jivlay ke Saldo.'
+        );
+        return false;
+      }
+    },
+    [driverProfile.bonusBalance, firebaseUid, logActivity, showToast]
+  );
+
+  const withdrawBonusToBank = useCallback(
+    async (amount: number): Promise<boolean> => {
+      const cleanAmount = Math.floor(Number(amount) || 0);
+      const currentBonus = Math.max(0, Math.floor(driverProfile.bonusBalance ?? 0));
+      if (cleanAmount < 10000) {
+        showToast('Minimal penarikan Bonus Jivlay ke rekening adalah Rp 10.000.');
+        return false;
+      }
+      if (cleanAmount > currentBonus) {
+        showToast('Nominal penarikan melebihi Bonus Jivlay Anda saat ini.');
+        return false;
+      }
+      const bankName = (driverProfile.bankName || '').trim();
+      const bankAccountNumber = (driverProfile.bankAccountNumber || '').trim();
+      const bankAccountHolder = (driverProfile.bankAccountHolder || '').trim();
+      if (!bankName || !bankAccountNumber || !bankAccountHolder) {
+        showToast('Data rekening bank belum lengkap di Profil Partner.');
+        return false;
+      }
+      if (!firebaseUid || !isFirebaseReady()) {
+        showToast('Login Firebase diperlukan untuk menarik Bonus Jivlay.');
+        return false;
+      }
+      try {
+        const res = await requestDriverBonusWithdrawal({
+          amount: cleanAmount,
+          bankName,
+          bankAccountNumber,
+          bankAccountHolder,
+        });
+        setDriverProfile((prev) => ({
+          ...prev,
+          bonusBalance: res.newBonusBalance,
+        }));
+        logActivity(
+          `Menarik Bonus Jivlay ke Rekening Rp ${cleanAmount.toLocaleString('id-ID')}`,
+          'Partner Mobility'
+        );
+        showToast(
+          `Penarikan Bonus Jivlay Rp ${cleanAmount.toLocaleString('id-ID')} sedang diproses ke ${bankName}.`
+        );
+        return true;
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : 'Gagal memproses penarikan Bonus Jivlay.'
+        );
+        return false;
+      }
+    },
+    [
+      driverProfile.bankAccountHolder,
+      driverProfile.bankAccountNumber,
+      driverProfile.bankName,
+      driverProfile.bonusBalance,
+      firebaseUid,
+      logActivity,
+      showToast,
+    ]
   );
 
   const openDriverCustomerChat = useCallback(
@@ -6088,6 +6215,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateDriverProfileSettings,
     savePartnerEthicsExamResult,
     requestDriverPayout,
+    transferBonusToSaldo,
+    withdrawBonusToBank,
     openDriverCustomerChat,
     openCustomerDriverChat,
     rideHistory,

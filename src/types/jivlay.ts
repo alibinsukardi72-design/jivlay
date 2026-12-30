@@ -573,6 +573,7 @@ export interface DriverProfileState {
   reviewCount: number;
   totalTrips: number;
   availableBalance: number;
+  bonusBalance?: number;
   simulationBalance: number;
   notifyIncomingOrder: boolean;
   notifySoundAlert: boolean;
@@ -609,6 +610,8 @@ export interface DriverOrderRequest {
   platformFeeRate: number;
   platformFee: number;
   driverNetIncome: number;
+  bonusPercent?: number;
+  bonusAmount?: number;
   paymentMethod: DriverPaymentMethod;
   paymentStatus: 'PENDING' | 'PAID';
   paymentSubProvider?: string;

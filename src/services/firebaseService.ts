@@ -2822,8 +2822,10 @@ function cloneDefaultServiceRates(): Record<ServiceRateKey, ServiceRate> {
   };
 }
 
+export const PARTNER_BONUS_PERCENT = 2;
+
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
-  commissionPercent: 5,
+  commissionPercent: 8,
   serviceFeeFlat: 0,
   dailyAppRentalFee: 0,
   ojekMotorBaseFare: DEFAULT_SERVICE_RATES.motor.minFare,
@@ -2923,6 +2925,8 @@ export interface TripCommissionSettlementResult {
   commissionAmount: number;
   adminWalletCredit: number;
   driverNetAmount: number;
+  bonusPercent: number;
+  bonusAmount: number;
   alreadySettled: boolean;
 }
 
@@ -2945,6 +2949,7 @@ export async function completeDriverTripAndSettleCommission(
   const driverWalletRef = doc(firestore, 'driver_wallets', driverUid);
   const driverEarnTxRef = doc(firestore, 'wallet_transactions', `${tripId}_earning`);
   const driverCommTxRef = doc(firestore, 'wallet_transactions', `${tripId}_commission`);
+  const driverBonusTxRef = doc(firestore, 'wallet_transactions', `${tripId}_bonus`);
   const tripRef = doc(firestore, 'trips', tripId);
   const custPointRef = doc(firestore, 'point_events', `${tripId}_customer`);
   const partnerPointRef = doc(firestore, 'point_events', `${tripId}_partner`);
@@ -2967,18 +2972,26 @@ export async function completeDriverTripAndSettleCommission(
       // Idempotency: prevent double commission deduction
       if (commSnap.exists()) {
         const existing = commSnap.data() as Record<string, unknown>;
+        const existingGross = Number(existing.grossFare ?? grossFare);
+        const existingBonusPct = Number(existing.bonusPercent ?? PARTNER_BONUS_PERCENT);
+        const existingBonusAmt =
+          typeof existing.bonusAmount === 'number'
+            ? existing.bonusAmount
+            : Math.round(existingGross * (existingBonusPct / 100));
         return {
           tripId,
-          grossFare: Number(existing.grossFare ?? grossFare),
-          commissionPercent: Number(existing.commissionPercent ?? 0),
+          grossFare: existingGross,
+          commissionPercent: Number(existing.commissionPercent ?? 8),
           commissionAmount: Number(existing.commissionAmount ?? 0),
           adminWalletCredit: Number(existing.adminWalletCredit ?? existing.commissionAmount ?? 0),
           driverNetAmount: Number(existing.driverNetAmount ?? 0),
+          bonusPercent: existingBonusPct,
+          bonusAmount: existingBonusAmt,
           alreadySettled: true,
         };
       }
 
-      // 2. Read live commission percentage from Admin settings (never hardcoded)
+      // 2. Read live commission percentage from Admin settings (default 8%)
       const primaryData = primaryPriceSnap.exists()
         ? (primaryPriceSnap.data() as Record<string, unknown>)
         : null;
@@ -3002,12 +3015,17 @@ export async function completeDriverTripAndSettleCommission(
       const commissionAmount = Math.round(grossFare * (commissionPercent / 100));
       const adminWalletCredit = commissionAmount;
       const driverNetAmount = Math.max(0, grossFare - commissionAmount);
+      // STRICT SEPARATION: Bonus Jivlay 2% is NEVER mixed into availableBalance
+      const bonusPercent = PARTNER_BONUS_PERCENT;
+      const bonusAmount = Math.round(grossFare * (bonusPercent / 100));
 
       const dData = driverWalletSnap.exists()
         ? (driverWalletSnap.data() as Record<string, unknown>)
         : {};
 
-      const nextDriverAvailable = Number(dData.availableBalance ?? 0) + driverNetAmount;
+      const nextDriverAvailable = Math.max(0, Number(dData.availableBalance ?? 0) + driverNetAmount);
+      const nextDriverBonus = Math.max(0, Number(dData.bonusBalance ?? 0) + bonusAmount);
+      const nextDriverBonusEarned = Number(dData.totalBonusEarned ?? 0) + bonusAmount;
       const nextDriverEarnings = Number(dData.totalEarnings ?? 0) + driverNetAmount;
       const nextDriverCommissions = Number(dData.totalCommissions ?? 0) + commissionAmount;
       const nextDriverGross = Number(dData.totalGrossFare ?? 0) + grossFare;
@@ -3027,6 +3045,8 @@ export async function completeDriverTripAndSettleCommission(
         commissionAmount,
         adminWalletCredit,
         driverNetAmount,
+        bonusPercent,
+        bonusAmount,
         status: 'settled',
         createdAt: serverTimestamp(),
       });
@@ -3069,6 +3089,8 @@ export async function completeDriverTripAndSettleCommission(
         {
           driverId: driverUid,
           availableBalance: nextDriverAvailable,
+          bonusBalance: nextDriverBonus,
+          totalBonusEarned: nextDriverBonusEarned,
           totalEarnings: nextDriverEarnings,
           totalCommissions: nextDriverCommissions,
           totalGrossFare: nextDriverGross,
@@ -3107,6 +3129,19 @@ export async function completeDriverTripAndSettleCommission(
         createdAt: serverTimestamp(),
       });
 
+      tx.set(driverBonusTxRef, {
+        walletType: 'driver',
+        ownerId: driverUid,
+        orderRef: tripId,
+        tripId,
+        txType: 'bonus_earned',
+        grossFare,
+        bonusPercent,
+        amount: bonusAmount,
+        status: 'completed',
+        createdAt: serverTimestamp(),
+      });
+
       if (tripSnap.exists()) {
         const tripData = tripSnap.data() as Record<string, unknown>;
         const tripCustomerId =
@@ -3126,6 +3161,8 @@ export async function completeDriverTripAndSettleCommission(
             commissionAmount,
             adminWalletCredit,
             driverNetAmount,
+            bonusPercent,
+            bonusAmount,
             settledAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           };
@@ -3167,6 +3204,8 @@ export async function completeDriverTripAndSettleCommission(
         commissionAmount,
         adminWalletCredit,
         driverNetAmount,
+        bonusPercent,
+        bonusAmount,
         alreadySettled: false,
       };
     });
@@ -3180,7 +3219,7 @@ export async function completeDriverTripAndSettleCommission(
 
 export function subscribeDriverWalletBalance(
   driverUid: string,
-  onUpdate: (balance: { availableBalance: number; totalTrips: number }) => void
+  onUpdate: (balance: { availableBalance: number; bonusBalance: number; totalTrips: number }) => void
 ): () => void {
   if (!db || !driverUid) return () => {};
   const walletRef = doc(db, 'driver_wallets', driverUid);
@@ -3190,13 +3229,205 @@ export function subscribeDriverWalletBalance(
       if (!snap.exists()) return;
       const d = snap.data() as Record<string, unknown>;
       onUpdate({
-        availableBalance: Number(d.availableBalance ?? 0),
+        availableBalance: Math.max(0, Number(d.availableBalance ?? 0)),
+        bonusBalance: Math.max(0, Number(d.bonusBalance ?? 0)),
         totalTrips: Number(d.totalTrips ?? 0),
       });
     },
     () => {
       // ignore if wallet doc not yet created
     }
+  );
+}
+
+export async function transferDriverBonusToBalance(
+  amount: number
+): Promise<{ ok: boolean; newAvailableBalance: number; newBonusBalance: number }> {
+  if (!db || !auth?.currentUser) {
+    throw new Error('Login Firebase diperlukan untuk memindahkan Bonus Jivlay.');
+  }
+  const transferAmount = Math.floor(Number(amount) || 0);
+  if (transferAmount <= 0) {
+    throw new Error('Nominal pemindahan bonus harus lebih dari Rp 0.');
+  }
+  const firestore = db;
+  const driverUid = auth.currentUser.uid;
+  const actionId = `b2s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const walletRef = doc(firestore, 'driver_wallets', driverUid);
+  const txRef = doc(firestore, 'wallet_transactions', actionId);
+
+  return runTransaction(firestore, async (tx) => {
+    const walletSnap = await tx.get(walletRef);
+    if (!walletSnap.exists()) {
+      throw new Error('Saldo bonus Anda belum tersedia.');
+    }
+    const d = walletSnap.data() as Record<string, unknown>;
+    const currentAvail = Math.max(0, Number(d.availableBalance ?? 0));
+    const currentBonus = Math.max(0, Number(d.bonusBalance ?? 0));
+    const currentTransferred = Math.max(0, Number(d.totalBonusTransferred ?? 0));
+
+    if (transferAmount > currentBonus) {
+      throw new Error('Nominal melebihi Bonus Jivlay Anda saat ini.');
+    }
+
+    const nextAvail = currentAvail + transferAmount;
+    const nextBonus = currentBonus - transferAmount;
+
+    tx.update(walletRef, {
+      availableBalance: nextAvail,
+      bonusBalance: nextBonus,
+      totalBonusTransferred: currentTransferred + transferAmount,
+      lastBonusActionId: actionId,
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.set(txRef, {
+      walletType: 'driver',
+      ownerId: driverUid,
+      txType: 'bonus_to_balance',
+      description: 'Pindahkan Bonus Jivlay ke Saldo',
+      amount: transferAmount,
+      status: 'completed',
+      createdAt: serverTimestamp(),
+    });
+
+    return {
+      ok: true,
+      newAvailableBalance: nextAvail,
+      newBonusBalance: nextBonus,
+    };
+  });
+}
+
+export async function requestDriverBonusWithdrawal(input: {
+  amount: number;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+}): Promise<{ ok: boolean; withdrawalId: string; newBonusBalance: number }> {
+  if (!db || !auth?.currentUser) {
+    throw new Error('Login Firebase diperlukan untuk menarik Bonus Jivlay.');
+  }
+  const withdrawAmount = Math.floor(Number(input.amount) || 0);
+  if (withdrawAmount < 10000) {
+    throw new Error('Minimal penarikan Bonus Jivlay ke rekening adalah Rp 10.000.');
+  }
+  const bankName = input.bankName.trim().slice(0, 80);
+  const bankAccountNumber = input.bankAccountNumber.replace(/\D/g, '').slice(0, 40);
+  const bankAccountHolder = input.bankAccountHolder.trim().slice(0, 100);
+  if (!bankName || bankAccountNumber.length < 4 || !bankAccountHolder) {
+    throw new Error('Data rekening bank belum lengkap di Profil Partner.');
+  }
+
+  const firestore = db;
+  const driverUid = auth.currentUser.uid;
+  const withdrawalId = `bwd_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const walletRef = doc(firestore, 'driver_wallets', driverUid);
+  const wdRef = doc(firestore, 'bonus_withdrawals', withdrawalId);
+  const txRef = doc(firestore, 'wallet_transactions', withdrawalId);
+
+  return runTransaction(firestore, async (tx) => {
+    const walletSnap = await tx.get(walletRef);
+    if (!walletSnap.exists()) {
+      throw new Error('Bonus Jivlay Anda belum tersedia.');
+    }
+    const d = walletSnap.data() as Record<string, unknown>;
+    const currentBonus = Math.max(0, Number(d.bonusBalance ?? 0));
+    const currentWithdrawn = Math.max(0, Number(d.totalBonusWithdrawn ?? 0));
+
+    if (withdrawAmount > currentBonus) {
+      throw new Error('Nominal penarikan melebihi Bonus Jivlay Anda saat ini.');
+    }
+
+    const nextBonus = currentBonus - withdrawAmount;
+
+    tx.update(walletRef, {
+      bonusBalance: nextBonus,
+      totalBonusWithdrawn: currentWithdrawn + withdrawAmount,
+      lastBonusWithdrawalId: withdrawalId,
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.set(wdRef, {
+      driverId: driverUid,
+      amount: withdrawAmount,
+      bankName,
+      bankAccountNumber,
+      bankAccountHolder,
+      source: 'bonus_jivlay',
+      status: 'processing',
+      createdAt: serverTimestamp(),
+    });
+
+    tx.set(txRef, {
+      walletType: 'driver',
+      ownerId: driverUid,
+      txType: 'bonus_withdrawal',
+      description: 'Tarik Bonus Jivlay ke Rekening',
+      amount: withdrawAmount,
+      bankName,
+      bankAccountNumber,
+      bankAccountHolder,
+      status: 'processing',
+      createdAt: serverTimestamp(),
+    });
+
+    return {
+      ok: true,
+      withdrawalId,
+      newBonusBalance: nextBonus,
+    };
+  });
+}
+
+export function subscribeDriverBonusWithdrawals(
+  driverUid: string,
+  onUpdate: (items: DriverWithdrawalRecord[]) => void
+): () => void {
+  if (!db || !driverUid) {
+    onUpdate([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'bonus_withdrawals'),
+    where('driverId', '==', driverUid),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: DriverWithdrawalRecord[] = snap.docs
+        .map((d) => {
+          const raw = d.data() as Record<string, unknown>;
+          const createdAtMs = toTimestampMs(raw.createdAt);
+          const rawStatus = String(raw.status || 'processing').toLowerCase();
+          const validStatus: DriverWithdrawalRecord['status'] =
+            rawStatus === 'completed' ||
+            rawStatus === 'failed' ||
+            rawStatus === 'processing' ||
+            rawStatus === 'pending' ||
+            rawStatus === 'approved' ||
+            rawStatus === 'paid' ||
+            rawStatus === 'rejected'
+              ? rawStatus
+              : 'processing';
+          return {
+            id: d.id,
+            driverId: String(raw.driverId || driverUid),
+            amount: Number(raw.amount ?? 0),
+            bankName: String(raw.bankName || '-'),
+            bankAccountNumber: String(raw.bankAccountNumber || '-'),
+            bankAccountHolder: String(raw.bankAccountHolder || '-'),
+            status: validStatus,
+            provider: 'Bonus Jivlay',
+            createdAtMs,
+            createdAtLabel: formatWithdrawalDateLabel(createdAtMs),
+          };
+        })
+        .sort((a, b) => b.createdAtMs - a.createdAtMs);
+      onUpdate(items);
+    },
+    () => onUpdate([])
   );
 }
 
