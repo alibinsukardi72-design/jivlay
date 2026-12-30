@@ -113,7 +113,7 @@ const FullScreenWallpaperPreview: React.FC<{
 
   const node = (
     <div
-      className="fixed inset-0 z-[90] w-full h-full overflow-hidden select-none"
+      className="fixed inset-0 z-[90] w-[100vw] h-[100dvh] overflow-hidden select-none"
       style={{ backgroundColor: baseColor }}
       role="dialog"
       aria-modal="true"
@@ -508,7 +508,12 @@ export const WallpaperPickerModal: React.FC<{
 
           <section className="space-y-2.5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {pickText(lang, 'Wallpaper Terang (7)', 'Light Wallpapers (7)', 'خلفيات فاتحة (7)')}
+              {pickText(
+                lang,
+                `Wallpaper Terang (${LIGHT_WALLPAPERS.length})`,
+                `Light Wallpapers (${LIGHT_WALLPAPERS.length})`,
+                `خلفيات فاتحة (${LIGHT_WALLPAPERS.length})`
+              )}
             </h3>
             <div className="grid grid-cols-3 gap-2.5">
               {LIGHT_WALLPAPERS.map((def) => (
@@ -524,7 +529,12 @@ export const WallpaperPickerModal: React.FC<{
 
           <section className="space-y-2.5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {pickText(lang, 'Wallpaper Gelap (7)', 'Dark Wallpapers (7)', 'خلفيات داكنة (7)')}
+              {pickText(
+                lang,
+                `Wallpaper Gelap (${DARK_WALLPAPERS.length})`,
+                `Dark Wallpapers (${DARK_WALLPAPERS.length})`,
+                `خلفيات داكنة (${DARK_WALLPAPERS.length})`
+              )}
             </h3>
             <div className="grid grid-cols-3 gap-2.5">
               {DARK_WALLPAPERS.map((def) => (

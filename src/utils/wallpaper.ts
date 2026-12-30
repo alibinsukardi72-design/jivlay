@@ -12,13 +12,19 @@ export type BuiltinWallpaperId =
   | 'wallpaper-terang-5'
   | 'wallpaper-terang-6'
   | 'wallpaper-terang-7'
+  | 'wallpaper-terang-8'
+  | 'wallpaper-terang-9'
+  | 'wallpaper-terang-10'
   | 'wallpaper-gelap-1'
   | 'wallpaper-gelap-2'
   | 'wallpaper-gelap-3'
   | 'wallpaper-gelap-4'
   | 'wallpaper-gelap-5'
   | 'wallpaper-gelap-6'
-  | 'wallpaper-gelap-7';
+  | 'wallpaper-gelap-7'
+  | 'wallpaper-gelap-8'
+  | 'wallpaper-gelap-9'
+  | 'wallpaper-gelap-10';
 
 export type WallpaperSelection =
   | { type: 'default' }
@@ -68,7 +74,7 @@ function makeEntry(
   };
 }
 
-// Exact 14 uploaded portrait WebP wallpapers (1152x2048), referenced directly 100% as originals.
+// Exact 20 uploaded portrait WebP wallpapers (1152x2048), referenced directly 100% as originals.
 export const BUILTIN_WALLPAPERS: WallpaperDef[] = [
   makeEntry('wallpaper-terang-1', 'light', 'Terang 1', 'IMG-20261229-WA0065_67ef300b.webp'),
   makeEntry('wallpaper-terang-2', 'light', 'Terang 2', 'IMG-20261229-WA0066_6e420a9f.webp'),
@@ -77,6 +83,9 @@ export const BUILTIN_WALLPAPERS: WallpaperDef[] = [
   makeEntry('wallpaper-terang-5', 'light', 'Terang 5', 'IMG-20261229-WA0069_20877e11.webp'),
   makeEntry('wallpaper-terang-6', 'light', 'Terang 6', 'IMG-20261229-WA0075_fa936c39.webp'),
   makeEntry('wallpaper-terang-7', 'light', 'Terang 7', 'IMG-20261229-WA0076_86ff376e.webp'),
+  makeEntry('wallpaper-terang-8', 'light', 'Terang 8', 'IMG-20261230-WA0109_1571c4aa.webp'),
+  makeEntry('wallpaper-terang-9', 'light', 'Terang 9', 'IMG-20261230-WA0110_c79ea3d2.webp'),
+  makeEntry('wallpaper-terang-10', 'light', 'Terang 10', 'IMG-20261230-WA0111_759378ae.webp'),
   makeEntry('wallpaper-gelap-1', 'dark', 'Gelap 1', 'IMG-20261229-WA0070_ca3b6998.webp'),
   makeEntry('wallpaper-gelap-2', 'dark', 'Gelap 2', 'IMG-20261229-WA0071_c7d6c665.webp'),
   makeEntry('wallpaper-gelap-3', 'dark', 'Gelap 3', 'IMG-20261229-WA0072_1bbd1fdd.webp'),
@@ -84,6 +93,9 @@ export const BUILTIN_WALLPAPERS: WallpaperDef[] = [
   makeEntry('wallpaper-gelap-5', 'dark', 'Gelap 5', 'IMG-20261229-WA0074_687db4aa.webp'),
   makeEntry('wallpaper-gelap-6', 'dark', 'Gelap 6', 'IMG-20261229-WA0077_84c87374.webp'),
   makeEntry('wallpaper-gelap-7', 'dark', 'Gelap 7', 'IMG-20261229-WA0078_21fa9ca4.webp'),
+  makeEntry('wallpaper-gelap-8', 'dark', 'Gelap 8', 'IMG-20261230-WA0106_46397331.webp'),
+  makeEntry('wallpaper-gelap-9', 'dark', 'Gelap 9', 'IMG-20261230-WA0107_8c41aa37.webp'),
+  makeEntry('wallpaper-gelap-10', 'dark', 'Gelap 10', 'IMG-20261230-WA0108_95f15495.webp'),
 ];
 
 export function getBuiltinWallpaper(id: BuiltinWallpaperId): WallpaperDef | undefined {
