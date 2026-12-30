@@ -233,6 +233,8 @@ export const INITIAL_SETTINGS: AppSettingsState = {
   notifPartnerOrderIncomingVibrate: true,
   notifPartnerOrderIncomingSilentOverride: true,
   notifPartnerOrderIncomingSoundStyle: 'suara_jivlay',
+  notifMobilitySoundId: 'jivlay',
+  notifSocialSoundId: 'jivlay',
   notifPartnerOrderCancelled: true,
   notifPartnerPassengerChat: true,
   notifPartnerPassengerCall: true,

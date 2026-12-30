@@ -65,6 +65,8 @@ export type AppScreenId =
   | 'settings-star-policy'
   | 'settings-developer-info';
 
+export type NotificationSoundId = 'jivlay' | 'notif_1' | 'notif_2' | 'notif_3';
+
 export type AppLanguage = 'id' | 'en' | 'ar';
 
 export type PrivacyAudience = 'everyone' | 'followers' | 'friends' | 'none';
@@ -306,6 +308,8 @@ export interface AppSettingsState {
   notifPartnerOrderIncomingVibrate: boolean;
   notifPartnerOrderIncomingSilentOverride: boolean;
   notifPartnerOrderIncomingSoundStyle: 'suara_jivlay';
+  notifMobilitySoundId: NotificationSoundId;
+  notifSocialSoundId: NotificationSoundId;
   notifPartnerOrderCancelled: boolean;
   notifPartnerPassengerChat: boolean;
   notifPartnerPassengerCall: boolean;

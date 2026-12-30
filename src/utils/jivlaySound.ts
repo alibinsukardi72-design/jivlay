@@ -1,45 +1,86 @@
+import { NotificationSoundId } from '../types/jivlay';
+
 export type JivlayVoiceGender = 'male' | 'female';
 
 export interface JivlaySoundPrefs {
   enabled: boolean;
   gender: JivlayVoiceGender;
+  soundId?: NotificationSoundId;
 }
 
 export const JIVLAY_NOTIFICATION_SOUND_URL = '/assets/aistudio/jivlaey__1__d00e5c73.mp3';
 
+export const NOTIFICATION_SOUND_OPTIONS: readonly {
+  id: NotificationSoundId;
+  label: string;
+  src: string;
+}[] = [
+  {
+    id: 'jivlay',
+    label: 'Notifikasi JIVLAY',
+    src: '/assets/aistudio/jivlaey__1__d00e5c73.mp3',
+  },
+  {
+    id: 'notif_1',
+    label: 'Suara Notifikasi 1',
+    src: '/assets/aistudio/universfield-new-notification-041-493473_96ab01a2.mp3',
+  },
+  {
+    id: 'notif_2',
+    label: 'Suara Notifikasi 2',
+    src: '/assets/aistudio/universfield-simple-notification-152054_eeba885a.mp3',
+  },
+  {
+    id: 'notif_3',
+    label: 'Suara Notifikasi 3',
+    src: '/assets/aistudio/universfield-new-notification-036-485897_1431ec6e.mp3',
+  },
+];
+
+export function getNotificationSoundUrl(soundId?: NotificationSoundId): string {
+  const match = NOTIFICATION_SOUND_OPTIONS.find((opt) => opt.id === soundId);
+  return match ? match.src : JIVLAY_NOTIFICATION_SOUND_URL;
+}
+
 const SOUND_PREFS_FALLBACK: JivlaySoundPrefs = {
   enabled: true,
   gender: 'male',
+  soundId: 'jivlay',
 };
 
-let cachedNotificationAudio: HTMLAudioElement | null = null;
+const cachedNotificationAudios = new Map<string, HTMLAudioElement>();
 let lastPlayAtMs = 0;
 
-function getNotificationAudio(): HTMLAudioElement | null {
+function getNotificationAudio(soundId?: NotificationSoundId): HTMLAudioElement | null {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
-  if (!cachedNotificationAudio) {
-    const audio = new Audio(JIVLAY_NOTIFICATION_SOUND_URL);
-    audio.preload = 'none';
+  const src = getNotificationSoundUrl(soundId);
+  let audio = cachedNotificationAudios.get(src);
+  if (!audio) {
+    audio = new Audio(src);
+    audio.preload = 'auto';
     audio.loop = false;
     audio.volume = 1;
     audio.playbackRate = 1;
-    cachedNotificationAudio = audio;
+    cachedNotificationAudios.set(src, audio);
   }
-  return cachedNotificationAudio;
+  return audio;
 }
 
 /**
- * Plays the original uploaded JIVLAY notification audio exactly once without altering its sound.
+ * Plays the selected original uploaded notification audio exactly once without altering its sound.
  * Respects the user's notification sound ON/OFF preference.
  */
-export function playJivlayNotificationSound(enabled = true): void {
+export function playJivlayNotificationSound(
+  enabled = true,
+  soundId: NotificationSoundId = 'jivlay'
+): void {
   if (!enabled || typeof window === 'undefined') return;
 
   // Prevent duplicate or overlapping playback for the same notification burst
   const now = Date.now();
   if (now - lastPlayAtMs < 1200) return;
 
-  const audio = getNotificationAudio();
+  const audio = getNotificationAudio(soundId);
   if (!audio) return;
 
   if (!audio.paused && !audio.ended) return;
@@ -53,7 +94,7 @@ export function playJivlayNotificationSound(enabled = true): void {
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        // Ignore browser autoplay restrictions silently (never trigger synthetic beep)
+        // Ignore browser autoplay restrictions silently
       });
     }
   } catch {
@@ -62,16 +103,17 @@ export function playJivlayNotificationSound(enabled = true): void {
 }
 
 /**
- * Plays the JIVLAY notification sound alert when explicitly invoked.
+ * Plays the selected notification sound alert when explicitly invoked.
  */
 export function playJivlayVoiceAlert(prefs: JivlaySoundPrefs = SOUND_PREFS_FALLBACK): void {
-  playJivlayNotificationSound(prefs.enabled);
+  playJivlayNotificationSound(prefs.enabled, prefs.soundId ?? 'jivlay');
 }
 
 export interface OrderIncomingAlertOptions {
   soundEnabled: boolean;
   vibrateEnabled: boolean;
   allowInSilentMode: boolean;
+  soundId?: NotificationSoundId;
 }
 
 let orderAlertInterval: number | null = null;
@@ -90,10 +132,20 @@ function applyPlaybackAudioSession(allowInSilentMode: boolean): void {
   }
 }
 
-function playSingleJivlayOrderSound(): void {
+function playSingleJivlayOrderSound(soundId: NotificationSoundId = 'jivlay'): void {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
-  if (!orderAlertLoopAudio) {
-    orderAlertLoopAudio = new Audio(JIVLAY_NOTIFICATION_SOUND_URL);
+  const src = getNotificationSoundUrl(soundId);
+  if (!orderAlertLoopAudio || orderAlertLoopAudio.dataset.soundSrc !== src) {
+    if (orderAlertLoopAudio) {
+      try {
+        orderAlertLoopAudio.pause();
+        orderAlertLoopAudio.currentTime = 0;
+      } catch {
+        // Ignore
+      }
+    }
+    orderAlertLoopAudio = new Audio(src);
+    orderAlertLoopAudio.dataset.soundSrc = src;
     orderAlertLoopAudio.preload = 'auto';
     orderAlertLoopAudio.volume = 1;
   }
@@ -116,25 +168,28 @@ function triggerOrderVibrationPulse(): void {
 }
 
 /**
- * Plays the JIVLAY notification sound and optionally vibrates once immediately.
- * When caller triggers navigator.vibrate directly inside a click handler, pass vibrate=false
- * so stopIncomingOrderAlertLoop does not cancel that vibration.
+ * Plays the selected notification sound immediately and optionally vibrates once.
+ * When caller triggers navigator.vibrate directly inside a click handler, pass vibrate=false.
  */
-export function playJivlayOrderOnce(allowInSilentMode = true, vibrate = true): void {
+export function playJivlayOrderOnce(
+  allowInSilentMode = true,
+  vibrate = true,
+  soundId: NotificationSoundId = 'jivlay'
+): void {
   if (typeof window === 'undefined') return;
   if (orderAlertInterval !== null) {
     window.clearInterval(orderAlertInterval);
     orderAlertInterval = null;
   }
   applyPlaybackAudioSession(allowInSilentMode);
-  playSingleJivlayOrderSound();
+  playSingleJivlayOrderSound(soundId);
   if (vibrate) {
     triggerOrderVibrationPulse();
   }
 }
 
 /**
- * Stops any active repeating incoming order JIVLAY sound and vibration immediately.
+ * Stops any active repeating incoming order sound and vibration immediately.
  */
 export function stopIncomingOrderAlertLoop(): void {
   if (typeof window !== 'undefined' && orderAlertInterval !== null) {
@@ -159,7 +214,7 @@ export function stopIncomingOrderAlertLoop(): void {
 }
 
 /**
- * Starts repeating JIVLAY voice alert + vibration for incoming Mobility orders
+ * Starts repeating selected Mobility notification sound + vibration for incoming orders
  * until the partner accepts or declines the order.
  */
 export function startIncomingOrderAlertLoop(opts: OrderIncomingAlertOptions): void {
@@ -168,9 +223,10 @@ export function startIncomingOrderAlertLoop(opts: OrderIncomingAlertOptions): vo
   if (!opts.soundEnabled && !opts.vibrateEnabled) return;
 
   applyPlaybackAudioSession(opts.allowInSilentMode);
+  const chosenSoundId = opts.soundId ?? 'jivlay';
 
   const runTick = () => {
-    if (opts.soundEnabled) playSingleJivlayOrderSound();
+    if (opts.soundEnabled) playSingleJivlayOrderSound(chosenSoundId);
     if (opts.vibrateEnabled) triggerOrderVibrationPulse();
   };
 
@@ -188,21 +244,23 @@ export async function showJivlaySystemNotification(
   body: string,
   prefs: JivlaySoundPrefs & { playSound?: boolean } = SOUND_PREFS_FALLBACK
 ): Promise<void> {
+  const chosenSoundId = prefs.soundId ?? 'jivlay';
   const shouldPlaySound = Boolean(prefs.playSound) && prefs.enabled;
   if (shouldPlaySound) {
-    playJivlayNotificationSound(true);
+    playJivlayNotificationSound(true, chosenSoundId);
   }
 
   if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
   if (Notification.permission !== 'granted') return;
 
+  const soundUrl = getNotificationSoundUrl(chosenSoundId);
   const options: NotificationOptions & { sound?: string } = {
     body,
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
     tag: `jivlay-${Date.now()}`,
     silent: !shouldPlaySound,
-    ...(shouldPlaySound ? { sound: JIVLAY_NOTIFICATION_SOUND_URL } : {}),
+    ...(shouldPlaySound ? { sound: soundUrl } : {}),
   };
 
   try {

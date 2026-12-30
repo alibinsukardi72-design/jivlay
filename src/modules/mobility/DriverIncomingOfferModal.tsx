@@ -33,6 +33,7 @@ export const DriverIncomingOfferModal: React.FC = () => {
       soundEnabled: true,
       vibrateEnabled: true,
       allowInSilentMode: settings.notifPartnerOrderIncomingSilentOverride,
+      soundId: settings.notifMobilitySoundId,
     });
     return () => {
       stopIncomingOrderAlertLoop();
@@ -42,6 +43,7 @@ export const DriverIncomingOfferModal: React.FC = () => {
     orderId,
     settings.notifPartnerOrderIncoming,
     settings.notifPartnerOrderIncomingSilentOverride,
+    settings.notifMobilitySoundId,
   ]);
 
   if (!incomingOrderOffer || !driverProfile.isOnline) {

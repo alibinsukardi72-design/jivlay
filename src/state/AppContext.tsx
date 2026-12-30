@@ -962,6 +962,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     loadPersistedSettings('user-me')
   );
   const notifSoundEnabledRef = useRef<boolean>(settings.notifVoiceEnabled);
+  const mobilitySoundIdRef = useRef(settings.notifMobilitySoundId);
+  const socialSoundIdRef = useRef(settings.notifSocialSoundId);
   const playedNotifIdsRef = useRef<Set<string>>(new Set());
   const seenDriverOrderIdsRef = useRef<Set<string>>(
     new Set((persistedDriver?.driverOrders ?? []).map((o) => o.id))
@@ -970,6 +972,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     notifSoundEnabledRef.current = settings.notifVoiceEnabled;
   }, [settings.notifVoiceEnabled]);
+  useEffect(() => {
+    mobilitySoundIdRef.current = settings.notifMobilitySoundId;
+  }, [settings.notifMobilitySoundId]);
+  useEffect(() => {
+    socialSoundIdRef.current = settings.notifSocialSoundId;
+  }, [settings.notifSocialSoundId]);
   useEffect(() => {
     driverOnlineAlertReadyRef.current =
       driverProfile.verificationStatus === 'approved' &&
@@ -1588,7 +1596,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const freshIds = newlyAddedIds.filter((id) => !playedNotifIdsRef.current.has(id));
       newlyAddedIds.forEach((id) => playedNotifIdsRef.current.add(id));
       if (freshIds.length > 0 && notifSoundEnabledRef.current) {
-        playJivlayNotificationSound(true);
+        const freshSet = new Set(freshIds);
+        const hasMobility = remoteNotifs.some(
+          (n) => freshSet.has(n.id) && n.category === 'mobility'
+        );
+        playJivlayNotificationSound(
+          true,
+          hasMobility ? mobilitySoundIdRef.current : socialSoundIdRef.current
+        );
       }
       setFirestoreNotifications(remoteNotifs);
     });
@@ -1663,7 +1678,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         driverOnlineAlertReadyRef.current &&
         notifSoundEnabledRef.current
       ) {
-        playJivlayNotificationSound(true);
+        playJivlayNotificationSound(true, mobilitySoundIdRef.current);
       }
       if (remoteTrips.length === 0) return;
       setDriverOrders((prev) => {
@@ -3395,7 +3410,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       void showJivlaySystemNotification(
         'Order Baru Masuk',
         `${payload.vehicleLabel}: ${payload.pickup} ke ${payload.destination}`,
-        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+        {
+          enabled: settings.notifVoiceEnabled,
+          gender: settings.notifVoiceGender,
+          soundId: settings.notifMobilitySoundId,
+          playSound: true,
+        }
       );
       logActivity(`Memesan ${payload.vehicleLabel}`, 'Perjalanan');
       return booking;
@@ -3412,6 +3432,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logActivity,
       platformMode,
       pricingConfig.commissionPercent,
+      settings.notifMobilitySoundId,
       settings.notifVoiceEnabled,
       settings.notifVoiceGender,
       userRole,
@@ -4501,7 +4522,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       void showJivlaySystemNotification(
         'Partner Anda OTW',
         `${driverProfile.fullName} sedang menuju titik penjemputan Anda.`,
-        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+        {
+          enabled: settings.notifVoiceEnabled,
+          gender: settings.notifVoiceGender,
+          soundId: settings.notifMobilitySoundId,
+          playSound: true,
+        }
       );
       logActivity(`Menerima pesanan ${target.serviceType} (${target.customerName})`, 'Partner Mobility');
       showToast('Partner Anda OTW · Peta penjemputan terbuka.');
@@ -4519,6 +4545,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       driverProfile.verificationStatus,
       firebaseUid,
       logActivity,
+      settings.notifMobilitySoundId,
       settings.notifVoiceEnabled,
       settings.notifVoiceGender,
       showToast,
@@ -4612,7 +4639,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       void showJivlaySystemNotification(
         'Partner Anda sudah sampai',
         `${driverProfile.fullName} sudah menunggu di titik jemput Anda.`,
-        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+        {
+          enabled: settings.notifVoiceEnabled,
+          gender: settings.notifVoiceGender,
+          soundId: settings.notifMobilitySoundId,
+          playSound: true,
+        }
       );
       showToast('Partner Anda sudah sampai di lokasi penjemputan');
     },
@@ -4620,6 +4652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       driverOrders,
       driverProfile.fullName,
       driverProfile.id,
+      settings.notifMobilitySoundId,
       settings.notifVoiceEnabled,
       settings.notifVoiceGender,
       showToast,
@@ -4809,7 +4842,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       void showJivlaySystemNotification(
         'Perjalanan selesai',
         `Masuk Saldo Rp ${settledDriverNet.toLocaleString('id-ID')} · Komisi ${pctLabel}% (-Rp ${settledCommissionAmount.toLocaleString('id-ID')}) · Bonus Jivlay ${settledBonusPercent}% (+Rp ${settledBonusAmount.toLocaleString('id-ID')}).`,
-        { enabled: settings.notifVoiceEnabled, gender: settings.notifVoiceGender }
+        {
+          enabled: settings.notifVoiceEnabled,
+          gender: settings.notifVoiceGender,
+          soundId: settings.notifMobilitySoundId,
+          playSound: true,
+        }
       );
       setNotifications((prev) => [
         {
@@ -4844,6 +4882,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       firebaseUid,
       logActivity,
       navigate,
+      settings.notifMobilitySoundId,
       settings.notifVoiceEnabled,
       settings.notifVoiceGender,
       showToast,

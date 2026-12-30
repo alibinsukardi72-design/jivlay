@@ -71,6 +71,7 @@ import {
 import { getCurrentUserAdminRole } from '../../services/firebaseService';
 import { AppLanguage, AppScreenId, PrivacyAudience } from '../../types/jivlay';
 import {
+  NOTIFICATION_SOUND_OPTIONS,
   playJivlayOrderOnce,
   stopIncomingOrderAlertLoop,
 } from '../../utils/jivlaySound';
@@ -2044,28 +2045,52 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                       if (!v) stopIncomingOrderAlertLoop();
                     }}
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-                        try {
-                          navigator.vibrate([300, 100, 300, 100, 300]);
-                        } catch {
-                          // Ignore vibration unsupported/blocked
-                        }
-                      }
-                      playJivlayOrderOnce(settings.notifPartnerOrderIncomingSilentOverride, false);
-                    }}
-                    className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 border-t border-white/[0.06] hover:bg-white/[0.04] active:bg-white/[0.08] text-left transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Volume2 className="w-4 h-4 text-emerald-300 shrink-0" />
-                      <span className="text-sm font-semibold text-white">
-                        Notifikasi JIVLAY
-                      </span>
-                    </div>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
-                  </button>
+                  <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
+                    {NOTIFICATION_SOUND_OPTIONS.map((opt) => {
+                      const active = settings.notifMobilitySoundId === opt.id;
+                      return (
+                        <button
+                          key={`mob-sound-${opt.id}`}
+                          type="button"
+                          onClick={() => {
+                            if (
+                              typeof navigator !== 'undefined' &&
+                              typeof navigator.vibrate === 'function'
+                            ) {
+                              try {
+                                navigator.vibrate([300, 100, 300, 100, 300]);
+                              } catch {
+                                // Ignore vibration unsupported/blocked
+                              }
+                            }
+                            updateSettings({ notifMobilitySoundId: opt.id });
+                            playJivlayOrderOnce(
+                              settings.notifPartnerOrderIncomingSilentOverride,
+                              false,
+                              opt.id
+                            );
+                          }}
+                          className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.04] active:bg-white/[0.08] text-left transition-colors"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Volume2
+                              className={`w-4 h-4 shrink-0 ${
+                                active ? 'text-emerald-300' : 'text-slate-400'
+                              }`}
+                            />
+                            <span
+                              className={`text-sm font-medium ${
+                                active ? 'text-white font-semibold' : 'text-slate-300'
+                              }`}
+                            >
+                              {opt.label}
+                            </span>
+                          </div>
+                          {active && <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <ToggleRow
@@ -2255,9 +2280,59 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                     }
                   }
                   updateSettings({ notifVoiceEnabled: v });
-                  if (v) playJivlayOrderOnce(settings.notifPartnerOrderIncomingSilentOverride, false);
+                  if (v) {
+                    playJivlayOrderOnce(
+                      settings.notifPartnerOrderIncomingSilentOverride,
+                      false,
+                      settings.notifSocialSoundId
+                    );
+                  }
                 }}
               />
+              {NOTIFICATION_SOUND_OPTIONS.map((opt) => {
+                const active = settings.notifSocialSoundId === opt.id;
+                return (
+                  <button
+                    key={`soc-sound-${opt.id}`}
+                    type="button"
+                    onClick={() => {
+                      if (
+                        typeof navigator !== 'undefined' &&
+                        typeof navigator.vibrate === 'function'
+                      ) {
+                        try {
+                          navigator.vibrate([300, 100, 300, 100, 300]);
+                        } catch {
+                          // Ignore vibration unsupported/blocked
+                        }
+                      }
+                      updateSettings({ notifSocialSoundId: opt.id });
+                      playJivlayOrderOnce(
+                        settings.notifPartnerOrderIncomingSilentOverride,
+                        false,
+                        opt.id
+                      );
+                    }}
+                    className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.04] active:bg-white/[0.08] text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Volume2
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? 'text-cyan-300' : 'text-slate-400'
+                        }`}
+                      />
+                      <span
+                        className={`text-sm font-medium ${
+                          active ? 'text-white font-semibold' : 'text-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </span>
+                    </div>
+                    {active && <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0" />}
+                  </button>
+                );
+              })}
             </section>
 
             <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
