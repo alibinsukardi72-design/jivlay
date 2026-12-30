@@ -109,21 +109,28 @@ function playSingleJivlayOrderSound(): void {
 function triggerOrderVibrationPulse(): void {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
   try {
-    navigator.vibrate([450, 180, 450, 180, 600]);
+    navigator.vibrate([300, 100, 300, 100, 300]);
   } catch {
     // Ignore vibration unsupported/blocked
   }
 }
 
 /**
- * Plays the JIVLAY notification sound and vibrates once immediately on row click.
+ * Plays the JIVLAY notification sound and optionally vibrates once immediately.
+ * When caller triggers navigator.vibrate directly inside a click handler, pass vibrate=false
+ * so stopIncomingOrderAlertLoop does not cancel that vibration.
  */
-export function playJivlayOrderOnce(allowInSilentMode = true): void {
+export function playJivlayOrderOnce(allowInSilentMode = true, vibrate = true): void {
   if (typeof window === 'undefined') return;
-  stopIncomingOrderAlertLoop();
+  if (orderAlertInterval !== null) {
+    window.clearInterval(orderAlertInterval);
+    orderAlertInterval = null;
+  }
   applyPlaybackAudioSession(allowInSilentMode);
   playSingleJivlayOrderSound();
-  triggerOrderVibrationPulse();
+  if (vibrate) {
+    triggerOrderVibrationPulse();
+  }
 }
 
 /**

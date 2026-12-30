@@ -72,7 +72,6 @@ import { getCurrentUserAdminRole } from '../../services/firebaseService';
 import { AppLanguage, AppScreenId, PrivacyAudience } from '../../types/jivlay';
 import {
   playJivlayOrderOnce,
-  playJivlayVoiceAlert,
   stopIncomingOrderAlertLoop,
 } from '../../utils/jivlaySound';
 import { ThemeMode, useThemeMode } from '../../utils/theme';
@@ -2047,9 +2046,16 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   />
                   <button
                     type="button"
-                    onClick={() =>
-                      playJivlayOrderOnce(settings.notifPartnerOrderIncomingSilentOverride)
-                    }
+                    onClick={() => {
+                      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                        try {
+                          navigator.vibrate([300, 100, 300, 100, 300]);
+                        } catch {
+                          // Ignore vibration unsupported/blocked
+                        }
+                      }
+                      playJivlayOrderOnce(settings.notifPartnerOrderIncomingSilentOverride, false);
+                    }}
                     className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 border-t border-white/[0.06] hover:bg-white/[0.04] active:bg-white/[0.08] text-left transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -2236,80 +2242,22 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               </h2>
             </div>
 
-            <section className="px-4 py-4 space-y-3 border-b border-white/[0.12]">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white leading-snug">
-                    {pickText(lang, 'Suara Notifikasi JIVLAY', 'JIVLAY Voice Alert', 'صوت إشعار JIVLAY')}
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    {pickText(
-                      lang,
-                      'Panggilan singkat satu kata "JIVLAY" tanpa musik saat ada pesanan atau pembaruan penting.',
-                      'Short single-word "JIVLAY" voice alert with no music for orders and important updates.',
-                      'تنبيه صوتي قصير بكلمة "JIVLAY" بدون موسيقى للطلبات والتحديثات المهمة.'
-                    )}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={settings.notifVoiceEnabled}
-                  onClick={() => updateSettings({ notifVoiceEnabled: !settings.notifVoiceEnabled })}
-                  className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${
-                    settings.notifVoiceEnabled ? 'bg-cyan-600' : 'bg-white/15'
-                  }`}
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-white transition-transform ${
-                      settings.notifVoiceEnabled ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {settings.notifVoiceEnabled && (
-                <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
-                  <div className="divide-y divide-white/[0.08]">
-                    <button
-                      type="button"
-                      onClick={() => updateSettings({ notifVoiceGender: 'male' })}
-                      className="w-full min-h-[42px] px-1 flex items-center justify-between text-xs font-semibold"
-                    >
-                      <span className={settings.notifVoiceGender === 'male' ? 'text-cyan-300' : 'text-slate-300'}>
-                        {pickText(lang, 'Suara Laki-laki Sopan', 'Polite Male Voice', 'صوت رجالي مهذب')}
-                      </span>
-                      {settings.notifVoiceGender === 'male' && (
-                        <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSettings({ notifVoiceGender: 'female' })}
-                      className="w-full min-h-[42px] px-1 flex items-center justify-between text-xs font-semibold"
-                    >
-                      <span className={settings.notifVoiceGender === 'female' ? 'text-pink-300' : 'text-slate-300'}>
-                        {pickText(lang, 'Suara Perempuan Ramah', 'Friendly Female Voice', 'صوت نسائي لطيف')}
-                      </span>
-                      {settings.notifVoiceGender === 'female' && (
-                        <CheckCircle2 className="w-4 h-4 text-pink-300 shrink-0" />
-                      )}
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      playJivlayVoiceAlert({
-                        enabled: true,
-                        gender: settings.notifVoiceGender,
-                      })
+            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
+              <ToggleRow
+                label="Notifikasi JIVLAY"
+                value={settings.notifVoiceEnabled}
+                onChange={(v) => {
+                  if (v && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                    try {
+                      navigator.vibrate([300, 100, 300, 100, 300]);
+                    } catch {
+                      // Ignore vibration unsupported/blocked
                     }
-                    className="w-full min-h-[40px] rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-cyan-200"
-                  >
-                    {pickText(lang, 'Dengarkan Contoh Suara "JIVLAY"', 'Test "JIVLAY" Voice Alert', 'اختبار صوت "JIVLAY"')}
-                  </button>
-                </div>
-              )}
+                  }
+                  updateSettings({ notifVoiceEnabled: v });
+                  if (v) playJivlayOrderOnce(settings.notifPartnerOrderIncomingSilentOverride, false);
+                }}
+              />
             </section>
 
             <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
