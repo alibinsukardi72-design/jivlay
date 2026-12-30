@@ -46,23 +46,58 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data;
     }
 
+    function isSecurityLocked() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admin_security_locks/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admin_security_locks/$(request.auth.uid)).data.locked == true;
+    }
+
     function isActiveAdmin() {
-      return isBootstrappedSuperAdmin() || (
-        isVerifiedUser() &&
-        adminDocExists() &&
-        adminDoc().status == 'active' &&
-        (!('adminRole' in request.auth.token) || request.auth.token.adminRole == adminDoc().role)
+      return !isSecurityLocked() && (
+        isBootstrappedSuperAdmin() || (
+          isVerifiedUser() &&
+          adminDocExists() &&
+          adminDoc().status == 'active' &&
+          (!('adminRole' in request.auth.token) || request.auth.token.adminRole == adminDoc().role)
+        )
       );
     }
 
     function hasRole(allowedRoles) {
-      return isBootstrappedSuperAdmin() || (
-        isActiveAdmin() && adminDoc().role in allowedRoles
+      return !isSecurityLocked() && (
+        isBootstrappedSuperAdmin() || (
+          isActiveAdmin() && adminDoc().role in allowedRoles
+        )
       );
     }
 
     function isSuperAdmin() {
       return hasRole(['super_admin']);
+    }
+
+    function isValidWhitelistAccount(data) {
+      return data.keys().hasAll([
+          'bankName', 'accountNumber', 'accountHolder',
+          'active', 'otpVerified', 'otpApprovalId', 'updatedAt'
+        ]) &&
+        data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 80 &&
+        data.accountNumber is string && data.accountNumber.matches('^[0-9]{4,40}$') &&
+        data.accountHolder is string && data.accountHolder.size() >= 2 && data.accountHolder.size() <= 100 &&
+        data.active is bool &&
+        data.otpVerified == true &&
+        data.otpApprovalId is string && data.otpApprovalId.size() >= 12 && data.otpApprovalId.size() <= 128 &&
+        data.updatedAt == request.time;
+    }
+
+    function isWhitelistedWithdrawalTx(txData) {
+      return txData.type == 'platform_withdrawal' &&
+        txData.whitelistId is string &&
+        isValidId(txData.whitelistId) &&
+        exists(/databases/$(database)/documents/withdrawal_whitelist/$(txData.whitelistId)) &&
+        get(/databases/$(database)/documents/withdrawal_whitelist/$(txData.whitelistId)).data.active == true &&
+        get(/databases/$(database)/documents/withdrawal_whitelist/$(txData.whitelistId)).data.bankName == txData.bankName &&
+        get(/databases/$(database)/documents/withdrawal_whitelist/$(txData.whitelistId)).data.accountNumber == txData.bankAccountNumber &&
+        get(/databases/$(database)/documents/withdrawal_whitelist/$(txData.whitelistId)).data.accountHolder == txData.bankAccountHolder;
     }
 
     function isBlockedOrModeratorAdminDoc() {
@@ -962,7 +997,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time
         ) ||
         (
-          hasRole(['super_admin', 'finance_admin']) &&
+          isSuperAdmin() &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'balance', 'availableBalance', 'totalOutflow',
             'totalPlatformWithdrawn', 'lastWithdrawalId', 'lastWithdrawalAmount', 'updatedAt'
@@ -971,6 +1006,9 @@ service cloud.firestore {
           incoming().lastWithdrawalAmount > 0 &&
           incoming().lastWithdrawalId is string &&
           isValidId(incoming().lastWithdrawalId) &&
+          existsAfter(/databases/$(database)/documents/platform_wallet_transactions/$(incoming().lastWithdrawalId)) &&
+          getAfter(/databases/$(database)/documents/platform_wallet_transactions/$(incoming().lastWithdrawalId)).data.amount == incoming().lastWithdrawalAmount &&
+          isWhitelistedWithdrawalTx(getAfter(/databases/$(database)/documents/platform_wallet_transactions/$(incoming().lastWithdrawalId)).data) &&
           incoming().availableBalance is number &&
           incoming().availableBalance >= 0 &&
           incoming().availableBalance == existing().get('availableBalance', 0) - incoming().lastWithdrawalAmount &&
@@ -1001,15 +1039,16 @@ service cloud.firestore {
           incoming().createdAt == request.time
         ) ||
         (
-          hasRole(['super_admin', 'finance_admin']) &&
+          isSuperAdmin() &&
           incoming().type == 'platform_withdrawal' &&
           incoming().amount is number &&
           incoming().amount > 0 &&
           incoming().status == 'completed' &&
           incoming().source == 'platform_wallet:main' &&
-          incoming().bankName is string && incoming().bankName.size() >= 1 && incoming().bankName.size() <= 80 &&
-          incoming().bankAccountNumber is string && incoming().bankAccountNumber.size() >= 3 && incoming().bankAccountNumber.size() <= 40 &&
-          incoming().bankAccountHolder is string && incoming().bankAccountHolder.size() >= 1 && incoming().bankAccountHolder.size() <= 100 &&
+          incoming().bankName is string && incoming().bankName.size() >= 2 && incoming().bankName.size() <= 80 &&
+          incoming().bankAccountNumber is string && incoming().bankAccountNumber.matches('^[0-9]{4,40}$') &&
+          incoming().bankAccountHolder is string && incoming().bankAccountHolder.size() >= 2 && incoming().bankAccountHolder.size() <= 100 &&
+          isWhitelistedWithdrawalTx(incoming()) &&
           incoming().actorUid == request.auth.uid &&
           incoming().createdAt == request.time
         )
@@ -1296,6 +1335,26 @@ service cloud.firestore {
       allow get, list: if isSuperAdmin() || hasRole(['finance_admin']);
       allow create: if isValidId(logId) && isActiveAdmin() && isValidAuditLog(incoming());
       allow update, delete: if false;
+    }
+
+    // Super Admin ONLY: Withdrawal Bank Account Whitelist (OTP-verified writes; strictly invisible to moderators & others)
+    match /withdrawal_whitelist/{accountId} {
+      allow get, list: if isSuperAdmin();
+      allow create, update: if isValidId(accountId) && isSuperAdmin() && isValidWhitelistAccount(incoming());
+      allow delete: if isValidId(accountId) && isSuperAdmin();
+    }
+
+    // Automatic Security Lockouts (triggered by out-of-whitelist withdrawal attempts)
+    match /admin_security_locks/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update: if isValidId(uid) && isSignedIn() &&
+        (isOwner(uid) || isSuperAdmin()) &&
+        incoming().uid == uid &&
+        incoming().locked == true &&
+        incoming().reason is string && incoming().reason.size() >= 3 && incoming().reason.size() <= 500 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /pricing_settings/{settingId} {

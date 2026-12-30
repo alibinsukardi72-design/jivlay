@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Landmark, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Landmark, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
 import { addDoc, collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import {
   EmptyCollectionState,
@@ -10,21 +10,38 @@ import {
   formatRupiah,
   formatTimestamp,
 } from '../components/AdminUI';
+import { WithdrawalWhitelistPanel } from '../components/WithdrawalWhitelistPanel';
 import { buildFirestoreErrorInfo, db, OperationType } from '../config/firebase';
 import { fetchCollectionSafe, fetchDocSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions, generateIdempotencyKey } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
-import { PlatformWalletDoc, PlatformWalletTxDoc } from '../types/admin';
+import {
+  PlatformWalletDoc,
+  PlatformWalletTxDoc,
+  WithdrawalWhitelistDoc,
+} from '../types/admin';
 
 export const PlatformWalletPage: React.FC = () => {
-  const { canAccessModule, firebaseUser, showToast } = useAdminAuth();
+  const {
+    adminProfile,
+    customClaimRole,
+    canAccessModule,
+    firebaseUser,
+    forceLockCurrentSession,
+    showToast,
+  } = useAdminAuth();
   const allowed = canAccessModule('platform_wallet');
+  const effectiveRole = customClaimRole || adminProfile?.role;
+  const isSuperAdmin = effectiveRole === 'super_admin' && adminProfile?.status === 'active';
 
   const [loading, setLoading] = useState(true);
   const [wallet, setWallet] = useState<PlatformWalletDoc | null>(null);
   const [txs, setTxs] = useState<PlatformWalletTxDoc[]>([]);
+  const [whitelistAccounts, setWhitelistAccounts] = useState<WithdrawalWhitelistDoc[]>([]);
+  const [whitelistLoading, setWhitelistLoading] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [selectedWhitelistId, setSelectedWhitelistId] = useState('');
 
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawBankName, setWithdrawBankName] = useState('');
@@ -35,6 +52,19 @@ export const PlatformWalletPage: React.FC = () => {
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expenseDesc, setExpenseDesc] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const loadWhitelist = useCallback(async () => {
+    if (!isSuperAdmin) {
+      setWhitelistAccounts([]);
+      return;
+    }
+    setWhitelistLoading(true);
+    const wlRes = await fetchCollectionSafe<WithdrawalWhitelistDoc>('withdrawal_whitelist', {
+      maxLimit: 200,
+    });
+    setWhitelistAccounts(wlRes.items.filter((a) => a.active !== false));
+    setWhitelistLoading(false);
+  }, [isSuperAdmin]);
 
   const loadWallet = useCallback(async () => {
     if (!allowed) return;
@@ -50,7 +80,10 @@ export const PlatformWalletPage: React.FC = () => {
     setWallet(walletRes.data);
     setTxs(txRes.items);
     setLoading(false);
-  }, [allowed]);
+    if (isSuperAdmin) {
+      await loadWhitelist();
+    }
+  }, [allowed, isSuperAdmin, loadWhitelist]);
 
   useEffect(() => {
     void loadWallet();
@@ -80,11 +113,26 @@ export const PlatformWalletPage: React.FC = () => {
     }
   };
 
+  const handleSelectWhitelist = (id: string) => {
+    setSelectedWhitelistId(id);
+    const found = whitelistAccounts.find((a) => a.id === id);
+    if (found) {
+      setWithdrawBankName(found.bankName || '');
+      setWithdrawAccountNumber(found.accountNumber || '');
+      setWithdrawAccountHolder(found.accountHolder || '');
+    }
+  };
+
   const handlePlatformWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) {
+      showToast('Hanya Super Admin yang dapat melakukan penarikan saldo platform.');
+      return;
+    }
+
     const amount = Number(withdrawAmount);
     const bankName = withdrawBankName.trim();
-    const bankAccountNumber = withdrawAccountNumber.trim();
+    const bankAccountNumber = withdrawAccountNumber.replace(/\D/g, '').trim();
     const bankAccountHolder = withdrawAccountHolder.trim();
     const available = Number(wallet?.availableBalance ?? 0);
 
@@ -105,10 +153,60 @@ export const PlatformWalletPage: React.FC = () => {
       return;
     }
 
-    const txId = `pwd_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const firestore = db;
     setSubmitting(true);
     try {
+      // MANDATORY BACKEND CHECK: Verify account is in whitelist BEFORE touching balance.
+      // Any out-of-whitelist attempt is rejected, permanently logged, and locks the account immediately.
+      const idToken = await firebaseUser.getIdToken();
+      const verifyRes = await fetch('/api/admin/withdrawal/verify-and-log', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          bankName,
+          accountNumber: bankAccountNumber,
+          accountHolder: bankAccountHolder,
+          amount,
+          reason: withdrawReason.trim(),
+        }),
+      });
+      const verifyData = (await verifyRes.json()) as {
+        ok?: boolean;
+        whitelisted?: boolean;
+        whitelistId?: string;
+        locked?: boolean;
+        message?: string;
+        account?: {
+          bankName: string;
+          accountNumber: string;
+          accountHolder: string;
+        };
+      };
+
+      if (verifyData.locked || verifyRes.status === 403 || !verifyData.whitelisted) {
+        const msg =
+          verifyData.message ||
+          'TRANSAKSI DITOLAK: Rekening di luar whitelist. Akun dikunci otomatis dan dicatat permanen di Audit Log.';
+        showToast(msg);
+        await forceLockCurrentSession(msg);
+        return;
+      }
+
+      if (!verifyRes.ok || !verifyData.ok || !verifyData.whitelistId || !verifyData.account) {
+        showToast(verifyData.message || 'Gagal memverifikasi whitelist rekening.');
+        return;
+      }
+
+      const matchedId = verifyData.whitelistId;
+      const matchedBank = verifyData.account.bankName;
+      const matchedNumber = verifyData.account.accountNumber;
+      const matchedHolder = verifyData.account.accountHolder;
+
+      const txId = `pwd_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const firestore = db;
+
       await runTransaction(firestore, async (tx) => {
         const walletRef = doc(firestore, 'platform_wallets', 'main');
         const ledgerRef = doc(firestore, 'platform_wallet_transactions', txId);
@@ -139,13 +237,14 @@ export const PlatformWalletPage: React.FC = () => {
 
         tx.set(ledgerRef, {
           txId,
+          whitelistId: matchedId,
           type: 'platform_withdrawal',
-          description: 'Penarikan Platform',
+          description: 'Penarikan Platform (Whitelist Verified)',
           source: 'platform_wallet:main',
-          destination: `${bankName} · ${bankAccountNumber} (${bankAccountHolder})`.slice(0, 220),
-          bankName: bankName.slice(0, 80),
-          bankAccountNumber: bankAccountNumber.slice(0, 40),
-          bankAccountHolder: bankAccountHolder.slice(0, 100),
+          destination: `${matchedBank} · ${matchedNumber} (${matchedHolder})`.slice(0, 220),
+          bankName: matchedBank.slice(0, 80),
+          bankAccountNumber: matchedNumber.slice(0, 40),
+          bankAccountHolder: matchedHolder.slice(0, 100),
           amount,
           orderRef: txId,
           status: 'completed',
@@ -163,8 +262,18 @@ export const PlatformWalletPage: React.FC = () => {
         targetCollection: 'platform_wallets',
         targetId: 'main',
         oldValue: { availableBalance: available },
-        newValue: { availableBalance: available - amount, withdrawnAmount: amount, txId },
-        reason: (withdrawReason.trim() || `Penarikan ke ${bankName} ${bankAccountNumber}`).slice(0, 500),
+        newValue: {
+          availableBalance: available - amount,
+          withdrawnAmount: amount,
+          txId,
+          whitelistId: matchedId,
+          bankName: matchedBank,
+          bankAccountNumber: matchedNumber,
+          bankAccountHolder: matchedHolder,
+        },
+        reason: (
+          withdrawReason.trim() || `Penarikan ke rekening whitelist ${matchedBank} ${matchedNumber}`
+        ).slice(0, 500),
         createdAt: serverTimestamp(),
       };
       await Promise.all([
@@ -177,7 +286,8 @@ export const PlatformWalletPage: React.FC = () => {
       setWithdrawAccountNumber('');
       setWithdrawAccountHolder('');
       setWithdrawReason('');
-      showToast('Saldo Platform berhasil dicairkan permanen & tercatat di Ledger + Audit Log.');
+      setSelectedWhitelistId('');
+      showToast('Saldo Platform berhasil dicairkan ke rekening whitelist & tercatat di Ledger + Audit Log.');
       await loadWallet();
     } catch (err) {
       const info = buildFirestoreErrorInfo(err, OperationType.WRITE, 'platform_wallets/main');
@@ -271,83 +381,133 @@ export const PlatformWalletPage: React.FC = () => {
         <MetricCard label="Selisih Rekonsiliasi Terakhir" value={formatRupiah(wallet?.lastDiscrepancy)} tone={Number(wallet?.lastDiscrepancy ?? 0) !== 0 ? 'danger' : 'success'} />
       </div>
 
-      {/* Form Baru: Tarik Saldo Platform ke Rekening Admin */}
-      <form onSubmit={handlePlatformWithdraw} className="rounded-2xl crystal-panel p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold text-white flex items-center gap-2">
-            <Landmark className="w-4 h-4 text-emerald-300" />
-            <span>Tarik Saldo Platform ke Rekening Admin</span>
-          </h2>
-          <span className="text-xs text-slate-400">
-            Saldo Tersedia Platform:{' '}
-            <strong className="font-mono-num text-emerald-300">
-              {formatRupiah(availableBalanceNum)}
-            </strong>
-          </span>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <input
-            type="number"
-            min={1}
-            max={availableBalanceNum > 0 ? availableBalanceNum : undefined}
-            required
-            value={withdrawAmount}
-            onChange={(e) => setWithdrawAmount(e.target.value)}
-            placeholder="Nominal Penarikan (Rp)"
-            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm font-mono-num"
-          />
-          <input
-            type="text"
-            required
-            value={withdrawBankName}
-            onChange={(e) => setWithdrawBankName(e.target.value)}
-            placeholder="Nama Bank (misal: BCA)"
-            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
-          />
-          <input
-            type="text"
-            inputMode="numeric"
-            required
-            value={withdrawAccountNumber}
-            onChange={(e) => setWithdrawAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 32))}
-            placeholder="Nomor Rekening"
-            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm font-mono-num"
-          />
-          <input
-            type="text"
-            required
-            value={withdrawAccountHolder}
-            onChange={(e) => setWithdrawAccountHolder(e.target.value)}
-            placeholder="Nama Pemilik Rekening"
-            className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
-          />
-        </div>
-        <input
-          type="text"
-          value={withdrawReason}
-          onChange={(e) => setWithdrawReason(e.target.value)}
-          placeholder="Alasan / keterangan penarikan untuk Audit Log (opsional)"
-          className="w-full min-h-[40px] rounded-xl crystal-input px-3.5 text-xs"
+      {/* Super Admin ONLY: Whitelist Rekening Tujuan Penarikan */}
+      {isSuperAdmin && (
+        <WithdrawalWhitelistPanel
+          accounts={whitelistAccounts}
+          loading={whitelistLoading}
+          onRefresh={loadWhitelist}
         />
-        {Number(withdrawAmount) > availableBalanceNum && Number(withdrawAmount) > 0 && (
-          <p className="text-xs text-rose-300 font-semibold">
-            Nominal penarikan melebihi Saldo Tersedia Platform ({formatRupiah(availableBalanceNum)}).
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={
-            submitting ||
-            availableBalanceNum <= 0 ||
-            !withdrawAmount.trim() ||
-            Number(withdrawAmount) <= 0 ||
-            Number(withdrawAmount) > availableBalanceNum
-          }
-          className="min-h-[42px] px-5 rounded-xl aurora-btn disabled:opacity-50 text-xs font-semibold text-white"
-        >
-          Cairkan Saldo Platform
-        </button>
-      </form>
+      )}
+
+      {/* Form Penarikan Saldo Platform — Super Admin ONLY + Wajib Rekening Whitelist */}
+      {isSuperAdmin && (
+        <form onSubmit={handlePlatformWithdraw} className="rounded-2xl crystal-panel p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold text-white flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-emerald-300" />
+              <span>Tarik Saldo Platform ke Rekening Whitelist</span>
+            </h2>
+            <span className="text-xs text-slate-400">
+              Saldo Tersedia Platform:{' '}
+              <strong className="font-mono-num text-emerald-300">
+                {formatRupiah(availableBalanceNum)}
+              </strong>
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-amber-200">
+            <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
+            <span>
+              <strong>Proteksi Lapis Ganda:</strong> Penarikan hanya bisa ke rekening yang terdaftar di whitelist. Percobaan penarikan ke rekening di luar whitelist langsung ditolak, saldo tidak berkurang, akun dikunci otomatis, sesi diputus, dan dicatat permanen di Audit Log.
+            </span>
+          </div>
+
+          {whitelistAccounts.length > 0 && (
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-slate-300">
+                Pilih Rekening dari Whitelist
+              </label>
+              <select
+                value={selectedWhitelistId}
+                onChange={(e) => handleSelectWhitelist(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl crystal-input px-3.5 text-xs"
+              >
+                <option value="" className="bg-slate-900">
+                  -- Pilih rekening whitelist terdaftar --
+                </option>
+                {whitelistAccounts.map((acct) => (
+                  <option key={acct.id} value={acct.id} className="bg-slate-900">
+                    {acct.bankName} · {acct.accountNumber} — {acct.accountHolder}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <input
+              type="number"
+              min={1}
+              max={availableBalanceNum > 0 ? availableBalanceNum : undefined}
+              required
+              value={withdrawAmount}
+              onChange={(e) => setWithdrawAmount(e.target.value)}
+              placeholder="Nominal Penarikan (Rp)"
+              className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm font-mono-num"
+            />
+            <input
+              type="text"
+              required
+              value={withdrawBankName}
+              onChange={(e) => {
+                setSelectedWhitelistId('');
+                setWithdrawBankName(e.target.value);
+              }}
+              placeholder="Nama Bank (misal: BCA)"
+              className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
+            />
+            <input
+              type="text"
+              inputMode="numeric"
+              required
+              value={withdrawAccountNumber}
+              onChange={(e) => {
+                setSelectedWhitelistId('');
+                setWithdrawAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 40));
+              }}
+              placeholder="Nomor Rekening"
+              className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm font-mono-num"
+            />
+            <input
+              type="text"
+              required
+              value={withdrawAccountHolder}
+              onChange={(e) => {
+                setSelectedWhitelistId('');
+                setWithdrawAccountHolder(e.target.value);
+              }}
+              placeholder="Nama Pemilik Rekening"
+              className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
+            />
+          </div>
+          <input
+            type="text"
+            value={withdrawReason}
+            onChange={(e) => setWithdrawReason(e.target.value)}
+            placeholder="Alasan / keterangan penarikan untuk Audit Log (opsional)"
+            className="w-full min-h-[40px] rounded-xl crystal-input px-3.5 text-xs"
+          />
+          {Number(withdrawAmount) > availableBalanceNum && Number(withdrawAmount) > 0 && (
+            <p className="text-xs text-rose-300 font-semibold">
+              Nominal penarikan melebihi Saldo Tersedia Platform ({formatRupiah(availableBalanceNum)}).
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={
+              submitting ||
+              availableBalanceNum <= 0 ||
+              !withdrawAmount.trim() ||
+              Number(withdrawAmount) <= 0 ||
+              Number(withdrawAmount) > availableBalanceNum
+            }
+            className="min-h-[42px] px-5 rounded-xl aurora-btn disabled:opacity-50 text-xs font-semibold text-white"
+          >
+            {submitting ? 'Memverifikasi & Memproses...' : 'Cairkan Saldo Platform'}
+          </button>
+        </form>
+      )}
 
       <form onSubmit={handleRecordExpense} className="rounded-2xl crystal-panel p-5 space-y-4">
         <h2 className="font-display text-sm font-semibold text-white">Catat Pengeluaran Operasional Resmi</h2>

@@ -82,6 +82,22 @@ export interface AuditLogDoc extends GenericFirestoreDoc {
   createdAt?: unknown;
 }
 
+export interface WithdrawalWhitelistDoc extends GenericFirestoreDoc {
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  active: boolean;
+  otpVerified?: boolean;
+  otpApprovalId?: string;
+  otpVerifiedAt?: unknown;
+  addedBy?: string;
+  addedByEmail?: string;
+  updatedBy?: string;
+  updatedByEmail?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface AdminSessionRecord extends GenericFirestoreDoc {
   sessionId: string;
   uid: string;

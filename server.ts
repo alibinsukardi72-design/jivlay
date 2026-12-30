@@ -20,6 +20,24 @@ const otpStore = new Map<string, OtpRecord>();
 const OTP_SECRET = process.env.OTP_HMAC_SECRET || crypto.randomBytes(32).toString('hex');
 const adminAttemptsMap = new Map<string, { count: number; lockUntil: number }>();
 
+interface WhitelistOtpRecord {
+  uid: string;
+  mode: 'add' | 'update';
+  whitelistId: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  hash: string;
+  expiresAt: number;
+  lastSentAt: number;
+  attempts: number;
+  used: boolean;
+}
+
+const whitelistOtpStore = new Map<string, WhitelistOtpRecord>();
+const whitelistOtpCooldowns = new Map<string, number>();
+const lockedAdminUids = new Set<string>();
+
 const GITHUB_WILAYAH_BASE_URL =
   'https://raw.githubusercontent.com/yusufsyaifudin/wilayah-indonesia/master/data/list_of_area';
 const OWNER_ADMIN_EMAIL = 'alibinsukardi72@gmail.com';
@@ -65,10 +83,206 @@ function readFirebaseClientConfig(): { apiKey: string; projectId: string; databa
   };
 }
 
+function maskPhoneNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 7) return '****';
+  return `${digits.slice(0, 5)}****${digits.slice(-2)}`;
+}
+
+function isSafeFirestoreId(val: string): boolean {
+  return /^[a-zA-Z0-9_\-]{1,128}$/.test(val);
+}
+
+function normalizeBankText(val: string): string {
+  return val.trim().replace(/\s+/g, ' ');
+}
+
+function normalizeBankDigits(val: string): string {
+  return val.replace(/\D/g, '');
+}
+
+function hashWhitelistOtp(challengeId: string, uid: string, code: string): string {
+  return crypto
+    .createHmac('sha256', OTP_SECRET)
+    .update(`whitelist:${challengeId}:${uid}:${code}`)
+    .digest('hex');
+}
+
+type FsFieldValue =
+  | { stringValue: string }
+  | { integerValue: string }
+  | { doubleValue: number }
+  | { booleanValue: boolean }
+  | { nullValue: null }
+  | { mapValue: { fields: Record<string, FsFieldValue> } };
+
+function toFirestoreValue(val: unknown): FsFieldValue {
+  if (val === null || val === undefined) return { nullValue: null };
+  if (typeof val === 'boolean') return { booleanValue: val };
+  if (typeof val === 'number') {
+    if (Number.isFinite(val) && Number.isInteger(val)) return { integerValue: String(val) };
+    return { doubleValue: Number.isFinite(val) ? val : 0 };
+  }
+  if (typeof val === 'string') return { stringValue: val };
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    const fields: Record<string, FsFieldValue> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (v !== undefined) fields[k] = toFirestoreValue(v);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(val) };
+}
+
+function toFirestoreFields(obj: Record<string, unknown>): Record<string, FsFieldValue> {
+  const fields: Record<string, FsFieldValue> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) fields[k] = toFirestoreValue(v);
+  }
+  return fields;
+}
+
+function fromFirestoreValue(val: unknown): unknown {
+  if (!val || typeof val !== 'object') return null;
+  const v = val as Record<string, unknown>;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('nullValue' in v) return null;
+  if ('mapValue' in v && v.mapValue && typeof v.mapValue === 'object') {
+    const m = (v.mapValue as { fields?: Record<string, unknown> }).fields || {};
+    return fromFirestoreFields(m);
+  }
+  return null;
+}
+
+function fromFirestoreFields(fields?: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!fields) return out;
+  for (const [k, v] of Object.entries(fields)) {
+    out[k] = fromFirestoreValue(v);
+  }
+  return out;
+}
+
+function firestoreDocPath(fbCfg: { projectId: string; databaseId: string }, relPath: string): string {
+  return `projects/${fbCfg.projectId}/databases/${fbCfg.databaseId}/documents/${relPath}`;
+}
+
+async function firestoreGetDoc(
+  fbCfg: { projectId: string; databaseId: string },
+  idToken: string,
+  collectionName: string,
+  docId: string
+): Promise<{ exists: boolean; data: Record<string, unknown> | null }> {
+  const url = `https://firestore.googleapis.com/v1/${firestoreDocPath(fbCfg, `${encodeURIComponent(collectionName)}/${encodeURIComponent(docId)}`)}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
+  if (res.status === 404) return { exists: false, data: null };
+  if (!res.ok) return { exists: false, data: null };
+  const json = (await res.json()) as { fields?: Record<string, unknown> };
+  return { exists: true, data: fromFirestoreFields(json.fields) };
+}
+
+async function firestoreListCollection(
+  fbCfg: { projectId: string; databaseId: string },
+  idToken: string,
+  collectionName: string
+): Promise<Array<{ id: string; data: Record<string, unknown> }>> {
+  const url = `https://firestore.googleapis.com/v1/${firestoreDocPath(fbCfg, encodeURIComponent(collectionName))}?pageSize=200`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { documents?: Array<{ name?: string; fields?: Record<string, unknown> }> };
+  return (json.documents || []).map((docObj) => {
+    const parts = (docObj.name || '').split('/');
+    return {
+      id: parts[parts.length - 1] || '',
+      data: fromFirestoreFields(docObj.fields),
+    };
+  });
+}
+
+async function firestoreCommitWrites(
+  fbCfg: { projectId: string; databaseId: string },
+  idToken: string,
+  writes: Array<Record<string, unknown>>
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fbCfg.projectId)}/databases/${encodeURIComponent(fbCfg.databaseId)}/documents:commit`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ writes }),
+  });
+  if (!res.ok) {
+    const raw = await res.text().catch(() => '');
+    return { ok: false, status: res.status, error: raw.slice(0, 240) };
+  }
+  return { ok: true, status: res.status };
+}
+
+function buildAuditLogWrites(
+  fbCfg: { projectId: string; databaseId: string },
+  entry: {
+    action: string;
+    actorUid: string;
+    actorEmail: string;
+    actorRole: string;
+    targetCollection: string;
+    targetId: string;
+    oldValue: Record<string, unknown> | null;
+    newValue: Record<string, unknown> | null;
+    reason: string;
+    extra?: Record<string, unknown>;
+  }
+): Array<Record<string, unknown>> {
+  const logId = `log_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+  const payload: Record<string, unknown> = {
+    action: entry.action.slice(0, 100),
+    actorUid: entry.actorUid,
+    actorEmail: entry.actorEmail.slice(0, 160),
+    actorRole: entry.actorRole.slice(0, 40),
+    targetCollection: entry.targetCollection.slice(0, 80),
+    targetId: entry.targetId.slice(0, 128),
+    oldValue: entry.oldValue,
+    newValue: entry.newValue,
+    reason: entry.reason.slice(0, 500),
+    ...(entry.extra || {}),
+  };
+  return ['admin_logs', 'audit_logs'].map((col) => ({
+    update: {
+      name: firestoreDocPath(fbCfg, `${col}/${logId}`),
+      fields: toFirestoreFields(payload),
+    },
+    updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+  }));
+}
+
+async function isAdminSecurityLocked(
+  fbCfg: { projectId: string; databaseId: string },
+  idToken: string,
+  uid: string
+): Promise<boolean> {
+  if (lockedAdminUids.has(uid)) return true;
+  if (!fbCfg.projectId) return false;
+  const lockDoc = await firestoreGetDoc(fbCfg, idToken, 'admin_security_locks', uid);
+  if (lockDoc.exists && lockDoc.data?.locked === true) {
+    lockedAdminUids.add(uid);
+    return true;
+  }
+  return false;
+}
+
 async function verifyAdminBearerToken(
   req: Request,
   allowedRoles?: string[]
-): Promise<{ ok: true; uid: string; email: string; role: string } | { ok: false; status: number; message: string }> {
+): Promise<
+  | { ok: true; uid: string; email: string; role: string; idToken: string }
+  | { ok: false; status: number; message: string; locked?: boolean }
+> {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
     return { ok: false, status: 401, message: 'Login admin diperlukan untuk menjalankan aksi ini.' };
@@ -105,8 +319,18 @@ async function verifyAdminBearerToken(
     if (!user.emailVerified) {
       return { ok: false, status: 403, message: 'Email administrator belum terverifikasi.' };
     }
+
+    if (await isAdminSecurityLocked(fbCfg, idToken, user.localId)) {
+      return {
+        ok: false,
+        status: 403,
+        locked: true,
+        message: 'Akun dikunci karena percobaan penarikan ke rekening di luar whitelist.',
+      };
+    }
+
     if (user.email.toLowerCase() === OWNER_ADMIN_EMAIL) {
-      return { ok: true, uid: user.localId, email: user.email, role: 'super_admin' };
+      return { ok: true, uid: user.localId, email: user.email, role: 'super_admin', idToken };
     }
 
     // Check active admin_users/{uid} via Firestore REST API using caller's verified ID token
@@ -127,7 +351,7 @@ async function verifyAdminBearerToken(
         if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(role)) {
           return { ok: false, status: 403, message: 'Akses ditolak: role Anda tidak memiliki izin untuk aksi ini.' };
         }
-        return { ok: true, uid: user.localId, email: user.email, role };
+        return { ok: true, uid: user.localId, email: user.email, role, idToken };
       }
     }
 
@@ -768,6 +992,577 @@ async function startServer() {
 
     otpStore.delete(normalized);
     return res.json({ ok: true, provider: 'fonnte', phone: normalized, message: 'WhatsApp berhasil diverifikasi via Fonnte.' });
+  });
+
+  // =========================================================================
+  // SUPER ADMIN FINANCIAL SECURITY: WHITELIST REKENING + WHATSAPP OTP + AUTO-LOCK
+  // Strictly Super Admin ONLY. OTP is NEVER returned in responses or logged.
+  // =========================================================================
+  app.get('/api/admin/whitelist/config', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin']);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        ok: false,
+        locked: authCheck.locked || false,
+        message: authCheck.message,
+      });
+    }
+    const fonnteConfigured = Boolean(process.env.FONNTE_TOKEN?.trim());
+    const rawWa = process.env.SUPER_ADMIN_WHATSAPP_NUMBER?.trim() || '';
+    const normalizedWa = rawWa ? normalizeIndonesianPhone(rawWa) : null;
+    return res.json({
+      ok: true,
+      fonnteConfigured,
+      whatsappConfigured: Boolean(normalizedWa),
+      maskedWhatsapp: normalizedWa ? maskPhoneNumber(normalizedWa) : null,
+    });
+  });
+
+  app.post('/api/admin/whitelist/otp/send', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin']);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        ok: false,
+        locked: authCheck.locked || false,
+        message: authCheck.message,
+      });
+    }
+
+    const fonnteToken = process.env.FONNTE_TOKEN?.trim() || '';
+    if (!fonnteToken) {
+      return res.status(503).json({
+        ok: false,
+        message: 'FONNTE_TOKEN belum dikonfigurasi di server Secrets. Kode OTP tidak dapat dikirim.',
+      });
+    }
+
+    const rawSuperAdminWa = process.env.SUPER_ADMIN_WHATSAPP_NUMBER?.trim() || '';
+    const superAdminWa = normalizeIndonesianPhone(rawSuperAdminWa);
+    if (!superAdminWa) {
+      return res.status(503).json({
+        ok: false,
+        message:
+          'SUPER_ADMIN_WHATSAPP_NUMBER belum dikonfigurasi di server Secrets (format 628xxxxxxxxxx). Kode OTP tidak dapat dikirim.',
+      });
+    }
+
+    const mode = req.body?.mode === 'update' ? 'update' : req.body?.mode === 'add' ? 'add' : null;
+    const whitelistId = typeof req.body?.whitelistId === 'string' ? req.body.whitelistId.trim() : '';
+    const bankName = typeof req.body?.bankName === 'string' ? normalizeBankText(req.body.bankName) : '';
+    const accountNumber =
+      typeof req.body?.accountNumber === 'string' ? normalizeBankDigits(req.body.accountNumber) : '';
+    const accountHolder =
+      typeof req.body?.accountHolder === 'string' ? normalizeBankText(req.body.accountHolder) : '';
+
+    if (!mode) {
+      return res.status(400).json({ ok: false, message: 'Mode operasi whitelist tidak valid.' });
+    }
+    if (mode === 'update' && !isSafeFirestoreId(whitelistId)) {
+      return res.status(400).json({ ok: false, message: 'ID rekening whitelist yang akan diganti tidak valid.' });
+    }
+    if (bankName.length < 2 || bankName.length > 80) {
+      return res.status(400).json({ ok: false, message: 'Nama bank harus 2-80 karakter.' });
+    }
+    if (!/^[0-9]{4,40}$/.test(accountNumber)) {
+      return res.status(400).json({ ok: false, message: 'Nomor rekening harus berupa angka (4-40 digit).' });
+    }
+    if (accountHolder.length < 2 || accountHolder.length > 100) {
+      return res.status(400).json({ ok: false, message: 'Nama pemilik rekening harus 2-100 karakter.' });
+    }
+
+    const now = Date.now();
+    const cooldownMs = 60_000;
+    const lastSent = whitelistOtpCooldowns.get(authCheck.uid) || 0;
+    if (now - lastSent < cooldownMs) {
+      const waitSec = Math.ceil((cooldownMs - (now - lastSent)) / 1000);
+      return res.status(429).json({
+        ok: false,
+        retryAfterSec: waitSec,
+        message: `Tunggu ${waitSec} detik sebelum meminta kode OTP WhatsApp baru.`,
+      });
+    }
+
+    const challengeId = `wlotp_${crypto.randomBytes(16).toString('hex')}`;
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = hashWhitelistOtp(challengeId, authCheck.uid, code);
+    const expiresAt = now + 5 * 60 * 1000;
+
+    whitelistOtpStore.set(challengeId, {
+      uid: authCheck.uid,
+      mode,
+      whitelistId: mode === 'update' ? whitelistId : '',
+      bankName,
+      accountNumber,
+      accountHolder,
+      hash: codeHash,
+      expiresAt,
+      lastSentAt: now,
+      attempts: 0,
+      used: false,
+    });
+    whitelistOtpCooldowns.set(authCheck.uid, now);
+
+    // Opportunistic cleanup of expired challenges
+    for (const [k, v] of whitelistOtpStore.entries()) {
+      if (v.used || now > v.expiresAt) whitelistOtpStore.delete(k);
+    }
+
+    const actionLabel = mode === 'add' ? 'PENAMBAHAN' : 'PERUBAHAN';
+    const maskedAcct =
+      accountNumber.length > 6
+        ? `${accountNumber.slice(0, 3)}****${accountNumber.slice(-3)}`
+        : '****';
+
+    try {
+      const form = new URLSearchParams();
+      form.set('target', superAdminWa);
+      form.set('countryCode', '62');
+      form.set(
+        'message',
+        `[KEAMANAN JIVLAY] Kode OTP ${actionLabel} Rekening Whitelist (${bankName} ${maskedAcct} a.n. ${accountHolder}): ${code}. Berlaku 5 menit, sekali pakai. JANGAN bagikan kode ini kepada siapa pun.`
+      );
+
+      const fonnteRes = await fetch('https://api.fonnte.com/send', {
+        method: 'POST',
+        headers: {
+          Authorization: fonnteToken,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+        signal: AbortSignal.timeout(15_000),
+      });
+      const rawText = await fonnteRes.text();
+      let failedStatus = !fonnteRes.ok;
+      let errDetail = '';
+      try {
+        const parsed = JSON.parse(rawText) as { status?: boolean | string; reason?: unknown; message?: unknown };
+        if (parsed.status === false || parsed.status === 'false') failedStatus = true;
+        if (typeof parsed.reason === 'string') errDetail = parsed.reason;
+        else if (typeof parsed.message === 'string') errDetail = parsed.message;
+      } catch {
+        // Non-JSON response
+      }
+
+      if (failedStatus) {
+        whitelistOtpStore.delete(challengeId);
+        whitelistOtpCooldowns.delete(authCheck.uid);
+        const safeErr = sanitizeFonnteError(errDetail || `HTTP ${fonnteRes.status}`, fonnteToken);
+        return res.status(502).json({
+          ok: false,
+          message: `Gagal mengirim OTP ke WhatsApp Super Admin: ${safeErr}`,
+        });
+      }
+
+      // SECURITY: NEVER include OTP code in HTTP response or server logs!
+      return res.json({
+        ok: true,
+        challengeId,
+        maskedWhatsapp: maskPhoneNumber(superAdminWa),
+        expiresInSec: 300,
+        cooldownSec: 60,
+        message: `Kode OTP telah dikirim ke WhatsApp Super Admin (${maskPhoneNumber(superAdminWa)}).`,
+      });
+    } catch (err) {
+      whitelistOtpStore.delete(challengeId);
+      whitelistOtpCooldowns.delete(authCheck.uid);
+      const rawErr = err instanceof Error ? err.message : String(err);
+      const safeErr = sanitizeFonnteError(rawErr, fonnteToken);
+      return res.status(502).json({
+        ok: false,
+        message: `Gagal menghubungi gateway WhatsApp Fonnte: ${safeErr}`,
+      });
+    }
+  });
+
+  app.post('/api/admin/whitelist/commit', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin']);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        ok: false,
+        locked: authCheck.locked || false,
+        message: authCheck.message,
+      });
+    }
+
+    const challengeId = typeof req.body?.challengeId === 'string' ? req.body.challengeId.trim() : '';
+    const rawOtp = typeof req.body?.otpCode === 'string' ? req.body.otpCode.replace(/\D/g, '') : '';
+    const mode = req.body?.mode === 'update' ? 'update' : req.body?.mode === 'add' ? 'add' : null;
+    const whitelistId = typeof req.body?.whitelistId === 'string' ? req.body.whitelistId.trim() : '';
+    const bankName = typeof req.body?.bankName === 'string' ? normalizeBankText(req.body.bankName) : '';
+    const accountNumber =
+      typeof req.body?.accountNumber === 'string' ? normalizeBankDigits(req.body.accountNumber) : '';
+    const accountHolder =
+      typeof req.body?.accountHolder === 'string' ? normalizeBankText(req.body.accountHolder) : '';
+    const reason =
+      typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
+
+    if (!challengeId || rawOtp.length !== 6 || !mode) {
+      return res.status(400).json({ ok: false, message: 'Data verifikasi OTP 6 digit tidak lengkap.' });
+    }
+
+    const record = whitelistOtpStore.get(challengeId);
+    if (!record || record.used) {
+      return res.status(404).json({
+        ok: false,
+        message: 'Sesi OTP tidak ditemukan atau sudah pernah digunakan. Minta kode OTP baru.',
+      });
+    }
+    if (record.uid !== authCheck.uid) {
+      return res.status(403).json({ ok: false, message: 'Sesi OTP tidak cocok dengan akun Anda.' });
+    }
+    if (Date.now() > record.expiresAt) {
+      whitelistOtpStore.delete(challengeId);
+      return res.status(410).json({ ok: false, message: 'Kode OTP sudah kedaluwarsa. Minta kode OTP baru.' });
+    }
+    if (record.attempts >= 5) {
+      whitelistOtpStore.delete(challengeId);
+      return res.status(429).json({
+        ok: false,
+        message: 'Batas percobaan OTP terlampaui. Minta kode OTP baru.',
+      });
+    }
+
+    // Bind OTP strictly to the exact account details requested during OTP send
+    const targetMatches =
+      record.mode === mode &&
+      (mode === 'add' || record.whitelistId === whitelistId) &&
+      record.bankName.toLowerCase() === bankName.toLowerCase() &&
+      record.accountNumber === accountNumber &&
+      record.accountHolder.toLowerCase() === accountHolder.toLowerCase();
+    if (!targetMatches) {
+      return res.status(400).json({
+        ok: false,
+        message: 'Detail rekening berubah setelah OTP diminta. Silakan kirim OTP baru untuk rekening ini.',
+      });
+    }
+
+    const validOtp = safeEqualHex(hashWhitelistOtp(challengeId, authCheck.uid, rawOtp), record.hash);
+    if (!validOtp) {
+      record.attempts += 1;
+      if (record.attempts >= 5) {
+        whitelistOtpStore.delete(challengeId);
+        return res.status(429).json({
+          ok: false,
+          message: 'Kode OTP salah terlalu banyak kali. Sesi OTP dibatalkan.',
+        });
+      }
+      whitelistOtpStore.set(challengeId, record);
+      return res.status(401).json({
+        ok: false,
+        attemptsRemaining: 5 - record.attempts,
+        message: 'Kode OTP WhatsApp tidak valid.',
+      });
+    }
+
+    // Strict single-use: invalidate immediately BEFORE committing to Firestore
+    record.used = true;
+    whitelistOtpStore.delete(challengeId);
+
+    const fbCfg = readFirebaseClientConfig();
+    if (!fbCfg.projectId) {
+      return res.status(503).json({ ok: false, message: 'Konfigurasi project Firestore belum lengkap.' });
+    }
+
+    const targetId =
+      mode === 'update'
+        ? whitelistId
+        : `wl_${bankName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'bank'}_${accountNumber.slice(-8)}_${crypto.randomBytes(4).toString('hex')}`;
+
+    if (!isSafeFirestoreId(targetId)) {
+      return res.status(400).json({ ok: false, message: 'ID dokumen whitelist tidak valid.' });
+    }
+
+    let oldValue: Record<string, unknown> | null = null;
+    if (mode === 'update') {
+      const existingDoc = await firestoreGetDoc(fbCfg, authCheck.idToken, 'withdrawal_whitelist', targetId);
+      if (!existingDoc.exists || !existingDoc.data) {
+        return res.status(404).json({ ok: false, message: 'Rekening whitelist yang akan diganti tidak ditemukan.' });
+      }
+      oldValue = {
+        bankName: existingDoc.data.bankName ?? null,
+        accountNumber: existingDoc.data.accountNumber ?? null,
+        accountHolder: existingDoc.data.accountHolder ?? null,
+        active: existingDoc.data.active ?? true,
+      };
+    }
+
+    const otpApprovalId = `otp_${crypto.randomBytes(12).toString('hex')}`;
+    const docFields: Record<string, unknown> = {
+      id: targetId,
+      bankName,
+      accountNumber,
+      accountHolder,
+      active: true,
+      otpVerified: true,
+      otpApprovalId,
+      updatedBy: authCheck.uid,
+      updatedByEmail: authCheck.email,
+      ...(mode === 'add'
+        ? { addedBy: authCheck.uid, addedByEmail: authCheck.email }
+        : {}),
+    };
+
+    const transforms: Array<Record<string, string>> = [
+      { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+      { fieldPath: 'otpVerifiedAt', setToServerValue: 'REQUEST_TIME' },
+    ];
+    if (mode === 'add') {
+      transforms.push({ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' });
+    }
+
+    const newValue = { bankName, accountNumber, accountHolder, active: true };
+    const auditWrites = buildAuditLogWrites(fbCfg, {
+      action: mode === 'add' ? 'WHITELIST_ADDED' : 'WHITELIST_UPDATED',
+      actorUid: authCheck.uid,
+      actorEmail: authCheck.email,
+      actorRole: authCheck.role,
+      targetCollection: 'withdrawal_whitelist',
+      targetId,
+      oldValue,
+      newValue,
+      reason:
+        reason ||
+        (mode === 'add'
+          ? `Tambah rekening whitelist ${bankName} ${accountNumber} (OTP WhatsApp terverifikasi)`
+          : `Ganti rekening whitelist menjadi ${bankName} ${accountNumber} (OTP WhatsApp terverifikasi)`),
+    });
+
+    const commitRes = await firestoreCommitWrites(fbCfg, authCheck.idToken, [
+      {
+        update: {
+          name: firestoreDocPath(fbCfg, `withdrawal_whitelist/${targetId}`),
+          fields: toFirestoreFields(docFields),
+        },
+        updateTransforms: transforms,
+      },
+      ...auditWrites,
+    ]);
+
+    if (!commitRes.ok) {
+      return res.status(commitRes.status || 500).json({
+        ok: false,
+        message: 'Gagal menyimpan rekening whitelist ke Firestore. Pastikan aturan keamanan sudah aktif.',
+      });
+    }
+
+    return res.json({
+      ok: true,
+      whitelistId: targetId,
+      action: mode === 'add' ? 'WHITELIST_ADDED' : 'WHITELIST_UPDATED',
+      message:
+        mode === 'add'
+          ? 'Rekening berhasil ditambahkan ke whitelist dengan verifikasi OTP WhatsApp.'
+          : 'Rekening whitelist berhasil diperbarui dengan verifikasi OTP WhatsApp.',
+    });
+  });
+
+  app.post('/api/admin/whitelist/delete', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin']);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        ok: false,
+        locked: authCheck.locked || false,
+        message: authCheck.message,
+      });
+    }
+
+    const whitelistId = typeof req.body?.whitelistId === 'string' ? req.body.whitelistId.trim() : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
+
+    if (!isSafeFirestoreId(whitelistId)) {
+      return res.status(400).json({ ok: false, message: 'ID rekening whitelist tidak valid.' });
+    }
+    if (reason.length < 3) {
+      return res.status(400).json({ ok: false, message: 'Alasan penghapusan rekening wajib diisi (min. 3 karakter).' });
+    }
+
+    const fbCfg = readFirebaseClientConfig();
+    const existingDoc = await firestoreGetDoc(fbCfg, authCheck.idToken, 'withdrawal_whitelist', whitelistId);
+    if (!existingDoc.exists || !existingDoc.data) {
+      return res.status(404).json({ ok: false, message: 'Rekening whitelist tidak ditemukan.' });
+    }
+
+    const oldValue = {
+      bankName: existingDoc.data.bankName ?? null,
+      accountNumber: existingDoc.data.accountNumber ?? null,
+      accountHolder: existingDoc.data.accountHolder ?? null,
+      active: existingDoc.data.active ?? true,
+    };
+
+    const auditWrites = buildAuditLogWrites(fbCfg, {
+      action: 'WHITELIST_DELETED',
+      actorUid: authCheck.uid,
+      actorEmail: authCheck.email,
+      actorRole: authCheck.role,
+      targetCollection: 'withdrawal_whitelist',
+      targetId: whitelistId,
+      oldValue,
+      newValue: null,
+      reason,
+    });
+
+    const commitRes = await firestoreCommitWrites(fbCfg, authCheck.idToken, [
+      {
+        delete: firestoreDocPath(fbCfg, `withdrawal_whitelist/${whitelistId}`),
+      },
+      ...auditWrites,
+    ]);
+
+    if (!commitRes.ok) {
+      return res.status(commitRes.status || 500).json({
+        ok: false,
+        message: 'Gagal menghapus rekening whitelist dari Firestore.',
+      });
+    }
+
+    return res.json({
+      ok: true,
+      whitelistId,
+      message: 'Rekening whitelist berhasil dihapus dan tercatat permanen di Audit Log.',
+    });
+  });
+
+  app.post('/api/admin/withdrawal/verify-and-log', async (req: Request, res: Response) => {
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin']);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({
+        ok: false,
+        locked: authCheck.locked || false,
+        message: authCheck.message,
+      });
+    }
+
+    const bankName = typeof req.body?.bankName === 'string' ? normalizeBankText(req.body.bankName) : '';
+    const accountNumber =
+      typeof req.body?.accountNumber === 'string' ? normalizeBankDigits(req.body.accountNumber) : '';
+    const accountHolder =
+      typeof req.body?.accountHolder === 'string' ? normalizeBankText(req.body.accountHolder) : '';
+    const amount = Number(req.body?.amount ?? 0);
+
+    if (!bankName || !accountNumber || !accountHolder) {
+      return res.status(400).json({
+        ok: false,
+        message: 'Nama Bank, Nomor Rekening, dan Nama Pemilik Rekening wajib diisi.',
+      });
+    }
+
+    const fbCfg = readFirebaseClientConfig();
+    const entries = await firestoreListCollection(fbCfg, authCheck.idToken, 'withdrawal_whitelist');
+
+    const matched = entries.find((item) => {
+      if (item.data.active !== true) return false;
+      const itemBank = normalizeBankText(String(item.data.bankName || '')).toLowerCase();
+      const itemNum = normalizeBankDigits(String(item.data.accountNumber || ''));
+      const itemHolder = normalizeBankText(String(item.data.accountHolder || '')).toLowerCase();
+      return (
+        itemBank === bankName.toLowerCase() &&
+        itemNum === accountNumber &&
+        itemHolder === accountHolder.toLowerCase()
+      );
+    });
+
+    if (matched) {
+      return res.json({
+        ok: true,
+        whitelisted: true,
+        whitelistId: matched.id,
+        account: {
+          bankName: String(matched.data.bankName || bankName),
+          accountNumber: String(matched.data.accountNumber || accountNumber),
+          accountHolder: String(matched.data.accountHolder || accountHolder),
+        },
+      });
+    }
+
+    // =========================================================================
+    // OUT-OF-WHITELIST WITHDRAWAL ATTEMPT:
+    // 1. DO NOT deduct balance.
+    // 2. Write permanent immutable audit log (cannot be deleted even by Super Admin).
+    // 3. Immediately lock attempting account & terminate session.
+    // =========================================================================
+    const lockReason = `Percobaan penarikan ke rekening di luar whitelist (${bankName} · ${accountNumber} a.n. ${accountHolder})`;
+
+    // Write immutable audit logs FIRST (while isActiveAdmin() is still true in Firestore Rules)
+    const auditWrites = buildAuditLogWrites(fbCfg, {
+      action: 'UNAUTHORIZED_WITHDRAWAL_ATTEMPT',
+      actorUid: authCheck.uid,
+      actorEmail: authCheck.email,
+      actorRole: authCheck.role,
+      targetCollection: 'platform_wallets',
+      targetId: 'main',
+      oldValue: null,
+      newValue: {
+        attemptedBankName: bankName.slice(0, 80),
+        attemptedAccountNumber: accountNumber.slice(0, 40),
+        attemptedAccountHolder: accountHolder.slice(0, 100),
+        attemptedAmount: Number.isFinite(amount) ? amount : 0,
+        status: 'BLOCKED_AND_ACCOUNT_LOCKED',
+      },
+      reason: lockReason,
+      extra: {
+        attemptedBankName: bankName.slice(0, 80),
+        attemptedAccountNumber: accountNumber.slice(0, 40),
+        attemptedAccountHolder: accountHolder.slice(0, 100),
+        attemptedAmount: Number.isFinite(amount) ? amount : 0,
+        permanentSecurityEvent: true,
+      },
+    });
+    await firestoreCommitWrites(fbCfg, authCheck.idToken, auditWrites);
+
+    // Lock account in server memory immediately AND persist lockout document in Firestore
+    lockedAdminUids.add(authCheck.uid);
+    const lockWrites: Array<Record<string, unknown>> = [
+      {
+        update: {
+          name: firestoreDocPath(fbCfg, `admin_security_locks/${authCheck.uid}`),
+          fields: toFirestoreFields({
+            uid: authCheck.uid,
+            email: authCheck.email,
+            role: authCheck.role,
+            locked: true,
+            reason: lockReason.slice(0, 500),
+            attemptedBankName: bankName.slice(0, 80),
+            attemptedAccountNumber: accountNumber.slice(0, 40),
+            attemptedAccountHolder: accountHolder.slice(0, 100),
+            attemptedAmount: Number.isFinite(amount) ? amount : 0,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'lockedAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ];
+
+    if (authCheck.email.toLowerCase() !== OWNER_ADMIN_EMAIL) {
+      lockWrites.push({
+        update: {
+          name: firestoreDocPath(fbCfg, `admin_users/${authCheck.uid}`),
+          fields: toFirestoreFields({
+            status: 'blocked',
+            role: 'revoked',
+            blockedReason: lockReason.slice(0, 500),
+            blockedBy: 'SYSTEM_SECURITY_GUARD',
+            blockedByEmail: 'system-security@jivlay',
+          }),
+        },
+        updateMask: { fieldPaths: ['status', 'role', 'blockedReason', 'blockedBy', 'blockedByEmail'] },
+        updateTransforms: [
+          { fieldPath: 'blockedAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      });
+    }
+
+    await firestoreCommitWrites(fbCfg, authCheck.idToken, lockWrites);
+
+    return res.status(403).json({
+      ok: false,
+      whitelisted: false,
+      locked: true,
+      message:
+        'TRANSAKSI DITOLAK: Rekening tujuan tidak ada di whitelist. Saldo tidak berkurang, akun Anda dikunci otomatis, sesi diputus, dan percobaan ini telah dicatat permanen di Audit Log.',
+    });
   });
 
   // Layer-1 Automated AI Moderation Screening matched against 30 JIVLAY Community Guidelines

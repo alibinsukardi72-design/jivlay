@@ -48,6 +48,7 @@ interface AdminAuthContextValue {
   bootstrapSuperAdmin: (bootstrapKey: string, displayName: string) => Promise<void>;
   sendAdminPasswordReset: (email: string) => Promise<void>;
   logoutOfficer: () => Promise<void>;
+  forceLockCurrentSession: (message: string) => Promise<void>;
   canAccessModule: (moduleId: AdminModuleId) => boolean;
 }
 
@@ -77,6 +78,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const profileWatchUnsubRef = useRef<(() => void) | null>(null);
   const sessionWatchUnsubRef = useRef<(() => void) | null>(null);
+  const lockWatchUnsubRef = useRef<(() => void) | null>(null);
 
   const clearWatchers = useCallback(() => {
     if (profileWatchUnsubRef.current) {
@@ -86,6 +88,10 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (sessionWatchUnsubRef.current) {
       sessionWatchUnsubRef.current();
       sessionWatchUnsubRef.current = null;
+    }
+    if (lockWatchUnsubRef.current) {
+      lockWatchUnsubRef.current();
+      lockWatchUnsubRef.current = null;
     }
   }, []);
 
@@ -121,6 +127,19 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     },
     [clearWatchers]
+  );
+
+  const forceLockCurrentSession = useCallback(
+    async (message: string) => {
+      if (sessionId && db && firebaseUser && !sessionId.startsWith('owner-session-')) {
+        await updateDoc(doc(db, 'admin_sessions', sessionId), {
+          status: 'revoked',
+          lastActiveAt: serverTimestamp(),
+        }).catch(() => undefined);
+      }
+      await forceTerminateDisabledAccount(message);
+    },
+    [firebaseUser, forceTerminateDisabledAccount, sessionId]
   );
 
   const appendSecurityAuditLog = useCallback(
@@ -165,6 +184,29 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const tokenRes = await user.getIdTokenResult(true);
         const claimRole = (tokenRes.claims.adminRole as AdminRole | undefined) ?? null;
         setCustomClaimRole(claimRole || (isBootstrappedOwner ? 'super_admin' : null));
+
+        // Check automatic security lockout FIRST (even for bootstrapped owner)
+        const lockDocRef = doc(firestore, 'admin_security_locks', user.uid);
+        const lockSnap = await getDoc(lockDocRef).catch(() => null);
+        if (lockSnap?.exists() && lockSnap.data()?.locked === true) {
+          await forceTerminateDisabledAccount(
+            'Akun dikunci otomatis karena percobaan penarikan ke rekening di luar whitelist. Percobaan telah dicatat permanen di Audit Log.'
+          );
+          return;
+        }
+
+        // Attach real-time lock listener so any lockout immediately cuts off active session
+        lockWatchUnsubRef.current = onSnapshot(
+          lockDocRef,
+          (liveLockSnap) => {
+            if (liveLockSnap.exists() && liveLockSnap.data()?.locked === true) {
+              void forceTerminateDisabledAccount(
+                'Akun dikunci otomatis karena percobaan penarikan ke rekening di luar whitelist. Sesi aktif telah diputus.'
+              );
+            }
+          },
+          () => undefined
+        );
 
         const adminDocRef = doc(firestore, 'admin_users', user.uid);
         const snap = await getDoc(adminDocRef);
@@ -482,6 +524,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       bootstrapSuperAdmin,
       sendAdminPasswordReset,
       logoutOfficer,
+      forceLockCurrentSession,
       canAccessModule,
     }),
     [
@@ -495,6 +538,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       failedAttempts,
       firebaseUser,
       firestoreConnected,
+      forceLockCurrentSession,
       lockUntilMs,
       logoutOfficer,
       mfaVerified,
