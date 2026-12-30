@@ -30,10 +30,9 @@ export const DriverIncomingOfferModal: React.FC = () => {
       return;
     }
     startIncomingOrderAlertLoop({
-      soundEnabled: settings.notifPartnerOrderIncomingSound,
-      vibrateEnabled: settings.notifPartnerOrderIncomingVibrate,
+      soundEnabled: true,
+      vibrateEnabled: true,
       allowInSilentMode: settings.notifPartnerOrderIncomingSilentOverride,
-      soundStyle: settings.notifPartnerOrderIncomingSoundStyle,
     });
     return () => {
       stopIncomingOrderAlertLoop();
@@ -42,10 +41,7 @@ export const DriverIncomingOfferModal: React.FC = () => {
     isVisible,
     orderId,
     settings.notifPartnerOrderIncoming,
-    settings.notifPartnerOrderIncomingSound,
-    settings.notifPartnerOrderIncomingVibrate,
     settings.notifPartnerOrderIncomingSilentOverride,
-    settings.notifPartnerOrderIncomingSoundStyle,
   ]);
 
   if (!incomingOrderOffer || !driverProfile.isOnline) {

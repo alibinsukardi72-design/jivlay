@@ -927,7 +927,7 @@ export const SimpleDeviceCameraModal: React.FC<SimpleDeviceCameraModalProps> = (
               </div>
             </div>
 
-            {/* Instagram / TikTok-style Swipeable Mode Bar: FOTO | VIDEO */}
+            {/* Swipeable Mode Bar: FOTO | VIDEO */}
             <div
               className="flex items-center justify-center gap-6"
               role="tablist"

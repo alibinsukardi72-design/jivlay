@@ -270,7 +270,7 @@ export const SystemSettingsPage: React.FC = () => {
 
   const handleResetDefaultRates = () => {
     setServiceRates(createDefaultServiceRateInputs());
-    showToast('Nilai harga dikembalikan ke standar Gojek / Grab / Lalamove (klik Simpan untuk menerapkan ke Customer).');
+    showToast('Nilai harga dikembalikan ke standar tarif JIVLAY (klik Simpan untuk menerapkan ke Customer).');
   };
 
   const buildPricingPayload = () => {
@@ -577,7 +577,7 @@ export const SystemSettingsPage: React.FC = () => {
                 className="min-h-[34px] px-3 rounded-lg crystal-subtle border border-white/15 text-xs font-semibold text-sky-200 hover:bg-white/10 flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Standar Gojek/Grab/Lalamove</span>
+                <span>Standar Tarif JIVLAY</span>
               </button>
             )}
           </div>

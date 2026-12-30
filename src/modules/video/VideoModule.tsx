@@ -731,7 +731,7 @@ export const VideoFeedScreen: React.FC = () => {
         />
       )}
 
-      {/* TikTok-style Video Share Bottom Sheet */}
+      {/* Video Share Bottom Sheet */}
       {(() => {
         const shareTarget = shareVideoId ? videos.find((v) => v.id === shareVideoId) ?? null : null;
         const shareCreator = shareTarget ? users[shareTarget.creatorId] ?? currentUser : null;

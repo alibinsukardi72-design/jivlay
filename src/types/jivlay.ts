@@ -305,7 +305,7 @@ export interface AppSettingsState {
   notifPartnerOrderIncomingSound: boolean;
   notifPartnerOrderIncomingVibrate: boolean;
   notifPartnerOrderIncomingSilentOverride: boolean;
-  notifPartnerOrderIncomingSoundStyle: 'dering_tegas' | 'sirine_cepat' | 'suara_jivlay';
+  notifPartnerOrderIncomingSoundStyle: 'suara_jivlay';
   notifPartnerOrderCancelled: boolean;
   notifPartnerPassengerChat: boolean;
   notifPartnerPassengerCall: boolean;

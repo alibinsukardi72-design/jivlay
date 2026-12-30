@@ -248,7 +248,7 @@ const DriverDashboardOsmMap: React.FC<{
       });
     }
 
-    // Crisp Gojek / Google Maps blue GPS dot
+    // Crisp JIVLAY blue GPS dot
     const driverPin = L.divIcon({
       className: 'jivlay-pin-icon-root',
       html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
@@ -508,7 +508,7 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
 };
 
 /* ============================================================================
- * A. HALAMAN UTAMA DRIVER (GOJEK STYLE: ON/OFF SIAP NARIK + PETA BIRU GPS)
+ * A. HALAMAN UTAMA PARTNER (ON/OFF SIAP NARIK + PETA BIRU GPS)
  *    TERKUNCI TOTAL SAMPAI VERIFIKASI OTOMATIS AI DISETUJUI
  * ============================================================================ */
 export const MobilityDriverHomeScreen: React.FC = () => {
@@ -3293,7 +3293,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 Dokumen Pendaftaran &amp; Kendaraan Partner
               </h2>
               <p className="text-xs text-slate-400">
-                Satu tahap sesuai syarat Grab. Lengkapi semua kolom lalu tekan Simpan.
+                Satu tahap sesuai syarat verifikasi JIVLAY. Lengkapi semua kolom lalu tekan Simpan.
               </p>
             </div>
 

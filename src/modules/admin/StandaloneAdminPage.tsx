@@ -1443,12 +1443,12 @@ export const StandaloneAdminPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setPricingInputs(makeDefaultPricingInputs());
-                        setStatusMsg('Standar Gojek / Grab / Lalamove dimuat. Klik Simpan untuk menerapkan.');
+                        setStatusMsg('Standar tarif JIVLAY dimuat. Klik Simpan untuk menerapkan.');
                       }}
                       className="min-h-[38px] px-3.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Standar Gojek/Grab/Lalamove</span>
+                      <span>Standar Tarif JIVLAY</span>
                     </button>
                     <button
                       type="button"

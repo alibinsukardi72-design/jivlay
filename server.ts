@@ -2898,7 +2898,7 @@ async function startServer() {
   // Stage 2 Automated AI Compliance Verification (Due within 14 days while driving)
   // Required: SKCK photo, KK photo, Emergency Contact (name/relation/phone) + KTP photo,
   // Bank Account (bank/number/holder), Online Training 10 min score >= 80.
-  // Optional: KESP photo (passenger cars have 3 months like Lalamove).
+  // Optional: KESP photo (passenger cars have 3 months deadline).
   app.post(
     '/api/driver/verify-stage2-ai',
     express.json({ limit: '15mb' }),

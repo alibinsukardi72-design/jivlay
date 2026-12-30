@@ -232,7 +232,7 @@ export const INITIAL_SETTINGS: AppSettingsState = {
   notifPartnerOrderIncomingSound: true,
   notifPartnerOrderIncomingVibrate: true,
   notifPartnerOrderIncomingSilentOverride: true,
-  notifPartnerOrderIncomingSoundStyle: 'dering_tegas',
+  notifPartnerOrderIncomingSoundStyle: 'suara_jivlay',
   notifPartnerOrderCancelled: true,
   notifPartnerPassengerChat: true,
   notifPartnerPassengerCall: true,

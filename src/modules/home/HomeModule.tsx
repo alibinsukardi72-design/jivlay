@@ -819,7 +819,7 @@ export const HomeScreen: React.FC = () => {
         onUseCapture={handleUseCameraCapture}
       />
 
-      {/* TikTok-style Post Share Bottom Sheet (text, photo, & video posts) */}
+      {/* Post Share Bottom Sheet (text, photo, & video posts) */}
       {(() => {
         const shareTarget = sharePostId ? posts.find((p) => p.id === sharePostId) ?? null : null;
         const rawAuthor = shareTarget ? users[shareTarget.authorId] : undefined;
