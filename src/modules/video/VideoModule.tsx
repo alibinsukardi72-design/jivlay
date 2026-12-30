@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
-  Clock,
   EyeOff,
   Flag,
   Heart,
@@ -767,19 +766,16 @@ export const UploadVideoScreen: React.FC<{
   initialVideoUrl?: string;
   initialDurationSec?: number;
 }> = ({ initialVideoUrl, initialDurationSec }) => {
-  const { publishShortVideo, navigate, setDirtyGuard, showToast, settings } = useApp();
-  const lang = settings.language;
+  const { publishShortVideo, navigate, goBack, setDirtyGuard, showToast } = useApp();
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
-  const [audioTitle, setAudioTitle] = useState('Suara Asli · Rekaman Lokal');
+  const [audioTitle, setAudioTitle] = useState('Suara Asli');
   const [privacy, setPrivacy] = useState<ShortVideo['privacy']>('Publik');
-  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [localVideoUrl, setLocalVideoUrl] = useState<string | undefined>(initialVideoUrl);
   const [detectedDuration, setDetectedDuration] = useState<number>(
     initialDurationSec ? Math.min(60, Math.max(1, initialDurationSec)) : 30
   );
   const [durationError, setDurationError] = useState<string | null>(null);
-  const [previewMode, setPreviewMode] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -805,9 +801,7 @@ export const UploadVideoScreen: React.FC<{
       const dur = Math.round(probe.duration || 0);
       if (dur > 60) {
         URL.revokeObjectURL(objectUrl);
-        setDurationError(
-          `Durasi video melebihi batas maksimal 60 detik (terdeteksi ${dur} detik). Pilih video maksimal 60 detik.`
-        );
+        setDurationError(`Maksimal 60 detik (${dur} dtk).`);
         setLocalVideoUrl(undefined);
         return;
       }
@@ -817,31 +811,31 @@ export const UploadVideoScreen: React.FC<{
       if (!title.trim()) {
         setTitle(file.name.replace(/\.[^/.]+$/, ''));
       }
-      showToast(`Video lokal siap dipratinjau (${Math.max(1, dur)} detik)`);
+      showToast(`Video siap (${Math.max(1, dur)} dtk)`);
     };
     probe.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      showToast('Tidak dapat membaca metadata video perangkat');
+      showToast('Gagal membaca video');
     };
   };
 
   const handlePublish = (e: React.FormEvent) => {
     e.preventDefault();
     if (durationError) {
-      showToast('Perbaiki durasi video agar maksimal 60 detik');
+      showToast('Durasi maksimal 60 detik');
       return;
     }
     if (!title.trim()) {
-      showToast('Masukkan judul video terlebih dahulu');
+      showToast('Masukkan judul video');
       return;
     }
     setDirtyGuard(false);
     const newId = publishShortVideo({
       title: title.trim(),
-      caption: caption.trim() || 'Video pendek lokal JIVLAY.',
+      caption: caption.trim() || 'Video pendek JIVLAY.',
       audioTitle: audioTitle.trim() || 'Suara Asli',
       durationSec: Math.min(60, detectedDuration),
-      thumbnailUrl,
+      thumbnailUrl: '',
       localVideoUrl,
       visualScene: 'custom',
       privacy,
@@ -850,217 +844,178 @@ export const UploadVideoScreen: React.FC<{
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
-      <TopBar
-        title="Unggah Video Pendek"
-        subtitle="Batas maksimal 60 detik"
-        rightSlot={
-          <button
-            type="button"
-            onClick={() => setPreviewMode((p) => !p)}
-            className="min-h-[38px] px-2 bg-transparent text-xs font-semibold text-violet-200 hover:text-white"
-          >
-            {previewMode ? 'Edit Form' : 'Pratinjau'}
-          </button>
-        }
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-transparent jivlay-keep-light-text">
+      {/* Darken and slightly blur the active lion wallpaper behind the upload form */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-black/58 backdrop-blur-[6px]"
       />
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
-        {previewMode ? (
-          <div className="w-full divide-y divide-white/[0.12]">
-            <div className="w-full max-w-md mx-auto aspect-[9/16] overflow-hidden relative bg-black border-b border-white/[0.12]">
-              {localVideoUrl ? (
-                <video src={localVideoUrl} controls className="w-full h-full object-cover" />
-              ) : (
-                <SmartImage src={thumbnailUrl} alt={title || 'Pratinjau'} className="w-full h-full object-cover" />
-              )}
-              <div className="absolute inset-x-0 bottom-0 bg-black/65 px-4 py-3 pointer-events-none">
-                <p className="text-sm font-bold text-white break-words">{title || 'Judul Video Anda'}</p>
-                <p className="text-xs text-white/90 mt-1 break-words">
-                  {caption || 'Caption video akan tampil di sini.'}
-                </p>
-                <p className="font-mono-num text-[11px] text-violet-200 mt-1">
-                  Durasi: {detectedDuration} detik · Privasi: {privacy}
-                </p>
-              </div>
-            </div>
-            <div className="px-4 py-4 space-y-3">
-              <div className="space-y-1">
-                <p className="text-xs text-violet-300 font-semibold">Ringkasan Pratinjau Video</p>
-                <p className="text-base font-bold text-white break-words">{title || 'Judul Video Anda'}</p>
-                <p className="text-xs text-slate-300 break-words">{caption || 'Caption video akan tampil di sini.'}</p>
-                <p className="font-mono-num text-xs text-slate-400">
-                  Audio: {audioTitle} · Durasi: {detectedDuration} detik · Privasi: {privacy}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handlePublish}
-                className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold"
-              >
-                Publikasikan Video
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handlePublish} className="divide-y divide-white/[0.12]">
-            <div className="px-4 py-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white">Sumber Video (Maks 60 Detik)</span>
-                <span className="font-mono-num text-xs text-violet-300 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{detectedDuration}d / 60d</span>
+      {/* Single clean top pill header */}
+      <header className="relative z-20 shrink-0 pt-[calc(var(--safe-top,0px)+10px)] pb-2.5 px-3 sm:px-5 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Kembali"
+          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/55 border border-white/15 backdrop-blur-sm flex items-center justify-center text-white transition-colors shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+
+        <div className="jivlay-status-pill jivlay-keep-light-text jivlay-video-pill px-4 py-1.5 inline-flex items-center justify-center whitespace-nowrap shrink-0">
+          <span className="text-[13px] font-bold tracking-wide text-white leading-none">
+            Video 60 Detik
+          </span>
+        </div>
+
+        <span aria-hidden="true" className="w-11 shrink-0" />
+      </header>
+
+      <div className="scroll-area relative z-10 flex-1 min-h-0 w-full px-3.5 sm:px-5 pt-2 pb-[calc(var(--safe-bottom,0px)+84px)] lg:pb-10">
+        <form
+          onSubmit={handlePublish}
+          className="w-full max-w-lg mx-auto rounded-2xl bg-[#090b18]/78 backdrop-blur-md border border-white/15 p-4 sm:p-5 space-y-4 shadow-[0_18px_50px_rgba(0,0,0,0.48)]"
+        >
+          {/* Pilih Video */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-white/90">Pilih Video</span>
+              {localVideoUrl && (
+                <span className="font-mono-num text-xs text-violet-200 tabular-nums">
+                  {detectedDuration} dtk
                 </span>
+              )}
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="video/*"
+              onChange={handleVideoFileSelect}
+              className="hidden"
+            />
+
+            {localVideoUrl ? (
+              <div className="space-y-2">
+                <div className="overflow-hidden rounded-xl border border-white/15 bg-black/75">
+                  <video
+                    src={localVideoUrl}
+                    controls
+                    className="w-full max-h-[260px] object-contain"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full min-h-[42px] rounded-xl border border-white/15 bg-black/45 hover:bg-white/10 text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Upload className="w-4 h-4 text-violet-300" />
+                  <span>Ganti Video</span>
+                </button>
               </div>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="video/*"
-                onChange={handleVideoFileSelect}
-                className="hidden"
-              />
-
+            ) : (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full min-h-[104px] rounded-md border border-dashed border-white/[0.25] bg-[#080a1c] hover:bg-white/[0.04] flex flex-col items-center justify-center gap-2 p-4 text-center transition-colors"
+                className="w-full min-h-[112px] rounded-xl border border-dashed border-white/25 bg-black/40 hover:bg-black/55 flex flex-col items-center justify-center gap-2 p-4 text-center transition-colors"
               >
                 <Upload className="w-6 h-6 text-violet-300" />
-                <span className="text-sm font-medium text-white">
-                  {localVideoUrl ? 'Ganti Berkas Video Perangkat' : 'Pilih Video dari Perangkat'}
+                <span className="text-sm font-semibold text-white">Pilih Video</span>
+              </button>
+            )}
+
+            {durationError && (
+              <p className="text-xs font-medium text-rose-300">{durationError}</p>
+            )}
+          </div>
+
+          {/* Durasi */}
+          {!localVideoUrl && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-white/90">Durasi</label>
+                <span className="font-mono-num text-xs text-violet-200 tabular-nums">
+                  {detectedDuration} dtk
                 </span>
-                <span className="text-xs text-slate-400">
-                  Validasi otomatis frontend: durasi maksimal 60 detik
-                </span>
-              </button>
-
-              {durationError && (
-                <div className="border-l-2 border-rose-400 pl-3 py-1 text-xs text-rose-200">
-                  {durationError}
-                </div>
-              )}
-
-              {!localVideoUrl && (
-                <div className="space-y-1.5 pt-1">
-                  <label className="block text-xs text-slate-400">
-                    Durasi Klip (detik)
-                  </label>
-                  <input
-                    type="range"
-                    min={5}
-                    max={60}
-                    value={detectedDuration}
-                    onChange={(e) => setDetectedDuration(Number(e.target.value))}
-                    className="w-full accent-violet-500"
-                  />
-                </div>
-              )}
+              </div>
+              <input
+                type="range"
+                min={5}
+                max={60}
+                value={detectedDuration}
+                onChange={(e) => setDetectedDuration(Number(e.target.value))}
+                className="w-full accent-violet-400"
+              />
             </div>
+          )}
 
-            <div className="px-4 py-4 space-y-3.5">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-300">Judul Video</label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Contoh: Sore di Stasiun Gambir"
-                  className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
-                />
-              </div>
+          {/* Judul */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-white/90">Judul</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Judul video"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-black/45 border border-white/15 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-violet-400 focus:bg-black/60 transition-colors"
+            />
+          </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-300">Caption &amp; Deskripsi</label>
-                <textarea
-                  rows={3}
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder="Tulis deskripsi singkat video Anda..."
-                  className="w-full p-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400 resize-none"
-                />
-              </div>
+          {/* Caption */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-white/90">Caption</label>
+            <textarea
+              rows={3}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="Tulis caption..."
+              className="w-full p-3.5 rounded-xl bg-black/45 border border-white/15 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-violet-400 focus:bg-black/60 resize-none transition-colors"
+            />
+          </div>
 
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-300">Musik / Audio</label>
-                <input
-                  type="text"
-                  value={audioTitle}
-                  onChange={(e) => setAudioTitle(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white focus:outline-none focus:border-violet-400"
-                />
-              </div>
+          {/* Musik */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-white/90">Musik</label>
+            <input
+              type="text"
+              value={audioTitle}
+              onChange={(e) => setAudioTitle(e.target.value)}
+              placeholder="Nama musik"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-black/45 border border-white/15 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-violet-400 focus:bg-black/60 transition-colors"
+            />
+          </div>
 
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-300">
-                  {pickText(lang, 'Thumbnail Sampul (Opsional)', 'Cover Thumbnail (Optional)', 'صورة الغلاف (اختياري)')}
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="w-16 aspect-[3/4] overflow-hidden border border-white/[0.16] shrink-0">
-                    <SmartImage src={thumbnailUrl || undefined} alt={title || 'Thumbnail'} className="w-full h-full object-cover" />
-                  </div>
-                  <label className="min-h-[42px] px-3.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-medium text-white inline-flex items-center cursor-pointer">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) setThumbnailUrl(URL.createObjectURL(f));
-                      }}
-                    />
-                    {pickText(lang, 'Pilih Gambar dari Perangkat', 'Choose Image from Device', 'اختر صورة من الجهاز')}
-                  </label>
-                  {thumbnailUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setThumbnailUrl('')}
-                      className="min-h-[42px] px-3 rounded-md border border-white/[0.18] bg-[#080a1c] text-xs text-slate-300 hover:text-white"
-                    >
-                      {pickText(lang, 'Hapus', 'Remove', 'إزالة')}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-300">Privasi Postingan</label>
-                <div className="grid grid-cols-3 border border-white/[0.16] rounded-md overflow-hidden">
-                  {(['Publik', 'Pengikut', 'Pribadi'] as const).map((opt, i) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setPrivacy(opt)}
-                      className={`min-h-[42px] text-xs font-medium transition-colors ${i > 0 ? 'border-l border-white/[0.16]' : ''} ${
-                        privacy === opt
-                          ? 'bg-violet-700 text-white'
-                          : 'bg-[#080a1c] text-slate-300 hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          {/* Privasi */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-white/90">Privasi</label>
+            <div className="grid grid-cols-3 border border-white/15 rounded-xl overflow-hidden bg-black/40">
+              {(['Publik', 'Pengikut', 'Pribadi'] as const).map((opt, i) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setPrivacy(opt)}
+                  className={`min-h-[42px] text-xs font-semibold transition-colors whitespace-nowrap ${
+                    i > 0 ? 'border-l border-white/15' : ''
+                  } ${
+                    privacy === opt
+                      ? 'bg-violet-600 text-white'
+                      : 'bg-transparent text-white/75 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="px-4 py-4 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPreviewMode(true)}
-                className="min-h-[46px] rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-sm font-medium text-white"
-              >
-                Pratinjau Video
-              </button>
-              <button
-                type="submit"
-                className="min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-sm font-semibold text-white"
-              >
-                Publikasikan
-              </button>
-            </div>
-          </form>
-        )}
+          {/* Bagikan */}
+          <button
+            type="submit"
+            className="w-full min-h-[48px] rounded-full jivlay-status-pill jivlay-keep-light-text jivlay-video-pill text-sm font-bold text-white transition-transform active:scale-[0.98]"
+          >
+            Bagikan
+          </button>
+        </form>
       </div>
     </div>
   );
