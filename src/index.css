@@ -1554,4 +1554,56 @@ html.dark .jivlay-settings-title-text {
   padding-bottom: calc(var(--safe-bottom, 0px) + 52px);
 }
 
+/* Create Post color swatches: lock crisp round circles so button { height: auto } never collapses them */
+.jivlay-bg-swatch {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+  overflow: hidden;
+}
+
+.jivlay-bg-swatch-none {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  background-image: none !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+}
+
+html.light .jivlay-bg-swatch-none {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+  background-image: none !important;
+  border: 1.5px solid rgba(55, 65, 81, 0.45) !important;
+}
+
+.jivlay-bg-swatch-none-label {
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  color: #f8fafc !important;
+}
+
+html.light .jivlay-bg-swatch-none-label {
+  color: #1f2937 !important;
+}
+
+.jivlay-text-swatch {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  max-width: 30px !important;
+  max-height: 30px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
 

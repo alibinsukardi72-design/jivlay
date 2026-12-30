@@ -28,40 +28,27 @@ export const MobilityPortalScreen: React.FC = () => {
   }[driverProfile.verificationStatus];
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
-      {/* Plain Flat Top Header */}
-      <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
-        <div className="w-full min-h-[52px] px-3.5 sm:px-5 flex items-center gap-2.5">
-          <AuroraHelmet3DIcon active className="w-7 h-7 shrink-0" />
-          <div className="min-w-0">
-            <h1 className="font-display text-sm sm:text-base font-bold text-white leading-tight break-words">
-              JIVLAY Partner
-            </h1>
-            <p className="text-[11px] text-slate-400 leading-tight break-words">
-              {pickText(lang, 'Portal Partner', 'Partner Portal', 'بوابة الشركاء')}
-            </p>
-          </div>
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c]">
+      {/* Clean Single-Row Capsule Header (no overlapping duplicate titles) */}
+      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+12px)] pb-3 px-4 sm:px-6 jivlay-topbar border-b border-white/[0.12] flex flex-col items-start gap-2">
+        <div className="flex items-center gap-2.5 min-w-0 max-w-full">
+          <AuroraHelmet3DIcon active className="w-8 h-8 shrink-0" />
+          <h1 className="jivlay-apply-pill jivlay-keep-light-text inline-flex items-center justify-center rounded-full px-5 py-1.5 font-display text-[17px] sm:text-[18px] font-bold text-white leading-tight whitespace-nowrap shrink-0">
+            Dasbor Partner
+          </h1>
         </div>
+        <p className="w-full text-[15px] font-medium text-slate-300 leading-snug truncate">
+          {pickText(
+            lang,
+            'Kelola dokumen, pesanan, navigasi, dan pendapatan Partner.',
+            'Manage Partner documents, orders, navigation, and earnings.',
+            'أدر مستنداتك وطلباتك والملاحة والأرباح كشريك.'
+          )}
+        </p>
       </header>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+      <div className="scroll-area flex-1 min-h-0 w-full pb-[calc(var(--safe-bottom,0px)+1.5rem)] lg:pb-10 bg-[#080a1c]">
         <div className="w-full divide-y divide-white/[0.10]">
-          {/* Editorial Intro */}
-          <div className="px-4 sm:px-6 py-4 space-y-1.5">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-tight">
-              {pickText(lang, 'Pusat Layanan', 'Service Hub', 'مركز خدمات')}{' '}
-              <span className="text-violet-300">JIVLAY Partner</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              {pickText(
-                lang,
-                'Kelola operasional Partner secara penuh: verifikasi dokumen, terima pesanan, navigasi GPS, dan pantau pendapatan.',
-                'Manage your Partner operations: document verification, incoming orders, GPS navigation, and earnings.',
-                'أدر عملياتك كسائق شريك: توثيق المستندات، قبول الطلبات، الملاحة، ومتابعة الأرباح.'
-              )}
-            </p>
-          </div>
-
           {/* Dedicated Driver Portal Row */}
           <button
             type="button"
@@ -104,11 +91,11 @@ export const MobilityPortalScreen: React.FC = () => {
               <span className="text-xs text-slate-400 break-words">
                 {activeDriverOrder
                   ? `${pickText(lang, 'Aktif', 'Active', 'نشط')}: ${activeDriverOrder.customerName}`
-                  : pickText(lang, 'Portal Partner', 'Partner Portal', 'بوابة الشركاء')}
+                  : pickText(lang, 'Siap menerima pesanan', 'Ready to take orders', 'جاهز لاستقبال الطلبات')}
               </span>
-              <span className="min-h-[40px] px-4 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+              <span className="min-h-[44px] px-6 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-transform active:scale-[0.98]">
                 <span>{pickText(lang, 'Buka Partner', 'Open Partner', 'فتح لوحة الشريك')}</span>
-                <ArrowRight className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+                <ArrowRight className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />
               </span>
             </div>
           </button>
@@ -171,7 +158,7 @@ export const MobilityPortalScreen: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="min-h-[38px] px-3.5 rounded-md bg-violet-700 hover:bg-violet-600 text-xs font-semibold text-white flex items-center shrink-0">
+              <span className="min-h-[40px] px-5 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center shrink-0">
                 {pickText(lang, 'Lanjutkan', 'Continue', 'متابعة')}
               </span>
             </button>

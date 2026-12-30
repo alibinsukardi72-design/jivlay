@@ -68,7 +68,7 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
   <div className="space-y-3 py-3 border-y border-white/[0.10]">
     <div className="space-y-1.5">
       <p className="text-[11px] font-medium text-slate-300">Background</p>
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5">
         {POST_TEXT_BACKGROUNDS.map((bg) => {
           const active = textBg === bg.id;
           return (
@@ -79,14 +79,16 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
               title={bg.label}
               aria-label={`Background ${bg.label}`}
               aria-pressed={active}
-              className={`shrink-0 w-9 h-9 rounded-md transition-all flex items-center justify-center ${bg.swatchClass} ${
+              className={`jivlay-bg-swatch shrink-0 w-9 h-9 rounded-full transition-all flex items-center justify-center ${
+                bg.id === 'none' ? 'jivlay-bg-swatch-none' : bg.swatchClass
+              } ${
                 active
-                  ? 'ring-2 ring-white ring-offset-2 ring-offset-[#080a1c]'
-                  : 'opacity-85 hover:opacity-100'
+                  ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-[var(--jivlay-sheet-bg)] scale-105'
+                  : 'opacity-95 hover:opacity-100'
               }`}
             >
               {bg.id === 'none' && (
-                <span className="text-[9px] font-semibold text-slate-300 leading-none">
+                <span className="jivlay-bg-swatch-none-label">
                   Polos
                 </span>
               )}
@@ -124,7 +126,7 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
 
     <div className="space-y-1.5">
       <p className="text-[11px] font-medium text-slate-300">Warna Teks</p>
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5">
         {POST_TEXT_COLORS.map((color) => {
           const active = textColor === color.id;
           return (
@@ -135,10 +137,10 @@ const TextPostStyleControls: React.FC<TextPostStyleControlsProps> = ({
               title={color.label}
               aria-label={`Warna teks ${color.label}`}
               aria-pressed={active}
-              className={`shrink-0 w-7 h-7 rounded-full transition-all ${color.swatchClass} ${
+              className={`jivlay-text-swatch shrink-0 w-[30px] h-[30px] rounded-full transition-all ${color.swatchClass} ${
                 active
-                  ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#080a1c]'
-                  : 'opacity-85 hover:opacity-100'
+                  ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-[var(--jivlay-sheet-bg)] scale-105'
+                  : 'opacity-95 hover:opacity-100'
               }`}
             />
           );
@@ -170,6 +172,7 @@ export const HomeScreen: React.FC = () => {
     reportPost,
     blockUser,
     createPost,
+    publishShortVideo,
     showToast,
     setActiveVideoId,
     showDemoUiToCurrentUser,
@@ -205,13 +208,18 @@ export const HomeScreen: React.FC = () => {
   const [composerText, setComposerText] = useState('');
   const [composerImage, setComposerImage] = useState<string | undefined>(undefined);
   const [composerVideoId, setComposerVideoId] = useState<string | undefined>(undefined);
+  const [composerVideoClip, setComposerVideoClip] = useState<{
+    url: string;
+    durationSec: number;
+    thumbnailUrl?: string;
+  } | null>(null);
   const [composerLocation, setComposerLocation] = useState('');
   const [composerTextBg, setComposerTextBg] = useState<PostTextBgId>('none');
   const [composerTextFont, setComposerTextFont] = useState<PostTextFontId>('modern');
   const [composerTextColor, setComposerTextColor] = useState<PostTextColorId>('white');
   const composerFileRef = useRef<HTMLInputElement | null>(null);
 
-  const isComposerTextOnly = !composerImage && !composerVideoId;
+  const isComposerTextOnly = !composerImage && !composerVideoId && !composerVideoClip;
   const activeComposerBg = getPostTextBackground(composerTextBg);
   const activeComposerFont = getPostTextFont(composerTextFont) ?? POST_TEXT_FONTS[1];
   const activeComposerColor = getPostTextColor(composerTextColor) ?? POST_TEXT_COLORS[0];
@@ -230,7 +238,8 @@ export const HomeScreen: React.FC = () => {
   const isComposerReady =
     composerText.trim().length > 0 ||
     Boolean(composerImage) ||
-    Boolean(composerVideoId);
+    Boolean(composerVideoId) ||
+    Boolean(composerVideoClip);
 
   const handleComposerFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -247,6 +256,7 @@ export const HomeScreen: React.FC = () => {
     setComposerText('');
     setComposerImage(undefined);
     setComposerVideoId(undefined);
+    setComposerVideoClip(null);
     setComposerLocation('');
     setComposerMode('text');
     setComposerTextBg('none');
@@ -260,18 +270,32 @@ export const HomeScreen: React.FC = () => {
       showToast('Tulis sesuatu atau pilih media terlebih dahulu');
       return;
     }
-    const postType = composerVideoId ? 'video' : composerImage ? 'photo' : 'text';
     const locSuffix = composerLocation.trim() ? `\n\n📍 ${composerLocation.trim()}` : '';
+    let resolvedVideoId = composerVideoId;
+    if (composerVideoClip && !resolvedVideoId) {
+      const captionBase = composerText.trim() || 'Video dari Kamera JIVLAY';
+      resolvedVideoId = publishShortVideo({
+        title: captionBase.slice(0, 60),
+        caption: captionBase,
+        audioTitle: 'Suara Asli · Kamera JIVLAY',
+        durationSec: Math.min(60, Math.max(1, composerVideoClip.durationSec)),
+        thumbnailUrl: composerVideoClip.thumbnailUrl,
+        localVideoUrl: composerVideoClip.url,
+        visualScene: 'custom',
+        privacy: 'Publik',
+      });
+    }
+    const postType = resolvedVideoId ? 'video' : composerImage ? 'photo' : 'text';
     const finalContent =
       (composerText.trim() ||
-        (composerVideoId
+        (resolvedVideoId
           ? 'Membagikan video pendek baru'
           : 'Membagikan foto baru')) + locSuffix;
     createPost({
       content: finalContent,
       type: postType,
       imageUrl: composerImage,
-      videoId: composerVideoId,
+      videoId: resolvedVideoId,
       textBg: postType === 'text' && composerTextBg !== 'none' ? composerTextBg : undefined,
       textFont: postType === 'text' && composerTextFont !== 'modern' ? composerTextFont : undefined,
       textColor: postType === 'text' && (composerTextBg !== 'none' || composerTextColor !== 'white') ? composerTextColor : undefined,
@@ -280,22 +304,38 @@ export const HomeScreen: React.FC = () => {
     setComposerOpen(false);
   };
 
+  const handleOpenCameraFromComposer = () => {
+    // Immediately close post popup so fullscreen camera is never hidden behind it
+    setComposerOpen(false);
+    setCameraOpen(true);
+  };
+
+  const handleCancelCamera = () => {
+    setCameraOpen(false);
+    setComposerOpen(true);
+  };
+
   const handleUseCameraCapture = (result: DeviceCameraResult) => {
     setCameraOpen(false);
     if (result.kind === 'photo') {
       setComposerImage(result.url);
+      setComposerVideoClip(null);
+      setComposerVideoId(undefined);
       setComposerMode('photo');
-      showToast('Foto kamera siap diunggah di postingan');
+      setComposerOpen(true);
+      showToast('Foto siap diberi caption dan diposting');
       return;
     }
-    setComposerOpen(false);
-    navigate({
-      screen: 'video-upload',
-      params: {
-        cameraVideoUrl: result.url,
-        cameraDurationSec: result.durationSec ?? 15,
-      },
+    setComposerImage(undefined);
+    setComposerVideoId(undefined);
+    setComposerVideoClip({
+      url: result.url,
+      durationSec: result.durationSec ?? 15,
+      thumbnailUrl: result.thumbnailUrl,
     });
+    setComposerMode('video');
+    setComposerOpen(true);
+    showToast('Video siap diberi caption dan diposting');
   };
 
   const handleOpenVideoFromFeed = (videoId: string) => {
@@ -572,7 +612,30 @@ export const HomeScreen: React.FC = () => {
             </div>
           )}
 
-          {composerVideoId && (
+          {composerVideoClip && (
+            <div className="relative overflow-hidden rounded-md border border-white/[0.14] bg-black">
+              <video
+                src={composerVideoClip.url}
+                poster={composerVideoClip.thumbnailUrl}
+                controls
+                playsInline
+                className="w-full max-h-64 object-contain bg-black"
+              />
+              <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-black/75 text-[11px] font-mono-num font-semibold text-white jivlay-keep-light-text">
+                Video · {composerVideoClip.durationSec}d
+              </span>
+              <button
+                type="button"
+                onClick={() => setComposerVideoClip(null)}
+                aria-label="Hapus video"
+                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-full bg-black/75 text-white jivlay-keep-light-text flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {composerVideoId && !composerVideoClip && (
             <div className="flex items-center justify-between gap-3 py-2.5 border-y border-white/[0.10]">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-pink-200">Video Terlampir</p>
@@ -655,7 +718,7 @@ export const HomeScreen: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setCameraOpen(true)}
+                onClick={handleOpenCameraFromComposer}
                 className="min-h-[40px] px-2 rounded-md border border-white/[0.16] bg-[#080a1c] text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap text-slate-200 hover:bg-white/[0.06]"
               >
                 <Camera className="w-4 h-4 text-emerald-300 shrink-0" />
@@ -749,10 +812,10 @@ export const HomeScreen: React.FC = () => {
         />
       )}
 
-      {/* Simple Native Device Camera Overlay */}
+      {/* Fullscreen Native Device Camera Overlay */}
       <SimpleDeviceCameraModal
         open={cameraOpen}
-        onClose={() => setCameraOpen(false)}
+        onClose={handleCancelCamera}
         onUseCapture={handleUseCameraCapture}
       />
 
@@ -1010,6 +1073,7 @@ export const CreatePostScreen: React.FC = () => {
   const {
     currentUser,
     createPost,
+    publishShortVideo,
     goBack,
     navigate,
     setDirtyGuard,
@@ -1020,12 +1084,19 @@ export const CreatePostScreen: React.FC = () => {
   const lang = settings.language;
   const [content, setContent] = useState('');
   const [selectedImage, setSelectedImage] = useState<string | undefined>(undefined);
+  const [selectedVideoClip, setSelectedVideoClip] = useState<{
+    url: string;
+    durationSec: number;
+    thumbnailUrl?: string;
+  } | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  useHideBottomNav(cameraOpen);
   const [textBg, setTextBg] = useState<PostTextBgId>('none');
   const [textFont, setTextFont] = useState<PostTextFontId>('modern');
   const [textColor, setTextColor] = useState<PostTextColorId>('white');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const isTextOnly = !selectedImage;
+  const isTextOnly = !selectedImage && !selectedVideoClip;
   const activeBg = getPostTextBackground(textBg);
   const activeFont = getPostTextFont(textFont) ?? POST_TEXT_FONTS[1];
   const activeColor = getPostTextColor(textColor) ?? POST_TEXT_COLORS[0];
@@ -1037,10 +1108,10 @@ export const CreatePostScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    const dirty = content.trim().length > 0 || Boolean(selectedImage);
+    const dirty = content.trim().length > 0 || Boolean(selectedImage) || Boolean(selectedVideoClip);
     setDirtyGuard(dirty);
     return () => setDirtyGuard(false);
-  }, [content, selectedImage, setDirtyGuard]);
+  }, [content, selectedImage, selectedVideoClip, setDirtyGuard]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1050,21 +1121,58 @@ export const CreatePostScreen: React.FC = () => {
       return;
     }
     const url = URL.createObjectURL(file);
+    setSelectedVideoClip(null);
     setSelectedImage(url);
+  };
+
+  const handleUseCameraCapture = (result: DeviceCameraResult) => {
+    setCameraOpen(false);
+    if (result.kind === 'photo') {
+      setSelectedVideoClip(null);
+      setSelectedImage(result.url);
+      showToast(pickText(lang, 'Foto siap diberi caption dan diposting', 'Photo ready for caption and posting'));
+      return;
+    }
+    setSelectedImage(undefined);
+    setSelectedVideoClip({
+      url: result.url,
+      durationSec: result.durationSec ?? 15,
+      thumbnailUrl: result.thumbnailUrl,
+    });
+    showToast(pickText(lang, 'Video siap diberi caption dan diposting', 'Video ready for caption and posting'));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim() && !selectedImage) {
-      showToast(pickText(lang, 'Tulis sesuatu atau tambahkan foto terlebih dahulu', 'Write something or attach a photo first'));
+    if (!content.trim() && !selectedImage && !selectedVideoClip) {
+      showToast(pickText(lang, 'Tulis sesuatu atau tambahkan foto/video terlebih dahulu', 'Write something or attach a photo/video first'));
       return;
     }
-    const postType = selectedImage ? 'photo' : 'text';
+    let resolvedVideoId: string | undefined;
+    if (selectedVideoClip) {
+      const captionBase = content.trim() || 'Video dari Kamera JIVLAY';
+      resolvedVideoId = publishShortVideo({
+        title: captionBase.slice(0, 60),
+        caption: captionBase,
+        audioTitle: 'Suara Asli · Kamera JIVLAY',
+        durationSec: Math.min(60, Math.max(1, selectedVideoClip.durationSec)),
+        thumbnailUrl: selectedVideoClip.thumbnailUrl,
+        localVideoUrl: selectedVideoClip.url,
+        visualScene: 'custom',
+        privacy: 'Publik',
+      });
+    }
+    const postType = resolvedVideoId ? 'video' : selectedImage ? 'photo' : 'text';
     setDirtyGuard(false);
     createPost({
-      content: content.trim() || pickText(lang, 'Membagikan foto baru', 'Shared a new photo'),
+      content:
+        content.trim() ||
+        (resolvedVideoId
+          ? pickText(lang, 'Membagikan video pendek baru', 'Shared a new video')
+          : pickText(lang, 'Membagikan foto baru', 'Shared a new photo')),
       type: postType,
       imageUrl: selectedImage,
+      videoId: resolvedVideoId,
       textBg: postType === 'text' && textBg !== 'none' ? textBg : undefined,
       textFont: postType === 'text' && textFont !== 'modern' ? textFont : undefined,
       textColor: postType === 'text' && (textBg !== 'none' || textColor !== 'white') ? textColor : undefined,
@@ -1159,6 +1267,29 @@ export const CreatePostScreen: React.FC = () => {
             </div>
           )}
 
+          {selectedVideoClip && (
+            <div className="relative overflow-hidden rounded-md border border-white/[0.14] bg-black">
+              <video
+                src={selectedVideoClip.url}
+                poster={selectedVideoClip.thumbnailUrl}
+                controls
+                playsInline
+                className="w-full max-h-72 object-contain bg-black"
+              />
+              <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-black/75 text-[11px] font-mono-num font-semibold text-white jivlay-keep-light-text">
+                Video · {selectedVideoClip.durationSec}d
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedVideoClip(null)}
+                aria-label={pickText(lang, 'Hapus video', 'Remove video')}
+                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-full bg-black/75 text-white jivlay-keep-light-text flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <div className="space-y-2">
             <p className="text-xs font-medium text-slate-300">{pickText(lang, 'Lampirkan Media', 'Attach Media')}</p>
             <div className="flex flex-wrap gap-2">
@@ -1176,6 +1307,14 @@ export const CreatePostScreen: React.FC = () => {
               >
                 <ImageIcon className="w-4 h-4 text-violet-300" />
                 <span>{pickText(lang, 'Pilih Foto Perangkat', 'Choose Photo')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCameraOpen(true)}
+                className="min-h-[40px] px-3.5 rounded-md border border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.06] text-xs font-medium text-emerald-200 flex items-center gap-2"
+              >
+                <Camera className="w-4 h-4 text-emerald-300" />
+                <span>{pickText(lang, 'Kamera', 'Camera')}</span>
               </button>
               <button
                 type="button"
@@ -1198,6 +1337,12 @@ export const CreatePostScreen: React.FC = () => {
           </button>
         </div>
       </form>
+
+      <SimpleDeviceCameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onUseCapture={handleUseCameraCapture}
+      />
     </div>
   );
 };

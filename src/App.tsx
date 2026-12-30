@@ -204,8 +204,7 @@ const JivlayRouter: React.FC = () => {
   const isFullscreenDashboard = FULLSCREEN_DASHBOARD_SCREENS.has(screen);
   const showDesktopSidebar = !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard;
   const isVideoFullscreen = !isAuthStage && screen === 'video';
-  const showBottomNav =
-    !isAuthStage && !isPublicLegalScreen && !isFullscreenDashboard && !isVideoFullscreen;
+  const showBottomNav = !isAuthStage && !isPublicLegalScreen && screen === 'home';
 
   const renderScreen = () => {
     switch (screen) {
