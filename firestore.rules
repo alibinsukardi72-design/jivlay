@@ -65,9 +65,50 @@ service cloud.firestore {
       return hasRole(['super_admin']);
     }
 
+    function isBlockedOrModeratorAdminDoc() {
+      return !isBootstrappedSuperAdmin() &&
+        adminDocExists() &&
+        (adminDoc().role == 'moderator' || adminDoc().role == 'revoked' || adminDoc().status != 'active');
+    }
+
+    function isValidPromo(data) {
+      return data.keys().hasAll(['code', 'title', 'discountType', 'discountValue', 'budget', 'budgetUsed', 'quota', 'quotaUsed', 'active', 'updatedAt']) &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 40 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.discountType in ['percent', 'fixed'] &&
+        data.discountValue is number && data.discountValue > 0 &&
+        (data.discountType != 'percent' || data.discountValue <= 100) &&
+        data.budget is number && data.budget >= 0 &&
+        data.budgetUsed is number && data.budgetUsed >= 0 &&
+        data.quota is int && data.quota >= 0 &&
+        data.quotaUsed is int && data.quotaUsed >= 0 &&
+        data.active is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'actorUid', 'createdAt']) &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
+        data.actorUid == request.auth.uid &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 500)) &&
+        data.createdAt == request.time;
+    }
+
+    function isModeratorAccountAction() {
+      return hasRole(['moderator']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'accountStatus', 'warningCount', 'lastWarningReason', 'moderationReason', 'moderatedBy', 'moderatedAt', 'updatedAt'
+        ]) &&
+        (!('accountStatus' in incoming()) || incoming().accountStatus in ['active', 'restricted', 'suspended', 'banned']) &&
+        (!('lastWarningReason' in incoming()) || (incoming().lastWarningReason is string && incoming().lastWarningReason.size() <= 500)) &&
+        (!('moderationReason' in incoming()) || (incoming().moderationReason is string && incoming().moderationReason.size() <= 500)) &&
+        (!('moderatedBy' in incoming()) || incoming().moderatedBy == request.auth.uid) &&
+        incoming().updatedAt == request.time;
+    }
+
+    // STRICT: Never allow canReadPlatformWallet boolean bypass for moderators
     function canReadPlatformWallet() {
-      return hasRole(['super_admin', 'finance_admin']) ||
-        (isActiveAdmin() && adminDocExists() && adminDoc().canReadPlatformWallet == true);
+      return hasRole(['super_admin', 'finance_admin']);
     }
 
     function canReadLocationData() {
@@ -354,6 +395,7 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if isValidId(userId) && (
         hasRole(['super_admin', 'security_admin']) ||
+        isModeratorAccountAction() ||
         (
           isOwner(userId) &&
           isValidPengguna(incoming(), userId) &&
@@ -375,13 +417,14 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin']));
-      allow list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin']);
+      allow get: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin', 'moderator']));
+      allow list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin', 'moderator']);
       allow create: if isValidId(userId) && isOwner(userId) &&
         !('role' in incoming()) &&
         !('isAdmin' in incoming());
       allow update: if isValidId(userId) && (
         hasRole(['super_admin', 'security_admin']) ||
+        isModeratorAccountAction() ||
         (isOwner(userId) && !incoming().diff(existing()).affectedKeys().hasAny(['accountStatus', 'riskLevel', 'role', 'isAdmin']))
       );
       allow delete: if isValidId(userId) && hasRole(['super_admin', 'security_admin']);
@@ -630,6 +673,7 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if isValidId(driverId) && (
         hasRole(['super_admin', 'operational_admin', 'security_admin']) ||
+        isModeratorAccountAction() ||
         (
           isOwner(driverId) &&
           isValidDriverProfile(incoming(), driverId) &&
@@ -1192,15 +1236,38 @@ service cloud.firestore {
     }
 
     match /risk_scores/{entityId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin', 'moderator']);
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin']);
       allow create, update, delete: if false;
+    }
+
+    // Promotions (Super Admin ONLY write; strictly blocked from moderators)
+    match /promos/{promoId} {
+      allow get, list: if isSuperAdmin() || (isSignedIn() && !isBlockedOrModeratorAdminDoc() && existing().active == true);
+      allow create: if isValidId(promoId) && isSuperAdmin() && isValidPromo(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(promoId) && isSuperAdmin() && isValidPromo(incoming());
+      allow delete: if false;
     }
 
     // Admin Management, Audit Logs & System Settings
     match /admin_users/{uid} {
-      allow get: if isValidId(uid) && (isOwner(uid) || hasRole(['super_admin', 'security_admin']));
-      allow list: if hasRole(['super_admin', 'security_admin']);
-      allow create, update, delete: if isSuperAdmin();
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(uid) && isSuperAdmin() &&
+        incoming().role in ['super_admin', 'moderator', 'finance_admin', 'operational_admin', 'security_admin', 'revoked'];
+      allow update: if isValidId(uid) && (
+        (
+          isSuperAdmin() &&
+          (!('email' in existing()) || existing().email != 'alibinsukardi72@gmail.com' || (incoming().status == 'active' && incoming().role == 'super_admin'))
+        ) ||
+        (
+          isOwner(uid) &&
+          isActiveAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt']) &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow delete: if isValidId(uid) && isSuperAdmin() &&
+        (!('email' in existing()) || existing().email != 'alibinsukardi72@gmail.com');
     }
 
     match /admin_roles/{roleId} {
@@ -1209,31 +1276,36 @@ service cloud.firestore {
     }
 
     match /admin_sessions/{sessionId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin']);
-      allow create, update: if isActiveAdmin();
+      allow get: if isValidId(sessionId) && (isSuperAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(sessionId) && isActiveAdmin() && incoming().uid == request.auth.uid;
+      allow update: if isValidId(sessionId) && (
+        isSuperAdmin() ||
+        (isActiveAdmin() && existing().uid == request.auth.uid && incoming().uid == request.auth.uid)
+      );
       allow delete: if false;
     }
 
     match /admin_logs/{logId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin']);
-      allow create: if isActiveAdmin();
+      allow get, list: if isSuperAdmin();
+      allow create: if isValidId(logId) && isActiveAdmin() && isValidAuditLog(incoming());
       allow update, delete: if false;
     }
 
     match /audit_logs/{logId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin']);
-      allow create: if isActiveAdmin();
+      allow get, list: if isSuperAdmin() || hasRole(['finance_admin']);
+      allow create: if isValidId(logId) && isActiveAdmin() && isValidAuditLog(incoming());
       allow update, delete: if false;
     }
 
     match /pricing_settings/{settingId} {
-      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow get, list: if isSuperAdmin() || (isSignedIn() && !isBlockedOrModeratorAdminDoc());
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
 
     match /pengaturan_harga/{settingId} {
-      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow get, list: if isSuperAdmin() || (isSignedIn() && !isBlockedOrModeratorAdminDoc());
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
@@ -1245,13 +1317,13 @@ service cloud.firestore {
     }
 
     match /app_settings/{settingId} {
-      allow get, list: if isActiveAdmin();
+      allow get, list: if isSuperAdmin();
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
 
     match /system_settings/{settingId} {
-      allow get, list: if isActiveAdmin();
+      allow get, list: if isSuperAdmin();
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }

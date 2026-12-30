@@ -65,7 +65,10 @@ function readFirebaseClientConfig(): { apiKey: string; projectId: string; databa
   };
 }
 
-async function verifyAdminBearerToken(req: Request): Promise<{ ok: true; uid: string; email: string } | { ok: false; status: number; message: string }> {
+async function verifyAdminBearerToken(
+  req: Request,
+  allowedRoles?: string[]
+): Promise<{ ok: true; uid: string; email: string; role: string } | { ok: false; status: number; message: string }> {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
     return { ok: false, status: 401, message: 'Login admin diperlukan untuk menjalankan aksi ini.' };
@@ -103,7 +106,7 @@ async function verifyAdminBearerToken(req: Request): Promise<{ ok: true; uid: st
       return { ok: false, status: 403, message: 'Email administrator belum terverifikasi.' };
     }
     if (user.email.toLowerCase() === OWNER_ADMIN_EMAIL) {
-      return { ok: true, uid: user.localId, email: user.email };
+      return { ok: true, uid: user.localId, email: user.email, role: 'super_admin' };
     }
 
     // Check active admin_users/{uid} via Firestore REST API using caller's verified ID token
@@ -114,11 +117,17 @@ async function verifyAdminBearerToken(req: Request): Promise<{ ok: true; uid: st
       });
       if (docRes.ok) {
         const docJson = (await docRes.json()) as {
-          fields?: { status?: { stringValue?: string } };
+          fields?: { status?: { stringValue?: string }; role?: { stringValue?: string } };
         };
-        if (docJson.fields?.status?.stringValue === 'active') {
-          return { ok: true, uid: user.localId, email: user.email };
+        const status = docJson.fields?.status?.stringValue || '';
+        const role = docJson.fields?.role?.stringValue || '';
+        if (status !== 'active') {
+          return { ok: false, status: 403, message: 'Akun dinonaktifkan. Hubungi Super Admin.' };
         }
+        if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+          return { ok: false, status: 403, message: 'Akses ditolak: role Anda tidak memiliki izin untuk aksi ini.' };
+        }
+        return { ok: true, uid: user.localId, email: user.email, role };
       }
     }
 
@@ -475,7 +484,7 @@ async function startServer() {
   });
 
   app.get('/api/admin/wilayah/data', async (req: Request, res: Response) => {
-    const authCheck = await verifyAdminBearerToken(req);
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin', 'security_admin', 'operational_admin']);
     if (!authCheck.ok) {
       return res.status(authCheck.status).json({ ok: false, message: authCheck.message });
     }
@@ -496,7 +505,7 @@ async function startServer() {
   });
 
   app.get('/api/admin/wilayah/export-csv', async (req: Request, res: Response) => {
-    const authCheck = await verifyAdminBearerToken(req);
+    const authCheck = await verifyAdminBearerToken(req, ['super_admin', 'security_admin', 'operational_admin']);
     if (!authCheck.ok) {
       return res.status(authCheck.status).json({ ok: false, message: authCheck.message });
     }

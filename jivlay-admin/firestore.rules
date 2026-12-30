@@ -65,9 +65,50 @@ service cloud.firestore {
       return hasRole(['super_admin']);
     }
 
+    function isBlockedOrModeratorAdminDoc() {
+      return !isBootstrappedSuperAdmin() &&
+        adminDocExists() &&
+        (adminDoc().role == 'moderator' || adminDoc().role == 'revoked' || adminDoc().status != 'active');
+    }
+
+    function isValidPromo(data) {
+      return data.keys().hasAll(['code', 'title', 'discountType', 'discountValue', 'budget', 'budgetUsed', 'quota', 'quotaUsed', 'active', 'updatedAt']) &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 40 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.discountType in ['percent', 'fixed'] &&
+        data.discountValue is number && data.discountValue > 0 &&
+        (data.discountType != 'percent' || data.discountValue <= 100) &&
+        data.budget is number && data.budget >= 0 &&
+        data.budgetUsed is number && data.budgetUsed >= 0 &&
+        data.quota is int && data.quota >= 0 &&
+        data.quotaUsed is int && data.quotaUsed >= 0 &&
+        data.active is bool &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'actorUid', 'createdAt']) &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
+        data.actorUid == request.auth.uid &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 500)) &&
+        data.createdAt == request.time;
+    }
+
+    function isModeratorAccountAction() {
+      return hasRole(['moderator']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'accountStatus', 'warningCount', 'lastWarningReason', 'moderationReason', 'moderatedBy', 'moderatedAt', 'updatedAt'
+        ]) &&
+        (!('accountStatus' in incoming()) || incoming().accountStatus in ['active', 'restricted', 'suspended', 'banned']) &&
+        (!('lastWarningReason' in incoming()) || (incoming().lastWarningReason is string && incoming().lastWarningReason.size() <= 500)) &&
+        (!('moderationReason' in incoming()) || (incoming().moderationReason is string && incoming().moderationReason.size() <= 500)) &&
+        (!('moderatedBy' in incoming()) || incoming().moderatedBy == request.auth.uid) &&
+        incoming().updatedAt == request.time;
+    }
+
+    // STRICT: Never allow canReadPlatformWallet boolean bypass for moderators
     function canReadPlatformWallet() {
-      return hasRole(['super_admin', 'finance_admin']) ||
-        (isActiveAdmin() && adminDocExists() && adminDoc().canReadPlatformWallet == true);
+      return hasRole(['super_admin', 'finance_admin']);
     }
 
     function canReadLocationData() {
@@ -158,12 +199,30 @@ service cloud.firestore {
 
     function isValidKomentar(data) {
       return data.keys().hasAll(['postId', 'authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
-        data.keys().hasOnly(['postId', 'authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
+        data.keys().hasOnly([
+          'postId', 'targetType', 'parentId', 'replyToName',
+          'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
+          'text', 'likesCount', 'isEdited', 'editedAt', 'updatedAt', 'createdAt'
+        ]) &&
         isValidId(data.postId) &&
+        (!('targetType' in data) || data.targetType in ['post', 'video']) &&
+        (!('parentId' in data) || data.parentId == '' || isValidId(data.parentId)) &&
+        (!('replyToName' in data) || (data.replyToName is string && data.replyToName.size() <= 80)) &&
         data.authorId == request.auth.uid &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
         data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
+        (!('authorAvatarUrl' in data) || isValidAvatarUrl(data.authorAvatarUrl)) &&
         data.text is string && data.text.size() >= 1 && data.text.size() <= 800 &&
+        (!('likesCount' in data) || (data.likesCount is int && data.likesCount >= 0)) &&
+        (!('isEdited' in data) || data.isEdited is bool) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidCommentLike(data) {
+      return data.keys().hasAll(['commentId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['commentId', 'userId', 'createdAt']) &&
+        isValidId(data.commentId) &&
+        data.userId == request.auth.uid &&
         data.createdAt == request.time;
     }
 
@@ -264,18 +323,37 @@ service cloud.firestore {
     function isValidDriverPrivateDocs(data) {
       return data.keys().hasAll(['updatedAt']) &&
         data.keys().hasOnly([
-          'phone', 'ktpNumber', 'simNumber',
+          'phone', 'ktpNumber', 'simNumber', 'simType', 'stnkPlateNumber',
+          'vehicleYear', 'serviceClass', 'bankName', 'bankAccountNumber', 'bankAccountHolder',
+          'emergencyContactName', 'emergencyContactRelation', 'emergencyContactPhone',
           'ktpPhotoUrl', 'simPhotoUrl', 'stnkPhotoUrl',
-          'skckPhotoUrl', 'vehiclePhotoUrl', 'rejectionReason', 'updatedAt'
+          'skckPhotoUrl', 'kkPhotoUrl', 'emergencyContactKtpPhotoUrl',
+          'kespPhotoUrl', 'vehicleSidePhotoUrl', 'vehiclePhotoUrl',
+          'stage2AiSummary', 'rejectionReason', 'updatedAt'
         ]) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
         (!('ktpNumber' in data) || (data.ktpNumber is string && data.ktpNumber.size() <= 32)) &&
         (!('simNumber' in data) || (data.simNumber is string && data.simNumber.size() <= 32)) &&
+        (!('simType' in data) || (data.simType is string && data.simType.size() <= 8)) &&
+        (!('stnkPlateNumber' in data) || (data.stnkPlateNumber is string && data.stnkPlateNumber.size() <= 24)) &&
+        (!('vehicleYear' in data) || (data.vehicleYear is string && data.vehicleYear.size() <= 8)) &&
+        (!('serviceClass' in data) || (data.serviceClass is string && data.serviceClass.size() <= 24)) &&
+        (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 60)) &&
+        (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 32)) &&
+        (!('bankAccountHolder' in data) || (data.bankAccountHolder is string && data.bankAccountHolder.size() <= 80)) &&
+        (!('emergencyContactName' in data) || (data.emergencyContactName is string && data.emergencyContactName.size() <= 80)) &&
+        (!('emergencyContactRelation' in data) || (data.emergencyContactRelation is string && data.emergencyContactRelation.size() <= 40)) &&
+        (!('emergencyContactPhone' in data) || (data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 24)) &&
         (!('ktpPhotoUrl' in data) || (data.ktpPhotoUrl is string && data.ktpPhotoUrl.size() <= 500)) &&
         (!('simPhotoUrl' in data) || (data.simPhotoUrl is string && data.simPhotoUrl.size() <= 500)) &&
         (!('stnkPhotoUrl' in data) || (data.stnkPhotoUrl is string && data.stnkPhotoUrl.size() <= 500)) &&
         (!('skckPhotoUrl' in data) || (data.skckPhotoUrl is string && data.skckPhotoUrl.size() <= 500)) &&
+        (!('kkPhotoUrl' in data) || (data.kkPhotoUrl is string && data.kkPhotoUrl.size() <= 500)) &&
+        (!('emergencyContactKtpPhotoUrl' in data) || (data.emergencyContactKtpPhotoUrl is string && data.emergencyContactKtpPhotoUrl.size() <= 500)) &&
+        (!('kespPhotoUrl' in data) || (data.kespPhotoUrl is string && data.kespPhotoUrl.size() <= 500)) &&
+        (!('vehicleSidePhotoUrl' in data) || (data.vehicleSidePhotoUrl is string && data.vehicleSidePhotoUrl.size() <= 500)) &&
         (!('vehiclePhotoUrl' in data) || (data.vehiclePhotoUrl is string && data.vehiclePhotoUrl.size() <= 500)) &&
+        (!('stage2AiSummary' in data) || (data.stage2AiSummary is string && data.stage2AiSummary.size() <= 300)) &&
         (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 300)) &&
         data.updatedAt == request.time;
     }
@@ -317,6 +395,7 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if isValidId(userId) && (
         hasRole(['super_admin', 'security_admin']) ||
+        isModeratorAccountAction() ||
         (
           isOwner(userId) &&
           isValidPengguna(incoming(), userId) &&
@@ -338,13 +417,14 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin']));
-      allow list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin']);
+      allow get: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin', 'moderator']));
+      allow list: if hasRole(['super_admin', 'security_admin', 'operational_admin', 'finance_admin', 'moderator']);
       allow create: if isValidId(userId) && isOwner(userId) &&
         !('role' in incoming()) &&
         !('isAdmin' in incoming());
       allow update: if isValidId(userId) && (
         hasRole(['super_admin', 'security_admin']) ||
+        isModeratorAccountAction() ||
         (isOwner(userId) && !incoming().diff(existing()).affectedKeys().hasAny(['accountStatus', 'riskLevel', 'role', 'isAdmin']))
       );
       allow delete: if isValidId(userId) && hasRole(['super_admin', 'security_admin']);
@@ -448,11 +528,60 @@ service cloud.firestore {
       allow list: if isSignedIn() || isActiveAdmin();
       allow create: if isValidId(commentId) && isSignedIn() &&
         isValidKomentar(incoming()) &&
-        exists(/databases/$(database)/documents/postingan/$(incoming().postId));
+        (
+          exists(/databases/$(database)/documents/postingan/$(incoming().postId)) ||
+          exists(/databases/$(database)/documents/videos/$(incoming().postId))
+        );
+      allow update: if isValidId(commentId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (
+          isSignedIn() &&
+          incoming().authorId == existing().authorId &&
+          incoming().postId == existing().postId &&
+          incoming().createdAt == existing().createdAt && (
+            (
+              existing().authorId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['text', 'isEdited', 'editedAt', 'updatedAt']) &&
+              incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 800
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+              incoming().likesCount is int && incoming().likesCount >= 0 &&
+              (
+                (!('likesCount' in existing()) && incoming().likesCount == 1) ||
+                ('likesCount' in existing() && (
+                  incoming().likesCount == existing().likesCount + 1 ||
+                  incoming().likesCount == existing().likesCount - 1
+                ))
+              )
+            )
+          )
+        )
+      );
       allow delete: if isValidId(commentId) && (
         hasRole(['super_admin', 'security_admin', 'moderator']) ||
-        (isSignedIn() && existing().authorId == request.auth.uid)
+        (isSignedIn() && existing().authorId == request.auth.uid) ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/postingan/$(existing().postId)) &&
+          get(/databases/$(database)/documents/postingan/$(existing().postId)).data.authorId == request.auth.uid
+        ) ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/videos/$(existing().postId)) &&
+          get(/databases/$(database)/documents/videos/$(existing().postId)).data.creatorId == request.auth.uid
+        )
       );
+    }
+
+    match /comment_likes/{likeId} {
+      allow get: if isValidId(likeId) && (isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isActiveAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(likeId) && isSignedIn() &&
+        likeId == (incoming().commentId + '_' + request.auth.uid) &&
+        isValidCommentLike(incoming()) &&
+        exists(/databases/$(database)/documents/komentar/$(incoming().commentId));
+      allow delete: if isValidId(likeId) && isSignedIn() && existing().userId == request.auth.uid;
     }
 
     match /comments/{commentId} {
@@ -530,23 +659,31 @@ service cloud.firestore {
       allow list: if isActiveAdmin() || (
         isSignedIn() && (
           request.auth.uid == driverId ||
-          (existing().verificationStatus == 'approved' && existing().isOnline == true)
+          existing().verificationStatus == 'approved'
         )
       );
       allow create: if isValidId(driverId) && isOwner(driverId) &&
         isValidDriverProfile(incoming(), driverId) &&
-        incoming().verificationStatus in ['unregistered', 'pending'] &&
+        (
+          incoming().verificationStatus in ['unregistered', 'pending', 'rejected'] ||
+          (incoming().verificationStatus == 'approved' && incoming().aiVerified == true)
+        ) &&
         incoming().operationalStatus == 'OFFLINE' &&
         incoming().isOnline == false &&
         incoming().createdAt == request.time;
       allow update: if isValidId(driverId) && (
         hasRole(['super_admin', 'operational_admin', 'security_admin']) ||
+        isModeratorAccountAction() ||
         (
           isOwner(driverId) &&
           isValidDriverProfile(incoming(), driverId) &&
           incoming().uid == existing().uid &&
           incoming().createdAt == existing().createdAt &&
-          (incoming().verificationStatus == existing().verificationStatus || incoming().verificationStatus == 'pending') &&
+          (
+            incoming().verificationStatus == existing().verificationStatus ||
+            incoming().verificationStatus in ['pending', 'rejected'] ||
+            (incoming().verificationStatus == 'approved' && incoming().aiVerified == true)
+          ) &&
           (incoming().isOnline == false || (
             incoming().verificationStatus == 'approved' &&
             (!('stage2Status' in incoming()) || incoming().stage2Status != 'locked') &&
@@ -604,7 +741,7 @@ service cloud.firestore {
       allow get: if isValidId(tripId) && (
         canReadLocationData() ||
         hasRole(['finance_admin']) ||
-        (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
+        (isSignedIn() && (resource == null || existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
       );
       allow list: if canReadLocationData() ||
         hasRole(['finance_admin']) ||
@@ -614,6 +751,64 @@ service cloud.firestore {
         canReadLocationData() ||
         (isSignedIn() && (existing().customerId == request.auth.uid || existing().driverId == request.auth.uid))
       );
+      allow delete: if false;
+    }
+
+    function isValidPointEvent(data, eventId) {
+      return data.keys().hasAll(['tripId', 'userId', 'role', 'points', 'completedAt']) &&
+        data.keys().hasOnly(['tripId', 'userId', 'role', 'points', 'completedAt', 'dateKey']) &&
+        isValidId(data.tripId) &&
+        isValidId(data.userId) &&
+        data.role in ['customer', 'partner'] &&
+        eventId == data.tripId + '_' + data.role &&
+        data.points == 1 &&
+        data.completedAt is timestamp &&
+        (!('dateKey' in data) || (data.dateKey is string && data.dateKey.size() <= 16));
+    }
+
+    match /point_events/{eventId} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(eventId) && isValidPointEvent(incoming(), eventId) && (
+        (
+          isActiveAdmin() &&
+          getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.status == 'completed' &&
+          (
+            (incoming().role == 'customer' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.customerId) ||
+            (incoming().role == 'partner' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.driverId)
+          )
+        ) || (
+          isSignedIn() &&
+          incoming().completedAt == request.time &&
+          getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.status == 'completed' &&
+          (
+            getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.driverId == request.auth.uid ||
+            getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.customerId == request.auth.uid
+          ) &&
+          (
+            (incoming().role == 'customer' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.customerId) ||
+            (incoming().role == 'partner' && incoming().userId == getAfter(/databases/$(database)/documents/trips/$(incoming().tripId)).data.driverId)
+          )
+        )
+      );
+      allow update, delete: if false;
+    }
+
+    match /competition_periods/{periodKey} {
+      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(periodKey) && isActiveAdmin() &&
+        incoming().keys().hasAll(['periodKey', 'label', 'boundaryAtMs', 'lockedAtMs', 'lockedAtIso', 'topCustomers', 'topPartners']) &&
+        incoming().periodKey == periodKey &&
+        incoming().topCustomers is list && incoming().topCustomers.size() <= 3 &&
+        incoming().topPartners is list && incoming().topPartners.size() <= 3;
+      allow update, delete: if false;
+    }
+
+    match /competition_seen/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create, update: if isValidId(userId) && isOwner(userId) &&
+        incoming().keys().hasOnly(['lastSeenPeriodKey', 'updatedAt']) &&
+        incoming().lastSeenPeriodKey is string && incoming().lastSeenPeriodKey.size() <= 32;
       allow delete: if false;
     }
 
@@ -1041,15 +1236,38 @@ service cloud.firestore {
     }
 
     match /risk_scores/{entityId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin', 'moderator']);
+      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin']);
       allow create, update, delete: if false;
+    }
+
+    // Promotions (Super Admin ONLY write; strictly blocked from moderators)
+    match /promos/{promoId} {
+      allow get, list: if isSuperAdmin() || (isSignedIn() && !isBlockedOrModeratorAdminDoc() && existing().active == true);
+      allow create: if isValidId(promoId) && isSuperAdmin() && isValidPromo(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(promoId) && isSuperAdmin() && isValidPromo(incoming());
+      allow delete: if false;
     }
 
     // Admin Management, Audit Logs & System Settings
     match /admin_users/{uid} {
-      allow get: if isValidId(uid) && (isOwner(uid) || hasRole(['super_admin', 'security_admin']));
-      allow list: if hasRole(['super_admin', 'security_admin']);
-      allow create, update, delete: if isSuperAdmin();
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(uid) && isSuperAdmin() &&
+        incoming().role in ['super_admin', 'moderator', 'finance_admin', 'operational_admin', 'security_admin', 'revoked'];
+      allow update: if isValidId(uid) && (
+        (
+          isSuperAdmin() &&
+          (!('email' in existing()) || existing().email != 'alibinsukardi72@gmail.com' || (incoming().status == 'active' && incoming().role == 'super_admin'))
+        ) ||
+        (
+          isOwner(uid) &&
+          isActiveAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt']) &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow delete: if isValidId(uid) && isSuperAdmin() &&
+        (!('email' in existing()) || existing().email != 'alibinsukardi72@gmail.com');
     }
 
     match /admin_roles/{roleId} {
@@ -1058,31 +1276,36 @@ service cloud.firestore {
     }
 
     match /admin_sessions/{sessionId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin']);
-      allow create, update: if isActiveAdmin();
+      allow get: if isValidId(sessionId) && (isSuperAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(sessionId) && isActiveAdmin() && incoming().uid == request.auth.uid;
+      allow update: if isValidId(sessionId) && (
+        isSuperAdmin() ||
+        (isActiveAdmin() && existing().uid == request.auth.uid && incoming().uid == request.auth.uid)
+      );
       allow delete: if false;
     }
 
     match /admin_logs/{logId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin']);
-      allow create: if isActiveAdmin();
+      allow get, list: if isSuperAdmin();
+      allow create: if isValidId(logId) && isActiveAdmin() && isValidAuditLog(incoming());
       allow update, delete: if false;
     }
 
     match /audit_logs/{logId} {
-      allow get, list: if hasRole(['super_admin', 'security_admin', 'finance_admin']);
-      allow create: if isActiveAdmin();
+      allow get, list: if isSuperAdmin() || hasRole(['finance_admin']);
+      allow create: if isValidId(logId) && isActiveAdmin() && isValidAuditLog(incoming());
       allow update, delete: if false;
     }
 
     match /pricing_settings/{settingId} {
-      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow get, list: if isSuperAdmin() || (isSignedIn() && !isBlockedOrModeratorAdminDoc());
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
 
     match /pengaturan_harga/{settingId} {
-      allow get, list: if isSignedIn() || isActiveAdmin();
+      allow get, list: if isSuperAdmin() || (isSignedIn() && !isBlockedOrModeratorAdminDoc());
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
@@ -1094,13 +1317,13 @@ service cloud.firestore {
     }
 
     match /app_settings/{settingId} {
-      allow get, list: if isActiveAdmin();
+      allow get, list: if isSuperAdmin();
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }
 
     match /system_settings/{settingId} {
-      allow get, list: if isActiveAdmin();
+      allow get, list: if isSuperAdmin();
       allow create, update: if isSuperAdmin();
       allow delete: if false;
     }

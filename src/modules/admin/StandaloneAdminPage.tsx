@@ -143,15 +143,30 @@ export const StandaloneAdminPage: React.FC = () => {
     }
     const lowerEmail = (u.email || '').toLowerCase();
     if (lowerEmail === ADMIN_OWNER_EMAIL && u.emailVerified) {
+      setAuthError(null);
       setIsAdmin(true);
       setIsOwner(true);
       return;
     }
     try {
       const snap = await getDoc(doc(db, 'admin_users', u.uid));
-      if (snap.exists() && snap.data()?.status === 'active') {
+      if (snap.exists()) {
+        const d = snap.data() as Record<string, unknown>;
+        const status = typeof d.status === 'string' ? d.status : 'suspended';
+        const role = typeof d.role === 'string' ? d.role : 'revoked';
+        if (status !== 'active' || role === 'revoked') {
+          setIsAdmin(false);
+          setIsOwner(false);
+          setAuthError('Akun dinonaktifkan. Hubungi Super Admin.');
+          if (auth) await signOut(auth).catch(() => undefined);
+          return;
+        }
+        setAuthError(null);
         setIsAdmin(true);
-        setIsOwner(snap.data()?.role === 'super_admin');
+        setIsOwner(role === 'super_admin');
+        if (role !== 'super_admin') {
+          setTab((prev) => (prev === 'wallet' || prev === 'pricing' ? 'users' : prev));
+        }
         return;
       }
     } catch {
@@ -161,8 +176,40 @@ export const StandaloneAdminPage: React.FC = () => {
     setIsOwner(false);
   }, []);
 
+  // Real-time forced logout when moderator is blocked or deleted by Super Admin
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!user || !db || !isAdmin || isOwner) return;
+    const unsub = onSnapshot(
+      doc(db, 'admin_users', user.uid),
+      (snap) => {
+        if (!snap.exists()) {
+          setIsAdmin(false);
+          setIsOwner(false);
+          setAuthError('Akun dinonaktifkan dan telah dihapus oleh Super Admin.');
+          if (auth) void signOut(auth).catch(() => undefined);
+          return;
+        }
+        const d = snap.data() as Record<string, unknown>;
+        if (d.status !== 'active' || d.role === 'revoked') {
+          setIsAdmin(false);
+          setIsOwner(false);
+          setAuthError('Akun dinonaktifkan. Sesi Anda telah diputus oleh Super Admin.');
+          if (auth) void signOut(auth).catch(() => undefined);
+        }
+      },
+      () => {
+        setIsAdmin(false);
+        setIsOwner(false);
+        setAuthError('Akun dinonaktifkan.');
+        if (auth) void signOut(auth).catch(() => undefined);
+      }
+    );
+    return unsub;
+  }, [isAdmin, isOwner, user]);
+
+  useEffect(() => {
+    // STRICT: Only Super Admin subscribes to pricing configuration
+    if (!isAdmin || !isOwner) return;
     const unsub = subscribePricingConfig((cfg) => {
       const next = makeDefaultPricingInputs();
       for (const svc of ORDERED_SERVICE_PRICING_LIST) {
@@ -175,10 +222,11 @@ export const StandaloneAdminPage: React.FC = () => {
       setCommissionPercentInput(String(cfg.commissionPercent));
     });
     return unsub;
-  }, [isAdmin]);
+  }, [isAdmin, isOwner]);
 
   useEffect(() => {
-    if (!isAdmin || !db) return;
+    // STRICT: Only Super Admin subscribes to wallet & commission ledgers
+    if (!isAdmin || !isOwner || !db) return;
     const unsubWallet = onSnapshot(
       doc(db, 'platform_wallets', 'main'),
       (snap) => {
@@ -234,7 +282,7 @@ export const StandaloneAdminPage: React.FC = () => {
       unsubComm();
       unsubPoints();
     };
-  }, [isAdmin]);
+  }, [isAdmin, isOwner]);
 
   const handleSavePricing = async () => {
     if (!isOwner) {
@@ -893,13 +941,21 @@ export const StandaloneAdminPage: React.FC = () => {
 
         <div className="flex flex-wrap border-b border-white/[0.12] px-2 sm:px-4 overflow-x-auto no-scrollbar">
           {[
-            { id: 'wallet' as AdminTab, label: `Wallet Admin & Komisi (${commissionHistory.length})` },
-            { id: 'pricing' as AdminTab, label: 'Harga & Komisi (%)' },
+            ...(isOwner
+              ? [
+                  { id: 'wallet' as AdminTab, label: `Wallet Admin & Komisi (${commissionHistory.length})` },
+                  { id: 'pricing' as AdminTab, label: 'Harga & Komisi (%)' },
+                ]
+              : []),
             { id: 'users' as AdminTab, label: `Daftar User (${classifiedUsers.length})` },
-            {
-              id: 'winners' as AdminTab,
-              label: `Pemenang Periode (${competitionStatus?.lockedPeriods.length ?? 0})`,
-            },
+            ...(isOwner
+              ? [
+                  {
+                    id: 'winners' as AdminTab,
+                    label: `Pemenang Periode (${competitionStatus?.lockedPeriods.length ?? 0})`,
+                  },
+                ]
+              : []),
             { id: 'posts' as AdminTab, label: `Moderasi Konten (${postsList.length})` },
             { id: 'reports' as AdminTab, label: `Laporan (${reportsList.length})` },
           ].map((t) => (

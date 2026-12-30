@@ -18,8 +18,10 @@ export const AdminLoginPage: React.FC = () => {
     firebaseUser,
     adminProfile,
     mfaVerified,
+    authDisabledMessage,
     failedAttempts,
     lockUntilMs,
+    clearAuthDisabledMessage,
     signInOfficer,
     signInOfficerGoogle,
     verifySecondFactor,
@@ -160,7 +162,7 @@ export const AdminLoginPage: React.FC = () => {
           </div>
           <div className={`rounded-xl p-2.5 border ${adminProfile?.status === 'active' ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200' : 'crystal-subtle text-slate-300'}`}>
             <p className="font-bold">3. Role &amp; Audit</p>
-            <p className="text-slate-400 mt-0.5">{adminProfile ? ROLE_LABELS[adminProfile.role] : 'RBAC + Log'}</p>
+            <p className="text-slate-400 mt-0.5">{adminProfile && adminProfile.role !== 'revoked' ? ROLE_LABELS[adminProfile.role] : 'RBAC + Log'}</p>
           </div>
         </div>
 
@@ -191,7 +193,21 @@ export const AdminLoginPage: React.FC = () => {
           </div>
         )}
 
-        {unauthorizedAccount ? (
+        {authDisabledMessage ? (
+          <div className="space-y-4">
+            <div className="rounded-2xl p-5 space-y-2 border border-rose-500/45 bg-rose-500/15 text-center">
+              <p className="text-lg font-bold text-rose-100">Akun dinonaktifkan</p>
+              <p className="text-xs text-rose-200 leading-relaxed">{authDisabledMessage}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => clearAuthDisabledMessage()}
+              className="w-full min-h-[44px] rounded-xl crystal-subtle text-sm font-medium text-slate-200 hover:bg-white/10 cursor-pointer"
+            >
+              Kembali ke Halaman Login
+            </button>
+          </div>
+        ) : unauthorizedAccount ? (
           <div className="space-y-4">
             <div className="rounded-2xl crystal-subtle p-4 space-y-2 border border-rose-500/40 bg-rose-500/10">
               <p className="text-base font-bold text-rose-200">Akses Ditolak - Hanya Admin</p>

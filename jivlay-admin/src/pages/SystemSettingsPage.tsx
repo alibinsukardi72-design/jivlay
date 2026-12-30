@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Lock, MapPin, RefreshCw, RotateCcw, Save, Settings2, Zap } from 'lucide-react';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   ErrorAlertStrip,
   RoleBlockedState,
@@ -140,6 +140,9 @@ export const SystemSettingsPage: React.FC = () => {
   const [commissionPercent, setCommissionPercent] = useState(String(LOCKED_COMMISSION_PERCENT));
   const [serviceFeeFlat, setServiceFeeFlat] = useState(String(LOCKED_SERVICE_FEE_FLAT));
   const [dailyAppRentalFee, setDailyAppRentalFee] = useState(String(LOCKED_DAILY_APP_RENTAL_FEE));
+  const [baseFareGlobal, setBaseFareGlobal] = useState('0');
+  const [pricingChangeReason, setPricingChangeReason] = useState('');
+  const [lastPricingSnapshot, setLastPricingSnapshot] = useState<Record<string, unknown> | null>(null);
   const [surgeSlots, setSurgeSlots] = useState<SurgeSlot[]>(
     () => DEFAULT_SURGE_SLOTS.map((s) => ({ ...s, days: [...s.days] }))
   );
@@ -209,7 +212,16 @@ export const SystemSettingsPage: React.FC = () => {
         if (activePriceData.commissionPercent !== undefined) setCommissionPercent(String(activePriceData.commissionPercent));
         if (activePriceData.serviceFeeFlat !== undefined) setServiceFeeFlat(String(activePriceData.serviceFeeFlat));
         if (activePriceData.dailyAppRentalFee !== undefined) setDailyAppRentalFee(String(activePriceData.dailyAppRentalFee));
+        if (activePriceData.baseFare !== undefined) setBaseFareGlobal(String(activePriceData.baseFare));
         setSurgeSlots(normalizeSurgeSlots(activePriceData.surgeSlots));
+        setLastPricingSnapshot({
+          baseFare: activePriceData.baseFare ?? 0,
+          commissionPercent: activePriceData.commissionPercent ?? LOCKED_COMMISSION_PERCENT,
+          serviceFeeFlat: activePriceData.serviceFeeFlat ?? LOCKED_SERVICE_FEE_FLAT,
+          dailyAppRentalFee: activePriceData.dailyAppRentalFee ?? LOCKED_DAILY_APP_RENTAL_FEE,
+          ojekMotorPerKm: activePriceData.ojekMotorPerKm ?? DEFAULT_SERVICE_RATES.motor.perKm,
+          ojekMotorBaseFare: activePriceData.ojekMotorBaseFare ?? DEFAULT_SERVICE_RATES.motor.minFare,
+        });
       }
 
       const entries = await Promise.all(
@@ -270,6 +282,7 @@ export const SystemSettingsPage: React.FC = () => {
       };
     }
     return {
+      baseFare: parseNonNeg(baseFareGlobal, 0),
       serviceRates: normalizedServiceRates,
       ojekMotorBaseFare: normalizedServiceRates.motor.minFare,
       ojekMotorPerKm: normalizedServiceRates.motor.perKm,
@@ -350,16 +363,41 @@ export const SystemSettingsPage: React.FC = () => {
         ),
       ];
       if (isSuperAdmin) {
+        const cleanReason = pricingChangeReason.trim() || 'Pembaruan pengaturan harga oleh Super Admin';
         const pricingPayload = buildPricingPayload();
         const payloadWithMeta = {
           ...pricingPayload,
           updatedBy,
           updatedAt: serverTimestamp(),
         };
+        const newSnapshot: Record<string, unknown> = {
+          baseFare: pricingPayload.baseFare,
+          commissionPercent: pricingPayload.commissionPercent,
+          serviceFeeFlat: pricingPayload.serviceFeeFlat,
+          dailyAppRentalFee: pricingPayload.dailyAppRentalFee,
+          ojekMotorPerKm: pricingPayload.ojekMotorPerKm,
+          ojekMotorBaseFare: pricingPayload.ojekMotorBaseFare,
+        };
+        const auditEntry = {
+          action: 'PRICING_UPDATED',
+          actorUid: adminProfile?.uid || 'admin',
+          actorEmail: adminProfile?.email || '',
+          actorRole: adminProfile?.role || 'super_admin',
+          targetCollection: 'pengaturan_harga',
+          targetId: 'default',
+          oldValue: lastPricingSnapshot,
+          newValue: newSnapshot,
+          reason: cleanReason.slice(0, 500),
+          createdAt: serverTimestamp(),
+        };
         writes.push(
           setDoc(doc(db, 'pengaturan_harga', 'default'), payloadWithMeta, { merge: true }),
-          setDoc(doc(db, 'pricing_settings', 'default'), payloadWithMeta, { merge: true })
+          setDoc(doc(db, 'pricing_settings', 'default'), payloadWithMeta, { merge: true }),
+          addDoc(collection(db, 'admin_logs'), auditEntry).then(() => undefined),
+          addDoc(collection(db, 'audit_logs'), auditEntry).then(() => undefined)
         );
+        setLastPricingSnapshot(newSnapshot);
+        setPricingChangeReason('');
         setCommissionPercent(String(pricingPayload.commissionPercent));
         setServiceFeeFlat(String(pricingPayload.serviceFeeFlat));
         setDailyAppRentalFee(String(pricingPayload.dailyAppRentalFee));
@@ -367,8 +405,8 @@ export const SystemSettingsPage: React.FC = () => {
       await Promise.all(writes);
       showToast(
         isSuperAdmin
-          ? 'Harga 10 layanan & pengaturan sistem tersimpan — langsung aktif di Customer.'
-          : 'Pengaturan sistem tersimpan (harga hanya dapat diubah Owner).'
+          ? 'Harga 10 layanan & pengaturan sistem tersimpan + tercatat di audit log.'
+          : 'Pengaturan sistem tersimpan (harga hanya dapat diubah Super Admin).'
       );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan sistem.');
@@ -691,6 +729,31 @@ export const SystemSettingsPage: React.FC = () => {
               />
             </div>
           </div>
+
+          {isSuperAdmin && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div>
+                <label className="block text-xs text-sky-300 mb-1">Tarif Dasar Global / Base Fare (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={baseFareGlobal}
+                  onChange={(e) => setBaseFareGlobal(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs font-mono-num text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-amber-200 mb-1">Alasan Perubahan Harga (Audit Log)</label>
+                <input
+                  type="text"
+                  value={pricingChangeReason}
+                  onChange={(e) => setPricingChangeReason(e.target.value)}
+                  placeholder="Misal: Penyesuaian tarif BBM / promo musim ramai"
+                  className="w-full min-h-[40px] rounded-xl crystal-input px-3 text-xs text-white"
+                />
+              </div>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
           <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">

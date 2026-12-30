@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Ban, CheckCircle2, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
-import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { AlertTriangle, Ban, CheckCircle2, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { addDoc, collection, deleteDoc, doc, increment, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
   AdminModal,
   EmptyCollectionState,
@@ -23,6 +23,7 @@ interface TaggedDoc extends GenericFirestoreDoc {
 
 export const UserManagementPage: React.FC = () => {
   const { canAccessModule, adminProfile, showToast } = useAdminAuth();
+  const isSuperAdmin = adminProfile?.role === 'super_admin';
   const allowed = canAccessModule('user_management');
 
   const [activeTab, setActiveTab] = useState<UserTab>('pengguna');
@@ -51,23 +52,40 @@ export const UserManagementPage: React.FC = () => {
     collectionName: string;
   } | null>(null);
 
+  const [moderationTarget, setModerationTarget] = useState<{
+    user: TaggedDoc;
+    action: 'warn' | 'suspend' | 'ban' | 'activate';
+  } | null>(null);
+  const [moderationReason, setModerationReason] = useState('');
+
   const writeAudit = useCallback(
-    async (action: string, targetCollection: string, targetId: string) => {
+    async (
+      action: string,
+      targetCollection: string,
+      targetId: string,
+      oldValue?: Record<string, unknown> | null,
+      newValue?: Record<string, unknown> | null,
+      reason?: string
+    ) => {
       if (!db) return;
       try {
         await addDoc(collection(db, 'admin_logs'), {
           action,
           actorUid: adminProfile?.uid || 'admin',
-          actorRole: adminProfile?.role || 'super_admin',
+          actorEmail: adminProfile?.email || '',
+          actorRole: adminProfile?.role || 'moderator',
           targetCollection,
           targetId,
+          oldValue: oldValue ?? null,
+          newValue: newValue ?? null,
+          reason: (reason || '').slice(0, 500),
           createdAt: serverTimestamp(),
         });
       } catch {
         // Non-blocking log
       }
     },
-    [adminProfile?.role, adminProfile?.uid]
+    [adminProfile?.email, adminProfile?.role, adminProfile?.uid]
   );
 
   const loadData = useCallback(async () => {
@@ -150,28 +168,50 @@ export const UserManagementPage: React.FC = () => {
     );
   }
 
-  const handleToggleBlockUser = async (userRow: TaggedDoc) => {
-    const isBlocked = userRow.accountStatus === 'banned' || userRow.accountStatus === 'suspended';
-    const nextStatus = isBlocked ? 'active' : 'banned';
+  const handleExecuteModeration = async () => {
+    if (!db || !moderationTarget || !adminProfile) return;
+    const { user: userRow, action } = moderationTarget;
+    const reason = moderationReason.trim();
+    if (action !== 'activate' && !reason) {
+      showToast('Alasan tindakan wajib diisi.');
+      return;
+    }
 
-    if (!db) return;
+    const prevStatus = String(userRow.accountStatus || 'active');
+    const nextStatus =
+      action === 'warn'
+        ? 'restricted'
+        : action === 'suspend'
+        ? 'suspended'
+        : action === 'ban'
+        ? 'banned'
+        : 'active';
 
     setActingId(userRow.id);
     try {
-      await updateDoc(doc(db, userRow.__sourceCollection, userRow.id), {
+      const payload: Record<string, unknown> = {
         accountStatus: nextStatus,
+        moderationReason: reason || 'Diaktifkan kembali',
+        moderatedBy: adminProfile.uid,
+        moderatedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (action === 'warn') {
+        payload.warningCount = increment(1);
+        payload.lastWarningReason = reason;
+      }
+      await updateDoc(doc(db, userRow.__sourceCollection, userRow.id), payload);
       await writeAudit(
-        nextStatus === 'banned' ? 'USER_BLOCKED' : 'USER_UNBLOCKED',
+        `USER_${action.toUpperCase()}`,
         userRow.__sourceCollection,
-        userRow.id
+        userRow.id,
+        { accountStatus: prevStatus },
+        { accountStatus: nextStatus },
+        reason || 'Diaktifkan kembali'
       );
-      showToast(
-        nextStatus === 'banned'
-          ? `Pengguna ${String(userRow.name || userRow.id)} berhasil diblokir.`
-          : `Pengguna ${String(userRow.name || userRow.id)} diaktifkan kembali.`
-      );
+      showToast(`Tindakan ${action} berhasil pada ${String(userRow.name || userRow.id)}.`);
+      setModerationTarget(null);
+      setModerationReason('');
       await loadData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal memperbarui status pengguna.');
@@ -335,36 +375,66 @@ export const UserManagementPage: React.FC = () => {
                         />
                       </td>
                       <td className="p-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
                           <button
                             type="button"
                             disabled={actingId === u.id}
-                            onClick={() => void handleToggleBlockUser(u)}
-                            className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
+                            onClick={() => {
+                              setModerationTarget({ user: u, action: 'warn' });
+                              setModerationReason('');
+                            }}
+                            className="min-h-[30px] px-2 rounded-lg bg-sky-600/85 hover:bg-sky-500 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <AlertTriangle className="w-3 h-3" />
+                            <span>Peringatkan</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actingId === u.id}
+                            onClick={() => {
+                              setModerationTarget({ user: u, action: isBlocked ? 'activate' : 'suspend' });
+                              setModerationReason('');
+                            }}
+                            className={`min-h-[30px] px-2 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
                               isBlocked
                                 ? 'bg-emerald-600/80 hover:bg-emerald-500 text-white'
                                 : 'bg-amber-600/80 hover:bg-amber-500 text-white'
                             }`}
                           >
-                            {isBlocked ? <ShieldCheck className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
-                            <span>{isBlocked ? 'Aktifkan' : 'Blokir'}</span>
+                            {isBlocked ? <ShieldCheck className="w-3 h-3" /> : <Ban className="w-3 h-3" />}
+                            <span>{isBlocked ? 'Aktifkan' : 'Suspend'}</span>
                           </button>
-                          <button
-                            type="button"
-                            disabled={actingId === u.id}
-                            onClick={() =>
-                              setConfirmDeleteTarget({
-                                kind: 'user',
-                                id: u.id,
-                                label: displayLabel,
-                                collectionName: u.__sourceCollection,
-                              })
-                            }
-                            className="min-h-[32px] px-2.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Hapus</span>
-                          </button>
+                          {!isBlocked && (
+                            <button
+                              type="button"
+                              disabled={actingId === u.id}
+                              onClick={() => {
+                                setModerationTarget({ user: u, action: 'ban' });
+                                setModerationReason('');
+                              }}
+                              className="min-h-[30px] px-2 rounded-lg bg-rose-700/90 hover:bg-rose-600 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                            >
+                              Ban
+                            </button>
+                          )}
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              disabled={actingId === u.id}
+                              onClick={() =>
+                                setConfirmDeleteTarget({
+                                  kind: 'user',
+                                  id: u.id,
+                                  label: displayLabel,
+                                  collectionName: u.__sourceCollection,
+                                })
+                              }
+                              className="min-h-[30px] px-2 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-[11px] font-semibold text-white flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -552,6 +622,48 @@ export const UserManagementPage: React.FC = () => {
                 className="min-h-[38px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer disabled:opacity-50"
               >
                 {actingId === confirmDeleteTarget.id ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+              </button>
+            </div>
+          </div>
+        )}
+      </AdminModal>
+
+      <AdminModal
+        open={Boolean(moderationTarget)}
+        title={`Tindakan Moderasi: ${moderationTarget?.action.toUpperCase() || ''}`}
+        onClose={() => setModerationTarget(null)}
+      >
+        {moderationTarget && (
+          <div className="space-y-3 text-xs">
+            <p className="text-slate-300">
+              Terapkan tindakan <strong className="text-white uppercase">{moderationTarget.action}</strong> pada akun{' '}
+              <strong className="text-violet-300">{String(moderationTarget.user.name || moderationTarget.user.id)}</strong>.
+            </p>
+            <div>
+              <label className="block text-slate-300 mb-1">Alasan Tindakan (Wajib untuk Audit Log)</label>
+              <input
+                type="text"
+                value={moderationReason}
+                onChange={(e) => setModerationReason(e.target.value)}
+                placeholder="Misal: spam / melanggar aturan komunitas"
+                className="w-full min-h-[38px] rounded-xl crystal-input px-3"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setModerationTarget(null)}
+                className="min-h-[38px] px-4 rounded-xl crystal-subtle text-slate-300 font-semibold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={actingId === moderationTarget.user.id || (moderationTarget.action !== 'activate' && !moderationReason.trim())}
+                onClick={() => void handleExecuteModeration()}
+                className="min-h-[38px] px-4 rounded-xl aurora-btn text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {actingId === moderationTarget.user.id ? 'Memproses...' : 'Konfirmasi Tindakan'}
               </button>
             </div>
           </div>

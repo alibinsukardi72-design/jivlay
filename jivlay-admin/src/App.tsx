@@ -9,6 +9,7 @@ import { FinancialManagementPage } from './pages/FinancialManagementPage';
 import { GPlayMonitoringPage } from './pages/GPlayMonitoringPage';
 import { OrderAndMobilityHubPage } from './pages/OrderAndMobilityHubPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { PromoManagementPage } from './pages/PromoManagementPage';
 import { SecurityCenterHubPage } from './pages/SecurityCenterHubPage';
 import { SmartWalletHubPage } from './pages/SmartWalletHubPage';
 import { SystemSettingsPage } from './pages/SystemSettingsPage';
@@ -31,6 +32,7 @@ const MODULE_PATH_MAP: Record<AdminModuleId, string> = {
   platform_wallet: '/admin/platform-wallet',
   user_driver_wallets: '/admin/wallets',
   transactions_payments: '/admin/transactions',
+  promo_management: '/admin/promos',
   analytics_reports: '/admin/analytics',
   security_center: '/admin/security',
   video_moderation: '/admin/videos',
@@ -81,14 +83,21 @@ class AdminErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
 }
 
 const AdminRouterShell: React.FC = () => {
-  const { authLoading, firebaseUser, adminProfile, mfaVerified } = useAdminAuth();
+  const { authLoading, firebaseUser, adminProfile, mfaVerified, canAccessModule } = useAdminAuth();
   const [historyStack, setHistoryStack] = useState<AdminModuleId[]>(() => [
     resolveModuleFromPathname(typeof window !== 'undefined' ? window.location.pathname : '/admin'),
   ]);
 
-  const activeModule = historyStack[historyStack.length - 1] ?? 'overview';
+  const requestedModule = historyStack[historyStack.length - 1] ?? 'overview';
+  const activeModule =
+    adminProfile && adminProfile.status === 'active' && !canAccessModule(requestedModule)
+      ? 'overview'
+      : requestedModule;
 
   const handleSelectModule = useCallback((nextModule: AdminModuleId) => {
+    if (!canAccessModule(nextModule)) {
+      return;
+    }
     setHistoryStack((prev) => {
       if (prev[prev.length - 1] === nextModule) return prev;
       const targetUrl = MODULE_PATH_MAP[nextModule] ?? '/admin';
@@ -99,7 +108,7 @@ const AdminRouterShell: React.FC = () => {
       }
       return [...prev, nextModule];
     });
-  }, []);
+  }, [canAccessModule]);
 
   const handleGoBack = useCallback(() => {
     if (historyStack.length > 1) {
@@ -139,13 +148,21 @@ const AdminRouterShell: React.FC = () => {
   }
 
   const isAuthenticated =
-    Boolean(firebaseUser) && Boolean(adminProfile) && adminProfile?.status === 'active' && mfaVerified;
+    Boolean(firebaseUser) &&
+    Boolean(adminProfile) &&
+    adminProfile?.status === 'active' &&
+    adminProfile?.role !== 'revoked' &&
+    mfaVerified;
 
   if (!isAuthenticated) {
     return <AdminLoginPage />;
   }
 
   const renderModule = () => {
+    // Defense-in-depth: never render restricted module component
+    if (!canAccessModule(activeModule)) {
+      return <OverviewPage onNavigateModule={handleSelectModule} />;
+    }
     switch (activeModule) {
       case 'overview':
         return <OverviewPage onNavigateModule={handleSelectModule} />;
@@ -171,6 +188,8 @@ const AdminRouterShell: React.FC = () => {
         return <SmartWalletHubPage initialTab="users_drivers" />;
       case 'transactions_payments':
         return <TransactionsPaymentsPage />;
+      case 'promo_management':
+        return <PromoManagementPage />;
       case 'analytics_reports':
         return <AnalyticsReportsPage />;
       case 'security_center':

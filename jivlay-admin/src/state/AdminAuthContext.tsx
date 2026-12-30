@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -8,7 +8,16 @@ import {
   signOut,
   User,
 } from 'firebase/auth';
-import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured, testFirestoreConnection } from '../config/firebase';
 import { AdminFunctions } from '../services/functionsClient';
 import {
@@ -27,10 +36,12 @@ interface AdminAuthContextValue {
   customClaimRole: AdminRole | null;
   mfaVerified: boolean;
   sessionId: string | null;
+  authDisabledMessage: string | null;
   failedAttempts: number;
   lockUntilMs: number;
   toastMessage: string | null;
   showToast: (msg: string) => void;
+  clearAuthDisabledMessage: () => void;
   signInOfficer: (email: string, password: string) => Promise<void>;
   signInOfficerGoogle: () => Promise<void>;
   verifySecondFactor: (passcode: string, otpCode?: string) => Promise<void>;
@@ -41,6 +52,13 @@ interface AdminAuthContextValue {
 }
 
 const BOOTSTRAPPED_SUPER_ADMIN_EMAIL = 'alibinsukardi72@gmail.com';
+const VALID_ACTIVE_ROLES: AdminRole[] = [
+  'super_admin',
+  'security_admin',
+  'operational_admin',
+  'finance_admin',
+  'moderator',
+];
 
 const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
 
@@ -52,9 +70,24 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [customClaimRole, setCustomClaimRole] = useState<AdminRole | null>(null);
   const [mfaVerified, setMfaVerified] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [authDisabledMessage, setAuthDisabledMessage] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockUntilMs, setLockUntilMs] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const profileWatchUnsubRef = useRef<(() => void) | null>(null);
+  const sessionWatchUnsubRef = useRef<(() => void) | null>(null);
+
+  const clearWatchers = useCallback(() => {
+    if (profileWatchUnsubRef.current) {
+      profileWatchUnsubRef.current();
+      profileWatchUnsubRef.current = null;
+    }
+    if (sessionWatchUnsubRef.current) {
+      sessionWatchUnsubRef.current();
+      sessionWatchUnsubRef.current = null;
+    }
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -63,20 +96,45 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }, 3600);
   }, []);
 
+  const clearAuthDisabledMessage = useCallback(() => {
+    setAuthDisabledMessage(null);
+  }, []);
+
   useEffect(() => {
     void testFirestoreConnection().then((res) => setFirestoreConnected(res.ok));
   }, []);
 
+  useEffect(() => {
+    return () => clearWatchers();
+  }, [clearWatchers]);
+
+  const forceTerminateDisabledAccount = useCallback(
+    async (message: string) => {
+      clearWatchers();
+      setAdminProfile(null);
+      setCustomClaimRole(null);
+      setMfaVerified(false);
+      setSessionId(null);
+      setAuthDisabledMessage(message);
+      if (auth?.currentUser) {
+        await signOut(auth).catch(() => undefined);
+      }
+    },
+    [clearWatchers]
+  );
+
   const appendSecurityAuditLog = useCallback(
-    async (action: string, actorUid: string, actorRole: string, detail: string) => {
+    async (action: string, actorUid: string, actorEmail: string, actorRole: string, detail: string) => {
       if (!db || !auth?.currentUser) return;
       try {
         await addDoc(collection(db, 'admin_logs'), {
           action,
           actorUid,
+          actorEmail,
           actorRole,
           targetCollection: 'admin_sessions',
           targetId: detail.slice(0, 120),
+          reason: detail.slice(0, 200),
           deviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 80) : 'Browser',
           createdAt: serverTimestamp(),
         });
@@ -89,6 +147,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const loadOfficerAuthorization = useCallback(
     async (user: User | null) => {
+      clearWatchers();
       if (!user || !db) {
         setAdminProfile(null);
         setCustomClaimRole(null);
@@ -97,6 +156,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return;
       }
 
+      const firestore = db;
       const isBootstrappedOwner =
         user.emailVerified &&
         (user.email || '').toLowerCase() === BOOTSTRAPPED_SUPER_ADMIN_EMAIL;
@@ -106,14 +166,17 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const claimRole = (tokenRes.claims.adminRole as AdminRole | undefined) ?? null;
         setCustomClaimRole(claimRole || (isBootstrappedOwner ? 'super_admin' : null));
 
-        const snap = await getDoc(doc(db, 'admin_users', user.uid));
+        const adminDocRef = doc(firestore, 'admin_users', user.uid);
+        const snap = await getDoc(adminDocRef);
+
         if (!snap.exists()) {
           if (isBootstrappedOwner) {
+            setAuthDisabledMessage(null);
             setAdminProfile({
               id: user.uid,
               uid: user.uid,
               email: user.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
-              displayName: user.displayName || 'Super Admin GFly',
+              displayName: user.displayName || 'Super Admin JIVLAY',
               role: 'super_admin',
               status: 'active',
               canReadPlatformWallet: true,
@@ -125,47 +188,136 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             return;
           }
           setAdminProfile(null);
+          setMfaVerified(false);
+          setSessionId(null);
           return;
         }
+
         const raw = snap.data() as Record<string, unknown>;
+        const rawStatus = typeof raw.status === 'string' ? raw.status : 'suspended';
+        const rawRole = typeof raw.role === 'string' ? raw.role : 'revoked';
+        const isRoleValid = VALID_ACTIVE_ROLES.includes(rawRole as AdminRole);
+
+        // Immediately reject and sign out blocked/revoked/disabled accounts
+        if (!isBootstrappedOwner && (rawStatus !== 'active' || !isRoleValid)) {
+          await forceTerminateDisabledAccount(
+            'Akun dinonaktifkan. Akses Anda telah dicabut oleh Super Admin.'
+          );
+          return;
+        }
+
         const resolvedRole = (
-          typeof raw.role === 'string' ? raw.role : isBootstrappedOwner ? 'super_admin' : 'moderator'
+          isRoleValid ? rawRole : isBootstrappedOwner ? 'super_admin' : 'revoked'
         ) as AdminRole;
         const totpEnabled = typeof raw.totpEnabled === 'boolean' ? raw.totpEnabled : false;
+        const isSuperOrFinance =
+          isBootstrappedOwner || resolvedRole === 'super_admin' || resolvedRole === 'finance_admin';
+
+        setAuthDisabledMessage(null);
         setAdminProfile({
           id: snap.id,
           uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : snap.id,
           email: typeof raw.email === 'string' && raw.email ? raw.email : user.email || '',
           displayName:
-            typeof raw.displayName === 'string' && raw.displayName ? raw.displayName : user.displayName || 'Officer',
+            typeof raw.displayName === 'string' && raw.displayName
+              ? raw.displayName
+              : user.displayName || 'Officer',
           role: resolvedRole,
-          status: raw.status === 'suspended' ? 'suspended' : 'active',
-          canReadPlatformWallet:
-            typeof raw.canReadPlatformWallet === 'boolean'
-              ? raw.canReadPlatformWallet
-              : isBootstrappedOwner || resolvedRole === 'super_admin' || resolvedRole === 'finance_admin',
+          status: isBootstrappedOwner ? 'active' : 'active',
+          // STRICT: never honor canReadPlatformWallet override for moderator
+          canReadPlatformWallet: isSuperOrFinance,
           totpEnabled,
           lastDevice: typeof raw.lastDevice === 'string' ? raw.lastDevice : undefined,
           lastLoginAt: raw.lastLoginAt,
         });
-        if (isBootstrappedOwner && !totpEnabled) {
+
+        // Update lastLoginAt timestamp (permitted by Firestore rules for own active admin doc)
+        void updateDoc(adminDocRef, {
+          lastLoginAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }).catch(() => undefined);
+
+        // Track active session in Firestore so Super Admin can forcibly terminate it in real time
+        const nextSessionId = isBootstrappedOwner
+          ? `owner-session-${user.uid.slice(0, 8)}`
+          : `sess_${user.uid.slice(0, 8)}_${Date.now().toString(36)}`;
+        setSessionId(nextSessionId);
+
+        if (!isBootstrappedOwner) {
+          const sessionRef = doc(firestore, 'admin_sessions', nextSessionId);
+          void setDoc(sessionRef, {
+            sessionId: nextSessionId,
+            uid: user.uid,
+            email: user.email || '',
+            role: resolvedRole,
+            deviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 80) : 'Browser',
+            status: 'active',
+            createdAt: serverTimestamp(),
+            lastActiveAt: serverTimestamp(),
+          }).catch(() => undefined);
+
+          // Real-time forced logout listener on admin_users/{uid}
+          profileWatchUnsubRef.current = onSnapshot(
+            adminDocRef,
+            (liveSnap) => {
+              if (!liveSnap.exists()) {
+                void forceTerminateDisabledAccount(
+                  'Akun dinonaktifkan dan telah dihapus oleh Super Admin.'
+                );
+                return;
+              }
+              const liveData = liveSnap.data() as Record<string, unknown>;
+              const liveStatus = typeof liveData.status === 'string' ? liveData.status : 'suspended';
+              const liveRole = typeof liveData.role === 'string' ? liveData.role : 'revoked';
+              if (liveStatus !== 'active' || !VALID_ACTIVE_ROLES.includes(liveRole as AdminRole)) {
+                void forceTerminateDisabledAccount(
+                  'Akun dinonaktifkan. Sesi Anda diputus paksa oleh Super Admin.'
+                );
+              }
+            },
+            () => {
+              // Permission denied means account was revoked or deleted
+              void forceTerminateDisabledAccount(
+                'Akun dinonaktifkan. Akses Anda tidak lagi aktif.'
+              );
+            }
+          );
+
+          // Real-time forced logout listener on admin_sessions/{sessionId}
+          sessionWatchUnsubRef.current = onSnapshot(
+            sessionRef,
+            (sessSnap) => {
+              if (!sessSnap.exists()) return;
+              const sData = sessSnap.data() as Record<string, unknown>;
+              if (sData.status === 'revoked') {
+                void forceTerminateDisabledAccount(
+                  'Akun dinonaktifkan. Sesi aktif Anda telah diputus oleh Super Admin.'
+                );
+              }
+            },
+            () => undefined
+          );
+        }
+
+        if (!totpEnabled) {
           setMfaVerified(true);
-          setSessionId(`owner-session-${user.uid.slice(0, 8)}`);
           void appendSecurityAuditLog(
             'ADMIN_LOGIN_VERIFIED_ROLE',
             user.uid,
+            user.email || '',
             resolvedRole,
-            `email=${user.email || ''} · 3-layer-gate=ok`
+            `email=${user.email || ''} · role=${resolvedRole}`
           );
         }
       } catch {
         if (isBootstrappedOwner) {
+          setAuthDisabledMessage(null);
           setCustomClaimRole('super_admin');
           setAdminProfile({
             id: user.uid,
             uid: user.uid,
             email: user.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
-            displayName: user.displayName || 'Super Admin GFly',
+            displayName: user.displayName || 'Super Admin JIVLAY',
             role: 'super_admin',
             status: 'active',
             canReadPlatformWallet: true,
@@ -176,10 +328,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         } else {
           setAdminProfile(null);
           setCustomClaimRole(null);
+          setMfaVerified(false);
         }
       }
     },
-    [appendSecurityAuditLog]
+    [appendSecurityAuditLog, clearWatchers, forceTerminateDisabledAccount]
   );
 
   useEffect(() => {
@@ -199,6 +352,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!auth) {
         throw new Error('Firebase Auth belum terhubung. Periksa konfigurasi project Firebase JIVLAY.');
       }
+      setAuthDisabledMessage(null);
       const now = Date.now();
       if (lockUntilMs > now) {
         const secs = Math.ceil((lockUntilMs - now) / 1000);
@@ -230,6 +384,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!auth) {
       throw new Error('Firebase Auth belum terhubung. Periksa konfigurasi project Firebase JIVLAY.');
     }
+    setAuthDisabledMessage(null);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     const cred = await signInWithPopup(auth, provider);
@@ -239,8 +394,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
     setFailedAttempts(0);
     await loadOfficerAuthorization(cred.user);
-    showToast(`Login Google berhasil: ${cred.user.email}`);
-  }, [loadOfficerAuthorization, showToast]);
+  }, [loadOfficerAuthorization]);
 
   const verifySecondFactor = useCallback(
     async (passcode: string, otpCode?: string) => {
@@ -275,6 +429,13 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const logoutOfficer = useCallback(async () => {
+    clearWatchers();
+    if (sessionId && db && firebaseUser && !sessionId.startsWith('owner-session-')) {
+      void updateDoc(doc(db, 'admin_sessions', sessionId), {
+        status: 'revoked',
+        lastActiveAt: serverTimestamp(),
+      }).catch(() => undefined);
+    }
     if (sessionId) {
       await AdminFunctions.revokeAdminSession({ sessionId }).catch(() => undefined);
     }
@@ -285,18 +446,16 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSessionId(null);
     setAdminProfile(null);
     setCustomClaimRole(null);
-  }, [firebaseUser, sessionId]);
+  }, [clearWatchers, firebaseUser, sessionId]);
 
   const canAccessModule = useCallback(
     (moduleId: AdminModuleId): boolean => {
       if (!adminProfile || adminProfile.status !== 'active') return false;
-      const effectiveRole = customClaimRole || adminProfile.role;
+      const effectiveRole = (customClaimRole || adminProfile.role) as AdminRole;
+      if (!VALID_ACTIVE_ROLES.includes(effectiveRole)) return false;
+      // STRICT: zero override flags — only explicit ROLE_MODULE_MATRIX allowed
       const baseAllowed = ROLE_MODULE_MATRIX[effectiveRole] ?? [];
-      if (baseAllowed.includes(moduleId)) return true;
-      if (moduleId === 'platform_wallet' && adminProfile.canReadPlatformWallet === true) {
-        return true;
-      }
-      return false;
+      return baseAllowed.includes(moduleId);
     },
     [adminProfile, customClaimRole]
   );
@@ -311,10 +470,12 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       customClaimRole,
       mfaVerified,
       sessionId,
+      authDisabledMessage,
       failedAttempts,
       lockUntilMs,
       toastMessage,
       showToast,
+      clearAuthDisabledMessage,
       signInOfficer,
       signInOfficerGoogle,
       verifySecondFactor,
@@ -325,9 +486,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }),
     [
       adminProfile,
+      authDisabledMessage,
       authLoading,
       bootstrapSuperAdmin,
       canAccessModule,
+      clearAuthDisabledMessage,
       customClaimRole,
       failedAttempts,
       firebaseUser,

@@ -16,6 +16,7 @@ export type AdminModuleId =
   | 'transactions_payments'
   | 'financial_management'
   | 'video_finance'
+  | 'promo_management'
   | 'video_moderation'
   | 'driver_management'
   | 'customer_management'
@@ -34,12 +35,50 @@ export interface AdminUserRecord extends GenericFirestoreDoc {
   uid: string;
   email: string;
   displayName: string;
-  role: AdminRole;
-  status: 'active' | 'suspended';
+  role: AdminRole | 'revoked';
+  previousRole?: AdminRole;
+  status: 'active' | 'suspended' | 'blocked';
   canReadPlatformWallet?: boolean;
   totpEnabled?: boolean;
   lastDevice?: string;
   lastLoginAt?: unknown;
+  blockedReason?: string;
+  blockedAt?: unknown;
+  blockedBy?: string;
+  blockedByEmail?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PromoDoc extends GenericFirestoreDoc {
+  code: string;
+  title: string;
+  description?: string;
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+  minOrder?: number;
+  maxDiscount?: number;
+  budget: number;
+  budgetUsed: number;
+  quota: number;
+  quotaUsed: number;
+  active: boolean;
+  expiresAt?: string;
+  createdBy?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface AuditLogDoc extends GenericFirestoreDoc {
+  action: string;
+  actorUid?: string;
+  actorEmail?: string;
+  actorRole?: string;
+  targetCollection?: string;
+  targetId?: string;
+  oldValue?: Record<string, unknown> | null;
+  newValue?: Record<string, unknown> | null;
+  reason?: string;
   createdAt?: unknown;
 }
 
@@ -99,7 +138,10 @@ export interface DriverDoc extends GenericFirestoreDoc {
   isOnline?: boolean;
   rating?: number;
   totalTrips?: number;
-  accountStatus?: 'active' | 'restricted' | 'suspended';
+  accountStatus?: 'active' | 'restricted' | 'suspended' | 'banned';
+  warningCount?: number;
+  lastWarningReason?: string;
+  moderationReason?: string;
   lat?: number;
   lng?: number;
 }
@@ -309,6 +351,7 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
     'platform_wallet',
     'user_driver_wallets',
     'transactions_payments',
+    'promo_management',
     'analytics_reports',
     'security_center',
     'video_moderation',
@@ -326,9 +369,6 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
     'security_center',
     'video_moderation',
     'emergency_incidents',
-    'admin_management',
-    'analytics_reports',
-    'system_settings',
   ],
   operational_admin: [
     'overview',
@@ -339,7 +379,6 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
     'order_dispatch',
     'live_mobility',
     'emergency_incidents',
-    'analytics_reports',
   ],
   finance_admin: [
     'overview',
@@ -353,13 +392,14 @@ export const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModuleId[]> = {
     'transactions_payments',
     'analytics_reports',
   ],
+  // STRICT: Moderator has ZERO financial, wallet, pricing, promo, analytics, or admin management access
   moderator: [
     'overview',
     'user_management',
+    'driver_management',
     'security_center',
     'video_moderation',
     'emergency_incidents',
-    'analytics_reports',
   ],
 };
 

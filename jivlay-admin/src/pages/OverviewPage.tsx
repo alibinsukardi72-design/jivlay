@@ -29,8 +29,12 @@ import {
 export const OverviewPage: React.FC<{
   onNavigateModule: (id: AdminModuleId) => void;
 }> = ({ onNavigateModule }) => {
-  const { canAccessModule } = useAdminAuth();
-  const canReadWallet = canAccessModule('platform_wallet');
+  const { canAccessModule, adminProfile } = useAdminAuth();
+  const isModerator = adminProfile?.role === 'moderator';
+  const canReadWallet = canAccessModule('platform_wallet') && !isModerator;
+  const canReadPayments = canAccessModule('transactions_payments') && !isModerator;
+  const canReadSystemSettings = canAccessModule('system_settings') && !isModerator;
+  const canReadSosAlerts = !isModerator && canAccessModule('emergency_incidents');
   const [loading, setLoading] = useState(true);
 
   const [usersDocs, setUsersDocs] = useState<GenericFirestoreDoc[]>([]);
@@ -98,24 +102,38 @@ export const OverviewPage: React.FC<{
         setTrips(items);
         clearErr('trips');
       }, (msg) => setErr('trips', msg)),
-      subscribeCollectionSafe<GenericFirestoreDoc>('payments', 300, (items) => {
-        setPayments(items);
-        clearErr('payments');
-      }, (msg) => setErr('payments', msg)),
       subscribeCollectionSafe<VehicleFleetDoc>('driver_vehicles', 200, setDriverVehicles),
       subscribeCollectionSafe<VehicleFleetDoc>('vehicles', 200, setVehiclesCol),
       subscribeCollectionSafe<GenericFirestoreDoc>('user_reports', 150, setReports),
       subscribeCollectionSafe<GenericFirestoreDoc>('videos', 200, setVideos),
       subscribeCollectionSafe<GenericFirestoreDoc>('moderation_queue', 150, setModQueue),
-      subscribeCollectionSafe<GenericFirestoreDoc>('sos_alerts', 100, setSosAlerts),
       subscribeCollectionSafe<GenericFirestoreDoc>('emergency_cases', 100, setEmergCases),
       subscribeCollectionSafe<GenericFirestoreDoc>('ai_security_events', 100, setAiEvents),
     ];
 
+    if (canReadPayments) {
+      unsubs.push(
+        subscribeCollectionSafe<GenericFirestoreDoc>('payments', 300, (items) => {
+          setPayments(items);
+          clearErr('payments');
+        }, (msg) => setErr('payments', msg))
+      );
+    } else {
+      setPayments([]);
+    }
+
+    if (canReadSosAlerts) {
+      unsubs.push(
+        subscribeCollectionSafe<GenericFirestoreDoc>('sos_alerts', 100, setSosAlerts)
+      );
+    } else {
+      setSosAlerts([]);
+    }
+
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, []);
+  }, [canReadPayments, canReadSosAlerts]);
 
   const data = useMemo(() => {
     const userIds = new Set<string>([
@@ -217,7 +235,7 @@ export const OverviewPage: React.FC<{
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-              Master Control Overview
+              {isModerator ? 'Dashboard Moderasi JIVLAY' : 'Master Control Overview'}
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -225,18 +243,22 @@ export const OverviewPage: React.FC<{
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            Pemantauan langsung pesanan, pembayaran, mitra driver, customer, armada kendaraan, dan keamanan JIVLAY.
+            {isModerator
+              ? 'Pemantauan laporan pengguna, moderasi konten, verifikasi akun pengguna & mitra driver.'
+              : 'Pemantauan langsung pesanan, pembayaran, mitra driver, customer, armada kendaraan, dan keamanan JIVLAY.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigateModule('system_settings')}
-            className="min-h-[40px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
-          >
-            <MapPin className="w-4 h-4" />
-            <span>Import Wilayah Indonesia</span>
-          </button>
+          {canReadSystemSettings && (
+            <button
+              type="button"
+              onClick={() => onNavigateModule('system_settings')}
+              className="min-h-[40px] px-4 rounded-xl aurora-btn text-xs font-semibold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <MapPin className="w-4 h-4" />
+              <span>Import Wilayah Indonesia</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void loadStaticMetrics()}
@@ -264,49 +286,61 @@ export const OverviewPage: React.FC<{
           sublabel="Status operasional aktif"
           tone={data.onlineDrivers > 0 ? 'success' : 'neutral'}
         />
-        <MetricCard label="Order Aktif Saat Ini" value={data.activeOrders} sublabel="new · searching · active" tone={data.activeOrders > 0 ? 'warning' : 'neutral'} />
-        <MetricCard label="Perjalanan Selesai" value={data.completedTrips} sublabel="Koleksi /trips (completed)" tone="success" />
-        <MetricCard label="Volume Pembayaran Live" value={formatRupiah(data.totalPaymentVolume)} sublabel={`${data.totalPaymentCount} transaksi tercatat`} tone="success" />
         <MetricCard label="Laporan Belum Selesai" value={data.incomingReports} sublabel="Menunggu tindak lanjut" tone={data.incomingReports > 0 ? 'warning' : 'neutral'} />
         <MetricCard label="Video Menunggu Moderasi" value={data.pendingVideos} sublabel="/videos & /moderation_queue" tone={data.pendingVideos > 0 ? 'warning' : 'neutral'} />
-        <MetricCard label="Insiden Keselamatan & SOS" value={data.safetyIncidents} sublabel="/sos_alerts & /emergency_cases" tone={data.safetyIncidents > 0 ? 'danger' : 'neutral'} />
-        <MetricCard
-          label="Saldo Dompet Platform"
-          value={canReadWallet ? (data.platformBalance !== null ? formatRupiah(data.platformBalance) : 'Rp 0') : 'Dibatasi RBAC'}
-          sublabel={canReadWallet ? '/platform_wallets/main' : 'Khusus Super & Finance Admin'}
-        />
-        <MetricCard
-          label="Total Pendapatan Platform"
-          value={canReadWallet ? (data.totalPlatformRevenue !== null ? formatRupiah(data.totalPlatformRevenue) : 'Rp 0') : 'Dibatasi RBAC'}
-          sublabel="Komisi + Biaya Layanan + Sewa App"
-          tone="success"
-        />
-        <MetricCard
-          label="Transaksi Mencurigakan"
-          value={data.suspiciousTxCount}
-          sublabel="Duplikat / anomali nominal"
-          tone={data.suspiciousTxCount > 0 ? 'danger' : 'neutral'}
-        />
+        <MetricCard label="Total Laporan" value={data.totalReports.toLocaleString('id-ID')} sublabel="Koleksi /laporan & /user_reports" tone={data.totalReports > 0 ? 'warning' : 'neutral'} />
+        <MetricCard label="Insiden Keselamatan" value={data.safetyIncidents} sublabel="Kasus darurat" tone={data.safetyIncidents > 0 ? 'danger' : 'neutral'} />
         <MetricCard
           label="Peringatan Keamanan Kritis"
           value={data.criticalAlertsCount}
           sublabel="Deteksi Lapis 1 AI"
           tone={data.criticalAlertsCount > 0 ? 'danger' : 'neutral'}
         />
-        <MetricCard label="Total Laporan" value={data.totalReports.toLocaleString('id-ID')} sublabel="Koleksi /laporan & /user_reports" tone={data.totalReports > 0 ? 'warning' : 'neutral'} />
+
+        {canReadPayments && (
+          <>
+            <MetricCard label="Order Aktif Saat Ini" value={data.activeOrders} sublabel="new · searching · active" tone={data.activeOrders > 0 ? 'warning' : 'neutral'} />
+            <MetricCard label="Perjalanan Selesai" value={data.completedTrips} sublabel="Koleksi /trips (completed)" tone="success" />
+            <MetricCard label="Volume Pembayaran Live" value={formatRupiah(data.totalPaymentVolume)} sublabel={`${data.totalPaymentCount} transaksi tercatat`} tone="success" />
+            <MetricCard
+              label="Transaksi Mencurigakan"
+              value={data.suspiciousTxCount}
+              sublabel="Duplikat / anomali nominal"
+              tone={data.suspiciousTxCount > 0 ? 'danger' : 'neutral'}
+            />
+          </>
+        )}
+
+        {canReadWallet && (
+          <>
+            <MetricCard
+              label="Saldo Dompet Platform"
+              value={data.platformBalance !== null ? formatRupiah(data.platformBalance) : 'Rp 0'}
+              sublabel="/platform_wallets/main"
+            />
+            <MetricCard
+              label="Total Pendapatan Platform"
+              value={data.totalPlatformRevenue !== null ? formatRupiah(data.totalPlatformRevenue) : 'Rp 0'}
+              sublabel="Komisi + Biaya Layanan + Sewa App"
+              tone="success"
+            />
+          </>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <BarChartPanel
-          title="Distribusi Layanan Order JIVLAY"
-          subtitle="Motor, Mobil L, Mobil XL, JIVKurir, JIVFood, Pickup Bak, Pickup Box, Mobil Van, Engkel & Van Besar"
-          data={data.serviceCounts}
-        />
+        {!isModerator && (
+          <BarChartPanel
+            title="Distribusi Layanan Order JIVLAY"
+            subtitle="Motor, Mobil L, Mobil XL, JIVKurir, JIVFood, Pickup Bak, Pickup Box, Mobil Van, Engkel & Van Besar"
+            data={data.serviceCounts}
+          />
+        )}
 
-        <div className="rounded-2xl crystal-panel p-5 space-y-4">
+        <div className={`rounded-2xl crystal-panel p-5 space-y-4 ${isModerator ? 'lg:col-span-2' : ''}`}>
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="font-display text-sm font-semibold text-white">Peringatan Terbaru (SOS &amp; AI)</h3>
+              <h3 className="font-display text-sm font-semibold text-white">Peringatan Terbaru</h3>
               <p className="text-xs text-slate-400">Menunggu verifikasi petugas manusia</p>
             </div>
             <button
@@ -314,15 +348,15 @@ export const OverviewPage: React.FC<{
               onClick={() => onNavigateModule('security_center')}
               className="text-xs font-semibold text-violet-300 hover:text-violet-200 cursor-pointer"
             >
-              Buka Pusat Keamanan →
+              Buka Pusat Moderasi →
             </button>
           </div>
 
           {data.recentAlerts.length === 0 ? (
             <EmptyCollectionState
-              collectionName="sos_alerts & ai_security_events"
+              collectionName="ai_security_events"
               title="Belum Ada Peringatan Aktif"
-              description="Saat ada tombol SOS darurat atau anomali transaksi/konten dari aplikasi utama JIVLAY, peringatan otomatis muncul di sini."
+              description="Saat ada laporan atau anomali konten dari aplikasi utama JIVLAY, peringatan otomatis muncul di sini."
             />
           ) : (
             <div className="divide-y divide-white/10">

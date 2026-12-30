@@ -15,6 +15,7 @@ import {
   Receipt,
   Settings,
   ShieldCheck,
+  Tag,
   UserCheck,
   UserCog,
   Users,
@@ -47,6 +48,7 @@ export const ADMIN_NAV_ITEMS: NavModuleItem[] = [
   { id: 'video_finance', label: 'Keuangan Video & Koin', section: 'B. KEUANGAN / FINANCE', icon: Coins },
   { id: 'platform_wallet', label: 'E-Wallet (4 Dompet)', section: 'B. KEUANGAN / FINANCE', icon: Wallet },
   { id: 'transactions_payments', label: 'Semua Transaksi', section: 'B. KEUANGAN / FINANCE', icon: Receipt },
+  { id: 'promo_management', label: 'Manajemen Promo', section: 'B. KEUANGAN / FINANCE', icon: Tag },
   { id: 'analytics_reports', label: 'Laporan Keuangan', section: 'B. KEUANGAN / FINANCE', icon: BarChart3 },
   // C. LAINNYA
   { id: 'user_management', label: 'Pengguna & Role', section: 'C. LAINNYA', icon: UserCog },
@@ -73,6 +75,11 @@ export const AdminLayout: React.FC<{
   const activeItem = ADMIN_NAV_ITEMS.find((n) => n.id === activeModule) ?? ADMIN_NAV_ITEMS[0];
   const visibleItems = ADMIN_NAV_ITEMS.filter((item) => canAccessModule(item.id));
 
+  const roleLabel =
+    adminProfile?.role && adminProfile.role !== 'revoked'
+      ? ROLE_LABELS[adminProfile.role]
+      : 'Petugas';
+
   return (
     <DesktopWindowShell
       windowTitle="JIVLAY ADMIN — Unified Control Center & Finance"
@@ -81,7 +88,7 @@ export const AdminLayout: React.FC<{
       visibleItems={visibleItems}
       onSelectModule={onSelectModule}
       officerName={adminProfile?.displayName}
-      officerRoleLabel={adminProfile?.role ? ROLE_LABELS[adminProfile.role] : 'Petugas'}
+      officerRoleLabel={roleLabel}
       onLogout={() => void logoutOfficer()}
     >
       <div className="h-full w-full aurora-admin-bg flex flex-row overflow-hidden">
@@ -131,9 +138,7 @@ export const AdminLayout: React.FC<{
           <div className="pt-3 border-t border-white/10 space-y-2 shrink-0">
             <div className="px-1.5">
               <p className="text-xs font-semibold text-white truncate">{adminProfile?.displayName}</p>
-              <p className="text-[11px] text-violet-300 truncate">
-                {adminProfile?.role ? ROLE_LABELS[adminProfile.role] : 'Petugas'}
-              </p>
+              <p className="text-[11px] text-violet-300 truncate">{roleLabel}</p>
             </div>
             <button
               type="button"
@@ -172,9 +177,7 @@ export const AdminLayout: React.FC<{
             <div className="flex items-center gap-3 shrink-0">
               <span className="text-xs text-slate-300 whitespace-nowrap">
                 {adminProfile?.displayName} ·{' '}
-                <span className="text-violet-300">
-                  {adminProfile?.role ? ROLE_LABELS[adminProfile.role] : 'Petugas'}
-                </span>
+                <span className="text-violet-300">{roleLabel}</span>
               </span>
               <a
                 href="/"
@@ -184,14 +187,16 @@ export const AdminLayout: React.FC<{
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>App JIVLAY</span>
               </a>
-              <button
-                type="button"
-                onClick={() => onSelectModule('emergency_incidents')}
-                className="min-h-[34px] px-3 rounded-xl crystal-subtle text-xs font-medium text-rose-200 hover:bg-rose-500/15 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <FileWarning className="w-3.5 h-3.5" />
-                <span>Pusat SOS</span>
-              </button>
+              {canAccessModule('emergency_incidents') && (
+                <button
+                  type="button"
+                  onClick={() => onSelectModule('emergency_incidents')}
+                  className="min-h-[34px] px-3 rounded-xl crystal-subtle text-xs font-medium text-rose-200 hover:bg-rose-500/15 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FileWarning className="w-3.5 h-3.5" />
+                  <span>Pusat SOS</span>
+                </button>
+              )}
             </div>
           </header>
 

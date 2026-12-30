@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { addDoc, collection, doc, increment, serverTimestamp, updateDoc } from 'firebase/firestore';
 import {
   AdminModal,
   EmptyCollectionState,
@@ -10,6 +11,7 @@ import {
   formatRupiah,
 } from '../components/AdminUI';
 import { SafeAdminImage } from '../components/AdminLogo';
+import { db } from '../config/firebase';
 import { fetchCollectionSafe, subscribeCollectionSafe } from '../repositories/firestoreRepo';
 import { AdminFunctions } from '../services/functionsClient';
 import { useAdminAuth } from '../state/AdminAuthContext';
@@ -27,7 +29,9 @@ type DriverFilter = 'all' | 'pending' | 'approved' | 'online' | 'vehicles';
 export const DriverManagementPage: React.FC<{
   onOpenLiveMap?: () => void;
 }> = ({ onOpenLiveMap }) => {
-  const { canAccessModule, showToast } = useAdminAuth();
+  const { canAccessModule, adminProfile, showToast } = useAdminAuth();
+  const isModerator = adminProfile?.role === 'moderator';
+  const canSeeWallets = !isModerator && canAccessModule('user_driver_wallets');
   const allowed = canAccessModule('driver_management');
 
   const [loading, setLoading] = useState(true);
@@ -50,7 +54,9 @@ export const DriverManagementPage: React.FC<{
     const [dRes, vRes, wRes, dvRes, vehRes] = await Promise.all([
       fetchCollectionSafe<DriverDoc>('drivers', { maxLimit: 200 }),
       fetchCollectionSafe<DriverVerificationDoc>('driver_verifications', { maxLimit: 200 }),
-      fetchCollectionSafe<DriverWalletDoc>('driver_wallets', { maxLimit: 200 }),
+      canSeeWallets
+        ? fetchCollectionSafe<DriverWalletDoc>('driver_wallets', { maxLimit: 200 })
+        : Promise.resolve({ items: [] as DriverWalletDoc[], collectionExists: false, isEmpty: true, error: undefined }),
       fetchCollectionSafe<VehicleFleetDoc>('driver_vehicles', { maxLimit: 200 }),
       fetchCollectionSafe<VehicleFleetDoc>('vehicles', { maxLimit: 200 }),
     ]);
@@ -61,7 +67,7 @@ export const DriverManagementPage: React.FC<{
     setDriverVehicles(dvRes.items);
     setVehiclesCol(vehRes.items);
     setLoading(false);
-  }, [allowed]);
+  }, [allowed, canSeeWallets]);
 
   useEffect(() => {
     if (!allowed) return;
@@ -81,14 +87,18 @@ export const DriverManagementPage: React.FC<{
         }
       ),
       subscribeCollectionSafe<DriverVerificationDoc>('driver_verifications', 200, setVerifications),
-      subscribeCollectionSafe<DriverWalletDoc>('driver_wallets', 200, setWallets),
       subscribeCollectionSafe<VehicleFleetDoc>('driver_vehicles', 200, setDriverVehicles),
       subscribeCollectionSafe<VehicleFleetDoc>('vehicles', 200, setVehiclesCol),
     ];
+    if (canSeeWallets) {
+      unsubs.push(subscribeCollectionSafe<DriverWalletDoc>('driver_wallets', 200, setWallets));
+    } else {
+      setWallets([]);
+    }
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, [allowed]);
+  }, [allowed, canSeeWallets]);
 
   const fleetList = useMemo(() => {
     const map = new Map<string, VehicleFleetDoc>();
@@ -178,19 +188,59 @@ export const DriverManagementPage: React.FC<{
     }
   };
 
-  const handleToggleAccount = async (driverId: string, accountStatus: 'active' | 'restricted' | 'suspended') => {
+  const handleModerationAction = async (
+    driver: DriverDoc,
+    action: 'warn' | 'suspend' | 'ban' | 'activate'
+  ) => {
+    if (!db || !adminProfile) return;
+    const reason = rejectionReason.trim();
+    if (action !== 'activate' && !reason) {
+      showToast('Isi alasan tindakan terlebih dahulu.');
+      return;
+    }
+    const prevStatus = driver.accountStatus || 'active';
+    const nextStatus =
+      action === 'warn'
+        ? 'restricted'
+        : action === 'suspend'
+        ? 'suspended'
+        : action === 'ban'
+        ? 'banned'
+        : 'active';
+
     setSubmitting(true);
     try {
-      await AdminFunctions.updateAccountStatus({
-        collectionName: 'drivers',
-        targetId: driverId,
-        accountStatus,
-        reason: `Perubahan status akun driver menjadi ${accountStatus} oleh Admin`,
-      });
-      showToast(`Status akun driver ${driverId}: ${accountStatus}.`);
+      const updatePayload: Record<string, unknown> = {
+        accountStatus: nextStatus,
+        moderationReason: reason || 'Diaktifkan kembali',
+        moderatedBy: adminProfile.uid,
+        moderatedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (action === 'warn') {
+        updatePayload.warningCount = increment(1);
+        updatePayload.lastWarningReason = reason;
+      }
+      await updateDoc(doc(db, 'drivers', driver.id), updatePayload);
+      await addDoc(collection(db, 'admin_logs'), {
+        action: `DRIVER_${action.toUpperCase()}`,
+        actorUid: adminProfile.uid,
+        actorEmail: adminProfile.email || '',
+        actorRole: adminProfile.role,
+        targetCollection: 'drivers',
+        targetId: driver.id,
+        oldValue: { accountStatus: prevStatus },
+        newValue: { accountStatus: nextStatus },
+        reason: (reason || 'Diaktifkan kembali').slice(0, 500),
+        createdAt: serverTimestamp(),
+      }).catch(() => undefined);
+
+      showToast(`Tindakan ${action} pada driver ${driver.fullName || driver.id} berhasil.`);
+      setRejectionReason('');
+      setSelectedDriver(null);
       await loadDrivers();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mengubah status driver.');
+      showToast(err instanceof Error ? err.message : 'Gagal memperbarui status driver.');
     } finally {
       setSubmitting(false);
     }
@@ -422,7 +472,9 @@ export const DriverManagementPage: React.FC<{
               <p>Warna &amp; Plat: <span className="text-white font-mono-num">{selectedDriver.vehicleColor} · {selectedDriver.plateNumber}</span></p>
               <p>KTP (Tersamarkan): <span className="font-mono-num text-white">{selectedVerification?.ktpNumberMasked || '-'}</span></p>
               <p>SIM (Tersamarkan): <span className="font-mono-num text-white">{selectedVerification?.simNumberMasked || '-'}</span></p>
-              <p>Saldo Dompet Driver: <span className="font-mono-num text-emerald-300">{formatRupiah(selectedWallet?.availableBalance)}</span></p>
+              {canSeeWallets && (
+                <p>Saldo Dompet Driver: <span className="font-mono-num text-emerald-300">{formatRupiah(selectedWallet?.availableBalance)}</span></p>
+              )}
               <p>Status Akun: <span className="text-white">{selectedDriver.accountStatus || 'active'}</span></p>
             </div>
 
@@ -455,30 +507,60 @@ export const DriverManagementPage: React.FC<{
             />
 
             <div className="flex flex-wrap gap-2">
+              {!isModerator && (
+                <>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleKyc(selectedDriver.id, 'approved')}
+                    className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Setujui Verifikasi Driver
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleKyc(selectedDriver.id, 'rejected')}
+                    className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Tolak Verifikasi
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => void handleKyc(selectedDriver.id, 'approved')}
-                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+                onClick={() => void handleModerationAction(selectedDriver, 'warn')}
+                className="min-h-[40px] px-3.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-xs font-semibold text-white cursor-pointer"
               >
-                Setujui Verifikasi Driver
+                Beri Peringatan
               </button>
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => void handleKyc(selectedDriver.id, 'rejected')}
-                className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer"
+                onClick={() => void handleModerationAction(selectedDriver, 'suspend')}
+                className="min-h-[40px] px-3.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-xs font-semibold text-white cursor-pointer"
               >
-                Tolak Verifikasi
+                Suspend
               </button>
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => void handleToggleAccount(selectedDriver.id, selectedDriver.accountStatus === 'suspended' ? 'active' : 'suspended')}
-                className="min-h-[40px] px-4 rounded-xl crystal-subtle text-xs font-semibold text-amber-200 cursor-pointer"
+                onClick={() => void handleModerationAction(selectedDriver, 'ban')}
+                className="min-h-[40px] px-3.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-semibold text-white cursor-pointer"
               >
-                {selectedDriver.accountStatus === 'suspended' ? 'Aktifkan Kembali' : 'Nonaktifkan Sementara'}
+                Ban Permanen
               </button>
+              {selectedDriver.accountStatus && selectedDriver.accountStatus !== 'active' && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleModerationAction(selectedDriver, 'activate')}
+                  className="min-h-[40px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Aktifkan Kembali
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Landmark, RefreshCw, ShieldCheck } from 'lucide-react';
-import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import {
   EmptyCollectionState,
   ErrorAlertStrip,
@@ -30,6 +30,7 @@ export const PlatformWalletPage: React.FC = () => {
   const [withdrawBankName, setWithdrawBankName] = useState('');
   const [withdrawAccountNumber, setWithdrawAccountNumber] = useState('');
   const [withdrawAccountHolder, setWithdrawAccountHolder] = useState('');
+  const [withdrawReason, setWithdrawReason] = useState('');
 
   const [expenseAmount, setExpenseAmount] = useState('');
   const [expenseDesc, setExpenseDesc] = useState('');
@@ -59,7 +60,7 @@ export const PlatformWalletPage: React.FC = () => {
     return (
       <RoleBlockedState
         moduleLabel="Dompet Platform JIVLAY"
-        requiredRoles="Super Admin, Finance Admin (atau Moderator dengan izin khusus)"
+        requiredRoles="Super Admin, Finance Admin"
       />
     );
   }
@@ -154,11 +155,29 @@ export const PlatformWalletPage: React.FC = () => {
         });
       });
 
+      const auditEntry = {
+        action: 'WALLET_WITHDRAWAL',
+        actorUid: firebaseUser.uid,
+        actorEmail: firebaseUser.email || '',
+        actorRole: 'super_admin',
+        targetCollection: 'platform_wallets',
+        targetId: 'main',
+        oldValue: { availableBalance: available },
+        newValue: { availableBalance: available - amount, withdrawnAmount: amount, txId },
+        reason: (withdrawReason.trim() || `Penarikan ke ${bankName} ${bankAccountNumber}`).slice(0, 500),
+        createdAt: serverTimestamp(),
+      };
+      await Promise.all([
+        addDoc(collection(firestore, 'admin_logs'), auditEntry),
+        addDoc(collection(firestore, 'audit_logs'), auditEntry),
+      ]).catch(() => undefined);
+
       setWithdrawAmount('');
       setWithdrawBankName('');
       setWithdrawAccountNumber('');
       setWithdrawAccountHolder('');
-      showToast('Saldo Platform berhasil dicairkan permanen & tercatat di Riwayat Ledger Platform.');
+      setWithdrawReason('');
+      showToast('Saldo Platform berhasil dicairkan permanen & tercatat di Ledger + Audit Log.');
       await loadWallet();
     } catch (err) {
       const info = buildFirestoreErrorInfo(err, OperationType.WRITE, 'platform_wallets/main');
@@ -303,6 +322,13 @@ export const PlatformWalletPage: React.FC = () => {
             className="min-h-[44px] rounded-xl crystal-input px-3.5 text-sm"
           />
         </div>
+        <input
+          type="text"
+          value={withdrawReason}
+          onChange={(e) => setWithdrawReason(e.target.value)}
+          placeholder="Alasan / keterangan penarikan untuk Audit Log (opsional)"
+          className="w-full min-h-[40px] rounded-xl crystal-input px-3.5 text-xs"
+        />
         {Number(withdrawAmount) > availableBalanceNum && Number(withdrawAmount) > 0 && (
           <p className="text-xs text-rose-300 font-semibold">
             Nominal penarikan melebihi Saldo Tersedia Platform ({formatRupiah(availableBalanceNum)}).

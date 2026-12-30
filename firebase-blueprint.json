@@ -202,6 +202,45 @@
         "orderRef": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Promo": {
+      "title": "Promo",
+      "description": "Super Admin managed promotion campaign in promos collection (strictly blocked from moderators).",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "discountValue": { "type": "number" },
+        "minOrder": { "type": "number" },
+        "budget": { "type": "number" },
+        "budgetUsed": { "type": "number" },
+        "quota": { "type": "integer" },
+        "quotaUsed": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "expiresAt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "discountType", "discountValue", "budget", "budgetUsed", "quota", "quotaUsed", "active", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable audit record capturing actor, timestamp, old value, new value, and mandatory reason.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "targetCollection": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "oldValue": { "type": ["object", "null"] },
+        "newValue": { "type": ["object", "null"] },
+        "reason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "actorUid", "createdAt"]
     }
   },
   "firestore": {
@@ -227,7 +266,7 @@
     "/locations/{locId}": { "schema": { "$ref": "#/entities/TripTracking" }, "description": "App JIVLAY / Admin Live Map: Location snapshots." },
     "/gps/{gpsId}": { "schema": { "$ref": "#/entities/TripTracking" }, "description": "App JIVLAY / Admin Live Map: GPS telemetry." },
     "/user_settings/{userId}": { "schema": { "$ref": "#/entities/UserSettings" }, "description": "App JIVLAY: User preferences." },
-    "/platform_wallets/{walletId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Platform Smart Wallet." },
+    "/platform_wallets/{walletId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Platform Smart Wallet (Super Admin & Finance Admin only; never Moderator)." },
     "/platform_wallet_transactions/{txId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Platform wallet ledger." },
     "/customer_wallets/{customerId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Customer wallets." },
     "/driver_wallets/{driverId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Driver wallets." },
@@ -241,10 +280,13 @@
     "/payouts/{payoutId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Payout records." },
     "/refunds/{refundId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Refund records." },
     "/financial_reports/{reportId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin Finance: Financial reports." },
-    "/admin_users/{uid}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Authorized admin profiles." },
-    "/admin_logs/{logId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Immutable admin audit logs." },
-    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Financial & security audit logs." },
-    "/pricing_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Pricing & commission settings." },
+    "/promos/{promoId}": { "schema": { "$ref": "#/entities/Promo" }, "description": "Super Admin managed promotions (blocked from moderators)." },
+    "/admin_users/{uid}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "Super Admin ONLY: Authorized admin & moderator profiles." },
+    "/admin_sessions/{sessionId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "Active admin session tracking & forced revocation." },
+    "/admin_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLogEntry" }, "description": "Super Admin ONLY: Immutable admin & moderator audit logs (never deleted)." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLogEntry" }, "description": "Super Admin & Finance Admin: Immutable financial, pricing, promo & security audit logs." },
+    "/pricing_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "Super Admin ONLY write (blocked from moderators): Pricing & commission settings." },
+    "/pengaturan_harga/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "Super Admin ONLY write (blocked from moderators): Active pricing & commission settings." },
     "/security_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: Security configuration." },
     "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: App configuration." },
     "/system_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: System configuration." },
