@@ -412,40 +412,26 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       {/* Scrollable Home Content */}
-      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+52px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
-        <div className="w-full max-w-full px-0 pt-0.5 pb-0 grid grid-cols-1 lg:grid-cols-12 gap-0 items-start">
-          {/* Primary Social Feed Column */}
-          <div className="lg:col-span-8 min-w-0 max-w-full">
-            {/* Post Composer Trigger (edge-to-edge) */}
-            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="w-full border-b border-white/[0.10] px-3 sm:px-4 py-3">
+      <div className="scroll-area w-full max-w-full h-full overflow-x-hidden pt-[calc(var(--safe-top,0px)+3.25rem)] pb-[calc(var(--safe-bottom,0px)+52px)] lg:pb-10 pl-safe pr-safe bg-transparent">
+        <div className="w-full max-w-full px-0 pt-0.5 pb-0">
+          {/* Primary Social Feed Column (full width edge-to-edge) */}
+          <div className="w-full min-w-0 max-w-full">
+            {/* Post Composer Trigger (edge-to-edge, transparent wrapper, neon glass pill) */}
+            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="w-full px-3 sm:px-4 pt-2.5 pb-3">
               <div className="flex items-center gap-3">
                 <Avatar user={currentUser} size="sm" />
                 <button
                   type="button"
                   onClick={() => setComposerOpen(true)}
-                  className="flex-1 min-h-[42px] px-4 rounded-full jivlay-status-pill text-start text-sm hover:brightness-98 transition-all"
+                  className="flex-1 min-h-[42px] px-4 rounded-full jivlay-status-pill jivlay-keep-light-text text-start text-sm hover:brightness-110 transition-all"
                 >
                   {pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?', 'كيف حالك اليوم؟')}
                 </button>
               </div>
             </section>
 
-            {/* Feed Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-3 border-b border-white/[0.10]">
-              <h2 className="jivlay-section-title text-white">
-                {pickText(lang, 'Aliran Beranda', 'Home Feed', 'آخر المنشورات')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => navigate({ screen: 'video-upload' })}
-                className="px-3.5 py-1.5 rounded-full jivlay-pill text-white font-bold text-start transition-transform active:scale-[0.98]"
-              >
-                {pickText(lang, 'Unggah Video 60d', 'Upload 60s Video', 'رفع فيديو 60ث')}
-              </button>
-            </div>
-
-            {/* Mixed Vertical Social Feed (Bagian 4.D) */}
-            <div className="divide-y divide-white/[0.10]">
+            {/* Mixed Vertical Social Feed — directly below composer pill, full width edge-to-edge */}
+            <div className="w-full space-y-2.5 pb-4">
               {posts.map((post) => {
                 const rawAuthor = users[post.authorId];
                 const author = rawAuthor
@@ -497,31 +483,6 @@ export const HomeScreen: React.FC = () => {
               })}
             </div>
           </div>
-
-          {/* Right Sidebar Quick Mobility Shortcut on Desktop */}
-          <aside className="lg:col-span-4 px-0 lg:border-l lg:border-white/[0.10] lg:sticky lg:top-[52px]">
-            <section className="w-full bg-[#080a1c] rounded-none shadow-none border-y lg:border-t-0 border-white/[0.10] px-3 sm:px-4 py-4 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-white">
-                {pickText(lang, 'Layanan JIVLAY', 'JIVLAY Services', 'خدمات JIVLAY')}
-              </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {pickText(
-                  lang,
-                  'Pesan ojek motor, mobil, pesan antar makanan, dan kurir langsung dari menu Customer.',
-                  'Book motorbike rides, cars, food delivery, and couriers directly from the Customer tab.',
-                  'اطلب رحلات الدراجة النارية والسيارة وتوصيل الطعام والطرود مباشرة من قسم العميل.'
-                )}
-              </p>
-              <button
-                type="button"
-                onClick={() => switchTab('customer')}
-                className="w-full min-h-[44px] px-5 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98]"
-              >
-                <span>{pickText(lang, 'Buka Customer', 'Open Customer', 'فتح قسم العميل')}</span>
-                <ArrowRight className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
-              </button>
-            </section>
-          </aside>
         </div>
       </div>
 
@@ -910,7 +871,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
   }[post.type];
 
   return (
-    <article className="w-full max-w-full min-w-0 bg-transparent rounded-none shadow-none border-0">
+    <article className="w-full max-w-full min-w-0 jivlay-neon-card jivlay-keep-light-text overflow-hidden">
       <div className="py-3.5 space-y-3 min-w-0 max-w-full">
         {/* Post Header */}
         <div className="px-3 sm:px-4 flex items-center justify-between gap-3">
@@ -921,39 +882,39 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           >
             <Avatar user={author} size="sm" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white truncate">{author.name}</p>
-              <p className="text-xs text-slate-400 truncate">
+              <p className="text-sm font-bold text-white truncate">{author.name}</p>
+              <p className="text-xs text-violet-100/80 truncate">
                 {categoryLabel} · {post.timestamp}
               </p>
             </div>
           </button>
 
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onNotInterested}
               title={pickText(lang, 'Tidak berminat', 'Not interested')}
               aria-label={pickText(lang, 'Tidak berminat', 'Not interested')}
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl hover:bg-white/[0.06] text-slate-400 hover:text-white"
+              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-violet-100"
             >
-              <EyeOff className="w-4 h-4" />
+              <EyeOff className="w-4 h-4 text-cyan-200" />
             </button>
             <button
               type="button"
               onClick={onReport}
               title={pickText(lang, 'Laporkan postingan', 'Report post')}
               aria-label={pickText(lang, 'Laporkan postingan', 'Report post')}
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl hover:bg-white/[0.06] text-slate-400 hover:text-amber-300"
+              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-violet-100"
             >
-              <Flag className="w-4 h-4" />
+              <Flag className="w-4 h-4 text-violet-200" />
             </button>
             <button
               type="button"
               onClick={onToggleBookmark}
               aria-label={pickText(lang, 'Simpan postingan', 'Save post')}
-              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl hover:bg-white/[0.06] text-slate-300"
+              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-violet-100"
             >
-              <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-violet-400 text-violet-400' : ''}`} />
+              <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-pink-400 text-pink-400' : 'text-sky-200'}`} />
             </button>
           </div>
         </div>
@@ -1030,16 +991,16 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           </button>
         )}
 
-        {/* Action Footer — 3 equal single-line columns (15px medium, no wrap) */}
-        <div className="jivlay-post-action-bar px-1.5 sm:px-3 pt-2 border-t border-white/[0.08] w-full max-w-full min-w-0 grid grid-cols-3 gap-0.5">
+        {/* Action Footer — glowing neon divider + 3 equal single-line columns */}
+        <div className="jivlay-post-action-bar jivlay-neon-divider px-1.5 sm:px-3 pt-2 w-full max-w-full min-w-0 grid grid-cols-3 gap-0.5">
           <button
             type="button"
             onClick={onToggleLike}
             className={`jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 transition-colors ${
-              post.isLiked ? 'text-pink-400' : 'text-slate-300 hover:bg-white/[0.05]'
+              post.isLiked ? 'text-pink-300' : 'text-white hover:bg-white/[0.06]'
             }`}
           >
-            <Heart className={`w-[15px] h-[15px] shrink-0 ${post.isLiked ? 'fill-pink-400' : ''}`} />
+            <Heart className={`w-[15px] h-[15px] shrink-0 text-pink-400 ${post.isLiked ? 'fill-pink-400' : ''}`} />
             <span className="font-mono-num">{post.likes}</span>
             <span>{pickText(lang, 'Suka', 'Like')}</span>
           </button>
@@ -1047,9 +1008,9 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           <button
             type="button"
             onClick={onOpenComments}
-            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-slate-300 hover:bg-white/[0.05] transition-colors"
+            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-white hover:bg-white/[0.06] transition-colors"
           >
-            <MessageSquare className="w-[15px] h-[15px] shrink-0" />
+            <MessageSquare className="w-[15px] h-[15px] shrink-0 text-cyan-300" />
             <span className="font-mono-num">{post.comments.length}</span>
             <span>{pickText(lang, 'Komentar', 'Comment')}</span>
           </button>
@@ -1057,9 +1018,9 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           <button
             type="button"
             onClick={onShare}
-            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-slate-300 hover:bg-white/[0.05] transition-colors"
+            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-white hover:bg-white/[0.06] transition-colors"
           >
-            <Share2 className="w-[15px] h-[15px] shrink-0" />
+            <Share2 className="w-[15px] h-[15px] shrink-0 text-violet-300" />
             <span className="font-mono-num">{post.shares}</span>
             <span>{pickText(lang, 'Bagikan', 'Share')}</span>
           </button>

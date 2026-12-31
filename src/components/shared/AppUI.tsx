@@ -212,24 +212,28 @@ export const Avatar: React.FC<{
 
   if (avatarSrc && failedUrl !== avatarSrc) {
     return (
-      <img
-        key={avatarSrc}
-        src={avatarSrc}
-        alt={user?.name ?? 'Avatar'}
-        referrerPolicy="no-referrer"
-        onError={() => setFailedUrl(avatarSrc)}
-        className={`${sizeClass} rounded-full object-cover ring-1 ring-white/20 shrink-0 ${className}`}
-      />
+      <span className={`jivlay-neon-avatar-ring inline-flex shrink-0 ${className}`}>
+        <img
+          key={avatarSrc}
+          src={avatarSrc}
+          alt={user?.name ?? 'Avatar'}
+          referrerPolicy="no-referrer"
+          onError={() => setFailedUrl(avatarSrc)}
+          className={`${sizeClass} rounded-full object-cover shrink-0`}
+        />
+      </span>
     );
   }
 
   return (
-    <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br ${grad} flex items-center justify-center font-display font-semibold text-white jivlay-keep-light-text ring-1 ring-white/25 shrink-0 select-none ${className}`}
-      aria-label={user?.name ?? 'Avatar'}
-    >
-      {initials}
-    </div>
+    <span className={`jivlay-neon-avatar-ring inline-flex shrink-0 ${className}`}>
+      <div
+        className={`${sizeClass} rounded-full bg-gradient-to-br ${grad} flex items-center justify-center font-display font-semibold text-white jivlay-keep-light-text shrink-0 select-none`}
+        aria-label={user?.name ?? 'Avatar'}
+      >
+        {initials}
+      </div>
+    </span>
   );
 };
 
@@ -284,16 +288,16 @@ export const TopBar: React.FC<{
   const { goBack, settings } = useApp();
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full jivlay-topbar border-b border-white/[0.12]">
+    <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full jivlay-topbar border-0">
       <div className="flex items-center justify-between gap-2 min-h-[56px] px-2 sm:px-4 py-2 w-full max-w-full min-w-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={onBack ?? goBack}
             aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="w-10 min-h-[40px] rounded-md hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors shrink-0"
+            className="w-9 h-9 min-h-[36px] jivlay-neon-circle-btn flex items-center justify-center text-white shrink-0"
           >
-            <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowLeft className={`w-4.5 h-4.5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-[20px] font-bold text-white leading-snug break-words">
@@ -479,7 +483,7 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
       aria-label={pickText(settings.language, 'Navigasi Utama', 'Main Navigation', 'التنقل الرئيسي')}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)] pr-[var(--safe-right,0px)]"
     >
-      <div className="w-full px-1 py-0.5 grid grid-cols-5 items-center gap-0">
+      <div className="w-full px-1 pt-0.5 pb-0 grid grid-cols-5 items-stretch gap-0">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeMainTab === item.id;
@@ -489,10 +493,10 @@ export const BottomNav: React.FC<{ translucent?: boolean }> = () => {
               type="button"
               onClick={() => switchTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`jivlay-bottom-nav-btn min-w-0 px-0.5 py-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 border-0 shadow-none select-none touch-manipulation transition-colors duration-150 ease-out active:scale-95 focus-visible:outline-none ${
+              className={`jivlay-bottom-nav-btn min-w-0 px-0.5 pt-1.5 pb-1.5 flex flex-col items-center justify-center gap-0.5 shadow-none select-none touch-manipulation transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none ${
                 active
-                  ? 'jivlay-bottom-nav-active bg-violet-600/12'
-                  : 'jivlay-bottom-nav-inactive bg-transparent hover:bg-white/[0.06]'
+                  ? 'jivlay-bottom-nav-active'
+                  : 'jivlay-bottom-nav-inactive bg-transparent border-0 rounded-lg hover:bg-white/[0.06]'
               }`}
             >
               <Icon

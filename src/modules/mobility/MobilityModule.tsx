@@ -757,18 +757,35 @@ const CustomerGojekBooking: React.FC = () => {
     };
   }, []);
 
-  // Compute live fares directly from Owner's per-service rates in Firestore (pengaturan_harga/default)
-  const vehicleFares = useMemo(() => {
-    const effectiveKm = hasRoute ? distanceKm : 3.0;
+  // Reset selected vehicle whenever the route is incomplete or cleared
+  useEffect(() => {
+    if (!hasRoute) {
+      setSelectedVehicleId(null);
+    }
+  }, [hasRoute]);
+
+  const vehicleSectionRef = useRef<HTMLElement | null>(null);
+  const paymentSectionRef = useRef<HTMLDivElement | null>(null);
+
+  // Compute live fares ONLY after both pickup & destination coordinates are set.
+  // rate.minFare is strictly internal to the calculation and NEVER displayed to users.
+  const vehicleFares = useMemo<
+    Partial<
+      Record<
+        FuturisticVehicleId,
+        ReturnType<typeof calculateSurgePricing> & { etaMinutes: number }
+      >
+    >
+  >(() => {
+    if (!hasRoute || distanceKm <= 0) return {};
     const serviceFlat = Math.max(0, pricingConfig.serviceFeeFlat);
 
-    const results: Record<
-      FuturisticVehicleId,
-      ReturnType<typeof calculateSurgePricing> & { etaMinutes: number }
-    > = {} as Record<
-      FuturisticVehicleId,
-      ReturnType<typeof calculateSurgePricing> & { etaMinutes: number }
-    >;
+    const results: Partial<
+      Record<
+        FuturisticVehicleId,
+        ReturnType<typeof calculateSurgePricing> & { etaMinutes: number }
+      >
+    > = {};
 
     const byId = new Map<FuturisticVehicleId, FuturisticVehicleOption>(
       FUTURISTIC_VEHICLES.map((item) => [item.id, item])
@@ -780,7 +797,7 @@ const CustomerGojekBooking: React.FC = () => {
       const rate = pricingConfig.serviceRates[v.id];
       const rawFare = Math.max(
         rate.minFare,
-        Math.round((effectiveKm * rate.perKm) / 100) * 100
+        Math.round((distanceKm * rate.perKm) / 100) * 100
       );
       const computedBase = rawFare + serviceFlat;
       const surge = calculateSurgePricing(
@@ -791,7 +808,7 @@ const CustomerGojekBooking: React.FC = () => {
       );
       results[v.id] = {
         ...surge,
-        etaMinutes: Math.max(4, Math.round(effectiveKm * v.etaFactor)),
+        etaMinutes: Math.max(4, Math.round(distanceKm * v.etaFactor)),
       };
     });
 
@@ -799,29 +816,31 @@ const CustomerGojekBooking: React.FC = () => {
   }, [distanceKm, hasRoute, nowTick, pricingConfig]);
 
   const selectedVehicle = useMemo(
-    () => FUTURISTIC_VEHICLES.find((v) => v.id === selectedVehicleId) ?? null,
-    [selectedVehicleId]
+    () => (hasRoute ? FUTURISTIC_VEHICLES.find((v) => v.id === selectedVehicleId) ?? null : null),
+    [hasRoute, selectedVehicleId]
   );
-  const activeFareInfo = selectedVehicle ? vehicleFares[selectedVehicle.id] : null;
+  const activeFareInfo = selectedVehicle ? vehicleFares[selectedVehicle.id] ?? null : null;
   const selectedPayment = useMemo(
     () => PAYMENT_OPTIONS.find((p) => p.id === selectedPaymentId) ?? null,
     [selectedPaymentId]
   );
   const canSubmitOrder = Boolean(
-    selectedVehicle &&
+    hasRoute &&
+      selectedVehicle &&
       activeFareInfo &&
       selectedPayment &&
       (isMidtransPaymentConnected || selectedPayment.id === 'cash')
   );
 
   const ctaLabel = useMemo(() => {
-    if (!selectedVehicle || !activeFareInfo) return 'Pesan Sekarang';
+    if (!hasRoute) return 'Isi Jemput & Tujuan dulu';
+    if (!selectedVehicle || !activeFareInfo) return 'Pilih Kendaraan dulu';
     if (!selectedPayment) return 'Pilih Metode Pembayaran dulu';
     if (!isMidtransPaymentConnected && selectedPayment.id !== 'cash') {
       return 'Gunakan Pembayaran Tunai';
     }
-    return `Pesan Sekarang · ${selectedPayment.ctaSuffix}`;
-  }, [activeFareInfo, selectedPayment, selectedVehicle]);
+    return `Pesan ${selectedVehicle.label} · ${formatRupiah(activeFareInfo.finalFare)}`;
+  }, [activeFareInfo, hasRoute, selectedPayment, selectedVehicle]);
 
   const geocodeFirstMatch = async (query: string): Promise<PlaceSuggestion | null> => {
     const clean = query.trim();
@@ -893,15 +912,70 @@ const CustomerGojekBooking: React.FC = () => {
   };
 
   const handleSelectSuggestion = (place: PlaceSuggestion) => {
-    if (activeSearchField === 'pickup') {
+    const field = activeSearchField;
+    if (field === 'pickup') {
       setPickup(place.label);
       setPickupCoords(place.coords);
-    } else if (activeSearchField === 'destination') {
+    } else if (field === 'destination') {
       setDestination(place.label);
       setDestinationCoords(place.coords);
     }
     setActiveSearchField(null);
     setRemoteSuggestions([]);
+
+    const willHaveBoth =
+      (field === 'pickup' && Boolean(destinationCoords && destination.trim())) ||
+      (field === 'destination' && Boolean(pickupCoords && pickup.trim()));
+    if (willHaveBoth) {
+      globalThis.setTimeout(() => {
+        vehicleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+  };
+
+  // Explicit route calculation when user types free-text addresses without clicking autocomplete suggestions
+  const handleCalculateRoute = async () => {
+    if (!pickup.trim()) {
+      showToast('Isi titik jemput terlebih dahulu');
+      setActiveSearchField('pickup');
+      return;
+    }
+    if (!destination.trim()) {
+      showToast('Isi titik tujuan terlebih dahulu');
+      setActiveSearchField('destination');
+      return;
+    }
+    setActiveSearchField(null);
+    setResolvingOrderCoords(true);
+    try {
+      let nextPickupCoords = pickupCoords;
+      if (!nextPickupCoords) {
+        const foundPickup = await geocodeFirstMatch(pickup);
+        if (!foundPickup) {
+          showToast('Titik jemput tidak ditemukan. Pilih saran alamat atau geser pin di peta.');
+          return;
+        }
+        nextPickupCoords = foundPickup.coords;
+        setPickupCoords(nextPickupCoords);
+      }
+
+      let nextDestCoords = destinationCoords;
+      if (!nextDestCoords) {
+        const foundDest = await geocodeFirstMatch(destination);
+        if (!foundDest) {
+          showToast('Titik tujuan tidak ditemukan. Pilih saran alamat atau geser pin di peta.');
+          return;
+        }
+        nextDestCoords = foundDest.coords;
+        setDestinationCoords(nextDestCoords);
+      }
+
+      globalThis.setTimeout(() => {
+        vehicleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    } finally {
+      setResolvingOrderCoords(false);
+    }
   };
 
   // Step 1 on "Pesan Sekarang": open the draggable Pickup Pin confirmation Map
@@ -1283,6 +1357,19 @@ const CustomerGojekBooking: React.FC = () => {
                   )}
                 </div>
               )}
+              {pickup.trim() && destination.trim() && !hasRoute && !activeSearchField && (
+                <div className="mt-3 pt-3 border-t border-white/[0.08]">
+                  <button
+                    type="button"
+                    disabled={resolvingOrderCoords}
+                    onClick={() => void handleCalculateRoute()}
+                    className="w-full min-h-[44px] px-4 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-70"
+                  >
+                    <span>{resolvingOrderCoords ? 'Menghitung jarak & harga...' : 'Cek Jarak & Harga'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Map Preview edge-to-edge */}
@@ -1333,315 +1420,390 @@ const CustomerGojekBooking: React.FC = () => {
             )}
           </div>
 
-          {/* RIGHT COLUMN (Desktop) / BOTTOM (Mobile): Pilih Layanan + Metode Pembayaran */}
+          {/* RIGHT COLUMN (Desktop) / BOTTOM (Mobile): Step Guide -> Vehicle List (after route ready) -> Payment */}
           <div className="lg:col-span-7">
-            {/* Section Header + 2-Column Flat Hairline Service Grid */}
-            <section className="bg-[#080a1c] border-b border-white/[0.10]">
-              <div className="px-4 py-2.5 border-b border-white/[0.10]">
-                <h2 className="font-display text-sm font-bold text-white">
-                  Pilih Layanan
-                </h2>
-              </div>
-
-              <div
-                role="radiogroup"
-                aria-label="Pilih Layanan dan Kendaraan"
-                className="grid grid-cols-2 gap-2 p-2.5 bg-transparent"
-              >
-                {FUTURISTIC_VEHICLES.map((item) => {
-                  const isSelected = selectedVehicleId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      aria-label={item.capacity ? `${item.label} ${item.capacity}` : item.label}
-                      onClick={() => setSelectedVehicleId(item.id)}
-                      className="relative block w-full aspect-[257/150] rounded-[12px] overflow-hidden p-0 m-0 bg-transparent transition-transform duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.capacity ? `${item.label} ${item.capacity}` : item.label}
-                        draggable={false}
-                        referrerPolicy="no-referrer"
-                        className="block w-full h-full object-fill select-none pointer-events-none"
-                      />
-                      {isSelected && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 rounded-[12px] ring-[2.5px] ring-inset ring-violet-500"
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/50"
-                          >
-                            <Check className="w-3 h-3 stroke-[3]" />
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Metode Pembayaran — flat divide-y list */}
-            {selectedVehicle && activeFareInfo && (
-              <div className="border-b border-white/[0.10]">
-                <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.10]">
-                  <div className="flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-violet-300" />
-                    <h3 className="font-display text-sm font-bold text-white">
-                      Metode Pembayaran
-                    </h3>
-                  </div>
-                  <span className="font-mono-num text-xs font-bold text-emerald-300">
-                    Total {formatRupiah(activeFareInfo.finalFare)}
-                  </span>
+            {!hasRoute ? (
+              <section className="bg-[#080a1c] px-4 py-6 sm:px-6 sm:py-8 border-b border-white/[0.10] space-y-5">
+                <div className="space-y-1">
+                  <h2 className="font-display text-base font-bold text-white">
+                    Isi Rute Dulu untuk Melihat Kendaraan &amp; Harga
+                  </h2>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Daftar kendaraan dan harga jadinya akan muncul otomatis setelah titik jemput dan tujuan terisi lengkap.
+                  </p>
                 </div>
 
-                <div
-                  className="divide-y divide-white/[0.10]"
-                  role="radiogroup"
-                  aria-label="Metode Pembayaran"
+                <ol className="divide-y divide-white/[0.08] border-y border-white/[0.10]">
+                  {[
+                    {
+                      step: '1',
+                      label: 'Isi titik jemput',
+                      done: Boolean(pickup.trim() && pickupCoords),
+                    },
+                    {
+                      step: '2',
+                      label: 'Isi titik tujuan (Mau ke mana?)',
+                      done: Boolean(destination.trim() && destinationCoords),
+                    },
+                    {
+                      step: '3',
+                      label: 'Pilih kendaraan dengan harga jadi & langsung pesan',
+                      done: false,
+                    },
+                  ].map((item) => (
+                    <li key={item.step} className="py-3 flex items-center gap-3 text-sm">
+                      <span
+                        className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                          item.done
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-white/10 text-slate-300'
+                        }`}
+                      >
+                        {item.done ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : item.step}
+                      </span>
+                      <span className={item.done ? 'text-emerald-300 font-semibold' : 'text-slate-300'}>
+                        {item.label}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ) : (
+              <>
+                {/* Section Header + 2-Column Vehicle Cards with FINAL Distance Price */}
+                <section
+                  ref={vehicleSectionRef}
+                  className="bg-[#080a1c] border-b border-white/[0.10]"
                 >
-                  {PAYMENT_OPTIONS.map((opt) => {
-                    const isCash = opt.id === 'cash';
-                    const isSelected = isCash && selectedPaymentId === 'cash';
+                  <div className="px-4 py-3 border-b border-white/[0.10] flex items-center justify-between gap-2">
+                    <h2 className="font-display text-sm font-bold text-white">
+                      Pilih Kendaraan ({FUTURISTIC_VEHICLES.length})
+                    </h2>
+                    <span className="font-mono-num text-xs font-semibold text-violet-200 tabular-nums">
+                      {distanceKm} km
+                    </span>
+                  </div>
 
-                    if (opt.id === 'cash') {
+                  <div
+                    role="radiogroup"
+                    aria-label="Pilih Kendaraan"
+                    className="grid grid-cols-2 gap-2.5 p-3 bg-transparent"
+                  >
+                    {FUTURISTIC_VEHICLES.map((item) => {
+                      const isSelected = selectedVehicleId === item.id;
+                      const fareInfo = vehicleFares[item.id];
                       return (
                         <button
-                          key={opt.id}
+                          key={item.id}
                           type="button"
                           role="radio"
                           aria-checked={isSelected}
-                          onClick={() => setSelectedPaymentId('cash')}
-                          className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
-                            isSelected ? 'bg-emerald-950/35' : 'bg-[#080a1c] hover:bg-white/[0.03]'
+                          aria-label={`${item.label} ${fareInfo ? formatRupiah(fareInfo.finalFare) : ''}`}
+                          onClick={() => {
+                            setSelectedVehicleId(item.id);
+                            globalThis.setTimeout(() => {
+                              paymentSectionRef.current?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'nearest',
+                              });
+                            }, 80);
+                          }}
+                          className={`relative flex flex-col w-full rounded-[12px] overflow-hidden p-0 m-0 text-left bg-[#0e1228] transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                            isSelected
+                              ? 'ring-[2.5px] ring-inset ring-violet-500 shadow-[0_0_20px_rgba(124,58,237,0.35)]'
+                              : 'border border-white/[0.12] hover:border-white/[0.28]'
                           }`}
                         >
-                          <div className="w-10 h-10 rounded-md overflow-hidden bg-white shrink-0">
+                          <div className="relative w-full aspect-[257/150] overflow-hidden">
                             <img
-                              src={opt.image}
-                              alt={opt.title}
+                              src={item.image}
+                              alt={item.capacity ? `${item.label} ${item.capacity}` : item.label}
+                              draggable={false}
                               referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
+                              className="block w-full h-full object-fill select-none pointer-events-none"
                             />
+                            {isSelected && (
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/50"
+                              >
+                                <Check className="w-3 h-3 stroke-[3]" />
+                              </span>
+                            )}
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-display text-sm font-bold leading-tight text-emerald-300">
-                              {opt.title}
-                            </p>
-                            <p className="text-[11px] mt-0.5 text-slate-300 break-words">
-                              {opt.subtitle} · Aktif
-                            </p>
-                          </div>
-                          <div
-                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${
-                              isSelected
-                                ? 'bg-emerald-500 border-emerald-500 text-white'
-                                : 'border-white/30 bg-[#080a1c]'
-                            }`}
-                          >
-                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 bg-[#0e1228] border-t border-white/[0.08]">
+                            <span className="text-[11px] font-bold text-white truncate">
+                              {item.label}
+                            </span>
+                            <span className="font-mono-num text-[11px] font-bold text-emerald-300 whitespace-nowrap shrink-0 tabular-nums">
+                              {fareInfo ? formatRupiah(fareInfo.finalFare) : '-'}
+                            </span>
                           </div>
                         </button>
                       );
-                    }
+                    })}
+                  </div>
+                </section>
 
-                    if (opt.id === 'qris') {
-                      return null;
-                    }
+                {/* Metode Pembayaran — flat divide-y list */}
+                {selectedVehicle && activeFareInfo && (
+                  <div ref={paymentSectionRef} className="border-b border-white/[0.10]">
+                    <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.10]">
+                      <div className="flex items-center gap-2">
+                        <Wallet className="w-4 h-4 text-violet-300" />
+                        <h3 className="font-display text-sm font-bold text-white">
+                          Metode Pembayaran
+                        </h3>
+                      </div>
+                      <span className="font-mono-num text-xs font-bold text-emerald-300 tabular-nums">
+                        {formatRupiah(activeFareInfo.finalFare)}
+                      </span>
+                    </div>
 
-                    if (opt.id === 'bank_transfer') {
-                      return (
-                        <div key={opt.id} className="w-full px-4 py-3 bg-[#080a1c] space-y-2.5">
+                    <div
+                      className="divide-y divide-white/[0.10]"
+                      role="radiogroup"
+                      aria-label="Metode Pembayaran"
+                    >
+                      {PAYMENT_OPTIONS.map((opt) => {
+                        const isCash = opt.id === 'cash';
+                        const isSelected = isCash && selectedPaymentId === 'cash';
+
+                        if (opt.id === 'cash') {
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              onClick={() => setSelectedPaymentId('cash')}
+                              className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
+                                isSelected ? 'bg-emerald-950/35' : 'bg-[#080a1c] hover:bg-white/[0.03]'
+                              }`}
+                            >
+                              <div className="w-10 h-10 rounded-md overflow-hidden bg-white shrink-0">
+                                <img
+                                  src={opt.image}
+                                  alt={opt.title}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="font-display text-sm font-bold leading-tight text-emerald-300">
+                                  {opt.title}
+                                </p>
+                                <p className="text-[11px] mt-0.5 text-slate-300 break-words">
+                                  {opt.subtitle} · Aktif
+                                </p>
+                              </div>
+                              <div
+                                className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${
+                                  isSelected
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-white/30 bg-[#080a1c]'
+                                }`}
+                              >
+                                {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                              </div>
+                            </button>
+                          );
+                        }
+
+                        if (opt.id === 'qris') {
+                          return null;
+                        }
+
+                        if (opt.id === 'bank_transfer') {
+                          return (
+                            <div key={opt.id} className="w-full px-4 py-3 bg-[#080a1c] space-y-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewPaymentBrand('bank_transfer')}
+                                className="w-full flex items-center gap-3 text-left hover:bg-white/[0.03] py-1"
+                              >
+                                <div className="rounded-md bg-white p-1 shrink-0">
+                                  <BankBuildingIcon size="md" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-display text-sm font-bold leading-tight text-white">
+                                    Transfer Bank
+                                  </p>
+                                  <p className="text-[11px] text-amber-300 mt-0.5 break-words">
+                                    Belum dapat digunakan · Ketuk logo untuk melihat
+                                  </p>
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                              </button>
+
+                              <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.08]">
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('bca')}
+                                  aria-label="Lihat detail BCA"
+                                  className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <BcaLogo size="sm" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('mandiri')}
+                                  aria-label="Lihat detail Mandiri"
+                                  className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <MandiriLogo size="sm" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('bri')}
+                                  aria-label="Lihat detail BRI"
+                                  className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <BriLogo size="sm" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('bni')}
+                                  aria-label="Lihat detail BNI"
+                                  className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <BniLogo size="sm" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        if (opt.id === 'ewallet') {
+                          return (
+                            <div key={opt.id} className="w-full px-4 py-3 bg-[#080a1c] space-y-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewPaymentBrand('ewallet')}
+                                className="w-full flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] py-1"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-display text-sm font-bold leading-tight text-white">
+                                    E-Wallet &amp; QRIS
+                                  </p>
+                                  <p className="text-[11px] text-amber-300 mt-0.5 break-words">
+                                    QRIS, OVO, ShopeePay, DANA · Ketuk logo untuk melihat
+                                  </p>
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                              </button>
+
+                              <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.08]">
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('qris')}
+                                  aria-label="Lihat detail QRIS"
+                                  className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <QrisLogo size="sm" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('ovo')}
+                                  aria-label="Lihat detail OVO"
+                                  className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <OvoLogo size="sm" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('shopeepay')}
+                                  aria-label="Lihat detail ShopeePay"
+                                  className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <ShopeePayLogo size="sm" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewPaymentBrand('dana')}
+                                  aria-label="Lihat detail DANA"
+                                  className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
+                                >
+                                  <DanaLogo size="sm" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
                           <button
+                            key={opt.id}
                             type="button"
-                            onClick={() => setPreviewPaymentBrand('bank_transfer')}
-                            className="w-full flex items-center gap-3 text-left hover:bg-white/[0.03] py-1"
+                            onClick={() => setPreviewPaymentBrand('jivpay')}
+                            className="w-full px-4 py-3 flex items-center gap-3 text-left bg-[#080a1c] hover:bg-white/[0.03] transition-colors"
                           >
-                            <div className="rounded-md bg-white p-1 shrink-0">
-                              <BankBuildingIcon size="md" />
+                            <div className="w-10 h-10 rounded-md overflow-hidden bg-white shrink-0">
+                              <img
+                                src={opt.image}
+                                alt={opt.title}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="font-display text-sm font-bold leading-tight text-white">
-                                Transfer Bank
+                                {opt.title}
                               </p>
-                              <p className="text-[11px] text-amber-300 mt-0.5 break-words">
-                                Belum dapat digunakan · Ketuk logo untuk melihat
+                              <p className="text-[11px] mt-0.5 text-amber-300 break-words">
+                                Saldo {formatRupiah(jivpayBalance)} · Belum dapat digunakan
                               </p>
                             </div>
                             <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.08]">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('bca')}
-                              aria-label="Lihat detail BCA"
-                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <BcaLogo size="sm" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('mandiri')}
-                              aria-label="Lihat detail Mandiri"
-                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <MandiriLogo size="sm" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('bri')}
-                              aria-label="Lihat detail BRI"
-                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <BriLogo size="sm" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('bni')}
-                              aria-label="Lihat detail BNI"
-                              className="min-h-[44px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <BniLogo size="sm" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    if (opt.id === 'ewallet') {
-                      return (
-                        <div key={opt.id} className="w-full px-4 py-3 bg-[#080a1c] space-y-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPaymentBrand('ewallet')}
-                            className="w-full flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] py-1"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <p className="font-display text-sm font-bold leading-tight text-white">
-                                E-Wallet &amp; QRIS
-                              </p>
-                              <p className="text-[11px] text-amber-300 mt-0.5 break-words">
-                                QRIS, OVO, ShopeePay, DANA · Ketuk logo untuk melihat
-                              </p>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                          </button>
-
-                          <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.08]">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('qris')}
-                              aria-label="Lihat detail QRIS"
-                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <QrisLogo size="sm" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('ovo')}
-                              aria-label="Lihat detail OVO"
-                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <OvoLogo size="sm" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('shopeepay')}
-                              aria-label="Lihat detail ShopeePay"
-                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <ShopeePayLogo size="sm" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPaymentBrand('dana')}
-                              aria-label="Lihat detail DANA"
-                              className="min-h-[48px] rounded-md bg-white flex items-center justify-center p-1"
-                            >
-                              <DanaLogo size="sm" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setPreviewPaymentBrand('jivpay')}
-                        className="w-full px-4 py-3 flex items-center gap-3 text-left bg-[#080a1c] hover:bg-white/[0.03] transition-colors"
-                      >
-                        <div className="w-10 h-10 rounded-md overflow-hidden bg-white shrink-0">
-                          <img
-                            src={opt.image}
-                            alt={opt.title}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-display text-sm font-bold leading-tight text-white">
-                            {opt.title}
-                          </p>
-                          <p className="text-[11px] mt-0.5 text-amber-300 break-words">
-                            Saldo {formatRupiah(jivpayBalance)} · Belum dapat digunakan
-                          </p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                      </button>
-                    );
-                  })}
+                {/* Desktop inline CTA */}
+                <div className="hidden lg:block px-4 py-4">
+                  <button
+                    type="submit"
+                    disabled={!canSubmitOrder || resolvingOrderCoords}
+                    className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
+                      canSubmitOrder && !resolvingOrderCoords
+                        ? 'jivlay-apply-pill active:scale-[0.98]'
+                        : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
+                    }`}
+                  >
+                    <span>
+                      {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
-              </div>
+              </>
             )}
-
-            {/* Desktop inline CTA */}
-            <div className="hidden lg:block px-4 py-4">
-              <button
-                type="submit"
-                disabled={!canSubmitOrder || resolvingOrderCoords}
-                className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
-                  canSubmitOrder && !resolvingOrderCoords
-                    ? 'jivlay-apply-pill active:scale-[0.98]'
-                    : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
-                }`}
-              >
-                <span>
-                  {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom CTA */}
-      <div className="lg:hidden shrink-0 z-30 px-4 pt-2.5 pb-[calc(0.65rem+var(--safe-bottom,0px))] bg-[#080a1c] border-t border-white/[0.12]">
-        <button
-          type="submit"
-          disabled={!canSubmitOrder || resolvingOrderCoords}
-          className={`w-full min-h-[46px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
-            canSubmitOrder && !resolvingOrderCoords
-              ? 'jivlay-apply-pill active:scale-[0.98]'
-              : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
-          }`}
-        >
-          <span>
-            {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
-          </span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
+      {/* Mobile Sticky Bottom CTA (only shown once route is complete) */}
+      {hasRoute && (
+        <div className="lg:hidden shrink-0 z-30 px-4 pt-2.5 pb-[calc(0.65rem+var(--safe-bottom,0px))] bg-[#080a1c] border-t border-white/[0.12]">
+          <button
+            type="submit"
+            disabled={!canSubmitOrder || resolvingOrderCoords}
+            className={`w-full min-h-[46px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
+              canSubmitOrder && !resolvingOrderCoords
+                ? 'jivlay-apply-pill active:scale-[0.98]'
+                : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
+            }`}
+          >
+            <span>
+              {resolvingOrderCoords ? 'Menyiapkan peta...' : ctaLabel}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Fullscreen Map Modal */}
       {mapExpanded && (
@@ -2773,30 +2935,6 @@ export const MobilityCourierScreen: React.FC<{
 
         <div className="px-4 py-4 space-y-3.5">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-pink-300">
-              Tujuan Penerima
-            </label>
-            <div className="relative flex items-center">
-              <input
-                type="text"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                placeholder="Mau kirim ke mana?"
-                className="w-full min-h-[44px] pl-3 pr-10 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
-              />
-              {destination && (
-                <button
-                  type="button"
-                  onClick={() => setDestination('')}
-                  aria-label="Hapus tujuan penerima"
-                  className="absolute right-2 w-7 h-7 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-slate-300"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label className="block text-xs font-semibold text-cyan-300">
                 Titik Jemput Barang
@@ -2830,6 +2968,30 @@ export const MobilityCourierScreen: React.FC<{
               )}
             </div>
           </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-pink-300">
+              Tujuan Penerima
+            </label>
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder="Mau kirim ke mana?"
+                className="w-full min-h-[44px] pl-3 pr-10 rounded-md bg-[#080a1c] border border-white/[0.16] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+              />
+              {destination && (
+                <button
+                  type="button"
+                  onClick={() => setDestination('')}
+                  aria-label="Hapus tujuan penerima"
+                  className="absolute right-2 w-7 h-7 rounded-md hover:bg-white/[0.08] flex items-center justify-center text-slate-300"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">Jenis / Nama Barang</label>
             <input
@@ -2856,12 +3018,18 @@ export const MobilityCourierScreen: React.FC<{
           </div>
         </div>
 
-        <div className="px-4 py-3.5 flex items-center justify-between">
-          <span className="text-sm font-medium text-slate-300">
-            Estimasi Tarif
-          </span>
-          <span className="font-mono-num text-lg font-bold text-violet-300">{formatRupiah(fare)}</span>
-        </div>
+        {pickup.trim() && destination.trim() ? (
+          <div className="px-4 py-3.5 flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-300">
+              Harga Jadi
+            </span>
+            <span className="font-mono-num text-lg font-bold text-violet-300">{formatRupiah(fare)}</span>
+          </div>
+        ) : (
+          <div className="px-4 py-3.5 text-xs text-slate-400">
+            Isi titik jemput dan tujuan terlebih dahulu untuk menghitung harga.
+          </div>
+        )}
 
         <div className="px-4 py-4">
           <button type="submit" className="w-full min-h-[46px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-semibold">
