@@ -103,12 +103,44 @@ const DRIVER_NAV_ITEMS: {
   screen: AppScreenId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  inactiveIconClass: string;
+  inactiveLabelClass: string;
 }[] = [
-  { screen: 'mobility-driver', label: 'Dashboard', icon: LayoutDashboard },
-  { screen: 'mobility-driver-orders', label: 'Pesanan', icon: ClipboardList },
-  { screen: 'mobility-driver-active', label: 'Aktif', icon: Navigation },
-  { screen: 'mobility-driver-earnings', label: 'Pendapatan', icon: Wallet },
-  { screen: 'mobility-driver-profile', label: 'Profil', icon: UserCog },
+  {
+    screen: 'mobility-driver',
+    label: 'Dasbor',
+    icon: LayoutDashboard,
+    inactiveIconClass: 'text-sky-300',
+    inactiveLabelClass: 'text-sky-100',
+  },
+  {
+    screen: 'mobility-driver-orders',
+    label: 'Pesanan',
+    icon: ClipboardList,
+    inactiveIconClass: 'text-pink-300',
+    inactiveLabelClass: 'text-pink-100',
+  },
+  {
+    screen: 'mobility-driver-active',
+    label: 'Aktif',
+    icon: Navigation,
+    inactiveIconClass: 'text-cyan-300',
+    inactiveLabelClass: 'text-cyan-100',
+  },
+  {
+    screen: 'mobility-driver-earnings',
+    label: 'Pendapatan',
+    icon: Wallet,
+    inactiveIconClass: 'text-amber-300',
+    inactiveLabelClass: 'text-amber-100',
+  },
+  {
+    screen: 'mobility-driver-profile',
+    label: 'Profil',
+    icon: UserCog,
+    inactiveIconClass: 'text-violet-300',
+    inactiveLabelClass: 'text-violet-100',
+  },
 ];
 
 const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen }) => {
@@ -135,9 +167,9 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
       <DriverIncomingOfferModal />
       <nav
         aria-label="Navigasi Partner Mobility"
-        className="fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t border-white/[0.12] pb-[var(--safe-bottom,0px)]"
+        className="fixed bottom-0 left-0 right-0 z-40 jivlay-partner-bottom-nav pb-[var(--safe-bottom,0px)]"
       >
-        <div className="mx-auto w-full max-w-[680px] grid grid-cols-5 items-center">
+        <div className="mx-auto w-full max-w-[680px] grid grid-cols-5 items-stretch">
           {DRIVER_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeScreen === item.screen;
@@ -146,24 +178,34 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
                 key={item.screen}
                 type="button"
                 onClick={() => handleNav(item.screen)}
-                className={`relative min-w-0 min-h-[48px] py-1 px-0.5 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  isActive ? 'text-white border-t-2 border-t-violet-500 -mt-[1px]' : 'text-slate-400 hover:text-white'
+                className={`jivlay-partner-nav-btn relative w-full min-w-0 min-h-[54px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 transition-colors ${
+                  isActive
+                    ? 'border-t-2 border-t-emerald-400 text-emerald-300'
+                    : 'border-t-2 border-t-transparent opacity-90 hover:opacity-100'
                 }`}
               >
-                <div className="relative">
-                  <Icon className="w-[18px] h-[18px] shrink-0" />
+                <div className="relative flex items-center justify-center">
+                  <Icon
+                    className={`w-[19px] h-[19px] shrink-0 ${
+                      isActive
+                        ? 'text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.9)]'
+                        : item.inactiveIconClass
+                    }`}
+                  />
                   {item.screen === 'mobility-driver-orders' && incomingCount > 0 && (
                     <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-pink-600 text-[10px] font-bold text-white flex items-center justify-center font-mono-num">
                       {incomingCount}
                     </span>
                   )}
                   {item.screen === 'mobility-driver-active' && activeDriverOrder && (
-                    <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-cyan-400" />
+                    <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emerald-400" />
                   )}
                 </div>
                 <span
-                  className={`text-[10px] leading-tight whitespace-nowrap ${
-                    isActive ? 'font-bold text-white' : 'font-medium text-slate-400'
+                  className={`text-[10.5px] leading-none whitespace-nowrap text-center ${
+                    isActive
+                      ? 'font-bold text-emerald-300 drop-shadow-[0_0_6px_rgba(52,211,153,0.75)]'
+                      : `font-semibold ${item.inactiveLabelClass}`
                   }`}
                 >
                   {item.label}
@@ -528,7 +570,12 @@ export const MobilityDriverHomeScreen: React.FC = () => {
   } = useApp();
 
   const [toggling, setToggling] = useState(false);
-  const [vibrateDebug, setVibrateDebug] = useState<{ exists: boolean; result: boolean } | null>(null);
+  const [vibrateDebug, setVibrateDebug] = useState<{
+    exists: boolean;
+    result: boolean;
+    inIframe: boolean;
+    lastTime: string;
+  } | null>(null);
 
   const mainAvatarUrl = (currentUser.avatarUrl || driverProfile.avatarUrl || '').trim();
   const verificationEval = useMemo(
@@ -568,10 +615,22 @@ export const MobilityDriverHomeScreen: React.FC = () => {
   const handleTestVibrate = () => {
     const result =
       typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
-        ? navigator.vibrate([500, 300, 500, 300, 500])
+        ? navigator.vibrate([1000, 300, 1000, 300, 1000])
         : false;
     const exists = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-    setVibrateDebug({ exists, result });
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      inIframe = true;
+    }
+    const lastTime = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    setVibrateDebug({ exists, result, inIframe, lastTime });
   };
 
   if (!isApproved) {
@@ -783,8 +842,8 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <span>Tes Getar</span>
           </button>
           {vibrateDebug && (
-            <span className="pointer-events-none px-2 py-0.5 rounded-full bg-black/70 border border-violet-300/60 text-[10px] font-mono-num text-white leading-tight">
-              vibrate ada: {vibrateDebug.exists ? 'ya' : 'tidak'}, hasil: {vibrateDebug.result ? 'true' : 'false'}
+            <span className="pointer-events-none px-2 py-0.5 rounded-full bg-black/75 border border-violet-300/60 text-[10px] font-mono-num text-white leading-snug">
+              vibrate ada: {vibrateDebug.exists ? 'ya' : 'tidak'}, hasil: {vibrateDebug.result ? 'true' : 'false'}, di dalam iframe: {vibrateDebug.inIframe ? 'ya' : 'tidak'}, jam: {vibrateDebug.lastTime}
             </span>
           )}
         </div>
@@ -3260,16 +3319,34 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
-      <TopBar
-        title="Profil & Pengaturan Partner"
-        subtitle={`Peran Akun: ${mobilityRole}`}
-      />
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c]">
+      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+14px)] pb-3 px-4 pl-safe pr-safe bg-[#0f1433] border-b border-violet-400/40">
+        <div className="flex items-center gap-2.5 min-w-0 max-w-3xl mx-auto">
+          <button
+            type="button"
+            onClick={() => navigate({ screen: 'mobility-driver' })}
+            aria-label="Kembali ke Dasbor Partner"
+            className="w-9 h-9 rounded-full jivlay-partner-solid-pill flex items-center justify-center text-white shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+          </button>
+          <h1 className="font-display text-lg font-bold text-white leading-tight whitespace-nowrap truncate">
+            Profil Partner
+          </h1>
+        </div>
+      </header>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+56px)] pl-safe pr-safe bg-[#080a1c]">
+      <div className="scroll-area flex-1 min-h-0 w-full pt-3 pb-[calc(var(--safe-bottom,0px)+68px)] pl-safe pr-safe bg-[#080a1c]">
         <div className="w-full max-w-3xl mx-auto">
+          {/* Role pill — solid readable background, clear below title */}
+          <div className="px-4 pb-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full jivlay-partner-solid-pill text-xs font-semibold text-white whitespace-nowrap">
+              Peran Akun: {mobilityRole}
+            </span>
+          </div>
+
           {/* Foto Profil Utama Synced Row */}
-          <div className="px-4 py-4 border-b border-white/[0.12] flex items-center justify-between gap-3">
+          <div className="mx-3 mb-2 px-4 py-3.5 rounded-2xl jivlay-partner-solid-pill flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`w-12 h-12 rounded-full overflow-hidden shrink-0 flex items-center justify-center border ${
@@ -3293,7 +3370,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                 <p className="text-sm font-bold text-white leading-snug">
                   {mainAvatarUrl ? 'Foto Profil Terhubung' : 'Wajib Upload Foto Profil'}
                 </p>
-                <p className="text-xs text-slate-400 leading-snug">
+                <p className="text-xs text-slate-300 leading-snug">
                   {mainAvatarUrl
                     ? 'Sinkron dengan Profil Utama & Dashboard Customer.'
                     : 'Harus foto muka asli agar bisa Online & terima orderan.'}
@@ -3303,10 +3380,10 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'profile-edit' })}
-              className={`min-h-[36px] px-3 rounded-md text-xs font-semibold shrink-0 ${
+              className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold shrink-0 whitespace-nowrap ${
                 mainAvatarUrl
-                  ? 'border border-white/[0.18] text-white'
-                  : 'bg-rose-600 text-white'
+                  ? 'bg-[#2a3270] hover:bg-[#343e8a] border border-violet-300/60 text-white'
+                  : 'bg-rose-600 hover:bg-rose-500 text-white'
               }`}
             >
               {mainAvatarUrl ? 'Ubah Foto' : 'Upload'}
@@ -3585,7 +3662,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
                       ethicsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }, 80);
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-md border border-cyan-400/45 hover:bg-white/[0.04] text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full min-h-[42px] px-4 rounded-full jivlay-partner-solid-pill text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <FileCheck2 className="w-4 h-4 shrink-0" />
                   <span>Baca Kode Etik &amp; Ujian</span>
@@ -3663,11 +3740,11 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             </div>
           </section>
 
-          <div className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
+          <div className="px-3 py-3 space-y-2 border-b border-white/[0.12]">
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              className="w-full px-4 min-h-[52px] text-sm font-medium text-white hover:bg-white/[0.04] flex items-center gap-3 text-left"
+              className="w-full px-4 min-h-[48px] rounded-full jivlay-partner-solid-pill text-sm font-medium text-white flex items-center gap-3 text-left"
             >
               <HelpCircle className="w-5 h-5 text-cyan-300 shrink-0" />
               <span>Pusat Bantuan Partner</span>
@@ -3675,7 +3752,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full px-4 min-h-[52px] text-sm font-medium text-rose-300 hover:bg-white/[0.04] flex items-center gap-3 text-left"
+              className="w-full px-4 min-h-[48px] rounded-full jivlay-partner-solid-pill text-sm font-medium text-rose-300 flex items-center gap-3 text-left"
             >
               <LogOut className="w-5 h-5 shrink-0" />
               <span>Keluar Akun</span>

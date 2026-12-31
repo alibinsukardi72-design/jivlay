@@ -197,12 +197,10 @@ export function playJivlayOrderOnce(
 }
 
 /**
- * Stops any active repeating incoming order sound and vibration immediately.
- * Only calls navigator.vibrate(0) when an incoming order vibration loop was active
- * or when explicitly forced (order accepted / declined / timed out).
+ * Stops any active repeating incoming order sound and repeating vibration interval.
+ * navigator.vibrate(0) is temporarily removed for vibration diagnostics.
  */
-export function stopIncomingOrderAlertLoop(forceStopVibration = false): void {
-  const wasVibrating = orderVibrateInterval !== null;
+export function stopIncomingOrderAlertLoop(_forceStopVibration = false): void {
   if (typeof window !== 'undefined') {
     if (orderAlertInterval !== null) {
       window.clearInterval(orderAlertInterval);
@@ -217,17 +215,6 @@ export function stopIncomingOrderAlertLoop(forceStopVibration = false): void {
     try {
       orderAlertLoopAudio.pause();
       orderAlertLoopAudio.currentTime = 0;
-    } catch {
-      // Ignore
-    }
-  }
-  if (
-    (wasVibrating || forceStopVibration) &&
-    typeof navigator !== 'undefined' &&
-    typeof navigator.vibrate === 'function'
-  ) {
-    try {
-      navigator.vibrate(0);
     } catch {
       // Ignore
     }
