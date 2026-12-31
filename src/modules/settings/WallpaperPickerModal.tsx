@@ -6,7 +6,6 @@ import {
   Image as ImageIcon,
   Move,
   RotateCcw,
-  Trash2,
 } from 'lucide-react';
 import { ModalSheet } from '../../components/shared/AppUI';
 import { pickText } from '../../i18n/translations';
@@ -22,8 +21,6 @@ import {
   addCustomWallpaperToGallery,
   applyWallpaper,
   compressGalleryPhoto,
-  deleteBuiltinWallpaper,
-  deleteCustomWallpaperFromGallery,
   restoreDefaultWallpaper,
   updateCustomWallpaperInGallery,
   useWallpaperConfig,
@@ -36,14 +33,16 @@ const DARK_WALLPAPERS = BUILTIN_WALLPAPERS.filter((w) => w.tone === 'dark');
 const PortraitThumbnail: React.FC<{
   def: WallpaperDef;
   active: boolean;
-  deleteLabel: string;
   onSelect: () => void;
-  onDelete: () => void;
-}> = ({ def, active, deleteLabel, onSelect, onDelete }) => {
+}> = ({ def, active, onSelect }) => {
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="group flex flex-col gap-1 text-left w-full">
+    <button
+      type="button"
+      onClick={onSelect}
+      className="group flex flex-col gap-1 text-left focus:outline-none w-full"
+    >
       <div
         className={`relative w-full aspect-[9/16] rounded-md overflow-hidden border transition-colors flex items-center justify-center ${
           active
@@ -52,39 +51,20 @@ const PortraitThumbnail: React.FC<{
         }`}
         style={{ backgroundColor: def.baseColor }}
       >
-        <button
-          type="button"
-          onClick={onSelect}
-          className="absolute inset-0 w-full h-full focus:outline-none"
-          aria-label={def.label}
-        >
-          {!failed ? (
-            <img
-              src={def.thumbSrc}
-              alt={def.label}
-              loading="lazy"
-              decoding="async"
-              onError={() => setFailed(true)}
-              className="w-full h-full object-cover object-center select-none pointer-events-none"
-            />
-          ) : (
-            <span className="px-1.5 text-center text-[10px] leading-tight text-slate-400 break-all select-none">
-              {def.id}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          aria-label={`${deleteLabel} ${def.label}`}
-          title={deleteLabel}
-          className="absolute top-1.5 start-1.5 z-10 w-6 h-6 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center active:scale-90 transition-transform jivlay-keep-light-text"
-        >
-          <Trash2 className="w-3 h-3" />
-        </button>
+        {!failed ? (
+          <img
+            src={def.thumbSrc}
+            alt={def.label}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="w-full h-full object-cover object-center select-none pointer-events-none"
+          />
+        ) : (
+          <span className="px-1.5 text-center text-[10px] leading-tight text-slate-400 break-all select-none">
+            {def.id}
+          </span>
+        )}
         {active && (
           <span className="absolute top-1.5 end-1.5 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center pointer-events-none jivlay-keep-light-text">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -94,18 +74,20 @@ const PortraitThumbnail: React.FC<{
       <span className="text-[10.5px] leading-tight text-slate-300 line-clamp-1">
         {def.label}
       </span>
-    </div>
+    </button>
   );
 };
 
 const CustomPortraitThumbnail: React.FC<{
   item: CustomWallpaperItem;
   active: boolean;
-  deleteLabel: string;
   onSelect: () => void;
-  onDelete: () => void;
-}> = ({ item, active, deleteLabel, onSelect, onDelete }) => (
-  <div className="group flex flex-col gap-1 text-left w-full">
+}> = ({ item, active, onSelect }) => (
+  <button
+    type="button"
+    onClick={onSelect}
+    className="group flex flex-col gap-1 text-left focus:outline-none w-full"
+  >
     <div
       className={`relative w-full aspect-[9/16] rounded-md overflow-hidden border transition-colors flex items-center justify-center ${
         active
@@ -114,37 +96,18 @@ const CustomPortraitThumbnail: React.FC<{
       }`}
       style={{ backgroundColor: item.tone === 'light' ? '#FAF6F9' : '#0B1026' }}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        className="absolute inset-0 w-full h-full focus:outline-none"
-        aria-label={item.label}
-      >
-        <img
-          src={item.dataUrl}
-          alt={item.label}
-          loading="lazy"
-          decoding="async"
-          className="w-full h-full object-cover select-none pointer-events-none"
-          style={{
-            objectPosition: `${item.posX}% ${item.posY}%`,
-            transform: `scale(${item.scale})`,
-            transformOrigin: `${item.posX}% ${item.posY}%`,
-          }}
-        />
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete();
+      <img
+        src={item.dataUrl}
+        alt={item.label}
+        loading="lazy"
+        decoding="async"
+        className="w-full h-full object-cover select-none pointer-events-none"
+        style={{
+          objectPosition: `${item.posX}% ${item.posY}%`,
+          transform: `scale(${item.scale})`,
+          transformOrigin: `${item.posX}% ${item.posY}%`,
         }}
-        aria-label={`${deleteLabel} ${item.label}`}
-        title={deleteLabel}
-        className="absolute top-1.5 start-1.5 z-10 w-6 h-6 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center active:scale-90 transition-transform jivlay-keep-light-text"
-      >
-        <Trash2 className="w-3 h-3" />
-      </button>
+      />
       {active && (
         <span className="absolute top-1.5 end-1.5 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center pointer-events-none jivlay-keep-light-text">
           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -154,7 +117,7 @@ const CustomPortraitThumbnail: React.FC<{
     <span className="text-[10.5px] leading-tight text-slate-300 line-clamp-1">
       {item.label}
     </span>
-  </div>
+  </button>
 );
 
 const FullScreenWallpaperPreview: React.FC<{
@@ -287,7 +250,7 @@ export const WallpaperPickerModal: React.FC<{
   const { resolvedTheme } = useThemeMode();
   const lang = settings.language;
   const config = useWallpaperConfig();
-  const { customGallery, deletedBuiltinIds } = useWallpaperLibrary();
+  const { customGallery } = useWallpaperLibrary();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [pendingSelection, setPendingSelection] = useState<WallpaperSelection | null>(null);
@@ -344,8 +307,8 @@ export const WallpaperPickerModal: React.FC<{
         showToast(
           pickText(
             lang,
-            'Penyimpanan perangkat penuh. Hapus sebagian wallpaper galeri dulu.',
-            'Device storage is full. Delete some saved gallery wallpapers first.'
+            'Penyimpanan perangkat penuh. Coba foto yang lebih kecil.',
+            'Device storage is full. Try a smaller photo.'
           )
         );
       } else {
@@ -472,11 +435,6 @@ export const WallpaperPickerModal: React.FC<{
       );
     return matchSel(config.all) || matchSel(config.dashboard);
   };
-
-  const deletedSet = new Set(deletedBuiltinIds);
-  const visibleLightWallpapers = LIGHT_WALLPAPERS.filter((w) => !deletedSet.has(w.id));
-  const visibleDarkWallpapers = DARK_WALLPAPERS.filter((w) => !deletedSet.has(w.id));
-  const deleteLabel = pickText(lang, 'Hapus', 'Delete', 'حذف');
 
   const hasCustomActive = config.all.type !== 'default' || config.dashboard !== null;
 
@@ -655,7 +613,6 @@ export const WallpaperPickerModal: React.FC<{
                     key={item.id}
                     item={item}
                     active={isActiveCustomItem(item)}
-                    deleteLabel={deleteLabel}
                     onSelect={() =>
                       setPendingSelection({
                         type: 'custom',
@@ -667,89 +624,53 @@ export const WallpaperPickerModal: React.FC<{
                         tone: item.tone,
                       })
                     }
-                    onDelete={() => {
-                      deleteCustomWallpaperFromGallery(item.id);
-                      showToast(
-                        pickText(
-                          lang,
-                          'Wallpaper dihapus dari galeri',
-                          'Wallpaper deleted from gallery'
-                        )
-                      );
-                    }}
                   />
                 ))}
               </div>
             </section>
           )}
 
-          {visibleLightWallpapers.length > 0 && (
-            <section className="space-y-2.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {pickText(
-                  lang,
-                  `Wallpaper Terang (${visibleLightWallpapers.length})`,
-                  `Light Wallpapers (${visibleLightWallpapers.length})`,
-                  `خلفيات فاتحة (${visibleLightWallpapers.length})`
-                )}
-              </h3>
-              <div className="grid grid-cols-3 gap-2.5">
-                {visibleLightWallpapers.map((def) => (
-                  <PortraitThumbnail
-                    key={def.id}
-                    def={def}
-                    active={isActiveId(def.id)}
-                    deleteLabel={deleteLabel}
-                    onSelect={() => setPendingSelection({ type: 'builtin', id: def.id })}
-                    onDelete={() => {
-                      deleteBuiltinWallpaper(def.id);
-                      showToast(
-                        pickText(
-                          lang,
-                          'Wallpaper dihapus dari galeri',
-                          'Wallpaper deleted from gallery'
-                        )
-                      );
-                    }}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
+          <section className="space-y-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {pickText(
+                lang,
+                `Wallpaper Terang (${LIGHT_WALLPAPERS.length})`,
+                `Light Wallpapers (${LIGHT_WALLPAPERS.length})`,
+                `خلفيات فاتحة (${LIGHT_WALLPAPERS.length})`
+              )}
+            </h3>
+            <div className="grid grid-cols-3 gap-2.5">
+              {LIGHT_WALLPAPERS.map((def) => (
+                <PortraitThumbnail
+                  key={def.id}
+                  def={def}
+                  active={isActiveId(def.id)}
+                  onSelect={() => setPendingSelection({ type: 'builtin', id: def.id })}
+                />
+              ))}
+            </div>
+          </section>
 
-          {visibleDarkWallpapers.length > 0 && (
-            <section className="space-y-2.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {pickText(
-                  lang,
-                  `Wallpaper Gelap (${visibleDarkWallpapers.length})`,
-                  `Dark Wallpapers (${visibleDarkWallpapers.length})`,
-                  `خلفيات داكنة (${visibleDarkWallpapers.length})`
-                )}
-              </h3>
-              <div className="grid grid-cols-3 gap-2.5">
-                {visibleDarkWallpapers.map((def) => (
-                  <PortraitThumbnail
-                    key={def.id}
-                    def={def}
-                    active={isActiveId(def.id)}
-                    deleteLabel={deleteLabel}
-                    onSelect={() => setPendingSelection({ type: 'builtin', id: def.id })}
-                    onDelete={() => {
-                      deleteBuiltinWallpaper(def.id);
-                      showToast(
-                        pickText(
-                          lang,
-                          'Wallpaper dihapus dari galeri',
-                          'Wallpaper deleted from gallery'
-                        )
-                      );
-                    }}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
+          <section className="space-y-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {pickText(
+                lang,
+                `Wallpaper Gelap (${DARK_WALLPAPERS.length})`,
+                `Dark Wallpapers (${DARK_WALLPAPERS.length})`,
+                `خلفيات داكنة (${DARK_WALLPAPERS.length})`
+              )}
+            </h3>
+            <div className="grid grid-cols-3 gap-2.5">
+              {DARK_WALLPAPERS.map((def) => (
+                <PortraitThumbnail
+                  key={def.id}
+                  def={def}
+                  active={isActiveId(def.id)}
+                  onSelect={() => setPendingSelection({ type: 'builtin', id: def.id })}
+                />
+              ))}
+            </div>
+          </section>
         </div>
       )}
     </ModalSheet>

@@ -104,7 +104,6 @@ export interface WallpaperDef {
 
 const WALLPAPER_STORAGE_KEY = 'jivlay_wallpaper_config_v1';
 const WALLPAPER_GALLERY_KEY = 'jivlay_wallpaper_gallery_v1';
-const WALLPAPER_DELETED_BUILTIN_KEY = 'jivlay_wallpaper_deleted_builtin_v1';
 const WALLPAPER_CHANGE_EVENT = 'jivlay-wallpaper-change';
 const WALLPAPER_LIBRARY_CHANGE_EVENT = 'jivlay-wallpaper-library-change';
 
@@ -292,20 +291,6 @@ export function getCustomWallpaperGallery(): CustomWallpaperItem[] {
   }
 }
 
-export function getDeletedBuiltinWallpaperIds(): BuiltinWallpaperId[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(WALLPAPER_DELETED_BUILTIN_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const validIds = new Set(BUILTIN_WALLPAPERS.map((w) => w.id));
-    return parsed.filter((id): id is BuiltinWallpaperId => typeof id === 'string' && validIds.has(id as BuiltinWallpaperId));
-  } catch {
-    return [];
-  }
-}
-
 function dispatchLibraryChange(): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(WALLPAPER_LIBRARY_CHANGE_EVENT));
@@ -315,17 +300,6 @@ function saveCustomWallpaperGallery(next: CustomWallpaperItem[]): boolean {
   if (typeof window === 'undefined') return false;
   try {
     window.localStorage.setItem(WALLPAPER_GALLERY_KEY, JSON.stringify(next));
-    dispatchLibraryChange();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function saveDeletedBuiltinIds(next: BuiltinWallpaperId[]): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    window.localStorage.setItem(WALLPAPER_DELETED_BUILTIN_KEY, JSON.stringify(next));
     dispatchLibraryChange();
     return true;
   } catch {
@@ -364,73 +338,19 @@ export function updateCustomWallpaperInGallery(
   return saveCustomWallpaperGallery(next);
 }
 
-/**
- * Remove a saved custom wallpaper item only when explicitly requested by the user.
- * Resets active selection only if this exact item was currently in use.
- */
-export function deleteCustomWallpaperFromGallery(id: string): void {
-  const existing = getCustomWallpaperGallery();
-  const target = existing.find((item) => item.id === id);
-  const next = existing.filter((item) => item.id !== id);
-  saveCustomWallpaperGallery(next);
-
-  const cfg = getWallpaperConfig();
-  const matchesTarget = (sel: WallpaperSelection | null): boolean =>
-    Boolean(
-      sel &&
-        sel.type === 'custom' &&
-        (sel.customId === id || (target && !sel.customId && sel.dataUrl === target.dataUrl))
-    );
-  if (matchesTarget(cfg.all) || matchesTarget(cfg.dashboard)) {
-    saveWallpaperConfig({
-      all: matchesTarget(cfg.all) ? { type: 'default' } : cfg.all,
-      dashboard: matchesTarget(cfg.dashboard) ? null : cfg.dashboard,
-    });
-  }
-}
-
-/**
- * Hide/delete a built-in wallpaper only when explicitly requested by the user.
- * Resets active selection only if this exact item was currently in use.
- */
-export function deleteBuiltinWallpaper(id: BuiltinWallpaperId): void {
-  const existing = getDeletedBuiltinWallpaperIds();
-  if (!existing.includes(id)) {
-    saveDeletedBuiltinIds([...existing, id]);
-  }
-  const cfg = getWallpaperConfig();
-  const matchesAll = cfg.all.type === 'builtin' && cfg.all.id === id;
-  const matchesDash = cfg.dashboard?.type === 'builtin' && cfg.dashboard.id === id;
-  if (matchesAll || matchesDash) {
-    saveWallpaperConfig({
-      all: matchesAll ? { type: 'default' } : cfg.all,
-      dashboard: matchesDash ? null : cfg.dashboard,
-    });
-  }
-}
-
 export function useWallpaperLibrary(): {
   customGallery: CustomWallpaperItem[];
-  deletedBuiltinIds: BuiltinWallpaperId[];
 } {
   const [customGallery, setCustomGallery] = useState<CustomWallpaperItem[]>(() =>
     getCustomWallpaperGallery()
-  );
-  const [deletedBuiltinIds, setDeletedBuiltinIds] = useState<BuiltinWallpaperId[]>(() =>
-    getDeletedBuiltinWallpaperIds()
   );
 
   useEffect(() => {
     const sync = () => {
       setCustomGallery(getCustomWallpaperGallery());
-      setDeletedBuiltinIds(getDeletedBuiltinWallpaperIds());
     };
     const handleStorage = (e: StorageEvent) => {
-      if (
-        e.key === WALLPAPER_GALLERY_KEY ||
-        e.key === WALLPAPER_DELETED_BUILTIN_KEY ||
-        e.key === WALLPAPER_STORAGE_KEY
-      ) {
+      if (e.key === WALLPAPER_GALLERY_KEY || e.key === WALLPAPER_STORAGE_KEY) {
         sync();
       }
     };
@@ -442,7 +362,7 @@ export function useWallpaperLibrary(): {
     };
   }, []);
 
-  return { customGallery, deletedBuiltinIds };
+  return { customGallery };
 }
 
 export function getWallpaperConfig(): WallpaperConfig {
