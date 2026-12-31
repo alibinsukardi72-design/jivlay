@@ -51,7 +51,7 @@ const PortraitThumbnail: React.FC<{
           <img
             src={def.thumbSrc}
             alt={def.label}
-            loading="lazy"
+            loading="eager"
             decoding="async"
             onError={() => setFailed(true)}
             className="w-full h-full object-cover object-center select-none pointer-events-none"
@@ -113,7 +113,7 @@ const FullScreenWallpaperPreview: React.FC<{
 
   const node = (
     <div
-      className="fixed inset-0 z-[90] w-[100vw] h-[100dvh] overflow-hidden select-none"
+      className="fixed inset-0 z-[90] w-full h-full overflow-hidden select-none"
       style={{ backgroundColor: baseColor }}
       role="dialog"
       aria-modal="true"
@@ -478,7 +478,7 @@ export const WallpaperPickerModal: React.FC<{
           </button>
         </div>
       ) : (
-        /* Step 1: Portrait Picker Grid (Gallery + 7 Light + 7 Dark + Restore default) */
+        /* Step 1: Portrait Picker Grid (Gallery + Light + Dark + Restore default) */
         <div className="space-y-5">
           <div className="flex flex-col gap-2">
             <button

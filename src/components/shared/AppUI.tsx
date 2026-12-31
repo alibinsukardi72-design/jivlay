@@ -69,7 +69,7 @@ export const GlobalAuroraBackground: React.FC<{
       return (
         <div
           aria-hidden="true"
-          className="fixed inset-0 w-[100vw] h-[100dvh] pointer-events-none z-0 overflow-hidden"
+          className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
           style={{ backgroundColor: def.baseColor }}
         >
           <img
