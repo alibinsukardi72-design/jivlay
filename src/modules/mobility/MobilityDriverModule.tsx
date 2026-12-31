@@ -167,9 +167,9 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
       <DriverIncomingOfferModal />
       <nav
         aria-label="Navigasi Partner Mobility"
-        className="fixed bottom-0 left-0 right-0 z-40 jivlay-partner-bottom-nav pb-[var(--safe-bottom,0px)]"
+        className="fixed bottom-0 left-0 right-0 z-40 jivlay-bottom-nav border-t pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)] pr-[var(--safe-right,0px)]"
       >
-        <div className="mx-auto w-full max-w-[680px] grid grid-cols-5 items-stretch">
+        <div className="w-full px-1 pt-0.5 pb-0 grid grid-cols-5 items-stretch gap-0">
           {DRIVER_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeScreen === item.screen;
@@ -178,18 +178,17 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
                 key={item.screen}
                 type="button"
                 onClick={() => handleNav(item.screen)}
-                className={`jivlay-partner-nav-btn relative w-full min-w-0 min-h-[54px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`jivlay-bottom-nav-btn min-w-0 px-0.5 pt-1.5 pb-1.5 flex flex-col items-center justify-center gap-0.5 shadow-none select-none touch-manipulation transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none ${
                   isActive
-                    ? 'border-t-2 border-t-emerald-400 text-emerald-300'
-                    : 'border-t-2 border-t-transparent opacity-90 hover:opacity-100'
+                    ? 'jivlay-bottom-nav-active'
+                    : 'jivlay-bottom-nav-inactive bg-transparent border-0 rounded-lg hover:bg-white/[0.06]'
                 }`}
               >
                 <div className="relative flex items-center justify-center">
                   <Icon
-                    className={`w-[19px] h-[19px] shrink-0 ${
-                      isActive
-                        ? 'text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.9)]'
-                        : item.inactiveIconClass
+                    className={`w-[17px] h-[17px] shrink-0 transition-transform duration-150 ease-out ${
+                      isActive ? 'scale-105' : 'opacity-80'
                     }`}
                   />
                   {item.screen === 'mobility-driver-orders' && incomingCount > 0 && (
@@ -201,13 +200,7 @@ const DriverBottomBar: React.FC<{ activeScreen: AppScreenId }> = ({ activeScreen
                     <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emerald-400" />
                   )}
                 </div>
-                <span
-                  className={`text-[10.5px] leading-none whitespace-nowrap text-center ${
-                    isActive
-                      ? 'font-bold text-emerald-300 drop-shadow-[0_0_6px_rgba(52,211,153,0.75)]'
-                      : `font-semibold ${item.inactiveLabelClass}`
-                  }`}
-                >
+                <span className="jivlay-bottom-nav-label leading-none text-center whitespace-nowrap">
                   {item.label}
                 </span>
               </button>
@@ -655,17 +648,17 @@ export const MobilityDriverHomeScreen: React.FC = () => {
         />
       </div>
 
-      {/* Flat Top Bar: Kembali · ON / OFF Siap Narik · Profil */}
-      <header className="absolute top-0 inset-x-0 z-30 pt-safe pl-safe pr-safe">
-        <div className="w-full bg-[#080a1c] border-b border-white/[0.12]">
-          <div className="px-3 py-2 flex items-center justify-between gap-2.5">
+      {/* Floating Semi-Transparent Pill Top Bar (matches Beranda) */}
+      <header className="absolute top-0 inset-x-0 z-30 pt-safe pl-safe pr-safe pointer-events-none">
+        <div className="w-full px-3 pt-2.5 flex flex-col gap-2 pointer-events-none">
+          <div className="flex items-center justify-between gap-2 pointer-events-none">
             <button
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
               aria-label="Kembali ke Halaman Utama"
-              className="min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-white hover:bg-white/[0.06] shrink-0"
+              className="pointer-events-auto w-10 h-10 rounded-full jivlay-pill jivlay-keep-light-text flex items-center justify-center text-white shrink-0 transition-transform active:scale-95"
             >
-              <ArrowLeft className="w-5 h-5 shrink-0" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
             </button>
 
             <button
@@ -673,15 +666,19 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               onClick={handleToggleSiapNarik}
               disabled={toggling || !verificationEval.canGoOnline || !isApproved}
               aria-pressed={driverProfile.isOnline}
-              className={`min-h-[40px] flex-1 max-w-xs px-4 rounded-md text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+              className={`pointer-events-auto min-h-[40px] flex-1 max-w-xs px-4 rounded-full jivlay-pill jivlay-keep-light-text text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
                 !verificationEval.canGoOnline || !isApproved
-                  ? 'border border-white/[0.14] text-slate-400 cursor-not-allowed'
+                  ? 'opacity-65 cursor-not-allowed'
                   : driverProfile.isOnline
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-[#080a1c] border border-white/[0.20] text-white hover:bg-white/[0.06]'
+                    ? 'ring-2 ring-emerald-400/80'
+                    : ''
               }`}
             >
-              <Power className="w-4 h-4 shrink-0" />
+              <Power
+                className={`w-4 h-4 shrink-0 ${
+                  driverProfile.isOnline && verificationEval.canGoOnline ? 'text-emerald-300' : 'text-white'
+                }`}
+              />
               <span className="whitespace-nowrap">
                 {toggling
                   ? 'Memproses...'
@@ -695,8 +692,8 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               type="button"
               onClick={() => navigate({ screen: 'profile' })}
               aria-label="Buka Profil Utama"
-              className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 overflow-hidden ${
-                mainAvatarUrl ? 'border-white/[0.20] text-white' : 'border-rose-400/70 text-rose-200'
+              className={`pointer-events-auto w-10 h-10 rounded-full jivlay-pill flex items-center justify-center shrink-0 overflow-hidden transition-transform active:scale-95 ${
+                mainAvatarUrl ? '' : 'ring-1 ring-rose-400/80 text-rose-200'
               }`}
             >
               {mainAvatarUrl ? (
@@ -716,7 +713,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'profile' })}
-              className="w-full border-t border-white/[0.10] border-l-2 border-l-rose-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
+              className="pointer-events-auto w-full rounded-2xl jivlay-pill px-4 py-2.5 flex items-center justify-between gap-3 text-left"
             >
               <div className="min-w-0 flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
@@ -739,7 +736,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-              className="w-full border-t border-white/[0.10] border-l-2 border-l-rose-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
+              className="pointer-events-auto w-full rounded-2xl jivlay-pill px-4 py-2.5 flex items-center justify-between gap-3 text-left"
             >
               <div className="min-w-0 flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
@@ -764,7 +761,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-                className="w-full border-t border-white/[0.10] border-l-2 border-l-amber-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
+                className="pointer-events-auto w-full rounded-2xl jivlay-pill px-4 py-2.5 flex items-center justify-between gap-3 text-left"
               >
                 <div className="min-w-0 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
@@ -789,7 +786,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate({ screen: 'mobility-driver-profile' })}
-                className="w-full border-t border-white/[0.10] border-l-2 border-l-cyan-400 bg-[#080a1c] px-4 py-2.5 flex items-center justify-between gap-3 text-left"
+                className="pointer-events-auto w-full rounded-2xl jivlay-pill px-4 py-2.5 flex items-center justify-between gap-3 text-left"
               >
                 <div className="min-w-0 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
@@ -812,7 +809,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-register' })}
-              className="w-full border-t border-white/[0.10] bg-[#080a1c] px-4 py-2 flex items-center justify-between gap-3 text-left"
+              className="pointer-events-auto w-full rounded-2xl jivlay-pill px-4 py-2 flex items-center justify-between gap-3 text-left"
             >
               <span className="text-xs text-cyan-100 leading-snug">
                 Izin KESP Mobil Penumpang · Sisa {compliance.kespDaysRemaining} Hari
@@ -825,7 +822,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-active' })}
-              className="w-full bg-emerald-500 text-slate-950 px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold"
+              className="pointer-events-auto w-full rounded-full bg-emerald-500/90 text-slate-950 px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold shadow-lg"
             >
               <span className="leading-snug">Perjalanan aktif: {activeDriverOrder.customerName}</span>
               <span className="shrink-0">Buka Peta</span>
@@ -849,7 +846,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
         </div>
       </header>
 
-      <DriverIncomingOfferModal />
+      <DriverBottomBar activeScreen="mobility-driver" />
     </div>
   );
 };

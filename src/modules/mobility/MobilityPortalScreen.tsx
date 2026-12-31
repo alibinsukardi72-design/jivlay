@@ -28,16 +28,16 @@ export const MobilityPortalScreen: React.FC = () => {
   }[driverProfile.verificationStatus];
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c]">
-      {/* Clean Single-Row Capsule Header (no overlapping duplicate titles) */}
-      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+12px)] pb-3 px-4 sm:px-6 jivlay-topbar border-b border-white/[0.12] flex flex-col items-start gap-2">
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-transparent">
+      {/* Floating Semi-Transparent Pill Header (matches Beranda) */}
+      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+12px)] pb-3 px-4 sm:px-6 bg-transparent border-0 flex flex-col items-start gap-2">
         <div className="flex items-center gap-2.5 min-w-0 max-w-full">
           <AuroraHelmet3DIcon active className="w-8 h-8 shrink-0" />
-          <h1 className="jivlay-apply-pill jivlay-keep-light-text inline-flex items-center justify-center rounded-full px-5 py-1.5 font-display text-[17px] sm:text-[18px] font-bold text-white leading-tight whitespace-nowrap shrink-0">
+          <h1 className="jivlay-pill jivlay-keep-light-text inline-flex items-center justify-center rounded-full px-5 py-1.5 font-display text-[17px] sm:text-[18px] font-bold text-white leading-tight whitespace-nowrap shrink-0">
             Dasbor Partner
           </h1>
         </div>
-        <p className="w-full text-[15px] font-medium text-slate-300 leading-snug truncate">
+        <p className="w-full text-[15px] font-medium text-white/90 leading-snug truncate">
           {pickText(
             lang,
             'Kelola dokumen, pesanan, navigasi, dan pendapatan Partner.',
@@ -47,16 +47,16 @@ export const MobilityPortalScreen: React.FC = () => {
         </p>
       </header>
 
-      <div className="scroll-area flex-1 min-h-0 w-full pb-[calc(var(--safe-bottom,0px)+1.5rem)] lg:pb-10 bg-[#080a1c]">
+      <div className="scroll-area flex-1 min-h-0 w-full pb-[calc(var(--safe-bottom,0px)+64px)] lg:pb-10 bg-transparent">
         <div className="w-full divide-y divide-white/[0.10]">
           {/* Dedicated Driver Portal Row */}
           <button
             type="button"
             onClick={() => navigate({ screen: 'mobility-driver' })}
-            className="w-full px-4 sm:px-6 py-5 text-start flex flex-col gap-4 bg-[#080a1c] hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
+            className="w-full px-4 sm:px-6 py-5 text-start flex flex-col gap-4 bg-transparent hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors"
           >
             <div className="flex items-start justify-between gap-4">
-              <div className="w-14 h-14 rounded-full border border-white/[0.14] bg-[#080a1c] flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-14 h-14 rounded-full jivlay-pill flex items-center justify-center overflow-hidden shrink-0">
                 <AuroraHelmet3DIcon active className="w-full h-full" />
               </div>
 
@@ -140,7 +140,7 @@ export const MobilityPortalScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate({ screen: 'mobility-driver-active' })}
-              className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-start bg-[#080a1c] hover:bg-white/[0.03] transition-colors"
+              className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-start bg-transparent hover:bg-white/[0.04] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <Navigation className="w-5 h-5 text-pink-300 shrink-0" />
