@@ -430,8 +430,8 @@ export const HomeScreen: React.FC = () => {
               </div>
             </section>
 
-            {/* Mixed Vertical Social Feed — directly below composer pill, full width edge-to-edge */}
-            <div className="w-full space-y-2.5 pb-4">
+            {/* Mixed Vertical Social Feed — directly below composer pill, zero gap edge-to-edge */}
+            <div className="w-full space-y-0 m-0 pb-4">
               {posts.map((post) => {
                 const rawAuthor = users[post.authorId];
                 const author = rawAuthor
@@ -871,8 +871,8 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
   }[post.type];
 
   return (
-    <article className="w-full max-w-full min-w-0 jivlay-neon-card jivlay-keep-light-text overflow-hidden">
-      <div className="py-3.5 space-y-3 min-w-0 max-w-full">
+    <article className="w-full max-w-full min-w-0 jivlay-neon-card jivlay-keep-light-text">
+      <div className="py-3 space-y-2.5 min-w-0 max-w-full">
         {/* Post Header */}
         <div className="px-3 sm:px-4 flex items-center justify-between gap-3">
           <button
@@ -895,58 +895,44 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
               onClick={onNotInterested}
               title={pickText(lang, 'Tidak berminat', 'Not interested')}
               aria-label={pickText(lang, 'Tidak berminat', 'Not interested')}
-              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-violet-100"
+              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-white"
             >
-              <EyeOff className="w-4 h-4 text-cyan-200" />
+              <EyeOff className="w-4 h-4 text-white" />
             </button>
             <button
               type="button"
               onClick={onReport}
               title={pickText(lang, 'Laporkan postingan', 'Report post')}
               aria-label={pickText(lang, 'Laporkan postingan', 'Report post')}
-              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-violet-100"
+              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-white"
             >
-              <Flag className="w-4 h-4 text-violet-200" />
+              <Flag className="w-4 h-4 text-white" />
             </button>
             <button
               type="button"
               onClick={onToggleBookmark}
               aria-label={pickText(lang, 'Simpan postingan', 'Save post')}
-              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-violet-100"
+              className="w-[34px] h-[34px] min-w-[34px] min-h-[34px] flex items-center justify-center jivlay-neon-circle-btn text-white"
             >
-              <Bookmark className={`w-4 h-4 ${post.isBookmarked ? 'fill-pink-400 text-pink-400' : 'text-sky-200'}`} />
+              <Bookmark className={`w-4 h-4 text-white ${post.isBookmarked ? 'fill-white' : ''}`} />
             </button>
           </div>
         </div>
 
-        {/* Post Text */}
+        {/* Post Text — transparent background, snug glowing thin glass ring */}
         {(() => {
-          const textBg = post.type === 'text' ? getPostTextBackground(post.textBg) : undefined;
           const textFont = post.type === 'text' ? getPostTextFont(post.textFont) : undefined;
           const textColor = post.type === 'text' ? getPostTextColor(post.textColor) : undefined;
-          if (textBg && textBg.id !== 'none' && !post.imageUrl && !linkedVideo) {
-            return (
-              <div
-                className={`min-h-[180px] w-full rounded-none p-6 flex items-center justify-center shadow-none jivlay-keep-light-text ${textBg.cardClass}`}
-              >
-                <p
-                  className={`text-base leading-relaxed text-center whitespace-pre-line break-words ${
-                    textFont?.fontClass ?? ''
-                  } ${textColor?.textClass ?? 'text-white'}`}
-                >
-                  {post.content}
-                </p>
-              </div>
-            );
-          }
           return (
-            <p
-              className={`px-3 sm:px-4 text-sm leading-relaxed whitespace-pre-line break-words ${
-                textFont?.fontClass ?? ''
-              } ${textColor?.textClass ?? 'text-slate-200'}`}
-            >
-              {post.content}
-            </p>
+            <div className="px-3 sm:px-4">
+              <p
+                className={`jivlay-post-text-ring text-sm leading-relaxed whitespace-pre-line break-words ${
+                  textFont?.fontClass ?? ''
+                } ${textColor?.textClass ?? 'text-white'}`}
+              >
+                {post.content}
+              </p>
+            </div>
           );
         })()}
 
@@ -974,33 +960,33 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
                 alt={linkedVideo.title}
                 className="w-full h-full object-cover rounded-none"
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/25">
-                <div className="w-12 h-12 rounded-full bg-black/75 border border-white/30 flex items-center justify-center text-white">
+              <div className="absolute inset-0 flex items-center justify-center bg-transparent">
+                <div className="w-12 h-12 rounded-full bg-transparent border border-[rgba(196,132,252,0.9)] shadow-[0_0_10px_rgba(168,85,247,0.7),inset_0_0_8px_rgba(168,85,247,0.35)] flex items-center justify-center text-white">
                   <Play className="w-5 h-5 fill-white ml-0.5 shrink-0" />
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 bg-black/75 px-3 py-2">
-                <p className="font-display text-sm font-semibold text-white break-words leading-snug">
-                  {linkedVideo.title}
-                </p>
-                <p className="text-[11px] text-violet-100/80">
-                  Video Pendek · {linkedVideo.durationSec} detik · Ketuk untuk layar penuh
-                </p>
+              <div className="absolute bottom-2 left-2 right-2 bg-transparent">
+                <div className="jivlay-post-text-ring">
+                  <p className="font-display text-sm font-semibold text-white break-words leading-snug">
+                    {linkedVideo.title}
+                  </p>
+                  <p className="text-[11px] text-white/90">
+                    Video Pendek · {linkedVideo.durationSec} detik · Ketuk untuk layar penuh
+                  </p>
+                </div>
               </div>
             </div>
           </button>
         )}
 
-        {/* Action Footer — glowing neon divider + 3 equal single-line columns */}
-        <div className="jivlay-post-action-bar jivlay-neon-divider px-1.5 sm:px-3 pt-2 w-full max-w-full min-w-0 grid grid-cols-3 gap-0.5">
+        {/* Action Footer — glowing neon divider + 3 glowing glass buttons */}
+        <div className="jivlay-post-action-bar jivlay-neon-divider px-2.5 sm:px-3 pt-2.5 w-full max-w-full min-w-0 grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={onToggleLike}
-            className={`jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 transition-colors ${
-              post.isLiked ? 'text-pink-300' : 'text-white hover:bg-white/[0.06]'
-            }`}
+            className="jivlay-post-action-btn min-w-0 flex items-center justify-center gap-1 transition-all active:scale-95 hover:brightness-115"
           >
-            <Heart className={`w-[15px] h-[15px] shrink-0 text-pink-400 ${post.isLiked ? 'fill-pink-400' : ''}`} />
+            <Heart className={`w-[15px] h-[15px] shrink-0 text-white ${post.isLiked ? 'fill-white' : ''}`} />
             <span className="font-mono-num">{post.likes}</span>
             <span>{pickText(lang, 'Suka', 'Like')}</span>
           </button>
@@ -1008,9 +994,9 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           <button
             type="button"
             onClick={onOpenComments}
-            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-white hover:bg-white/[0.06] transition-colors"
+            className="jivlay-post-action-btn min-w-0 flex items-center justify-center gap-1 transition-all active:scale-95 hover:brightness-115"
           >
-            <MessageSquare className="w-[15px] h-[15px] shrink-0 text-cyan-300" />
+            <MessageSquare className="w-[15px] h-[15px] shrink-0 text-white" />
             <span className="font-mono-num">{post.comments.length}</span>
             <span>{pickText(lang, 'Komentar', 'Comment')}</span>
           </button>
@@ -1018,9 +1004,9 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
           <button
             type="button"
             onClick={onShare}
-            className="jivlay-post-action-btn min-w-0 min-h-[40px] px-0.5 rounded-md flex items-center justify-center gap-1 text-white hover:bg-white/[0.06] transition-colors"
+            className="jivlay-post-action-btn min-w-0 flex items-center justify-center gap-1 transition-all active:scale-95 hover:brightness-115"
           >
-            <Share2 className="w-[15px] h-[15px] shrink-0 text-violet-300" />
+            <Share2 className="w-[15px] h-[15px] shrink-0 text-white" />
             <span className="font-mono-num">{post.shares}</span>
             <span>{pickText(lang, 'Bagikan', 'Share')}</span>
           </button>

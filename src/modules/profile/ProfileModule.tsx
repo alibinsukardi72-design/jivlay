@@ -805,16 +805,18 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
           </div>
 
           {tab === 'posts' && (
-            <div className="divide-y divide-white/[0.10]">
+            <div className="w-full space-y-0 m-0">
               {userPosts.length === 0 ? (
                 <div className="px-4 py-8 text-center text-sm text-slate-400">
                   {pickText(lang, 'Belum ada postingan.', 'No posts yet.', 'لا توجد منشورات بعد.')}
                 </div>
               ) : (
                 userPosts.map((p) => (
-                  <div key={p.id} className="w-full px-4 py-3.5 space-y-2">
-                    <p className="text-xs text-slate-400">{p.timestamp}</p>
-                    <p className="text-sm text-slate-200 whitespace-pre-line break-words">{p.content}</p>
+                  <div key={p.id} className="w-full jivlay-neon-card jivlay-keep-light-text px-3 sm:px-4 py-3 space-y-1.5">
+                    <p className="text-xs text-white/85">{p.timestamp}</p>
+                    <div>
+                      <p className="jivlay-post-text-ring text-sm text-white whitespace-pre-line break-words">{p.content}</p>
+                    </div>
                   </div>
                 ))
               )}
