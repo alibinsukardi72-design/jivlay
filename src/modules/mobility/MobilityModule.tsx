@@ -927,50 +927,48 @@ const CustomerGojekBooking: React.FC = () => {
     }
   };
 
-  // Explicit route calculation when user types free-text addresses without clicking autocomplete suggestions
-  const handleCalculateRoute = async () => {
-    if (!pickup.trim()) {
-      showToast('Isi titik jemput terlebih dahulu');
-      setActiveSearchField('pickup');
-      return;
-    }
-    if (!destination.trim()) {
-      showToast('Isi titik tujuan terlebih dahulu');
-      setActiveSearchField('destination');
-      return;
-    }
-    setActiveSearchField(null);
-    setResolvingOrderCoords(true);
-    try {
-      let nextPickupCoords = pickupCoords;
-      if (!nextPickupCoords) {
-        const foundPickup = await geocodeFirstMatch(pickup);
-        if (!foundPickup) {
-          showToast('Titik jemput tidak ditemukan. Pilih saran alamat atau geser pin di peta.');
-          return;
-        }
-        nextPickupCoords = foundPickup.coords;
-        setPickupCoords(nextPickupCoords);
-      }
+  // Auto-calculate route & price as soon as both pickup and destination are entered in any order (no button click needed)
+  useEffect(() => {
+    const trimmedPickup = pickup.trim();
+    const trimmedDest = destination.trim();
+    if (trimmedPickup.length < 3 || trimmedDest.length < 3) return;
+    if (pickupCoords && destinationCoords) return;
 
-      let nextDestCoords = destinationCoords;
-      if (!nextDestCoords) {
-        const foundDest = await geocodeFirstMatch(destination);
-        if (!foundDest) {
-          showToast('Titik tujuan tidak ditemukan. Pilih saran alamat atau geser pin di peta.');
-          return;
+    let cancelled = false;
+    const timer = globalThis.setTimeout(async () => {
+      setResolvingOrderCoords(true);
+      try {
+        let nextPickupCoords = pickupCoords;
+        if (!nextPickupCoords) {
+          const foundPickup = await geocodeFirstMatch(trimmedPickup);
+          if (cancelled) return;
+          if (foundPickup) {
+            nextPickupCoords = foundPickup.coords;
+            setPickupCoords(nextPickupCoords);
+          }
         }
-        nextDestCoords = foundDest.coords;
-        setDestinationCoords(nextDestCoords);
-      }
 
-      globalThis.setTimeout(() => {
-        priceSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 120);
-    } finally {
-      setResolvingOrderCoords(false);
-    }
-  };
+        let nextDestCoords = destinationCoords;
+        if (!nextDestCoords) {
+          const foundDest = await geocodeFirstMatch(trimmedDest);
+          if (cancelled) return;
+          if (foundDest) {
+            nextDestCoords = foundDest.coords;
+            setDestinationCoords(nextDestCoords);
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setResolvingOrderCoords(false);
+        }
+      }
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      globalThis.clearTimeout(timer);
+    };
+  }, [pickup, destination, pickupCoords, destinationCoords]);
 
   // Step 1 on "Pesan Sekarang": open the draggable Pickup Pin confirmation Map
   const handleBook = async (e: React.FormEvent) => {
@@ -1350,20 +1348,6 @@ const CustomerGojekBooking: React.FC = () => {
                   )}
                 </div>
               )}
-
-              {pickup.trim() && destination.trim() && !hasRoute && !activeSearchField && (
-                <div className="mt-3 pt-3 border-t border-white/[0.08]">
-                  <button
-                    type="button"
-                    disabled={resolvingOrderCoords}
-                    onClick={() => void handleCalculateRoute()}
-                    className="w-full min-h-[44px] px-4 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-70"
-                  >
-                    <span>{resolvingOrderCoords ? 'Menghitung jarak & harga...' : 'Cek Jarak & Harga'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* Map Preview edge-to-edge */}
@@ -1392,43 +1376,6 @@ const CustomerGojekBooking: React.FC = () => {
                 }}
               />
             </div>
-
-            {/* Automatic Distance & Price + Pesan Sekarang directly below price */}
-            {hasRoute && selectedVehicle && activeFareInfo && (
-              <div ref={priceSectionRef} className="px-4 py-3.5 border-b border-white/[0.10] space-y-3 bg-[#080a1c]">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white">{selectedVehicle.label}</p>
-                    <p className="text-xs text-slate-300">
-                      Jarak <strong className="font-mono-num text-white">{distanceKm} km</strong> · ~{activeFareInfo.etaMinutes} mnt
-                    </p>
-                    {activeFareInfo.isActive && (
-                      <p className="text-xs text-amber-300 font-semibold break-words mt-0.5">
-                        {activeFareInfo.customerLabel}
-                      </p>
-                    )}
-                  </div>
-                  <p className="font-mono-num text-lg font-extrabold text-emerald-300 whitespace-nowrap shrink-0 tabular-nums">
-                    {formatRupiah(activeFareInfo.finalFare)}
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={!canSubmitOrder || resolvingOrderCoords}
-                  className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
-                    canSubmitOrder && !resolvingOrderCoords
-                      ? 'jivlay-apply-pill active:scale-[0.98]'
-                      : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
-                  }`}
-                >
-                  <span>
-                    {resolvingOrderCoords ? 'Mengirim pesanan...' : ctaLabel}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
           </div>
 
           {/* RIGHT / BOTTOM: Always show all 10 full-image Customer service cards (no black bar underneath) */}
@@ -1459,7 +1406,7 @@ const CustomerGojekBooking: React.FC = () => {
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      aria-label={fareInfo ? `${item.label} ${formatRupiah(fareInfo.finalFare)}` : item.label}
+                      aria-label={isSelected && fareInfo ? `${item.label} ${formatRupiah(fareInfo.finalFare)}` : item.label}
                       onClick={() => {
                         setSelectedVehicleId(item.id);
                         globalThis.setTimeout(() => {
@@ -1489,7 +1436,7 @@ const CustomerGojekBooking: React.FC = () => {
                         referrerPolicy="no-referrer"
                         className="block w-full h-full object-fill select-none pointer-events-none"
                       />
-                      {fareInfo && (
+                      {isSelected && fareInfo && (
                         <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full jivlay-pill jivlay-keep-light-text font-mono-num text-[11px] font-bold text-white tabular-nums">
                           {formatRupiah(fareInfo.finalFare)}
                         </span>
@@ -1507,6 +1454,38 @@ const CustomerGojekBooking: React.FC = () => {
                 })}
               </div>
             </section>
+
+            {/* Selected Service Final Price + Pesan Sekarang directly below services, right above Metode Pembayaran */}
+            {hasRoute && selectedVehicle && activeFareInfo && (
+              <div ref={priceSectionRef} className="px-4 py-4 border-b border-white/[0.10] space-y-3 bg-[#080a1c]">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white">{selectedVehicle.label}</p>
+                    <p className="text-xs text-slate-300">
+                      Jarak <strong className="font-mono-num text-white">{distanceKm} km</strong> · ~{activeFareInfo.etaMinutes} mnt
+                    </p>
+                  </div>
+                  <p className="font-mono-num text-xl font-extrabold text-emerald-300 whitespace-nowrap shrink-0 tabular-nums">
+                    {formatRupiah(activeFareInfo.finalFare)}
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={!canSubmitOrder || resolvingOrderCoords}
+                  className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
+                    canSubmitOrder && !resolvingOrderCoords
+                      ? 'jivlay-apply-pill active:scale-[0.98]'
+                      : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
+                  }`}
+                >
+                  <span>
+                    {resolvingOrderCoords ? 'Mengirim pesanan...' : ctaLabel}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
             {/* Metode Pembayaran — flat divide-y list */}
             {hasRoute && selectedVehicle && activeFareInfo && (
