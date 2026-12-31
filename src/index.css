@@ -1928,4 +1928,29 @@ html.light .jivlay-bg-swatch-none-label {
   line-height: 1 !important;
 }
 
+/* Pengaturan Privasi: edge-to-edge dark translucent neon glass pills (matching Customer route pills with high readability over wallpaper) */
+.jivlay-privacy-pill,
+html.light .jivlay-privacy-pill {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(16, 10, 42, 0.62) 0%, rgba(10, 20, 48, 0.62) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  box-shadow:
+    0 0 12px rgba(168, 85, 247, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+  color: #ffffff !important;
+}
 
+.jivlay-privacy-pill-card,
+html.light .jivlay-privacy-pill-card {
+  border-radius: 22px !important;
+  background: linear-gradient(135deg, rgba(16, 10, 42, 0.62) 0%, rgba(10, 20, 48, 0.62) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  box-shadow:
+    0 0 12px rgba(168, 85, 247, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+  color: #ffffff !important;
+}

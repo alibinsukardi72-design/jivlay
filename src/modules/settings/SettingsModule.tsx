@@ -949,11 +949,26 @@ const ToggleRow: React.FC<{
   description?: string;
   value: boolean;
   onChange: (next: boolean) => void;
-}> = ({ label, description, value, onChange }) => (
-  <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+  pillMode?: boolean;
+}> = ({ label, description, value, onChange, pillMode = false }) => (
+  <div
+    className={
+      pillMode
+        ? 'w-full min-h-[46px] px-4 py-2 jivlay-privacy-pill flex items-center justify-between gap-3'
+        : 'px-4 py-3.5 flex items-center justify-between gap-4'
+    }
+  >
     <div className="min-w-0 flex-1">
-      <p className="text-sm font-medium text-white leading-snug">{label}</p>
-      {description ? (
+      <p
+        className={
+          pillMode
+            ? 'text-sm font-medium text-white leading-none whitespace-nowrap truncate'
+            : 'text-sm font-medium text-white leading-snug'
+        }
+      >
+        {label}
+      </p>
+      {!pillMode && description ? (
         <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{description}</p>
       ) : null}
     </div>
@@ -981,7 +996,8 @@ const AudienceSelectorRow: React.FC<{
   description: string;
   value: PrivacyAudience;
   onChange: (next: PrivacyAudience) => void;
-}> = ({ lang, label, description, value, onChange }) => {
+  pillMode?: boolean;
+}> = ({ lang, label, description, value, onChange, pillMode = false }) => {
   const [open, setOpen] = useState(false);
   const options: PrivacyAudience[] = ['everyone', 'followers', 'friends', 'none'];
   return (
@@ -989,17 +1005,31 @@ const AudienceSelectorRow: React.FC<{
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]"
+        className={
+          pillMode
+            ? 'w-full min-h-[46px] px-4 py-2 jivlay-privacy-pill flex items-center justify-between gap-2 text-left'
+            : 'w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03]'
+        }
       >
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-white leading-snug">{label}</p>
-          <p className="text-xs text-slate-400 mt-0.5 leading-snug">{description}</p>
+          <p
+            className={
+              pillMode
+                ? 'text-sm font-medium text-white leading-none whitespace-nowrap truncate'
+                : 'text-sm font-medium text-white leading-snug'
+            }
+          >
+            {label}
+          </p>
+          {!pillMode && (
+            <p className="text-xs text-slate-400 mt-0.5 leading-snug">{description}</p>
+          )}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-xs font-semibold text-violet-300">
+        <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+          <span className="text-xs font-semibold text-violet-200 whitespace-nowrap">
             {formatAudienceLabel(lang, value)}
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-violet-200/80 shrink-0" />
         </div>
       </button>
       <ModalSheet open={open} title={label} onClose={() => setOpen(false)}>
@@ -1210,9 +1240,20 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
     <div className="relative w-full h-full overflow-hidden">
       <TopBar
         title={titleMap[screen] ?? pickText(lang, 'Pengaturan', 'Settings')}
-        subtitle={pickText(lang, 'JIVLAY · Pengaturan Akun', 'JIVLAY · Account Settings')}
+        subtitle={
+          screen === 'settings-privacy'
+            ? undefined
+            : pickText(lang, 'JIVLAY · Pengaturan Akun', 'JIVLAY · Account Settings')
+        }
+        variant={screen === 'settings-privacy' ? 'floating-pill' : 'default'}
       />
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 bg-[#080a1c]">
+      <div
+        className={`scroll-area w-full h-full pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 ${
+          screen === 'settings-privacy'
+            ? 'pt-[calc(var(--safe-top,0px)+48px)] bg-transparent'
+            : 'pt-[calc(var(--safe-top,0px)+53px)] bg-[#080a1c]'
+        }`}
+      >
         {/* 1. ACCOUNT SETTINGS */}
         {screen === 'settings-account' && (
           <div>
@@ -1476,9 +1517,10 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
 
         {/* 2. PRIVACY */}
         {screen === 'settings-privacy' && (
-          <div>
-            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
+          <div className="w-full px-0 space-y-0">
+            <section className="w-full space-y-0">
               <ToggleRow
+                pillMode
                 label={pickText(lang, 'Akun Privat / Publik', 'Private Account')}
                 description={pickText(
                   lang,
@@ -1489,6 +1531,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(v) => updateSettings({ privateAccount: v })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Siapa yang dapat melihat video', 'Who can view my videos')}
                 description={pickText(
@@ -1500,6 +1543,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ whoCanViewVideos: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Siapa yang dapat melihat profil', 'Who can view my profile')}
                 description={pickText(
@@ -1511,6 +1555,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ whoCanViewProfile: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Siapa yang dapat mengirim pesan', 'Who can send direct messages')}
                 description={pickText(
@@ -1522,6 +1567,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ whoCanMessage: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Siapa yang dapat berkomentar', 'Who can comment')}
                 description={pickText(
@@ -1533,6 +1579,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ whoCanComment: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Siapa yang dapat melakukan duet / remix', 'Who can duet or remix')}
                 description={pickText(
@@ -1544,6 +1591,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ whoCanDuetRemix: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Siapa yang dapat menyebut / tag akun', 'Who can mention or tag me')}
                 description={pickText(
@@ -1555,6 +1603,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ whoCanMentionTag: val, allowTagging: val !== 'none' })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Pengaturan unduhan video', 'Who can download my videos')}
                 description={pickText(
@@ -1566,6 +1615,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ allowVideoDownloads: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Visibilitas daftar pengikut', 'Followers list visibility')}
                 description={pickText(
@@ -1577,6 +1627,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(val) => updateSettings({ followersListVisibility: val })}
               />
               <AudienceSelectorRow
+                pillMode
                 lang={lang}
                 label={pickText(lang, 'Visibilitas daftar yang diikuti', 'Following list visibility')}
                 description={pickText(
@@ -1590,8 +1641,9 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Activity & Watch History */}
-            <section className="divide-y divide-white/[0.10] border-b border-white/[0.12]">
+            <section className="w-full space-y-0">
               <ToggleRow
+                pillMode
                 label={pickText(lang, 'Sembunyikan Status Aktif', 'Hide Active Status')}
                 description={pickText(
                   lang,
@@ -1602,6 +1654,7 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 onChange={(v) => updateSettings({ hideActiveStatus: v, showActivityStatus: !v })}
               />
               <ToggleRow
+                pillMode
                 label={pickText(lang, 'Catat Riwayat Tontonan Video', 'Save Watch History')}
                 description={pickText(
                   lang,
@@ -1611,19 +1664,14 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 value={settings.saveWatchHistory}
                 onChange={(v) => updateSettings({ saveWatchHistory: v })}
               />
-              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-white">
-                    {pickText(lang, 'Bersihkan Riwayat Tontonan', 'Clear Watch History')}
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    {videoHistoryIds.length} {pickText(lang, 'video tercatat', 'videos recorded')}
-                  </p>
-                </div>
+              <div className="w-full min-h-[46px] px-4 py-2 jivlay-privacy-pill flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-white leading-none whitespace-nowrap truncate min-w-0 flex-1">
+                  {pickText(lang, 'Bersihkan Riwayat Tontonan', 'Clear Watch History')} ({videoHistoryIds.length})
+                </p>
                 <button
                   type="button"
                   onClick={clearWatchHistory}
-                  className="min-h-[36px] px-3.5 rounded-md border border-white/[0.18] hover:bg-white/[0.04] text-xs font-semibold text-white shrink-0"
+                  className="min-h-[32px] px-3.5 rounded-full border border-violet-300/70 hover:bg-white/[0.08] text-xs font-semibold text-white shrink-0 whitespace-nowrap"
                 >
                   {pickText(lang, 'Hapus Riwayat', 'Clear')}
                 </button>
@@ -1631,24 +1679,17 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             </section>
 
             {/* Hide Videos / Block / Restrict Accounts */}
-            <section className="border-b border-white/[0.12]">
-              <div className="px-4 pt-4 pb-2 space-y-1">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
+            <section className="w-full space-y-0">
+              <div className="w-full min-h-[44px] px-4 py-2 jivlay-privacy-pill flex items-center">
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white whitespace-nowrap truncate">
                   {pickText(
                     lang,
                     'Sembunyikan Video, Blokir & Batasi Akun',
                     'Hide Videos, Block & Restrict Accounts'
                   )}
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  {pickText(
-                    lang,
-                    'Perubahan di bawah langsung menyaring feed Beranda, daftar Video, komentar, serta pesan masuk Anda.',
-                    'Changes below immediately filter your Home feed, Video stream, comments, and direct messages.'
-                  )}
-                </p>
               </div>
-              <div className="divide-y divide-white/[0.10] border-t border-white/[0.10]">
+              <div className="w-full space-y-0">
                 {peerUsers.map((peer) => {
                   const isBlocked = settings.blockedUserIds.includes(peer.id);
                   const isRestricted = settings.restrictedUserIds.includes(peer.id);
@@ -1656,33 +1697,24 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   return (
                     <div
                       key={peer.id}
-                      className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="w-full px-4 py-2.5 jivlay-privacy-pill-card flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-white leading-snug">
+                        <p className="text-xs font-semibold text-white leading-snug whitespace-nowrap truncate">
                           {peer.name} (@{peer.username})
                         </p>
-                        <p className="text-[11px] text-slate-400">
-                          {isBlocked
-                            ? pickText(lang, 'Status: Diblokir', 'Status: Blocked')
-                            : isRestricted
-                              ? pickText(lang, 'Status: Dibatasi', 'Status: Restricted')
-                              : isVideoHidden
-                                ? pickText(lang, 'Video disembunyikan', 'Videos hidden')
-                                : pickText(lang, 'Akses normal', 'Standard access')}
-                        </p>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => toggleHiddenVideoUser(peer.id)}
-                          className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
+                          className={`min-h-[30px] px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1 border whitespace-nowrap ${
                             isVideoHidden
-                              ? 'border-violet-400 text-violet-200'
-                              : 'border-white/[0.16] text-slate-300'
+                              ? 'border-violet-300 text-violet-200'
+                              : 'border-white/[0.22] text-white/90'
                           }`}
                         >
-                          <EyeOff className="w-3 h-3" />
+                          <EyeOff className="w-3 h-3 shrink-0" />
                           <span>
                             {isVideoHidden
                               ? pickText(lang, 'Tampilkan Video', 'Show Videos')
@@ -1694,13 +1726,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                           onClick={() =>
                             isRestricted ? unrestrictUser(peer.id) : restrictUser(peer.id)
                           }
-                          className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
+                          className={`min-h-[30px] px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1 border whitespace-nowrap ${
                             isRestricted
-                              ? 'border-amber-400 text-amber-200'
-                              : 'border-white/[0.16] text-slate-300'
+                              ? 'border-amber-300 text-amber-200'
+                              : 'border-white/[0.22] text-white/90'
                           }`}
                         >
-                          <UserMinus className="w-3 h-3" />
+                          <UserMinus className="w-3 h-3 shrink-0" />
                           <span>
                             {isRestricted
                               ? pickText(lang, 'Buka Batasan', 'Unrestrict')
@@ -1710,13 +1742,13 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                         <button
                           type="button"
                           onClick={() => (isBlocked ? unblockUser(peer.id) : blockUser(peer.id))}
-                          className={`min-h-[34px] px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
+                          className={`min-h-[30px] px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1 border whitespace-nowrap ${
                             isBlocked
-                              ? 'border-rose-400 text-rose-200'
-                              : 'border-white/[0.16] text-rose-200'
+                              ? 'border-rose-300 text-rose-200'
+                              : 'border-white/[0.22] text-rose-200'
                           }`}
                         >
-                          <UserX className="w-3 h-3" />
+                          <UserX className="w-3 h-3 shrink-0" />
                           <span>
                             {isBlocked
                               ? pickText(lang, 'Buka Blokir', 'Unblock')
