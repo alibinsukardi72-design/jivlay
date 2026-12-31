@@ -1142,8 +1142,297 @@ const CustomerGojekBooking: React.FC = () => {
             </button>
           )}
 
-          {/* LEFT / TOP: Always show all 10 Customer services immediately (no waiting for route) */}
-          <div className="lg:col-span-6">
+          {/* LEFT / TOP: Always show neon glass Lokasi Penjemputan & Tujuan pills + Map Preview */}
+          <div ref={routeSectionRef} className="lg:col-span-5 lg:sticky lg:top-0">
+            <div className="relative z-20 bg-[#080a1c] border-b border-white/[0.10] px-4 py-3">
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute left-[11px] top-[28px] bottom-[28px] border-l border-dotted border-white/25"
+                />
+
+                {/* Lokasi Penjemputan */}
+                <div className="relative flex items-center gap-3 pb-3 border-b border-white/[0.08]">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center z-10 bg-[#080a1c]"
+                  >
+                    <span className="w-3 h-3 rounded-full bg-[#080a1c] border-[3px] border-blue-400" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <label
+                      htmlFor="jivlay-pickup-input"
+                      className="block text-[11px] font-medium text-slate-400 leading-none mb-1"
+                    >
+                      Lokasi Penjemputan
+                    </label>
+                    <input
+                      id="jivlay-pickup-input"
+                      type="text"
+                      autoComplete="off"
+                      value={pickup}
+                      onFocus={() => setActiveSearchField('pickup')}
+                      onChange={(e) => {
+                        setPickup(e.target.value);
+                        setPickupCoords(null);
+                        setActiveSearchField('pickup');
+                      }}
+                      placeholder="Ketik alamat titik jemput..."
+                      className="w-full min-h-[40px] px-4 rounded-full jivlay-search-pill text-sm font-semibold text-white focus:outline-none"
+                    />
+                  </div>
+                  {pickup ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickup('');
+                        setPickupCoords(null);
+                        setActiveSearchField('pickup');
+                      }}
+                      aria-label="Hapus titik penjemputan"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-slate-300 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMapPinMode('pickup');
+                        setMapExpanded(true);
+                      }}
+                      aria-label="Pilih titik jemput di peta"
+                      title="Pilih titik jemput di peta"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-blue-300 shrink-0"
+                    >
+                      <MapPin className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Tujuan */}
+                <div className="relative flex items-center gap-3 pt-3">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center z-10 bg-[#080a1c]"
+                  >
+                    <MapPin className="w-4 h-4 text-rose-400" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <label
+                      htmlFor="jivlay-destination-input"
+                      className="block text-[11px] font-medium text-slate-400 leading-none mb-1"
+                    >
+                      Tujuan
+                    </label>
+                    <input
+                      id="jivlay-destination-input"
+                      type="text"
+                      autoComplete="off"
+                      value={destination}
+                      onFocus={() => setActiveSearchField('destination')}
+                      onChange={(e) => {
+                        setDestination(e.target.value);
+                        setDestinationCoords(null);
+                        setActiveSearchField('destination');
+                      }}
+                      placeholder="Mau ke mana?"
+                      className="w-full min-h-[40px] px-4 rounded-full jivlay-search-pill text-sm font-semibold text-white focus:outline-none"
+                    />
+                  </div>
+                  {destination ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDestination('');
+                        setDestinationCoords(null);
+                        setActiveSearchField('destination');
+                      }}
+                      aria-label="Hapus titik tujuan"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-slate-300 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSearchField((prev) => (prev === 'destination' ? null : 'destination'))}
+                      aria-label="Cari alamat tujuan"
+                      className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-violet-300 shrink-0"
+                    >
+                      <Navigation className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {activeSearchField && (
+                <div className="mt-3 border-t border-white/[0.10] max-h-60 overflow-y-auto divide-y divide-white/[0.08]">
+                  <div className="flex items-center justify-between py-2 text-[11px] text-slate-400 sticky top-0 jivlay-sticky-bar z-10">
+                    <span>
+                      {searchingPlace
+                        ? 'Mencari alamat...'
+                        : activeSearchField === 'pickup'
+                          ? 'Cari / pilih titik jemput'
+                          : 'Cari / pilih titik tujuan'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSearchField(null)}
+                      className="text-violet-300 font-semibold"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+
+                  {activeSearchField === 'pickup' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleManualUseMyGps()}
+                      disabled={gpsPending}
+                      className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
+                    >
+                      <Crosshair className={`w-4 h-4 text-blue-300 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-blue-300">
+                          {gpsPending ? 'Membaca lokasi GPS...' : 'Gunakan lokasi saya saat ini (opsional)'}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Atau ketik alamat lain untuk memesankan orang lain
+                        </p>
+                      </div>
+                    </button>
+                  )}
+
+                  {activeSearchField === 'pickup' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSearchField(null);
+                        setMapPinMode('pickup');
+                        setMapExpanded(true);
+                      }}
+                      className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
+                    >
+                      <Layers className="w-4 h-4 text-violet-300 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-violet-300">Pilih &amp; geser pin di peta</p>
+                        <p className="text-[11px] text-slate-400">Atur titik jemput langsung di peta</p>
+                      </div>
+                    </button>
+                  )}
+
+                  {matchingPlaces.length === 0 ? (
+                    <div className="py-3 text-xs text-slate-400">
+                      {activeSearchQuery.length < 3
+                        ? 'Ketik minimal 3 huruf untuk mencari alamat di seluruh Indonesia.'
+                        : 'Tidak ada hasil ditemukan. Coba nama jalan, gedung, atau kota lain.'}
+                    </div>
+                  ) : (
+                    matchingPlaces.map((place) => (
+                      <button
+                        key={place.id}
+                        type="button"
+                        onClick={() => handleSelectSuggestion(place)}
+                        className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
+                      >
+                        <MapPin
+                          className={`w-4 h-4 shrink-0 ${
+                            activeSearchField === 'pickup' ? 'text-blue-400' : 'text-rose-400'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-white break-words">{place.label}</p>
+                          <p className="text-[11px] text-slate-400 break-words">{place.area}</p>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {pickup.trim() && destination.trim() && !hasRoute && !activeSearchField && (
+                <div className="mt-3 pt-3 border-t border-white/[0.08]">
+                  <button
+                    type="button"
+                    disabled={resolvingOrderCoords}
+                    onClick={() => void handleCalculateRoute()}
+                    className="w-full min-h-[44px] px-4 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-70"
+                  >
+                    <span>{resolvingOrderCoords ? 'Menghitung jarak & harga...' : 'Cek Jarak & Harga'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Map Preview edge-to-edge */}
+            <div className="relative w-full h-[180px] sm:h-[220px] lg:h-[260px] overflow-hidden border-b border-white/[0.12] bg-[#080a1c]">
+              <CustomerBookingOsmMap
+                pickupCoords={pickupCoords}
+                destinationCoords={destinationCoords}
+                compact
+                pinMode={mapPinMode}
+                onOpenFullMap={() => {
+                  setMapPinMode(pickupCoords ? 'destination' : 'pickup');
+                  setMapExpanded(true);
+                }}
+                onDragPickup={(coords) => {
+                  void handleDragOrPickPickup(coords);
+                }}
+                onDragDestination={(coords) => {
+                  void handleDragOrPickDestination(coords);
+                }}
+                onMapTap={(coords) => {
+                  if (!pickupCoords) {
+                    void handleDragOrPickPickup(coords);
+                  } else {
+                    void handleDragOrPickDestination(coords);
+                  }
+                }}
+              />
+            </div>
+
+            {/* Automatic Distance & Price + Pesan Sekarang directly below price */}
+            {hasRoute && selectedVehicle && activeFareInfo && (
+              <div ref={priceSectionRef} className="px-4 py-3.5 border-b border-white/[0.10] space-y-3 bg-[#080a1c]">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white">{selectedVehicle.label}</p>
+                    <p className="text-xs text-slate-300">
+                      Jarak <strong className="font-mono-num text-white">{distanceKm} km</strong> · ~{activeFareInfo.etaMinutes} mnt
+                    </p>
+                    {activeFareInfo.isActive && (
+                      <p className="text-xs text-amber-300 font-semibold break-words mt-0.5">
+                        {activeFareInfo.customerLabel}
+                      </p>
+                    )}
+                  </div>
+                  <p className="font-mono-num text-lg font-extrabold text-emerald-300 whitespace-nowrap shrink-0 tabular-nums">
+                    {formatRupiah(activeFareInfo.finalFare)}
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={!canSubmitOrder || resolvingOrderCoords}
+                  className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
+                    canSubmitOrder && !resolvingOrderCoords
+                      ? 'jivlay-apply-pill active:scale-[0.98]'
+                      : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
+                  }`}
+                >
+                  <span>
+                    {resolvingOrderCoords ? 'Mengirim pesanan...' : ctaLabel}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT / BOTTOM: Always show all 10 full-image Customer service cards (no black bar underneath) */}
+          <div className="lg:col-span-7">
             <section className="bg-[#080a1c] border-b border-white/[0.10]">
               <div className="px-4 py-3 border-b border-white/[0.10] flex items-center justify-between gap-2">
                 <h2 className="font-display text-sm font-bold text-white">
@@ -1187,348 +1476,40 @@ const CustomerGojekBooking: React.FC = () => {
                           }
                         }, 80);
                       }}
-                      className={`relative flex flex-col w-full rounded-[12px] overflow-hidden p-0 m-0 text-left bg-[#0e1228] transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                      className={`relative block w-full aspect-[257/150] rounded-[12px] overflow-hidden p-0 m-0 bg-transparent transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                         isSelected
                           ? 'ring-[2.5px] ring-inset ring-violet-500 shadow-[0_0_20px_rgba(124,58,237,0.35)]'
                           : 'border border-white/[0.12] hover:border-white/[0.28]'
                       }`}
                     >
-                      <div className="relative w-full aspect-[257/150] overflow-hidden">
-                        <img
-                          src={item.image}
-                          alt={item.capacity ? `${item.label} ${item.capacity}` : item.label}
-                          draggable={false}
-                          referrerPolicy="no-referrer"
-                          className="block w-full h-full object-fill select-none pointer-events-none"
-                        />
-                        {isSelected && (
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/50"
-                          >
-                            <Check className="w-3 h-3 stroke-[3]" />
-                          </span>
-                        )}
-                      </div>
-                      <div className="px-2.5 py-2 flex items-center justify-between gap-1.5 bg-[#0e1228] border-t border-white/[0.08]">
-                        <span className="text-[11px] font-bold text-white truncate">
-                          {item.label}
+                      <img
+                        src={item.image}
+                        alt={item.capacity ? `${item.label} ${item.capacity}` : item.label}
+                        draggable={false}
+                        referrerPolicy="no-referrer"
+                        className="block w-full h-full object-fill select-none pointer-events-none"
+                      />
+                      {fareInfo && (
+                        <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full jivlay-pill jivlay-keep-light-text font-mono-num text-[11px] font-bold text-white tabular-nums">
+                          {formatRupiah(fareInfo.finalFare)}
                         </span>
-                        {fareInfo && (
-                          <span className="font-mono-num text-[11px] font-bold text-emerald-300 whitespace-nowrap shrink-0 tabular-nums">
-                            {formatRupiah(fareInfo.finalFare)}
-                          </span>
-                        )}
-                      </div>
+                      )}
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md ring-1 ring-white/50"
+                        >
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
             </section>
-          </div>
 
-          {/* RIGHT / BOTTOM: Shown after user clicks one of the 10 services — Pickup & Destination -> Auto Distance & Price -> Pesan Sekarang */}
-          {selectedVehicle && (
-            <div ref={routeSectionRef} className="lg:col-span-6 lg:sticky lg:top-0">
-              {/* Pickup & Destination flat edge-to-edge section */}
-              <div className="relative z-20 bg-[#080a1c] border-b border-white/[0.10] px-4 py-3">
-                <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/[0.08]">
-                  <span className="font-display text-sm font-bold text-white">
-                    {selectedVehicle.label}
-                  </span>
-                  {hasRoute && (
-                    <span className="font-mono-num text-xs font-semibold text-violet-200 tabular-nums">
-                      {distanceKm} km
-                    </span>
-                  )}
-                </div>
-
-                <div className="relative">
-                  <div
-                    aria-hidden="true"
-                    className="absolute left-[11px] top-[28px] bottom-[28px] border-l border-dotted border-white/25"
-                  />
-
-                  {/* Lokasi Penjemputan */}
-                  <div className="relative flex items-center gap-3 pb-3 border-b border-white/[0.08]">
-                    <span
-                      aria-hidden="true"
-                      className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center z-10 bg-[#080a1c]"
-                    >
-                      <span className="w-3 h-3 rounded-full bg-[#080a1c] border-[3px] border-blue-400" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <label
-                        htmlFor="jivlay-pickup-input"
-                        className="block text-[11px] font-medium text-slate-400 leading-none mb-1"
-                      >
-                        Lokasi Penjemputan
-                      </label>
-                      <input
-                        id="jivlay-pickup-input"
-                        type="text"
-                        autoComplete="off"
-                        value={pickup}
-                        onFocus={() => setActiveSearchField('pickup')}
-                        onChange={(e) => {
-                          setPickup(e.target.value);
-                          setPickupCoords(null);
-                          setActiveSearchField('pickup');
-                        }}
-                        placeholder="Ketik alamat titik jemput..."
-                        className="w-full min-h-[40px] px-4 rounded-full jivlay-search-pill text-sm font-semibold text-white focus:outline-none"
-                      />
-                    </div>
-                    {pickup ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPickup('');
-                          setPickupCoords(null);
-                          setActiveSearchField('pickup');
-                        }}
-                        aria-label="Hapus titik penjemputan"
-                        className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-slate-300 shrink-0"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMapPinMode('pickup');
-                          setMapExpanded(true);
-                        }}
-                        aria-label="Pilih titik jemput di peta"
-                        title="Pilih titik jemput di peta"
-                        className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-blue-300 shrink-0"
-                      >
-                        <MapPin className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Tujuan */}
-                  <div className="relative flex items-center gap-3 pt-3">
-                    <span
-                      aria-hidden="true"
-                      className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center z-10 bg-[#080a1c]"
-                    >
-                      <MapPin className="w-4 h-4 text-rose-400" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <label
-                        htmlFor="jivlay-destination-input"
-                        className="block text-[11px] font-medium text-slate-400 leading-none mb-1"
-                      >
-                        Tujuan
-                      </label>
-                      <input
-                        id="jivlay-destination-input"
-                        type="text"
-                        autoComplete="off"
-                        value={destination}
-                        onFocus={() => setActiveSearchField('destination')}
-                        onChange={(e) => {
-                          setDestination(e.target.value);
-                          setDestinationCoords(null);
-                          setActiveSearchField('destination');
-                        }}
-                        placeholder="Mau ke mana?"
-                        className="w-full min-h-[40px] px-4 rounded-full jivlay-search-pill text-sm font-semibold text-white focus:outline-none"
-                      />
-                    </div>
-                    {destination ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDestination('');
-                          setDestinationCoords(null);
-                          setActiveSearchField('destination');
-                        }}
-                        aria-label="Hapus titik tujuan"
-                        className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-slate-300 shrink-0"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setActiveSearchField((prev) => (prev === 'destination' ? null : 'destination'))}
-                        aria-label="Cari alamat tujuan"
-                        className="w-9 h-9 rounded-md border border-white/[0.14] hover:bg-white/[0.06] flex items-center justify-center text-violet-300 shrink-0"
-                      >
-                        <Navigation className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {activeSearchField && (
-                  <div className="mt-3 border-t border-white/[0.10] max-h-60 overflow-y-auto divide-y divide-white/[0.08]">
-                    <div className="flex items-center justify-between py-2 text-[11px] text-slate-400 sticky top-0 jivlay-sticky-bar z-10">
-                      <span>
-                        {searchingPlace
-                          ? 'Mencari alamat...'
-                          : activeSearchField === 'pickup'
-                            ? 'Cari / pilih titik jemput'
-                            : 'Cari / pilih titik tujuan'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveSearchField(null)}
-                        className="text-violet-300 font-semibold"
-                      >
-                        Tutup
-                      </button>
-                    </div>
-
-                    {activeSearchField === 'pickup' && (
-                      <button
-                        type="button"
-                        onClick={() => void handleManualUseMyGps()}
-                        disabled={gpsPending}
-                        className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
-                      >
-                        <Crosshair className={`w-4 h-4 text-blue-300 shrink-0 ${gpsPending ? 'animate-spin' : ''}`} />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-blue-300">
-                            {gpsPending ? 'Membaca lokasi GPS...' : 'Gunakan lokasi saya saat ini (opsional)'}
-                          </p>
-                          <p className="text-[11px] text-slate-400">
-                            Atau ketik alamat lain untuk memesankan orang lain
-                          </p>
-                        </div>
-                      </button>
-                    )}
-
-                    {activeSearchField === 'pickup' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveSearchField(null);
-                          setMapPinMode('pickup');
-                          setMapExpanded(true);
-                        }}
-                        className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
-                      >
-                        <Layers className="w-4 h-4 text-violet-300 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-violet-300">Pilih &amp; geser pin di peta</p>
-                          <p className="text-[11px] text-slate-400">Atur titik jemput langsung di peta</p>
-                        </div>
-                      </button>
-                    )}
-
-                    {matchingPlaces.length === 0 ? (
-                      <div className="py-3 text-xs text-slate-400">
-                        {activeSearchQuery.length < 3
-                          ? 'Ketik minimal 3 huruf untuk mencari alamat di seluruh Indonesia.'
-                          : 'Tidak ada hasil ditemukan. Coba nama jalan, gedung, atau kota lain.'}
-                      </div>
-                    ) : (
-                      matchingPlaces.map((place) => (
-                        <button
-                          key={place.id}
-                          type="button"
-                          onClick={() => handleSelectSuggestion(place)}
-                          className="w-full py-2.5 hover:bg-white/[0.03] text-left flex items-center gap-2.5 text-xs transition-colors"
-                        >
-                          <MapPin
-                            className={`w-4 h-4 shrink-0 ${
-                              activeSearchField === 'pickup' ? 'text-blue-400' : 'text-rose-400'
-                            }`}
-                          />
-                          <div className="min-w-0">
-                            <p className="font-semibold text-white break-words">{place.label}</p>
-                            <p className="text-[11px] text-slate-400 break-words">{place.area}</p>
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-
-                {pickup.trim() && destination.trim() && !hasRoute && !activeSearchField && (
-                  <div className="mt-3 pt-3 border-t border-white/[0.08]">
-                    <button
-                      type="button"
-                      disabled={resolvingOrderCoords}
-                      onClick={() => void handleCalculateRoute()}
-                      className="w-full min-h-[44px] px-4 rounded-full jivlay-apply-pill jivlay-keep-light-text text-sm font-bold text-white flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-70"
-                    >
-                      <span>{resolvingOrderCoords ? 'Menghitung jarak & harga...' : 'Cek Jarak & Harga'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Map Preview edge-to-edge */}
-              <div className="relative w-full h-[180px] sm:h-[220px] lg:h-[260px] overflow-hidden border-b border-white/[0.12] bg-[#080a1c]">
-                <CustomerBookingOsmMap
-                  pickupCoords={pickupCoords}
-                  destinationCoords={destinationCoords}
-                  compact
-                  pinMode={mapPinMode}
-                  onOpenFullMap={() => {
-                    setMapPinMode(pickupCoords ? 'destination' : 'pickup');
-                    setMapExpanded(true);
-                  }}
-                  onDragPickup={(coords) => {
-                    void handleDragOrPickPickup(coords);
-                  }}
-                  onDragDestination={(coords) => {
-                    void handleDragOrPickDestination(coords);
-                  }}
-                  onMapTap={(coords) => {
-                    if (!pickupCoords) {
-                      void handleDragOrPickPickup(coords);
-                    } else {
-                      void handleDragOrPickDestination(coords);
-                    }
-                  }}
-                />
-              </div>
-
-              {/* Automatic Distance & Price + Pesan Sekarang directly below price */}
-              {hasRoute && activeFareInfo && (
-                <div ref={priceSectionRef} className="px-4 py-3.5 border-b border-white/[0.10] space-y-3 bg-[#080a1c]">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-300">
-                        Jarak <strong className="font-mono-num text-white">{distanceKm} km</strong> · ~{activeFareInfo.etaMinutes} mnt
-                      </p>
-                      {activeFareInfo.isActive && (
-                        <p className="text-xs text-amber-300 font-semibold break-words mt-0.5">
-                          {activeFareInfo.customerLabel}
-                        </p>
-                      )}
-                    </div>
-                    <p className="font-mono-num text-lg font-extrabold text-emerald-300 whitespace-nowrap shrink-0 tabular-nums">
-                      {formatRupiah(activeFareInfo.finalFare)}
-                    </p>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={!canSubmitOrder || resolvingOrderCoords}
-                    className={`w-full min-h-[48px] px-6 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition-all jivlay-keep-light-text ${
-                      canSubmitOrder && !resolvingOrderCoords
-                        ? 'jivlay-apply-pill active:scale-[0.98]'
-                        : 'jivlay-apply-pill opacity-75 cursor-not-allowed'
-                    }`}
-                  >
-                    <span>
-                      {resolvingOrderCoords ? 'Mengirim pesanan...' : ctaLabel}
-                    </span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              {/* Metode Pembayaran — flat divide-y list */}
-              {hasRoute && activeFareInfo && (
+            {/* Metode Pembayaran — flat divide-y list */}
+            {hasRoute && selectedVehicle && activeFareInfo && (
                 <div ref={paymentSectionRef} className="border-b border-white/[0.10]">
                   <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.10]">
                     <div className="flex items-center gap-2">
@@ -1743,8 +1724,7 @@ const CustomerGojekBooking: React.FC = () => {
                     </div>
                 </div>
               )}
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
