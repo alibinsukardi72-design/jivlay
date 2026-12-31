@@ -47,7 +47,7 @@ export const MobilityPortalScreen: React.FC = () => {
         </p>
       </header>
 
-      <div className="scroll-area flex-1 min-h-0 w-full pb-[calc(var(--safe-bottom,0px)+64px)] lg:pb-10 bg-transparent">
+      <div className="scroll-area flex-1 min-h-0 w-full pb-[calc(var(--safe-bottom,0px)+1rem)] lg:pb-10 bg-transparent">
         <div className="w-full divide-y divide-white/[0.10]">
           {/* Dedicated Driver Portal Row */}
           <button
