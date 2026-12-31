@@ -70,6 +70,7 @@ export const DriverIncomingOfferModal: React.FC = () => {
     }
     const ok = acceptDriverOrder(incomingOrderOffer.id);
     if (ok) {
+      stopIncomingOrderAlertLoop();
       navigate({ screen: 'mobility-driver-active' });
     }
   };
@@ -186,7 +187,10 @@ export const DriverIncomingOfferModal: React.FC = () => {
             <div className="px-4 py-3 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => dismissIncomingOrder('declined')}
+                onClick={() => {
+                  stopIncomingOrderAlertLoop();
+                  dismissIncomingOrder('declined');
+                }}
                 className="min-h-[46px] rounded-md border border-white/[0.18] hover:bg-white/[0.06] text-sm font-bold text-slate-100 flex items-center justify-center gap-2 transition-colors"
               >
                 <XCircle className="w-4 h-4 text-rose-300" />

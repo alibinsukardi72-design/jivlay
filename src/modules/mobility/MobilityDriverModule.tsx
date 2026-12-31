@@ -42,6 +42,7 @@ import {
   Upload,
   User,
   UserCog,
+  Vibrate,
   Wallet,
   WifiOff,
   XCircle,
@@ -524,6 +525,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     canGoBack,
     goBack,
     resetToRoute,
+    showToast,
   } = useApp();
 
   const [toggling, setToggling] = useState(false);
@@ -561,6 +563,19 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     setToggling(true);
     await toggleDriverOnline(!driverProfile.isOnline);
     setToggling(false);
+  };
+
+  const handleTestVibrate = () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        const triggered = navigator.vibrate(500);
+        showToast(triggered ? 'Tes getar dikirim' : 'Getar tidak didukung di perangkat ini');
+      } catch {
+        showToast('Getar tidak didukung di perangkat ini');
+      }
+      return;
+    }
+    showToast('Getar tidak didukung di perangkat ini');
   };
 
   if (!isApproved) {
@@ -761,6 +776,16 @@ export const MobilityDriverHomeScreen: React.FC = () => {
               <span className="shrink-0">Buka Peta</span>
             </button>
           )}
+        </div>
+        <div className="px-3 pt-2 pointer-events-none flex justify-start">
+          <button
+            type="button"
+            onClick={handleTestVibrate}
+            className="pointer-events-auto min-h-[32px] px-3 rounded-full jivlay-pill jivlay-keep-light-text text-[11px] font-semibold text-white inline-flex items-center gap-1.5 transition-transform active:scale-[0.97]"
+          >
+            <Vibrate className="w-3.5 h-3.5 shrink-0" />
+            <span>Tes Getar</span>
+          </button>
         </div>
       </header>
 

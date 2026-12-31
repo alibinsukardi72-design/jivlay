@@ -117,7 +117,11 @@ export interface OrderIncomingAlertOptions {
 }
 
 let orderAlertInterval: number | null = null;
+let orderVibrateInterval: number | null = null;
 let orderAlertLoopAudio: HTMLAudioElement | null = null;
+
+const INCOMING_ORDER_VIBRATE_PATTERN = [500, 300, 500, 300];
+const INCOMING_ORDER_VIBRATE_CYCLE_MS = 1600;
 
 function applyPlaybackAudioSession(allowInSilentMode: boolean): void {
   if (typeof navigator === 'undefined') return;
@@ -161,7 +165,7 @@ function playSingleJivlayOrderSound(soundId: NotificationSoundId = 'jivlay'): vo
 function triggerOrderVibrationPulse(): void {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
   try {
-    navigator.vibrate([300, 100, 300, 100, 300]);
+    navigator.vibrate(INCOMING_ORDER_VIBRATE_PATTERN);
   } catch {
     // Ignore vibration unsupported/blocked
   }
@@ -181,6 +185,10 @@ export function playJivlayOrderOnce(
     window.clearInterval(orderAlertInterval);
     orderAlertInterval = null;
   }
+  if (orderVibrateInterval !== null) {
+    window.clearInterval(orderVibrateInterval);
+    orderVibrateInterval = null;
+  }
   applyPlaybackAudioSession(allowInSilentMode);
   playSingleJivlayOrderSound(soundId);
   if (vibrate) {
@@ -192,9 +200,15 @@ export function playJivlayOrderOnce(
  * Stops any active repeating incoming order sound and vibration immediately.
  */
 export function stopIncomingOrderAlertLoop(): void {
-  if (typeof window !== 'undefined' && orderAlertInterval !== null) {
-    window.clearInterval(orderAlertInterval);
-    orderAlertInterval = null;
+  if (typeof window !== 'undefined') {
+    if (orderAlertInterval !== null) {
+      window.clearInterval(orderAlertInterval);
+      orderAlertInterval = null;
+    }
+    if (orderVibrateInterval !== null) {
+      window.clearInterval(orderVibrateInterval);
+      orderVibrateInterval = null;
+    }
   }
   if (orderAlertLoopAudio) {
     try {
@@ -215,7 +229,7 @@ export function stopIncomingOrderAlertLoop(): void {
 
 /**
  * Starts repeating selected Mobility notification sound + vibration for incoming orders
- * until the partner accepts or declines the order.
+ * until the partner accepts, declines, or the order times out.
  */
 export function startIncomingOrderAlertLoop(opts: OrderIncomingAlertOptions): void {
   stopIncomingOrderAlertLoop();
@@ -225,13 +239,20 @@ export function startIncomingOrderAlertLoop(opts: OrderIncomingAlertOptions): vo
   applyPlaybackAudioSession(opts.allowInSilentMode);
   const chosenSoundId = opts.soundId ?? 'jivlay';
 
-  const runTick = () => {
-    if (opts.soundEnabled) playSingleJivlayOrderSound(chosenSoundId);
-    if (opts.vibrateEnabled) triggerOrderVibrationPulse();
-  };
+  if (opts.soundEnabled) {
+    playSingleJivlayOrderSound(chosenSoundId);
+    orderAlertInterval = window.setInterval(() => {
+      playSingleJivlayOrderSound(chosenSoundId);
+    }, 2200);
+  }
 
-  runTick();
-  orderAlertInterval = window.setInterval(runTick, 2200);
+  if (opts.vibrateEnabled) {
+    triggerOrderVibrationPulse();
+    orderVibrateInterval = window.setInterval(
+      triggerOrderVibrationPulse,
+      INCOMING_ORDER_VIBRATE_CYCLE_MS
+    );
+  }
 }
 
 /**
