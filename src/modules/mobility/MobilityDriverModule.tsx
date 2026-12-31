@@ -525,10 +525,10 @@ export const MobilityDriverHomeScreen: React.FC = () => {
     canGoBack,
     goBack,
     resetToRoute,
-    showToast,
   } = useApp();
 
   const [toggling, setToggling] = useState(false);
+  const [vibrateDebug, setVibrateDebug] = useState<{ exists: boolean; result: boolean } | null>(null);
 
   const mainAvatarUrl = (currentUser.avatarUrl || driverProfile.avatarUrl || '').trim();
   const verificationEval = useMemo(
@@ -566,16 +566,12 @@ export const MobilityDriverHomeScreen: React.FC = () => {
   };
 
   const handleTestVibrate = () => {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try {
-        const triggered = navigator.vibrate(500);
-        showToast(triggered ? 'Tes getar dikirim' : 'Getar tidak didukung di perangkat ini');
-      } catch {
-        showToast('Getar tidak didukung di perangkat ini');
-      }
-      return;
-    }
-    showToast('Getar tidak didukung di perangkat ini');
+    const result =
+      typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+        ? navigator.vibrate([500, 300, 500, 300, 500])
+        : false;
+    const exists = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+    setVibrateDebug({ exists, result });
   };
 
   if (!isApproved) {
@@ -777,7 +773,7 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             </button>
           )}
         </div>
-        <div className="px-3 pt-2 pointer-events-none flex justify-start">
+        <div className="px-3 pt-2 pointer-events-none flex flex-col items-start gap-1">
           <button
             type="button"
             onClick={handleTestVibrate}
@@ -786,6 +782,11 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <Vibrate className="w-3.5 h-3.5 shrink-0" />
             <span>Tes Getar</span>
           </button>
+          {vibrateDebug && (
+            <span className="pointer-events-none px-2 py-0.5 rounded-full bg-black/70 border border-violet-300/60 text-[10px] font-mono-num text-white leading-tight">
+              vibrate ada: {vibrateDebug.exists ? 'ya' : 'tidak'}, hasil: {vibrateDebug.result ? 'true' : 'false'}
+            </span>
+          )}
         </div>
       </header>
 

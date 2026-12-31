@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Clock, Lock, MapPin, Navigation, Wallet, XCircle, Check } from 'lucide-react';
 import { Avatar } from '../../components/shared/AppUI';
 import { formatRupiah } from '../../data/demoData';
@@ -20,15 +20,20 @@ export const DriverIncomingOfferModal: React.FC = () => {
   } = useApp();
 
   const [balancePopupOpen, setBalancePopupOpen] = useState(false);
+  const alertStartedRef = useRef(false);
 
   const isVisible = Boolean(incomingOrderOffer && driverProfile.isOnline);
   const orderId = incomingOrderOffer?.id ?? null;
 
   useEffect(() => {
     if (!isVisible || !orderId || !settings.notifPartnerOrderIncoming) {
-      stopIncomingOrderAlertLoop();
+      if (alertStartedRef.current) {
+        alertStartedRef.current = false;
+        stopIncomingOrderAlertLoop(true);
+      }
       return;
     }
+    alertStartedRef.current = true;
     startIncomingOrderAlertLoop({
       soundEnabled: true,
       vibrateEnabled: true,
@@ -36,7 +41,10 @@ export const DriverIncomingOfferModal: React.FC = () => {
       soundId: settings.notifMobilitySoundId,
     });
     return () => {
-      stopIncomingOrderAlertLoop();
+      if (alertStartedRef.current) {
+        alertStartedRef.current = false;
+        stopIncomingOrderAlertLoop(true);
+      }
     };
   }, [
     isVisible,
@@ -70,7 +78,8 @@ export const DriverIncomingOfferModal: React.FC = () => {
     }
     const ok = acceptDriverOrder(incomingOrderOffer.id);
     if (ok) {
-      stopIncomingOrderAlertLoop();
+      alertStartedRef.current = false;
+      stopIncomingOrderAlertLoop(true);
       navigate({ screen: 'mobility-driver-active' });
     }
   };
@@ -188,7 +197,8 @@ export const DriverIncomingOfferModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  stopIncomingOrderAlertLoop();
+                  alertStartedRef.current = false;
+                  stopIncomingOrderAlertLoop(true);
                   dismissIncomingOrder('declined');
                 }}
                 className="min-h-[46px] rounded-md border border-white/[0.18] hover:bg-white/[0.06] text-sm font-bold text-slate-100 flex items-center justify-center gap-2 transition-colors"

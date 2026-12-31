@@ -120,8 +120,8 @@ let orderAlertInterval: number | null = null;
 let orderVibrateInterval: number | null = null;
 let orderAlertLoopAudio: HTMLAudioElement | null = null;
 
-const INCOMING_ORDER_VIBRATE_PATTERN = [500, 300, 500, 300];
-const INCOMING_ORDER_VIBRATE_CYCLE_MS = 1600;
+const INCOMING_ORDER_VIBRATE_PATTERN = [500, 300, 500, 300, 500];
+const INCOMING_ORDER_VIBRATE_CYCLE_MS = 2000;
 
 function applyPlaybackAudioSession(allowInSilentMode: boolean): void {
   if (typeof navigator === 'undefined') return;
@@ -198,8 +198,11 @@ export function playJivlayOrderOnce(
 
 /**
  * Stops any active repeating incoming order sound and vibration immediately.
+ * Only calls navigator.vibrate(0) when an incoming order vibration loop was active
+ * or when explicitly forced (order accepted / declined / timed out).
  */
-export function stopIncomingOrderAlertLoop(): void {
+export function stopIncomingOrderAlertLoop(forceStopVibration = false): void {
+  const wasVibrating = orderVibrateInterval !== null;
   if (typeof window !== 'undefined') {
     if (orderAlertInterval !== null) {
       window.clearInterval(orderAlertInterval);
@@ -218,7 +221,11 @@ export function stopIncomingOrderAlertLoop(): void {
       // Ignore
     }
   }
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+  if (
+    (wasVibrating || forceStopVibration) &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.vibrate === 'function'
+  ) {
     try {
       navigator.vibrate(0);
     } catch {
@@ -232,7 +239,24 @@ export function stopIncomingOrderAlertLoop(): void {
  * until the partner accepts, declines, or the order times out.
  */
 export function startIncomingOrderAlertLoop(opts: OrderIncomingAlertOptions): void {
-  stopIncomingOrderAlertLoop();
+  if (typeof window !== 'undefined') {
+    if (orderAlertInterval !== null) {
+      window.clearInterval(orderAlertInterval);
+      orderAlertInterval = null;
+    }
+    if (orderVibrateInterval !== null) {
+      window.clearInterval(orderVibrateInterval);
+      orderVibrateInterval = null;
+    }
+  }
+  if (orderAlertLoopAudio) {
+    try {
+      orderAlertLoopAudio.pause();
+      orderAlertLoopAudio.currentTime = 0;
+    } catch {
+      // Ignore
+    }
+  }
   if (typeof window === 'undefined') return;
   if (!opts.soundEnabled && !opts.vibrateEnabled) return;
 
