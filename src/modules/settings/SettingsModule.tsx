@@ -320,45 +320,49 @@ export const SettingsScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setLangPickerOpen(true)}
-            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+            className="jivlay-menu-row hover:bg-white/[0.03] transition-colors"
           >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <Globe className="w-4 h-4 text-violet-300 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white leading-snug">
+            <div className="jivlay-menu-row-main">
+              <span className="jivlay-menu-icon-col">
+                <Globe className="w-7 h-7 shrink-0" />
+              </span>
+              <div className="jivlay-menu-text-col">
+                <p className="jivlay-menu-title text-white">
                   {pickText(lang, 'Bahasa Aplikasi', 'App Language', 'لغة التطبيق')}
                 </p>
-                <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                <p className="jivlay-menu-sub text-white">
                   {lang === 'en' ? 'Inggris' : lang === 'ar' ? 'Arab' : 'Indonesia'}
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+            <ChevronRight className="jivlay-menu-chevron" />
           </button>
 
           <button
             type="button"
             onClick={() => setWallpaperPickerOpen(true)}
-            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+            className="jivlay-menu-row hover:bg-white/[0.03] transition-colors"
           >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <ImageIcon className="w-4 h-4 text-violet-300 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white leading-snug">
+            <div className="jivlay-menu-row-main">
+              <span className="jivlay-menu-icon-col">
+                <ImageIcon className="w-7 h-7 shrink-0" />
+              </span>
+              <div className="jivlay-menu-text-col">
+                <p className="jivlay-menu-title text-white">
                   {pickText(lang, 'Wallpaper', 'Wallpaper', 'الخلفية')}
                 </p>
-                <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                <p className="jivlay-menu-sub text-white">
                   {currentWallpaperLabel}
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+            <ChevronRight className="jivlay-menu-chevron" />
           </button>
         </section>
 
         {filteredGroups.map((grp) => (
           <section key={grp.title} className="border-b border-white/[0.12]">
-            <h2 className="px-4 pt-4 pb-1.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <h2 className="jivlay-menu-group-title font-display text-white">
               {grp.title}
             </h2>
             <div className="divide-y divide-white/[0.10] border-t border-white/[0.08]">
@@ -369,20 +373,22 @@ export const SettingsScreen: React.FC = () => {
                     key={`${grp.title}-${item.screen}-${item.label}`}
                     type="button"
                     onClick={() => navigate({ screen: item.screen })}
-                    className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+                    className="jivlay-menu-row hover:bg-white/[0.03] transition-colors"
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <Icon className="w-4 h-4 text-violet-300 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white leading-snug">{item.label}</p>
+                    <div className="jivlay-menu-row-main">
+                      <span className="jivlay-menu-icon-col">
+                        <Icon className="w-7 h-7 shrink-0" />
+                      </span>
+                      <div className="jivlay-menu-text-col">
+                        <p className="jivlay-menu-title text-white">{item.label}</p>
                         {item.subtitle && (
-                          <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                          <p className="jivlay-menu-sub text-white">
                             {item.subtitle}
                           </p>
                         )}
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+                    <ChevronRight className="jivlay-menu-chevron" />
                   </button>
                 );
               })}
@@ -394,10 +400,16 @@ export const SettingsScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleLogoutConfirm}
-            className="w-full min-h-[54px] px-4 py-3 text-sm font-semibold text-rose-300 flex items-center gap-3 hover:bg-white/[0.03] text-left"
+            className="jivlay-menu-row text-rose-300 hover:bg-white/[0.03] transition-colors"
           >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>{pickText(lang, 'Keluar Akun', 'Log Out')}</span>
+            <div className="jivlay-menu-row-main">
+              <span className="jivlay-menu-icon-col">
+                <LogOut className="w-7 h-7 text-rose-300 shrink-0" />
+              </span>
+              <span className="jivlay-menu-title text-rose-300">
+                {pickText(lang, 'Keluar Akun', 'Log Out')}
+              </span>
+            </div>
           </button>
         </div>
       </div>

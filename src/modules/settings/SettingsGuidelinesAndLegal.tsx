@@ -283,20 +283,22 @@ export const SettingsLegalHubScreen: React.FC = () => {
                 key={docId}
                 type="button"
                 onClick={() => navigate({ screen: docId })}
-                className="w-full min-h-[58px] px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
+                className="jivlay-menu-row hover:bg-white/[0.03] transition-colors"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <FileText className="w-4 h-4 text-blue-300 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-white leading-snug">
+                <div className="jivlay-menu-row-main">
+                  <span className="jivlay-menu-icon-col">
+                    <FileText className="w-7 h-7 shrink-0" />
+                  </span>
+                  <div className="jivlay-menu-text-col">
+                    <p className="jivlay-menu-title text-white">
                       {pickPolicyText(doc.title, lang)}
                     </p>
-                    <p className="text-xs text-slate-400 leading-snug mt-0.5">
+                    <p className="jivlay-menu-sub text-white">
                       {pickPolicyText(doc.subtitle, lang)}
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+                <ChevronRight className="jivlay-menu-chevron" />
               </button>
             );
           })}
