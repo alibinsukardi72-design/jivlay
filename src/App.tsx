@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   BottomNav,
   ConfirmDialogOverlay,
@@ -428,6 +428,7 @@ class AppErrorBoundary extends React.Component<
 
 export default function App() {
   const isAdminRoute = isAdminPathname();
+  const [showLaunchSplash, setShowLaunchSplash] = useState(() => !isAdminRoute);
 
   useEffect(() => {
     return initThemeListener();
@@ -437,6 +438,16 @@ export default function App() {
     if (isAdminRoute) return;
     return initGlobalFullscreen();
   }, [isAdminRoute]);
+
+  useEffect(() => {
+    if (!showLaunchSplash) return;
+    const timer = window.setTimeout(() => {
+      setShowLaunchSplash(false);
+    }, 2000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [showLaunchSplash]);
 
   if (isAdminRoute) {
     return (
@@ -461,6 +472,12 @@ export default function App() {
         <ConfirmDialogOverlay />
         <ToastOverlay />
       </AppProvider>
+      {showLaunchSplash && (
+        <div
+          className="fixed inset-0 z-[9999] w-full h-full bg-cover bg-center bg-no-repeat bg-[url('/assets/aistudio/Screenshot_20270101-192110_6894a3c2.png')]"
+          aria-label="Splash Screen"
+        />
+      )}
     </AppErrorBoundary>
   );
 }

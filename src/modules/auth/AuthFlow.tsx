@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   Bike,
   Camera,
   Car,
@@ -17,7 +16,6 @@ import {
   Upload,
   XCircle,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { JivlayLogo } from '../../components/shared/AppUI';
 import {
   PermissionResults,
@@ -86,65 +84,22 @@ interface AiVerifyResponse {
  * 1. SPLASH SCREEN
  * ============================================================================ */
 export const SplashScreen: React.FC = () => {
-  const { resetToRoute } = useApp();
-  const [ready, setReady] = useState(false);
+  const { resetToRoute, isAuthenticated } = useApp();
 
   useEffect(() => {
-    const t1 = window.setTimeout(() => setReady(true), 350);
-    const t2 = window.setTimeout(() => {
-      resetToRoute({ screen: 'onboarding' });
-    }, 1800);
+    const timer = window.setTimeout(() => {
+      resetToRoute({ screen: isAuthenticated ? 'home' : 'onboarding' });
+    }, 1900);
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      window.clearTimeout(timer);
     };
-  }, [resetToRoute]);
+  }, [resetToRoute, isAuthenticated]);
 
   return (
-    <div className="relative w-full h-full min-w-0 min-h-0 flex flex-col items-center justify-between pt-[calc(var(--safe-top,0px)+1rem)] pb-[calc(var(--safe-bottom,0px)+1.75rem)] pl-safe pr-safe overflow-hidden bg-[#030516]">
-      <motion.div
-        aria-hidden="true"
-        initial={{ opacity: 0.78, scale: 1.03 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden"
-      >
-        <img
-          src="/assets/aistudio/Screenshot_20261216-121321_afc9ed30.png"
-          alt="JIVLAY"
-          className="w-full h-full object-cover object-center scale-[1.03]"
-          draggable={false}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#030516]/40 via-transparent to-[#030516]/90" />
-      </motion.div>
-
-      <div className="relative z-10 w-full flex justify-end px-4">
-        <button
-          type="button"
-          onClick={() => resetToRoute({ screen: 'onboarding' })}
-          className="min-h-[40px] px-4 rounded-md text-xs font-semibold text-white border border-white/[0.2] bg-[#080a1c]/80 hover:bg-white/[0.08]"
-        >
-          Lewati
-        </button>
-      </div>
-
-      <div className="relative z-10 flex-1 min-h-0 w-full" aria-hidden="true" />
-
-      <div
-        className={`relative z-10 w-full max-w-md px-4 space-y-2.5 transition-opacity duration-300 ${
-          ready ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => resetToRoute({ screen: 'onboarding' })}
-          className="w-full min-h-[48px] rounded-md bg-violet-700 hover:bg-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2"
-        >
-          <span>Mulai</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
-    </div>
+    <div
+      className="fixed inset-0 w-full h-full bg-cover bg-center bg-no-repeat bg-[url('/assets/aistudio/Screenshot_20270101-192110_6894a3c2.png')]"
+      aria-label="Splash Screen"
+    />
   );
 };
 
