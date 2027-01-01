@@ -67,29 +67,29 @@
       radial-gradient(48% 30% at 50% 84%, rgba(248, 200, 224, 0.17) 0%, rgba(248, 200, 224, 0) 70%),
       linear-gradient(160deg, #FAF6F9 0%, #FCF9FB 50%, #F7F6FA 100%);
 
-    /* High-glow neon glass chrome tokens kept identical in light mode */
-    --jivlay-pill-bg: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%);
-    --jivlay-pill-grad: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%);
-    --jivlay-pill-grad-hover: linear-gradient(135deg, rgba(168, 85, 247, 0.62) 0%, rgba(59, 130, 246, 0.62) 100%);
-    --jivlay-pill-hover: rgba(168, 85, 247, 0.56);
-    --jivlay-pill-border: rgba(196, 132, 252, 1);
-    --jivlay-neon-rim: linear-gradient(95deg, #c084fc 0%, #a855f7 35%, #60a5fa 75%, #3b82f6 100%);
-    --jivlay-neon-rim-soft: linear-gradient(125deg, rgba(196, 132, 252, 0.95) 0%, rgba(168, 85, 247, 0.9) 45%, rgba(59, 130, 246, 0.95) 100%);
-    --jivlay-neon-glow-shadow: 0 0 18px rgba(168, 85, 247, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    --jivlay-neon-text-shadow: 0 0 8px rgba(196, 132, 252, 0.9);
-    --jivlay-bar-bg: rgba(20, 16, 50, 0.48);
-    --jivlay-sheet-bg: rgba(20, 16, 50, 0.72);
-    --jivlay-toast-bg: rgba(24, 18, 62, 0.82);
-    --jivlay-input-bg: rgba(20, 16, 50, 0.45);
+    /* Adaptive frosted glass tokens for light wallpapers (dark plum #1a1033 ink & icons) */
+    --jivlay-pill-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%);
+    --jivlay-pill-grad: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%);
+    --jivlay-pill-grad-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(224, 210, 255, 0.62) 100%);
+    --jivlay-pill-hover: rgba(124, 58, 237, 0.18);
+    --jivlay-pill-border: rgba(109, 40, 217, 0.68);
+    --jivlay-neon-rim: linear-gradient(95deg, #7c3aed 0%, #6d28d9 45%, #2563eb 100%);
+    --jivlay-neon-rim-soft: linear-gradient(125deg, rgba(124, 58, 237, 0.72) 0%, rgba(109, 40, 217, 0.68) 50%, rgba(37, 99, 235, 0.72) 100%);
+    --jivlay-neon-glow-shadow: 0 2px 12px rgba(109, 40, 217, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.68);
+    --jivlay-neon-text-shadow: none;
+    --jivlay-bar-bg: rgba(255, 255, 255, 0.36);
+    --jivlay-sheet-bg: rgba(20, 16, 50, 0.78);
+    --jivlay-toast-bg: rgba(255, 255, 255, 0.88);
+    --jivlay-input-bg: rgba(255, 255, 255, 0.44);
 
-    --jivlay-divider: rgba(168, 85, 247, 0.62);
-    --jivlay-divider-strong: rgba(196, 132, 252, 0.85);
-    --jivlay-hover: rgba(168, 85, 247, 0.24);
+    --jivlay-divider: rgba(109, 40, 217, 0.52);
+    --jivlay-divider-strong: rgba(109, 40, 217, 0.78);
+    --jivlay-hover: rgba(109, 40, 217, 0.14);
 
-    --jivlay-text: #1b1230;
-    --jivlay-text-secondary: #34284f;
-    --jivlay-text-muted: #4e416a;
-    --jivlay-thumb: rgba(168, 85, 247, 0.60);
+    --jivlay-text: #1a1033;
+    --jivlay-text-secondary: #261844;
+    --jivlay-text-muted: #38285c;
+    --jivlay-thumb: rgba(109, 40, 217, 0.52);
   }
 
   html {
@@ -250,11 +250,11 @@
 }
 
 .jivlay-sticky-bar {
-  background: rgba(20, 16, 50, 0.44);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  border-color: rgba(196, 132, 252, 0.75);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.65);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--jivlay-divider-strong);
+  box-shadow: none;
 }
 
 .jivlay-bottom-nav {
@@ -263,14 +263,16 @@
   -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
   border-top: 1px solid rgba(196, 132, 252, 0.9) !important;
   box-shadow:
-    0 -2px 16px rgba(139, 92, 246, 0.8),
-    0 -1px 0 rgba(59, 130, 246, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+    0 -2px 16px rgba(139, 92, 246, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
 html.light .jivlay-bottom-nav {
-  background: rgba(20, 16, 50, 0.48) !important;
-  border-top: 1px solid rgba(196, 132, 252, 0.9) !important;
+  background: rgba(255, 255, 255, 0.40) !important;
+  border-top: 1px solid rgba(109, 40, 217, 0.65) !important;
+  box-shadow:
+    0 -2px 14px rgba(109, 40, 217, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
 }
 
 .jivlay-sidebar {
@@ -289,81 +291,124 @@ html.light .jivlay-bottom-nav {
   color: var(--jivlay-text);
 }
 
-/* High-glow neon glass pills across ALL pages (exact user-specified recipe) */
+/* Semi-transparent adaptive glass pills across ALL pages */
 .jivlay-pill,
-html.dark .jivlay-pill,
-html.light .jivlay-pill {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+html.dark .jivlay-pill {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42) 0%, rgba(59, 130, 246, 0.42) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 0 14px rgba(168, 85, 247, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
   border-radius: 9999px !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light .jivlay-pill {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow:
+    0 2px 12px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  border-radius: 9999px !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
 .jivlay-pill-interactive,
-html.dark .jivlay-pill-interactive,
-html.light .jivlay-pill-interactive {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+html.dark .jivlay-pill-interactive {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42) 0%, rgba(59, 130, 246, 0.42) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 0 14px rgba(168, 85, 247, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
   border-radius: 9999px !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
   transition: filter 150ms ease, box-shadow 150ms ease;
 }
 
-html.light .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt),
-html.light .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt) :is(span:not(.jivlay-badge-count), p),
-html.light .jivlay-pill-interactive,
-html.light .jivlay-pill-interactive :is(span:not(.jivlay-badge-count), p),
+html.light .jivlay-pill-interactive {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow:
+    0 2px 12px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  border-radius: 9999px !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+  transition: filter 150ms ease, box-shadow 150ms ease;
+}
+
 html.dark .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt),
-html.dark .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt) :is(span, p),
+html.dark .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt) :is(span:not(.jivlay-badge-count), p),
 html.dark .jivlay-pill-interactive,
-html.dark .jivlay-pill-interactive :is(span, p) {
+html.dark .jivlay-pill-interactive :is(span:not(.jivlay-badge-count), p) {
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-:is(.jivlay-pill, .jivlay-pill-interactive, .jivlay-neon-circle-btn, .jivlay-top-circle-icon, .jivlay-post-action-btn, .jivlay-apply-pill, .jivlay-video-pill) svg {
+html.light .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-keep-light-text),
+html.light .jivlay-pill:not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-keep-light-text) :is(span:not(.jivlay-badge-count), p),
+html.light .jivlay-pill-interactive:not(.jivlay-keep-light-text),
+html.light .jivlay-pill-interactive:not(.jivlay-keep-light-text) :is(span:not(.jivlay-badge-count), p) {
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.dark :is(.jivlay-pill, .jivlay-pill-interactive, .jivlay-neon-circle-btn, .jivlay-top-circle-icon, .jivlay-post-action-btn, .jivlay-apply-pill, .jivlay-video-pill) svg {
   color: #ffffff;
-  filter: drop-shadow(0 0 6px rgba(196, 132, 252, 0.9));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
-/* Status composer capsule ("Apa kabarmu hari ini?") — high-glow neon glass */
+html.light :is(.jivlay-pill, .jivlay-pill-interactive, .jivlay-neon-circle-btn, .jivlay-top-circle-icon, .jivlay-post-action-btn, .jivlay-apply-pill, .jivlay-video-pill):not(.jivlay-keep-light-text) svg {
+  color: #1a1033;
+  filter: none;
+}
+
+/* Status composer capsule ("Apa kabarmu hari ini?") — adaptive semi-transparent glass */
 .jivlay-status-pill,
-html.dark .jivlay-status-pill,
+html.dark .jivlay-status-pill {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42) 0%, rgba(59, 130, 246, 0.42) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow:
+    0 0 14px rgba(168, 85, 247, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  font-weight: 500 !important;
+}
+
 html.light .jivlay-status-pill {
   border-radius: 9999px !important;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
-  color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+    0 2px 12px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
   font-weight: 500 !important;
 }
 
 .jivlay-pill-interactive:hover {
-  filter: brightness(1.16);
-  box-shadow:
-    0 0 24px rgba(168, 85, 247, 1),
-    0 0 12px rgba(59, 130, 246, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+  filter: brightness(1.08);
 }
 
-/* Smooth glowing neon glass applied to generic rounded-full pills & chips across ALL pages */
+/* Smooth adaptive semi-transparent glass applied to generic rounded-full pills & chips */
 .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-status-pill):not(.jivlay-video-pill):not(.jivlay-neon-circle-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-neon-avatar-ring):not(.jivlay-badge-count):is(
   [class*="px-1"],
   [class*="px-2"],
@@ -371,8 +416,19 @@ html.light .jivlay-status-pill {
   [class*="px-4"],
   [class*="px-5"],
   [class*="px-6"]
-),
-html.light .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-status-pill):not(.jivlay-video-pill):not(.jivlay-neon-circle-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-neon-avatar-ring):not(.jivlay-badge-count):is(
+) {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42) 0%, rgba(59, 130, 246, 0.42) 100%);
+  color: #ffffff;
+  border: 1px solid rgba(196, 132, 252, 0.95);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  box-shadow:
+    0 0 14px rgba(168, 85, 247, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+html.light .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-status-pill):not(.jivlay-video-pill):not(.jivlay-neon-circle-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-neon-avatar-ring):not(.jivlay-badge-count):not(.jivlay-keep-light-text):is(
   [class*="px-1"],
   [class*="px-2"],
   [class*="px-3"],
@@ -380,106 +436,168 @@ html.light .rounded-full:not(.bg-transparent):not(.jivlay-pill):not(.jivlay-pill
   [class*="px-5"],
   [class*="px-6"]
 ) {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%);
-  color: #ffffff;
-  border: 1px solid rgba(196, 132, 252, 1);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%);
+  color: #1a1033;
+  border: 1px solid rgba(109, 40, 217, 0.65);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9);
+    0 2px 12px rgba(109, 40, 217, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68);
+  text-shadow: none;
 }
 
-/* Harmonized semantic colored pills/badges — crisp glowing white text */
-.rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
-html.light .rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
-  background-image: linear-gradient(135deg, rgba(225, 29, 72, 0.72) 0%, rgba(168, 85, 247, 0.65) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  box-shadow: 0 0 16px rgba(225, 29, 72, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+/* Harmonized semantic colored pills/badges — adaptive contrast */
+html.dark .rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(225, 29, 72, 0.68) 0%, rgba(168, 85, 247, 0.58) 100%) !important;
+  border: 1px solid rgba(251, 113, 133, 0.85) !important;
+  box-shadow: 0 2px 12px rgba(225, 29, 72, 0.35) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-.rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
-html.light .rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
-  background-image: linear-gradient(135deg, rgba(5, 150, 105, 0.72) 0%, rgba(59, 130, 246, 0.58) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+html.light .rounded-full:is(.bg-rose-500, .bg-rose-600, .bg-rose-600\/90, .bg-rose-700, .bg-red-600, .bg-red-700):not(.jivlay-keep-light-text):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(255, 228, 230, 0.62) 0%, rgba(245, 208, 254, 0.58) 100%) !important;
+  border: 1px solid rgba(190, 18, 60, 0.58) !important;
+  box-shadow: 0 2px 10px rgba(190, 18, 60, 0.14) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.dark .rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(5, 150, 105, 0.68) 0%, rgba(59, 130, 246, 0.52) 100%) !important;
+  border: 1px solid rgba(110, 231, 183, 0.85) !important;
+  box-shadow: 0 2px 12px rgba(16, 185, 129, 0.35) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-.rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
-html.light .rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
-  background-image: linear-gradient(135deg, rgba(217, 119, 6, 0.75) 0%, rgba(234, 88, 12, 0.7) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+html.light .rounded-full:is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):not(.jivlay-keep-light-text):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(209, 250, 229, 0.62) 0%, rgba(219, 234, 254, 0.58) 100%) !important;
+  border: 1px solid rgba(4, 120, 87, 0.58) !important;
+  box-shadow: 0 2px 10px rgba(4, 120, 87, 0.14) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.dark .rounded-full:is(.bg-amber-500, .bg-amber-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(217, 119, 6, 0.72) 0%, rgba(234, 88, 12, 0.62) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.85) !important;
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.35) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-.rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
-html.light .rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
-  background-image: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.58) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+html.light .rounded-full:is(.bg-amber-500, .bg-amber-600):not(.jivlay-keep-light-text):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(254, 243, 199, 0.66) 0%, rgba(255, 237, 213, 0.62) 100%) !important;
+  border: 1px solid rgba(180, 83, 9, 0.58) !important;
+  box-shadow: 0 2px 10px rgba(180, 83, 9, 0.14) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.dark .rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.56) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
+  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.35) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-.rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
-html.light .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.55) 0%, rgba(59, 130, 246, 0.55) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
-  color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+html.light .rounded-full:is(.bg-sky-600, .bg-blue-600, .bg-cyan-600):not(.jivlay-keep-light-text):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background-image: linear-gradient(135deg, rgba(224, 242, 254, 0.62) 0%, rgba(232, 221, 255, 0.58) 100%) !important;
+  border: 1px solid rgba(29, 78, 216, 0.58) !important;
+  box-shadow: 0 2px 10px rgba(29, 78, 216, 0.14) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
-/* Primary action pills & CTAs across ALL pages — high-glow neon glass */
-.jivlay-apply-pill,
-html.dark .jivlay-apply-pill,
-html.light .jivlay-apply-pill {
+html.dark .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.52) 0%, rgba(59, 130, 246, 0.52) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow:
+    0 0 14px rgba(168, 85, 247, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light .rounded-full:is(.bg-violet-500, .bg-violet-600, .bg-violet-700):not(.jivlay-keep-light-text):is([class*="px-1"], [class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  background: linear-gradient(135deg, rgba(233, 213, 255, 0.62) 0%, rgba(219, 234, 254, 0.58) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow:
+    0 2px 10px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+/* Primary action pills & CTAs across ALL pages */
+.jivlay-apply-pill,
+html.dark .jivlay-apply-pill {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.55) 0%, rgba(59, 130, 246, 0.55) 100%) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 0 14px rgba(168, 85, 247, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
   border-radius: 9999px !important;
 }
 
-.jivlay-apply-pill :is(span, p, svg),
+html.light .jivlay-apply-pill:not(.jivlay-keep-light-text) {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24) 0%, rgba(99, 102, 241, 0.22) 100%) !important;
+  color: #1a1033 !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(109, 40, 217, 0.72) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  text-shadow: none !important;
+  box-shadow:
+    0 2px 12px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  border-radius: 9999px !important;
+}
+
 html.dark .jivlay-apply-pill :is(span, p, svg),
-html.light .jivlay-apply-pill :is(span, p, svg) {
+html.light .jivlay-apply-pill.jivlay-keep-light-text :is(span, p, svg) {
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light .jivlay-apply-pill:not(.jivlay-keep-light-text) :is(span, p, svg) {
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
 .jivlay-apply-pill-alt,
-html.dark .jivlay-apply-pill-alt,
-html.light .jivlay-apply-pill-alt {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.55) 100%) !important;
+html.dark .jivlay-apply-pill-alt {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.48) 0%, rgba(59, 130, 246, 0.56) 100%) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 0 14px rgba(168, 85, 247, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
 }
 
-.jivlay-apply-pill:hover,
-html.light .jivlay-apply-pill:hover {
-  filter: brightness(1.16);
-  color: #ffffff !important;
+html.light .jivlay-apply-pill-alt:not(.jivlay-keep-light-text) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.46) 0%, rgba(219, 234, 254, 0.46) 100%) !important;
+  color: #1a1033 !important;
+  border: 1px solid rgba(109, 40, 217, 0.72) !important;
+  box-shadow:
+    0 2px 12px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+}
+
+.jivlay-apply-pill:hover {
+  filter: brightness(1.08);
 }
 
 /* Completely transparent edge-to-edge zero-gap post cards across ALL pages */
@@ -494,7 +612,7 @@ html.light .jivlay-neon-card {
   border-radius: 0 !important;
   margin: 0 !important;
   box-shadow: none !important;
-  color: #ffffff;
+  color: var(--jivlay-text);
 }
 
 .jivlay-neon-card:first-child::before {
@@ -505,7 +623,7 @@ html.light .jivlay-neon-card {
   right: 0;
   height: 1px;
   background: linear-gradient(90deg, rgba(196, 132, 252, 0.95) 0%, rgba(168, 85, 247, 0.95) 45%, rgba(59, 130, 246, 0.95) 100%);
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.8);
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.55);
   pointer-events: none;
 }
 
@@ -517,49 +635,66 @@ html.light .jivlay-neon-card {
   right: 0;
   height: 1px;
   background: linear-gradient(90deg, rgba(196, 132, 252, 0.95) 0%, rgba(168, 85, 247, 0.95) 45%, rgba(59, 130, 246, 0.95) 100%);
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.8);
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.55);
   pointer-events: none;
 }
 
-/* Transparent glowing thin glass ring around post text bars & captions (hugs text snugly) */
-.jivlay-post-text-ring {
+html.light .jivlay-neon-card:first-child::before,
+html.light .jivlay-neon-card::after {
+  background: linear-gradient(90deg, rgba(109, 40, 217, 0.65) 0%, rgba(124, 58, 237, 0.65) 45%, rgba(37, 99, 235, 0.65) 100%);
+  box-shadow: none;
+}
+
+/* Transparent thin glass ring around post text bars & captions */
+.jivlay-post-text-ring,
+html.dark .jivlay-post-text-ring {
   display: inline-block;
   max-width: 100%;
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(196, 132, 252, 0.9) !important;
-  box-shadow:
-    0 0 10px rgba(168, 85, 247, 0.7),
-    inset 0 0 8px rgba(168, 85, 247, 0.35) !important;
+  border: 1px solid rgba(196, 132, 252, 0.85) !important;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.42) !important;
   border-radius: 14px !important;
   padding: 5px 10px !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.85), 0 1px 3px rgba(0, 0, 0, 0.65) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65) !important;
 }
 
-/* Circular transparent thin glowing glass ring button (post header simpan/laporkan/sembunyikan & back btn) */
+html.light .jivlay-post-text-ring {
+  border: 1px solid rgba(109, 40, 217, 0.62) !important;
+  box-shadow: none !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+/* Circular transparent thin glass ring button (save/report/hide & back btn) */
 .jivlay-neon-circle-btn,
-html.dark .jivlay-neon-circle-btn,
-html.light .jivlay-neon-circle-btn {
+html.dark .jivlay-neon-circle-btn {
   background: transparent !important;
-  border: 1px solid rgba(196, 132, 252, 0.9) !important;
+  border: 1px solid rgba(196, 132, 252, 0.88) !important;
   border-radius: 9999px !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  box-shadow:
-    0 0 10px rgba(168, 85, 247, 0.7),
-    inset 0 0 8px rgba(168, 85, 247, 0.35) !important;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.42) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
   transition: filter 150ms ease, transform 150ms ease;
 }
 
-.jivlay-neon-circle-btn:hover {
-  filter: brightness(1.2);
+html.light .jivlay-neon-circle-btn:not(.jivlay-keep-light-text) {
+  background: transparent !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  box-shadow: none !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
-/* Glowing purple-to-blue neon divider lines */
+.jivlay-neon-circle-btn:hover {
+  filter: brightness(1.12);
+}
+
+/* Glowing purple-to-blue divider lines */
 .jivlay-neon-divider {
   position: relative;
   border-top: 0 !important;
@@ -572,9 +707,14 @@ html.light .jivlay-neon-circle-btn {
   left: 0;
   right: 0;
   height: 1.5px;
-  background: linear-gradient(90deg, rgba(168, 85, 247, 0.95) 0%, rgba(139, 92, 246, 0.95) 45%, rgba(59, 130, 246, 0.95) 100%);
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.8);
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.92) 0%, rgba(139, 92, 246, 0.92) 45%, rgba(59, 130, 246, 0.92) 100%);
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.48);
   pointer-events: none;
+}
+
+html.light .jivlay-neon-divider::before {
+  background: linear-gradient(90deg, rgba(109, 40, 217, 0.58) 0%, rgba(124, 58, 237, 0.58) 45%, rgba(37, 99, 235, 0.58) 100%);
+  box-shadow: none;
 }
 
 /* Neon glowing cyan-purple-pink ring for avatars */
@@ -583,47 +723,63 @@ html.light .jivlay-neon-circle-btn {
   border-radius: 9999px;
   background: linear-gradient(135deg, #c084fc 0%, #a855f7 45%, #3b82f6 100%);
   box-shadow:
-    0 0 14px rgba(168, 85, 247, 0.78),
-    0 0 18px rgba(59, 130, 246, 0.55);
+    0 0 12px rgba(168, 85, 247, 0.62),
+    0 0 14px rgba(59, 130, 246, 0.42);
 }
 
 /* Notification badge matching glowing magenta-purple neon */
 .jivlay-badge-count {
   background: linear-gradient(135deg, #ec4899 0%, #a855f7 100%) !important;
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.85) !important;
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.72) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.65) !important;
+  text-shadow: none !important;
 }
 
 .jivlay-video-pill,
-html.dark .jivlay-video-pill,
-html.light .jivlay-video-pill {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
+html.dark .jivlay-video-pill {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42) 0%, rgba(59, 130, 246, 0.42) 100%) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    0 0 14px rgba(168, 85, 247, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  border-radius: 9999px !important;
+}
+
+html.light .jivlay-video-pill:not(.jivlay-keep-light-text) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  color: #1a1033 !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  text-shadow: none !important;
+  box-shadow:
+    0 2px 12px rgba(109, 40, 217, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
   border-radius: 9999px !important;
 }
 
 .jivlay-video-pill :is(span, svg),
-html.dark .jivlay-video-pill :is(span, svg),
-html.light .jivlay-video-pill :is(span, svg) {
+html.dark .jivlay-video-pill :is(span, svg) {
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* Subtle text shadow on all text over an active wallpaper (never during video playback) */
-html.dark[data-has-wallpaper="true"] main :is(h1, h2, h3, h4, p, span, label, a, button):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(input):not(textarea):not(select) {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+html.light .jivlay-video-pill:not(.jivlay-keep-light-text) :is(span, svg) {
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
-html.light[data-has-wallpaper="true"] main :is(h1, h2, h3, h4, p, span, label, a, button):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-apply-pill):not(.jivlay-apply-pill *):not(input):not(textarea):not(select) {
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.78);
+/* Adaptive clean text shadow over active wallpapers (never blurry) */
+html.dark[data-has-wallpaper="true"] :is(header, main, nav, footer) :is(h1, h2, h3, h4, p, span, label, a, button):not(input):not(textarea):not(select) {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.62);
+}
+
+html.light[data-has-wallpaper="true"] :is(header, main, nav, footer) :is(h1, h2, h3, h4, p, span, label, a, button):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(input):not(textarea):not(select) {
+  text-shadow: none !important;
 }
 
 .jivlay-caption-pill {
@@ -689,31 +845,53 @@ html.light .jivlay-topbar {
 }
 
 html.dark .jivlay-sticky-bar,
-html.light .jivlay-sticky-bar,
-html.dark .jivlay-sidebar,
-html.light .jivlay-sidebar {
-  background: rgba(20, 16, 50, 0.44);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  border-color: rgba(196, 132, 252, 0.75);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.65);
+html.light .jivlay-sticky-bar {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--jivlay-divider-strong);
+  box-shadow: none;
 }
 
-html.dark .jivlay-bottom-nav,
-html.light .jivlay-bottom-nav {
+html.dark .jivlay-sidebar {
+  background: rgba(20, 16, 50, 0.44);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  border-color: rgba(196, 132, 252, 0.72);
+  box-shadow: none;
+}
+
+html.light .jivlay-sidebar {
+  background: rgba(255, 255, 255, 0.36);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-color: rgba(109, 40, 217, 0.58);
+  box-shadow: none;
+}
+
+html.dark .jivlay-bottom-nav {
   background: rgba(20, 16, 50, 0.48) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  backdrop-filter: blur(14px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(155%) !important;
   border-top: 1px solid rgba(196, 132, 252, 0.9) !important;
   box-shadow:
-    0 -2px 16px rgba(139, 92, 246, 0.8),
-    0 -1px 0 rgba(59, 130, 246, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+    0 -2px 16px rgba(139, 92, 246, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+
+html.light .jivlay-bottom-nav {
+  background: rgba(255, 255, 255, 0.40) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+  border-top: 1px solid rgba(109, 40, 217, 0.65) !important;
+  box-shadow:
+    0 -2px 14px rgba(109, 40, 217, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
 }
 
 html.dark .jivlay-sheet,
 html.light .jivlay-sheet {
-  background: rgba(20, 16, 50, 0.72) !important;
+  background: rgba(20, 16, 50, 0.78) !important;
   border-color: rgba(196, 132, 252, 0.85) !important;
   backdrop-filter: blur(16px) saturate(155%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
@@ -730,15 +908,24 @@ html.light .jivlay-sheet-solid {
   box-shadow: 0 0 26px rgba(139, 92, 246, 0.72), 0 18px 40px rgba(0, 0, 0, 0.65) !important;
 }
 
-html.dark .jivlay-toast,
-html.light .jivlay-toast {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.55) 0%, rgba(59, 130, 246, 0.55) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+html.dark .jivlay-toast {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.62) 0%, rgba(59, 130, 246, 0.62) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(14px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(155%) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.light .jivlay-toast {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(109, 40, 217, 0.65) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  box-shadow: 0 4px 16px rgba(109, 40, 217, 0.16) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
 /* Keep form inputs softly legible over the aurora background */
@@ -788,56 +975,56 @@ html.dark .divide-white\/10 > :not(:last-child) {
   box-shadow: 0 1px 10px rgba(139, 92, 246, 0.55);
 }
 
-/* Light mode: high-contrast dark plum ink, crisp soft hairlines, readable accents */
+/* Light mode: high-contrast dark plum ink (#1a1033), crisp soft hairlines, readable accents */
 html.light .text-white {
-  color: #1b1230;
+  color: #1a1033;
 }
 
 html.light .text-white\/90 {
-  color: rgba(27, 18, 48, 0.92);
+  color: rgba(26, 16, 51, 0.94);
 }
 
 html.light .text-white\/85 {
-  color: rgba(27, 18, 48, 0.88);
+  color: rgba(26, 16, 51, 0.90);
 }
 
 html.light .text-white\/75,
 html.light .text-white\/70 {
-  color: #3a2d55;
+  color: #2b1d4a;
 }
 
 html.light .text-white\/65 {
-  color: #4b3d67;
+  color: #36265a;
 }
 
 html.light .text-white\/45,
 html.light .text-white\/40,
 html.light .text-white\/35,
 html.light .text-white\/30 {
-  color: #6b5b87;
+  color: #4c3b70;
 }
 
 html.light .text-slate-100,
 html.light .text-slate-200 {
-  color: #24193d;
+  color: #1a1033;
 }
 
 html.light .text-slate-300 {
-  color: #392c54;
+  color: #281a46;
 }
 
 html.light .text-slate-400 {
-  color: #51416b;
+  color: #38285c;
 }
 
 html.light .text-slate-500 {
-  color: #61507b;
+  color: #46356b;
 }
 
 html.light .placeholder\:text-slate-400::placeholder,
 html.light .placeholder\:text-slate-500::placeholder,
 html.light .placeholder\:text-white\/40::placeholder {
-  color: #6b5b87;
+  color: #4c3b70;
 }
 
 html.light .text-violet-100,
@@ -1002,16 +1189,24 @@ html.light .ring-violet-300\/35 {
   --tw-ring-color: rgba(109, 40, 217, 0.28);
 }
 
-html.light .jivlay-bottom-nav .jivlay-bottom-nav-active .jivlay-bottom-nav-label,
 html.dark .jivlay-bottom-nav .jivlay-bottom-nav-active .jivlay-bottom-nav-label {
   color: #ffffff !important;
-  text-shadow: 0 0 10px rgba(196, 132, 252, 1) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65) !important;
 }
 
-html.light .jivlay-bottom-nav .jivlay-bottom-nav-inactive .jivlay-bottom-nav-label,
+html.light .jivlay-bottom-nav .jivlay-bottom-nav-active .jivlay-bottom-nav-label {
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
 html.dark .jivlay-bottom-nav .jivlay-bottom-nav-inactive .jivlay-bottom-nav-label {
-  color: rgba(255, 255, 255, 0.82) !important;
-  text-shadow: 0 0 6px rgba(168, 85, 247, 0.55) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light .jivlay-bottom-nav .jivlay-bottom-nav-inactive .jivlay-bottom-nav-label {
+  color: rgba(26, 16, 51, 0.82) !important;
+  text-shadow: none !important;
 }
 
 /* Single unified bottom navbar — NO per-icon card/background boxes */
@@ -1025,12 +1220,24 @@ html.light .jivlay-bottom-nav-btn {
   -webkit-backdrop-filter: none !important;
   margin: 0 !important;
   box-shadow: none !important;
+}
+
+html.dark .jivlay-bottom-nav-btn {
   color: #ffffff !important;
 }
 
-.jivlay-bottom-nav-btn svg {
+html.light .jivlay-bottom-nav-btn {
+  color: #1a1033 !important;
+}
+
+html.dark .jivlay-bottom-nav-btn svg {
   color: #ffffff !important;
-  filter: drop-shadow(0 0 6px rgba(196, 132, 252, 0.7));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+
+html.light .jivlay-bottom-nav-btn svg {
+  color: #1a1033 !important;
+  filter: none;
 }
 
 .jivlay-bottom-nav-active,
@@ -1044,9 +1251,14 @@ html.light .jivlay-bottom-nav-active {
   box-shadow: none !important;
 }
 
-.jivlay-bottom-nav-active svg {
+html.dark .jivlay-bottom-nav-active svg {
   opacity: 1 !important;
-  filter: drop-shadow(0 0 9px rgba(196, 132, 252, 1)) drop-shadow(0 0 14px rgba(59, 130, 246, 0.75)) !important;
+  filter: drop-shadow(0 2px 6px rgba(168, 85, 247, 0.65)) !important;
+}
+
+html.light .jivlay-bottom-nav-active svg {
+  opacity: 1 !important;
+  filter: none !important;
 }
 
 html.light .jivlay-keep-light-text,
@@ -1152,124 +1364,224 @@ html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-apply-pill, .auro
   color: #ffffff !important;
 }
 
-html.light .jivlay-sheet .jivlay-pill:not(.jivlay-apply-pill) :is(.text-white, p) {
-  color: #ffffff;
+/* Keep crisp white text inside dark opaque Wallpaper modal (.jivlay-sheet-solid) and dark .jivlay-sheet modals */
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-pill:not(.jivlay-apply-pill),
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-pill:not(.jivlay-apply-pill) :is(span, p, svg) {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
 }
 
-html.light .jivlay-sheet .jivlay-pill:not(.jivlay-apply-pill) .text-slate-300 {
-  color: #e2dcf8;
-}
-
-/* Global capsule shape & high-glow neon glass for action/CTA buttons across ALL pages */
-:is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) {
-  border-radius: 9999px !important;
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-pill:not(.jivlay-apply-pill) {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
-  box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
 }
 
-:is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) :is(span, p, svg) {
-  color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-pill:not(.jivlay-apply-pill) .text-slate-300 {
+  color: #e2dcf8 !important;
 }
 
-:is(button, a):is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700) {
+/* Global capsule shape & adaptive semi-transparent glass for action/CTA buttons across ALL pages */
+html.dark :is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta),
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid, .jivlay-keep-light-text) :is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.48) 0%, rgba(59, 130, 246, 0.48) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 2px 14px rgba(139, 92, 246, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+html.light :is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta):not(.jivlay-keep-light-text) {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24) 0%, rgba(99, 102, 241, 0.22) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.72) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+  box-shadow: 0 2px 12px rgba(109, 40, 217, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+html.dark :is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) :is(span, p, svg),
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid, .jivlay-keep-light-text) :is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta) :is(span, p, svg) {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light :is(button, a):is(.bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .aurora-cta):not(.jivlay-keep-light-text) :is(span, p, svg) {
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.dark :is(button, a):is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700) {
   border-radius: 9999px !important;
   background-image: linear-gradient(135deg, rgba(5, 150, 105, 0.65) 0%, rgba(59, 130, 246, 0.50) 100%);
   color: #ffffff;
-  border: 1px solid rgba(196, 132, 252, 1);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9);
+  border: 1px solid rgba(110, 231, 183, 0.85);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  box-shadow: 0 2px 12px rgba(16, 185, 129, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-:is(button, a):is(.bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-cyan-600) {
+html.light :is(button, a):is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700):not(.jivlay-keep-light-text) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, rgba(209, 250, 229, 0.62) 0%, rgba(219, 234, 254, 0.58) 100%);
+  color: #1a1033;
+  border: 1px solid rgba(4, 120, 87, 0.58);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 2px 10px rgba(4, 120, 87, 0.14);
+  text-shadow: none;
+}
+
+html.dark :is(button, a):is(.bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-cyan-600) {
   border-radius: 9999px !important;
   background-image: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.55) 100%);
   color: #ffffff;
-  border: 1px solid rgba(196, 132, 252, 1);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9);
+  border: 1px solid rgba(196, 132, 252, 0.92);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-:is(button, a):is(.bg-rose-600, .bg-rose-700, .bg-pink-600, .bg-pink-700, .bg-red-600, .bg-red-700) {
+html.light :is(button, a):is(.bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-cyan-600):not(.jivlay-keep-light-text) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, rgba(224, 242, 254, 0.62) 0%, rgba(232, 221, 255, 0.58) 100%);
+  color: #1a1033;
+  border: 1px solid rgba(29, 78, 216, 0.58);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 2px 10px rgba(29, 78, 216, 0.14);
+  text-shadow: none;
+}
+
+html.dark :is(button, a):is(.bg-rose-600, .bg-rose-700, .bg-pink-600, .bg-pink-700, .bg-red-600, .bg-red-700) {
   border-radius: 9999px !important;
   background-image: linear-gradient(135deg, rgba(225, 29, 72, 0.65) 0%, rgba(168, 85, 247, 0.55) 100%);
   color: #ffffff;
-  border: 1px solid rgba(196, 132, 252, 1);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9);
+  border: 1px solid rgba(251, 113, 133, 0.85);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  box-shadow: 0 2px 12px rgba(225, 29, 72, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-:is(button, a):is(.bg-amber-500, .bg-amber-600) {
+html.light :is(button, a):is(.bg-rose-600, .bg-rose-700, .bg-pink-600, .bg-pink-700, .bg-red-600, .bg-red-700):not(.jivlay-keep-light-text) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, rgba(255, 228, 230, 0.62) 0%, rgba(245, 208, 254, 0.58) 100%);
+  color: #1a1033;
+  border: 1px solid rgba(190, 18, 60, 0.58);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 2px 10px rgba(190, 18, 60, 0.14);
+  text-shadow: none;
+}
+
+html.dark :is(button, a):is(.bg-amber-500, .bg-amber-600) {
   border-radius: 9999px !important;
   background-image: linear-gradient(135deg, rgba(217, 119, 6, 0.68) 0%, rgba(168, 85, 247, 0.50) 100%);
   color: #ffffff;
-  border: 1px solid rgba(196, 132, 252, 1);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9);
+  border: 1px solid rgba(252, 211, 77, 0.85);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-/* Search & status capsule inputs — high-glow neon glass across ALL pages */
+html.light :is(button, a):is(.bg-amber-500, .bg-amber-600):not(.jivlay-keep-light-text) {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(135deg, rgba(254, 243, 199, 0.66) 0%, rgba(255, 237, 213, 0.62) 100%);
+  color: #1a1033;
+  border: 1px solid rgba(180, 83, 9, 0.58);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 2px 10px rgba(180, 83, 9, 0.14);
+  text-shadow: none;
+}
+
+/* Search & status capsule inputs — adaptive semi-transparent glass */
 .jivlay-search-pill,
 input[type="search"],
+html.dark .jivlay-search-pill,
+html.dark input[type="search"] {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.40) 0%, rgba(59, 130, 246, 0.40) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow:
+    0 0 14px rgba(168, 85, 247, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+}
+
 html.light .jivlay-search-pill,
 html.light input[type="search"] {
   border-radius: 9999px !important;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.46) 0%, rgba(232, 221, 255, 0.46) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
   box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
-  color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+    0 2px 12px rgba(109, 40, 217, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
 .jivlay-search-pill::placeholder,
-input[type="search"]::placeholder,
-html.light .jivlay-search-pill::placeholder,
-html.light input[type="search"]::placeholder {
+input[type="search"]::placeholder {
   color: #f3efff !important;
 }
 
-/* Ensure rounded-full pills & icon buttons keep the exact high-glow neon glass everywhere */
-button.rounded-full.bg-transparent:not(.jivlay-bottom-nav-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
-.rounded-full:not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-badge-count):is(.bg-white, .bg-slate-100, .bg-slate-200, .bg-gray-100, .bg-gray-200, .bg-white\/5, .bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.08\], .bg-white\/10, .bg-white\/15, .bg-white\/20):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+html.light .jivlay-search-pill::placeholder,
+html.light input[type="search"]::placeholder {
+  color: #38285c !important;
+}
+
+/* Ensure rounded-full pills & icon buttons stay adaptive semi-transparent glass */
+html.dark button.rounded-full.bg-transparent:not(.jivlay-bottom-nav-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.dark .rounded-full:not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-badge-count):is(.bg-white, .bg-slate-100, .bg-slate-200, .bg-gray-100, .bg-gray-200, .bg-white\/5, .bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.08\], .bg-white\/10, .bg-white\/15, .bg-white\/20):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
   border-radius: 9999px !important;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.42) 0%, rgba(59, 130, 246, 0.42) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+html.light button.rounded-full.bg-transparent:not(.jivlay-bottom-nav-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-keep-light-text):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]),
+html.light .rounded-full:not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-badge-count):not(.jivlay-keep-light-text):is(.bg-white, .bg-slate-100, .bg-slate-200, .bg-gray-100, .bg-gray-200, .bg-white\/5, .bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.08\], .bg-white\/10, .bg-white\/15, .bg-white\/20):is([class*="px-2"], [class*="px-3"], [class*="px-4"], [class*="px-5"]) {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.65) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
 }
 
 /* Global glowing purple-blue divider lines for border-t / border-b / border-y utility borders */
 :is(.border-t, .border-b, .border-y):not(.jivlay-neon-card):not(.jivlay-bottom-nav):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-status-pill):not(.jivlay-neon-circle-btn):not(.jivlay-apply-pill):not(button):not(input):not(select):not(textarea) {
-  border-image: linear-gradient(90deg, rgba(168, 85, 247, 0.95), rgba(59, 130, 246, 0.95)) 1;
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.65);
+  border-image: linear-gradient(90deg, rgba(168, 85, 247, 0.92), rgba(59, 130, 246, 0.92)) 1;
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.42);
 }
 
-/* Global high-glow glass styling for secondary clickable buttons across ALL pages (excludes post action buttons & bottom nav) */
-button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-neon-avatar-ring):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-status-pill):not(.jivlay-video-pill):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-neon-circle-btn):not(.jivlay-badge-count):not([role="switch"]):not(:has(img)):not(:has(video)):is(
+html.light :is(.border-t, .border-b, .border-y):not(.jivlay-neon-card):not(.jivlay-bottom-nav):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-status-pill):not(.jivlay-neon-circle-btn):not(.jivlay-apply-pill):not(button):not(input):not(select):not(textarea) {
+  border-image: linear-gradient(90deg, rgba(109, 40, 217, 0.58), rgba(37, 99, 235, 0.58)) 1;
+  box-shadow: none;
+}
+
+/* Global adaptive semi-transparent styling for secondary clickable buttons across ALL pages */
+html.dark button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-neon-avatar-ring):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-status-pill):not(.jivlay-video-pill):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-neon-circle-btn):not(.jivlay-badge-count):not([role="switch"]):not(:has(img)):not(:has(video)):is(
   .bg-\[\#080a1c\],
   .bg-white\/\[0\.05\],
   .bg-white\/\[0\.06\],
@@ -1280,18 +1592,36 @@ button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-s
   .bg-slate-800\/70,
   .bg-slate-700\/80
 ) {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(59, 130, 246, 0.45) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 1) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.40) 0%, rgba(59, 130, 246, 0.40) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
-button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not([role="switch"]):not(:has(img)):not(:has(video)):is(
+html.light button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-neon-avatar-ring):not(.jivlay-pill):not(.jivlay-pill-interactive):not(.jivlay-status-pill):not(.jivlay-video-pill):not(.jivlay-apply-pill):not(.jivlay-apply-pill-alt):not(.jivlay-neon-circle-btn):not(.jivlay-badge-count):not(.jivlay-keep-light-text):not([role="switch"]):not(:has(img)):not(:has(video)):is(
+  .bg-\[\#080a1c\],
+  .bg-white\/\[0\.05\],
+  .bg-white\/\[0\.06\],
+  .bg-white\/\[0\.08\],
+  .bg-white\/10,
+  .bg-white\/15,
+  .bg-white\/20,
+  .bg-slate-800\/70,
+  .bg-slate-700\/80
+) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(232, 221, 255, 0.42) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.65) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.dark button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not([role="switch"]):not(:has(img)):not(:has(video)):is(
   .bg-\[\#080a1c\],
   .bg-white\/\[0\.05\],
   .bg-white\/\[0\.06\],
@@ -1301,7 +1631,20 @@ button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-s
   .bg-white\/20
 ) :is(span, svg) {
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light button:not(.jivlay-bottom-nav-btn):not(.jivlay-post-action-btn):not(.jivlay-bg-swatch):not(.jivlay-text-swatch):not(.jivlay-keep-light-text):not([role="switch"]):not(:has(img)):not(:has(video)):is(
+  .bg-\[\#080a1c\],
+  .bg-white\/\[0\.05\],
+  .bg-white\/\[0\.06\],
+  .bg-white\/\[0\.08\],
+  .bg-white\/10,
+  .bg-white\/15,
+  .bg-white\/20
+) :is(span, svg) {
+  color: #1a1033 !important;
+  text-shadow: none !important;
 }
 
 html.light .jivlay-keep-light-text .text-white\/90 {
@@ -1524,54 +1867,45 @@ html.light :is(.bg-violet-600, .bg-violet-700, .bg-rose-600, .bg-rose-700, .bg-e
 }
 
 /* ============================================================================
-   GLOBAL WHATSAPP-SCALE TYPOGRAPHY (ALL SCREENS)
-   - Body, usernames, menus, post content: 17-18px, weight 500 (medium)
-   - Small text (time, caption, status): min 15px, weight 500, dark gray (light) / crisp gray (dark)
-   - Page & section headings (e.g. "Aliran Beranda"): 20px, weight 700 (bold)
-   - Buttons & pills: 17px, weight 700 (bold)
+   GLOBAL LARGE READABLE TYPOGRAPHY (ALL SCREENS)
+   - Primary text (headings, usernames, body, post content): 20px
+   - Descriptions / captions / timestamps / statuses / secondary labels: min 18px
    - Comfortable spacing & safe wrapping (never shrink, clip, or overflow)
    ============================================================================ */
 
 body {
-  font-size: 17px;
+  font-size: 20px;
   line-height: 1.5;
   font-weight: 500;
 }
 
-/* 1. Body text, usernames, menu items, post text: 17-18px, medium 500 */
+/* 1. Primary body text, usernames, menu items, post text: 20px */
 .text-sm,
+.text-base,
 .text-\[13\.5px\],
 .text-\[14px\],
 .text-\[15px\] {
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 20px;
+  line-height: 1.45;
 }
 
 .text-sm:not(.font-semibold):not(.font-bold):not(.font-extrabold),
+.text-base:not(.font-semibold):not(.font-bold):not(.font-extrabold),
 .text-\[13\.5px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
 .text-\[14px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold),
 .text-\[15px\]:not(.font-semibold):not(.font-bold):not(.font-extrabold) {
   font-weight: 500;
 }
 
-.text-base {
-  font-size: 18px;
-  line-height: 1.5;
-}
-
-.text-base:not(.font-semibold):not(.font-bold):not(.font-extrabold) {
-  font-weight: 500;
-}
-
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 textarea,
 select {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.45;
   font-weight: 500;
 }
 
-/* 2. Small text (timestamps, captions, statuses): min 15px, medium 500 */
+/* 2. Descriptions, timestamps, captions, statuses: minimum 18px */
 .text-xs,
 .text-\[12px\],
 .text-\[11px\],
@@ -1579,7 +1913,7 @@ select {
 .text-\[10px\],
 .text-\[9\.5px\],
 .text-\[9px\] {
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.45;
 }
 
@@ -1593,22 +1927,22 @@ select {
   font-weight: 500;
 }
 
-/* Small muted gray colors: dark gray on light backgrounds, crisp readable gray on dark backgrounds */
+/* Small muted gray colors: dark plum on light wallpapers, crisp light gray on dark wallpapers */
 html.light .text-slate-400,
 html.light .text-slate-500,
 html.light .text-white\/45,
 html.light .text-white\/40,
 html.light .text-white\/35,
 html.light .text-white\/30 {
-  color: #374151;
+  color: #38285c;
 }
 
 html.light .text-slate-300 {
-  color: #2f3747;
+  color: #261844;
 }
 
 html.dark .text-slate-400 {
-  color: #d1d5db;
+  color: #d8d4ec;
 }
 
 html.dark .text-slate-500 {
@@ -1632,7 +1966,7 @@ html.dark .text-slate-500 {
   font-weight: 700;
 }
 
-/* 4. Buttons & pills: 17px, bold 700 (keep multi-line menu-row cards with <p> hierarchical) */
+/* 4. Buttons & pills: min 18px bold */
 button:not(:has(p)):not(.jivlay-badge-count),
 button:not(:has(p)) > span:not(.jivlay-badge-count),
 a.rounded-full,
@@ -1647,15 +1981,15 @@ a.rounded-full > span,
   [class*="px-4"],
   [class*="px-5"]
 ) {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.35;
   font-weight: 700;
 }
 
-/* Menu-row buttons containing <p> (e.g. Settings, Inbox, Lists): keep title 17px medium & subtitle 15px medium */
+/* Menu-row buttons containing <p>: title 20px & subtitle 18px */
 button:has(p) p:first-child {
-  font-size: 17px;
-  line-height: 1.45;
+  font-size: 20px;
+  line-height: 1.4;
   font-weight: 500;
 }
 
@@ -1665,7 +1999,7 @@ button:has(p) p:first-child.font-bold {
 }
 
 button:has(p) p:not(:first-child) {
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.45;
   font-weight: 500;
 }
@@ -1779,11 +2113,11 @@ header.jivlay-topbar > div {
 }
 
 .jivlay-settings-title-text {
-  font-size: 17px !important;
+  font-size: 18px !important;
   line-height: 1 !important;
   font-weight: 700 !important;
   white-space: nowrap !important;
-  color: #1b1230;
+  color: #1a1033;
 }
 
 html.dark .jivlay-settings-title-text {
@@ -1852,33 +2186,54 @@ html.dark .jivlay-settings-title-text {
   border-radius: 9999px !important;
 }
 
-/* Snug transparent glowing glass ring around each Suka / Komentar / Bagikan button */
-.jivlay-post-action-btn {
+/* Snug transparent adaptive glass ring around each Suka / Komentar / Bagikan button */
+.jivlay-post-action-btn,
+html.dark .jivlay-post-action-btn {
   width: fit-content !important;
   max-width: 100% !important;
   justify-self: center !important;
   border-radius: 9999px !important;
   padding: 4px 10px !important;
-  min-height: 28px !important;
+  min-height: 30px !important;
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(196, 132, 252, 0.9) !important;
-  box-shadow:
-    0 0 10px rgba(168, 85, 247, 0.7),
-    inset 0 0 8px rgba(168, 85, 247, 0.35) !important;
+  border: 1px solid rgba(196, 132, 252, 0.88) !important;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.35) !important;
+}
+
+html.light .jivlay-post-action-btn {
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  box-shadow: none !important;
 }
 
 .jivlay-post-action-btn,
-.jivlay-post-action-btn > span {
-  font-size: 13.5px !important;
+.jivlay-post-action-btn > span,
+html.dark .jivlay-post-action-btn,
+html.dark .jivlay-post-action-btn > span {
+  font-size: 14px !important;
   font-weight: 600 !important;
   line-height: 1.1 !important;
   white-space: nowrap !important;
   word-break: keep-all !important;
   overflow-wrap: normal !important;
   color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(196, 132, 252, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light .jivlay-post-action-btn,
+html.light .jivlay-post-action-btn > span {
+  color: #1a1033 !important;
+  text-shadow: none !important;
+}
+
+html.light .jivlay-post-action-btn svg {
+  color: #1a1033 !important;
+  filter: none !important;
+}
+
+html.light .jivlay-post-action-btn svg.fill-white {
+  fill: #1a1033 !important;
 }
 
 /* Keep scroll clearance matched tightly to the slimmer BottomNav */
@@ -1938,31 +2293,47 @@ html.light .jivlay-bg-swatch-none-label {
   line-height: 1 !important;
 }
 
-/* Pengaturan Privasi: edge-to-edge dark translucent neon glass pills (matching Customer route pills with high readability over wallpaper) */
+/* Pengaturan Privasi: adaptive translucent glass pills */
 .jivlay-privacy-pill,
-html.light .jivlay-privacy-pill {
+html.dark .jivlay-privacy-pill {
   border-radius: 9999px !important;
-  background: linear-gradient(135deg, rgba(16, 10, 42, 0.62) 0%, rgba(10, 20, 48, 0.62) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 0.95) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  box-shadow:
-    0 0 12px rgba(168, 85, 247, 0.68),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+  background: linear-gradient(135deg, rgba(16, 10, 42, 0.56) 0%, rgba(10, 20, 48, 0.56) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
   color: #ffffff !important;
 }
 
+html.light .jivlay-privacy-pill {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  color: #1a1033 !important;
+}
+
 .jivlay-privacy-pill-card,
+html.dark .jivlay-privacy-pill-card {
+  border-radius: 22px !important;
+  background: linear-gradient(135deg, rgba(16, 10, 42, 0.56) 0%, rgba(10, 20, 48, 0.56) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
+  backdrop-filter: blur(12px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(145%) !important;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
+}
+
 html.light .jivlay-privacy-pill-card {
   border-radius: 22px !important;
-  background: linear-gradient(135deg, rgba(16, 10, 42, 0.62) 0%, rgba(10, 20, 48, 0.62) 100%) !important;
-  border: 1px solid rgba(196, 132, 252, 0.95) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  box-shadow:
-    0 0 12px rgba(168, 85, 247, 0.68),
-    inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
-  color: #ffffff !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.44) 0%, rgba(232, 221, 255, 0.44) 100%) !important;
+  border: 1px solid rgba(109, 40, 217, 0.68) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+  color: #1a1033 !important;
 }
 
 /* Partner Bottom Navbar: rich colored gradient like Beranda, consistent across all Partner screens */
@@ -1989,7 +2360,6 @@ html.dark .jivlay-partner-nav-btn {
 }
 
 .jivlay-partner-solid-pill,
-html.light .jivlay-partner-solid-pill,
 html.dark .jivlay-partner-solid-pill {
   background: #171d45 !important;
   border: 1px solid rgba(167, 139, 250, 0.55) !important;
@@ -1997,8 +2367,58 @@ html.dark .jivlay-partner-solid-pill {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
 }
 
+html.light .jivlay-partner-solid-pill {
+  background: rgba(255, 255, 255, 0.52) !important;
+  border: 1px solid rgba(109, 40, 217, 0.65) !important;
+  color: #1a1033 !important;
+  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.14) !important;
+}
+
 .jivlay-partner-solid-pill:hover,
-html.light .jivlay-partner-solid-pill:hover,
 html.dark .jivlay-partner-solid-pill:hover {
   background: #20285e !important;
 }
+
+html.light .jivlay-partner-solid-pill:hover {
+  background: rgba(255, 255, 255, 0.68) !important;
+}
+
+/* Final specificity safeguard: dark modal sheets & solid opaque Wallpaper modal ALWAYS stay crisp white even on light wallpapers */
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-pill, .jivlay-pill-interactive, .jivlay-apply-pill, .jivlay-apply-pill-alt, .aurora-cta, button.bg-violet-500, button.bg-violet-600, button.bg-violet-700, button.bg-white\/\[0\.05\], button.bg-white\/\[0\.06\], button.bg-white\/\[0\.08\], button.bg-white\/10, button.bg-white\/15, button.bg-white\/20, .jivlay-neon-circle-btn) {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.48) 0%, rgba(59, 130, 246, 0.48) 100%) !important;
+  border: 1px solid rgba(196, 132, 252, 0.92) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-pill, .jivlay-pill-interactive, .jivlay-apply-pill, .jivlay-apply-pill-alt, .aurora-cta, button.bg-violet-500, button.bg-violet-600, button.bg-violet-700, button.bg-white\/\[0\.05\], button.bg-white\/\[0\.06\], button.bg-white\/\[0\.08\], button.bg-white\/10, button.bg-white\/15, button.bg-white\/20, .jivlay-neon-circle-btn) :is(span, p, svg) {
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  filter: none !important;
+}
+
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(h1, h2, h3, h4, p, span, label, svg):not(.text-violet-300):not(.text-violet-400):not(.text-amber-300):not(.text-emerald-300):not(.text-rose-300):not(.text-pink-300):not(.text-slate-300):not(.text-slate-400):not(.text-slate-500):not(.text-white\/70):not(.text-white\/75):not(.text-white\/85):not(.text-white\/90) {
+  text-shadow: none !important;
+}
+
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(button[aria-label] > svg.lucide, .lucide:not(.text-violet-300):not(.text-violet-400):not(.text-amber-300):not(.text-emerald-300):not(.text-rose-300):not(.text-pink-300)) {
+  color: #f8f7ff !important;
+}
+
+/* On light wallpapers, ensure monochrome Lucide icons across pages adapt to dark plum (#1a1033) unless inside dark surfaces */
+html.light svg.lucide:not(.text-rose-500):not(.text-red-500):not(.text-emerald-600):not(.text-emerald-500):not(.text-amber-500):not(.text-amber-400):not(.text-blue-500):not(.text-sky-500):not(.text-violet-600):not(.text-pink-500):not(.text-cyan-500) {
+  filter: none;
+}
+
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-white,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-white\/90,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-white\/85,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-white\/80,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-white\/75,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-white\/70,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-slate-200,
+html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-badge-count) > svg.lucide.text-slate-300 {
+  color: #1a1033 !important;
+  filter: none !important;
+}
+

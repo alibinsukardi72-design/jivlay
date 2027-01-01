@@ -7,14 +7,12 @@
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem('jivlay_theme_mode');
-          if (mode !== 'dark' && mode !== 'light' && mode !== 'system') mode = 'system';
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+          var savedTone = localStorage.getItem('jivlay_wallpaper_active_tone_v1');
+          var resolved = savedTone === 'light' || savedTone === 'dark' ? savedTone : 'dark';
           var root = document.documentElement;
           root.classList.remove('dark', 'light');
           root.classList.add(resolved);
-          root.dataset.themeMode = mode;
+          root.dataset.themeMode = 'wallpaper';
           root.style.colorScheme = resolved;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B1026' : '#FAF6F9');

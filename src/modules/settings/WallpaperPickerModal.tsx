@@ -129,8 +129,8 @@ const FullScreenWallpaperPreview: React.FC<{
 
   const overlayColor =
     tone === 'light'
-      ? 'rgba(250, 246, 249, 0.42)'
-      : 'rgba(11, 16, 38, 0.36)';
+      ? 'rgba(250, 246, 249, 0.08)'
+      : 'rgba(11, 16, 38, 0.10)';
 
   const node = (
     <div

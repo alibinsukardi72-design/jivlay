@@ -7,7 +7,13 @@ import {
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { ActiveUserMode, AppLanguage, AppScreenId, MainTab, UserProfile } from '../../types/jivlay';
-import { setThemeFromWallpaper } from '../../utils/theme';
+import {
+  cacheWallpaperTone,
+  detectImageLuminanceTone,
+  getCachedWallpaperTone,
+  getCustomWallpaperCacheKey,
+  setThemeFromWallpaper,
+} from '../../utils/theme';
 import {
   getBuiltinWallpaper,
   resolveActiveWallpaper,
@@ -32,12 +38,26 @@ export const GlobalAuroraBackground: React.FC<{
   const active = resolveActiveWallpaper(config, screen, userMode);
   const hasActiveWallpaper = !hideWallpaper && active.type !== 'default';
 
-  const autoTheme: 'light' | 'dark' =
+  const builtinDef = active.type === 'builtin' ? getBuiltinWallpaper(active.id) : undefined;
+  const cacheKey =
+    active.type === 'builtin' && builtinDef
+      ? builtinDef.src
+      : active.type === 'custom'
+        ? getCustomWallpaperCacheKey(active.customId, active.dataUrl)
+        : '';
+
+  const fallbackTone: 'light' | 'dark' =
     active.type === 'builtin'
-      ? getBuiltinWallpaper(active.id)?.tone ?? 'dark'
+      ? builtinDef?.tone ?? 'dark'
       : active.type === 'custom'
         ? active.tone
         : 'dark';
+
+  const cachedTone = cacheKey ? getCachedWallpaperTone(cacheKey) : null;
+  const [detected, setDetected] = useState<{ key: string; tone: 'light' | 'dark' } | null>(null);
+
+  const autoTheme: 'light' | 'dark' =
+    detected && detected.key === cacheKey ? detected.tone : cachedTone ?? fallbackTone;
 
   useEffect(() => {
     setThemeFromWallpaper(autoTheme);
@@ -55,6 +75,16 @@ export const GlobalAuroraBackground: React.FC<{
     };
   }, [hasActiveWallpaper]);
 
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    if (!cacheKey) return;
+    const tone = detectImageLuminanceTone(e.currentTarget);
+    if (tone) {
+      cacheWallpaperTone(cacheKey, tone);
+      setDetected({ key: cacheKey, tone });
+      setThemeFromWallpaper(tone);
+    }
+  };
+
   if (hideWallpaper) {
     return (
       <div
@@ -64,41 +94,39 @@ export const GlobalAuroraBackground: React.FC<{
     );
   }
 
-  if (active.type === 'builtin') {
-    const def = getBuiltinWallpaper(active.id);
-    if (def) {
-      const overlayColor =
-        def.tone === 'light'
-          ? 'rgba(250, 246, 249, 0.42)'
-          : 'rgba(11, 16, 38, 0.36)';
+  if (active.type === 'builtin' && builtinDef) {
+    const overlayColor =
+      autoTheme === 'light'
+        ? 'rgba(250, 246, 249, 0.08)'
+        : 'rgba(11, 16, 38, 0.10)';
 
-      return (
+    return (
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
+        style={{ backgroundColor: builtinDef.baseColor }}
+      >
+        <img
+          src={builtinDef.src}
+          alt=""
+          draggable={false}
+          decoding="async"
+          onLoad={handleImageLoad}
+          className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
+        />
         <div
-          aria-hidden="true"
-          className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
-          style={{ backgroundColor: def.baseColor }}
-        >
-          <img
-            src={def.src}
-            alt=""
-            draggable={false}
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
-          />
-          <div
-            className="absolute inset-0 w-full h-full"
-            style={{ backgroundColor: overlayColor }}
-          />
-        </div>
-      );
-    }
+          className="absolute inset-0 w-full h-full"
+          style={{ backgroundColor: overlayColor }}
+        />
+      </div>
+    );
   }
 
   if (active.type === 'custom') {
     const overlayColor =
-      active.tone === 'light'
-        ? 'rgba(250, 246, 249, 0.42)'
-        : 'rgba(11, 16, 38, 0.36)';
+      autoTheme === 'light'
+        ? 'rgba(250, 246, 249, 0.08)'
+        : 'rgba(11, 16, 38, 0.10)';
 
     return (
       <div
@@ -110,6 +138,7 @@ export const GlobalAuroraBackground: React.FC<{
           src={active.dataUrl}
           alt=""
           draggable={false}
+          onLoad={handleImageLoad}
           className="w-full h-full object-cover object-center select-none pointer-events-none"
           style={{
             objectPosition: `${active.posX}% ${active.posY}%`,
