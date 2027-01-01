@@ -176,6 +176,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [cameraOpen, setCameraOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
+  const composerTextAreaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Fullscreen viewer state
   const [viewerAuthorId, setViewerAuthorId] = useState<string | null>(null);
@@ -220,6 +221,15 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [sessionVideoUrls, setSessionVideoUrls] = useState<Record<string, string>>({});
 
   useHideBottomNav(composerOpen || Boolean(viewerAuthorId) || cameraOpen);
+
+  // Auto-size text Kabarku textarea so short text stays centered and long text fits vertically
+  useEffect(() => {
+    if (!composerOpen || composerType !== 'text') return;
+    const el = composerTextAreaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [composerText, composerType, composerOpen]);
 
   // Subscribe to Firestore Kabarku feed & clean up owner's expired docs
   useEffect(() => {
@@ -1154,16 +1164,18 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 {composerType === 'text' ? (
                   <>
                     <div
-                      className="w-full min-h-[200px] rounded-2xl p-5 flex items-center justify-center border border-white/20"
+                      onClick={() => composerTextAreaRef.current?.focus()}
+                      className="w-full max-w-[340px] mx-auto aspect-[9/16] min-h-[380px] max-h-[60vh] rounded-2xl px-6 py-8 flex flex-col overflow-y-auto overflow-x-hidden border border-white/20 jivlay-keep-light-text cursor-text"
                       style={{ background: getBgStyle(composerBg) }}
                     >
                       <textarea
+                        ref={composerTextAreaRef}
                         value={composerText}
                         onChange={(e) => setComposerText(e.target.value)}
                         maxLength={500}
-                        rows={4}
+                        rows={1}
                         placeholder="Tulis kabarmu..."
-                        className="jivlay-raw-textarea w-full bg-transparent text-center text-[22px] font-bold text-white placeholder:text-white/80 focus:outline-none resize-none"
+                        className="jivlay-raw-textarea jivlay-kabarku-viewer-text my-auto w-full max-w-full min-w-0 bg-transparent text-center text-[26px] font-bold leading-snug text-white placeholder:text-white placeholder:opacity-100 focus:outline-none resize-none overflow-hidden break-words whitespace-pre-wrap"
                       />
                     </div>
                     <div className="flex items-center justify-center gap-2.5 flex-wrap">
@@ -1263,7 +1275,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   </button>
                 </div>
                 <p className="text-center text-[15px] text-white">
-                  Otomatis hilang setelah 24 jam.
+                  Berlaku 24 jam
                 </p>
               </form>
             </div>
