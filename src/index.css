@@ -51,8 +51,8 @@
     --jivlay-hover: rgba(168, 85, 247, 0.24);
 
     --jivlay-text: #ffffff;
-    --jivlay-text-secondary: #f3efff;
-    --jivlay-text-muted: #dfd8ff;
+    --jivlay-text-secondary: #ffffff;
+    --jivlay-text-muted: #ffffff;
     --jivlay-thumb: rgba(168, 85, 247, 0.65);
   }
 
@@ -86,9 +86,9 @@
     --jivlay-divider-strong: rgba(109, 40, 217, 0.78);
     --jivlay-hover: rgba(109, 40, 217, 0.14);
 
-    --jivlay-text: #1a1033;
-    --jivlay-text-secondary: #261844;
-    --jivlay-text-muted: #38285c;
+    --jivlay-text: #000000;
+    --jivlay-text-secondary: #000000;
+    --jivlay-text-muted: #000000;
     --jivlay-thumb: rgba(109, 40, 217, 0.52);
   }
 
@@ -2551,7 +2551,7 @@ html.dark textarea:not(.jivlay-raw-textarea)::placeholder {
   font-family: var(--font-sans) !important;
   font-size: 18px !important;
   font-weight: 500 !important;
-  color: rgba(255, 255, 255, 0.72) !important;
+  color: #ffffff !important;
   opacity: 1 !important;
   letter-spacing: normal !important;
 }
@@ -2563,9 +2563,10 @@ select option {
   font-size: 18px !important;
 }
 
-/* Keep icons sitting inside dark semi-transparent inputs crisp light even on light wallpapers */
+/* Keep icons sitting inside dark semi-transparent inputs crisp solid white even on light wallpapers */
 html.light .relative:has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) > svg.lucide {
-  color: rgba(255, 255, 255, 0.86) !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
   filter: none !important;
 }
 
@@ -2599,3 +2600,214 @@ html.light .jivlay-badge-wajib.text-amber-300 {
 html.light .jivlay-badge-wajib.text-emerald-300 {
   color: #6ee7b7 !important;
 }
+
+/* ============================================================================
+   SOLID 100% OPACITY TEXT & ICON SYSTEM (ZERO DIMMED GRAY TEXT OR ICONS)
+   - Dark wallpapers: ALL regular text & monochrome icons = #FFFFFF (100% solid) + black shadow
+   - Light wallpapers: ALL regular text & monochrome icons = #000000 (100% solid) + white shadow
+   - Intentional semantic colors (Wajib yellow, red heart, green check, colored buttons/accents) preserved
+   - Dark modal sheets (.jivlay-sheet, .jivlay-sheet-solid), .jivlay-keep-light-text, and .jivlay-form-surface ALWAYS stay pure #FFFFFF
+   ============================================================================ */
+
+/* --- 1. DARK WALLPAPERS: #FFFFFF 100% PEKAT + STRONG BLACK SHADOW --- */
+html.dark :is(
+  .text-slate-100,
+  .text-slate-200,
+  .text-slate-300,
+  .text-slate-400,
+  .text-slate-500,
+  .text-slate-600,
+  .text-slate-700,
+  .text-gray-100,
+  .text-gray-200,
+  .text-gray-300,
+  .text-gray-400,
+  .text-gray-500,
+  .text-zinc-200,
+  .text-zinc-300,
+  .text-zinc-400,
+  .text-zinc-500,
+  .text-neutral-200,
+  .text-neutral-300,
+  .text-neutral-400,
+  .text-neutral-500,
+  .text-stone-300,
+  .text-stone-400,
+  .text-stone-500,
+  .text-white\/30,
+  .text-white\/35,
+  .text-white\/40,
+  .text-white\/45,
+  .text-white\/50,
+  .text-white\/55,
+  .text-white\/60,
+  .text-white\/65,
+  .text-white\/70,
+  .text-white\/75,
+  .text-white\/80,
+  .text-white\/85,
+  .text-white\/90,
+  .text-white\/95
+) {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.92),
+    0 1px 2px rgba(0, 0, 0, 0.96) !important;
+}
+
+html.dark :is(header, main, nav, footer, .jivlay-sheet, .jivlay-sheet-solid) :is(h1, h2, h3, h4, h5, h6, p, span, label, li, a, small, strong, em, button):not(input):not(textarea):not(select):not(.jivlay-badge-count):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-violet"]):not([class*="text-purple"]):not([class*="text-fuchsia"]):not([class*="text-pink"]):not([class*="text-cyan"]):not([class*="text-blue"]):not([class*="text-sky"]):not([class*="text-indigo"]):not([class*="text-orange"]):not(.jivlay-bottom-nav-active > .jivlay-bottom-nav-label) {
+  color: #ffffff !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.92),
+    0 1px 2px rgba(0, 0, 0, 0.96) !important;
+}
+
+html.dark svg.lucide:not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-violet"]):not([class*="text-purple"]):not([class*="text-fuchsia"]):not([class*="text-pink"]):not([class*="text-cyan"]):not([class*="text-blue"]):not([class*="text-sky"]):not([class*="text-indigo"]):not([class*="text-orange"]) {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92)) !important;
+}
+
+/* Keep form box text clean without shadow over its own dark backing */
+html.dark :is(.jivlay-form-surface, .jivlay-form-surface *) {
+  text-shadow: none !important;
+}
+
+/* --- 2. LIGHT WALLPAPERS: #000000 100% PEKAT + STRONG WHITE SHADOW --- */
+html.light :is(
+  .text-slate-100,
+  .text-slate-200,
+  .text-slate-300,
+  .text-slate-400,
+  .text-slate-500,
+  .text-slate-600,
+  .text-slate-700,
+  .text-slate-800,
+  .text-slate-900,
+  .text-gray-100,
+  .text-gray-200,
+  .text-gray-300,
+  .text-gray-400,
+  .text-gray-500,
+  .text-zinc-200,
+  .text-zinc-300,
+  .text-zinc-400,
+  .text-zinc-500,
+  .text-neutral-200,
+  .text-neutral-300,
+  .text-neutral-400,
+  .text-neutral-500,
+  .text-stone-300,
+  .text-stone-400,
+  .text-stone-500,
+  .text-white\/30,
+  .text-white\/35,
+  .text-white\/40,
+  .text-white\/45,
+  .text-white\/50,
+  .text-white\/55,
+  .text-white\/60,
+  .text-white\/65,
+  .text-white\/70,
+  .text-white\/75,
+  .text-white\/80,
+  .text-white\/85,
+  .text-white\/90,
+  .text-white\/95
+):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-form-surface):not(.jivlay-form-surface *):not(.jivlay-raw-textarea):not(.jivlay-badge-wajib):not(.jivlay-badge-count) {
+  color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light :is(header, main, nav, footer) :is(h1, h2, h3, h4, h5, h6, p, span, label, li, a, small, strong, em, button):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-form-surface):not(.jivlay-form-surface *):not(.jivlay-raw-textarea):not(input):not(textarea):not(select):not(.jivlay-badge-count):not(.jivlay-badge-wajib):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-violet"]):not([class*="text-purple"]):not([class*="text-fuchsia"]):not([class*="text-pink"]):not([class*="text-cyan"]):not([class*="text-blue"]):not([class*="text-sky"]):not([class*="text-indigo"]):not([class*="text-orange"]):not(.jivlay-bottom-nav-active > .jivlay-bottom-nav-label) {
+  color: #000000 !important;
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light .jivlay-settings-title-text,
+html.light .jivlay-post-action-btn,
+html.light .jivlay-post-action-btn > span,
+html.light .jivlay-privacy-pill,
+html.light .jivlay-privacy-pill-card,
+html.light .jivlay-partner-solid-pill {
+  color: #000000 !important;
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(255, 255, 255, 0.85) !important;
+}
+
+html.light svg.lucide:not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-keep-light-text *):not(.jivlay-form-surface *):not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-violet"]):not([class*="text-purple"]):not([class*="text-fuchsia"]):not([class*="text-pink"]):not([class*="text-cyan"]):not([class*="text-blue"]):not([class*="text-sky"]):not([class*="text-indigo"]):not([class*="text-orange"]) {
+  color: #000000 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.95)) !important;
+}
+
+html.light .jivlay-post-action-btn svg.fill-white {
+  fill: #000000 !important;
+}
+
+/* --- 3. DARK SURFACES ON LIGHT WALLPAPERS (Modals, Video overlay, Upload Foto, keep-light pills): PURE #FFFFFF 100% --- */
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid, .jivlay-keep-light-text, .jivlay-form-surface) :is(
+  .text-slate-100,
+  .text-slate-200,
+  .text-slate-300,
+  .text-slate-400,
+  .text-slate-500,
+  .text-gray-300,
+  .text-gray-400,
+  .text-gray-500,
+  .text-white\/30,
+  .text-white\/35,
+  .text-white\/40,
+  .text-white\/45,
+  .text-white\/50,
+  .text-white\/55,
+  .text-white\/60,
+  .text-white\/65,
+  .text-white\/70,
+  .text-white\/75,
+  .text-white\/80,
+  .text-white\/85,
+  .text-white\/90,
+  .text-white\/95
+) {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.9),
+    0 1px 2px rgba(0, 0, 0, 0.95) !important;
+}
+
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid, .jivlay-keep-light-text, .jivlay-form-surface) svg.lucide:not([class*="text-amber"]):not([class*="text-yellow"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-violet"]):not([class*="text-purple"]):not([class*="text-fuchsia"]):not([class*="text-pink"]):not([class*="text-cyan"]):not([class*="text-blue"]):not([class*="text-sky"]):not([class*="text-indigo"]):not([class*="text-orange"]) {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Re-affirm form search icon inside dark input stays #FFFFFF (placed after html.light svg.lucide) */
+html.light .relative:has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) > svg.lucide,
+html.dark .relative:has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) > svg.lucide {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Re-affirm solid pure #FFFFFF / #000000 back button arrow over its circular backing */
+html.light .jivlay-back-btn:not(.jivlay-keep-light-text) > svg {
+  color: #000000 !important;
+  opacity: 1 !important;
+}
+
+html.dark .jivlay-back-btn > svg,
+html.light .jivlay-back-btn.jivlay-keep-light-text > svg,
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-back-btn > svg {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
