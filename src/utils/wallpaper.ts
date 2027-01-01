@@ -60,7 +60,9 @@ export type BuiltinWallpaperId =
   | 'wallpaper-gelap-29'
   | 'wallpaper-gelap-30'
   | 'wallpaper-gelap-31'
-  | 'wallpaper-gelap-32';
+  | 'wallpaper-gelap-32'
+  | 'wallpaper-gelap-33'
+  | 'wallpaper-terang-25';
 
 export type WallpaperSelection =
   | { type: 'default' }
@@ -184,6 +186,8 @@ export const BUILTIN_WALLPAPERS: WallpaperDef[] = [
   makeEntry('wallpaper-gelap-30', 'dark', 'Gelap 30', 'IMG-20261231-WA0122_a43d6dfa.webp'),
   makeEntry('wallpaper-gelap-31', 'dark', 'Gelap 31', 'IMG-20261231-WA0143_dc9b0e2f.webp'),
   makeEntry('wallpaper-gelap-32', 'dark', 'Gelap 32', 'IMG-20261231-WA0135_5e37ccf1.webp'),
+  makeEntry('wallpaper-gelap-33', 'dark', 'Gelap 33', 'Screenshot_20270101-140544_ec751e91.png'),
+  makeEntry('wallpaper-terang-25', 'light', 'Terang 25', 'Screenshot_20270101-140509_eb920895.png'),
 ];
 
 export function getBuiltinWallpaper(id: BuiltinWallpaperId): WallpaperDef | undefined {
