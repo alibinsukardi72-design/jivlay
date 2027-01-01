@@ -2,12 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import {
   Camera,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
+  Copy,
   Heart,
   Image as ImageIcon,
   MessageCircle,
+  Pencil,
   Plus,
   Send,
   Trash2,
@@ -27,13 +26,13 @@ import {
   cleanupExpiredOwnKabarkuDocs,
   createKabarkuDoc,
   deleteKabarkuCommentDoc,
-  deleteKabarkuWithSubcollections,
   recordKabarkuView,
   subscribeActiveKabarku,
   subscribeKabarkuComments,
   subscribeKabarkuOwnerLikes,
   subscribeKabarkuOwnerViewers,
   toggleKabarkuLikeDoc,
+  updateKabarkuCommentDoc,
 } from '../../services/kabarkuService';
 import {
   KabarkuComment,
@@ -44,6 +43,7 @@ import {
 } from '../../types/jivlay';
 import { compressImageFileToDataUrl } from '../../utils/imageCompress';
 import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
+import { copyTextSafe } from '../video/VideoShareSheet';
 
 const LOCAL_ITEMS_KEY = 'jivlay_kabarku_items_v1';
 const LOCAL_VIEWED_KEY = 'jivlay_kabarku_viewed_v1';
@@ -183,10 +183,24 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [commentsDrawerOpen, setCommentsDrawerOpen] = useState(false);
   const [viewersDrawerOpen, setViewersDrawerOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
-  const [replyTarget, setReplyTarget] = useState<{ parentId: string; replyToName: string } | null>(null);
+  const [responsActionTarget, setResponsActionTarget] = useState<KabarkuComment | null>(null);
+  const [editingRespons, setEditingRespons] = useState<KabarkuComment | null>(null);
+  const [editResponsText, setEditResponsText] = useState('');
   const [progressPaused, setProgressPaused] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
   const replyInputRef = useRef<HTMLInputElement | null>(null);
+  const editResponsInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const pushedHistoryRef = useRef(false);
+  const closingProgrammaticallyRef = useRef(false);
+  const viewerStateRef = useRef({
+    viewerOpen: false,
+    commentsOpen: false,
+    viewersOpen: false,
+    actionOpen: false,
+    editOpen: false,
+  });
 
   // Live subcollection data for currently viewed kabar
   const [activeRemoteComments, setActiveRemoteComments] = useState<KabarkuComment[]>([]);
@@ -444,7 +458,6 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
 
   const goNext = useCallback(() => {
     if (!activeGroup) return;
-    setReplyTarget(null);
     setProgressPct(0);
     if (viewerItemIndex + 1 < activeGroup.items.length) {
       setViewerItemIndex((i) => i + 1);
@@ -459,11 +472,17 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setViewerItemIndex(0);
     setCommentsDrawerOpen(false);
     setViewersDrawerOpen(false);
+    setResponsActionTarget(null);
+    setEditingRespons(null);
+    if (pushedHistoryRef.current) {
+      closingProgrammaticallyRef.current = true;
+      pushedHistoryRef.current = false;
+      window.history.back();
+    }
   }, [activeGroup, activeGroupIndex, authorGroups, viewerItemIndex]);
 
   const goPrev = useCallback(() => {
     if (!activeGroup) return;
-    setReplyTarget(null);
     setProgressPct(0);
     if (viewerItemIndex > 0) {
       setViewerItemIndex((i) => i - 1);
@@ -476,6 +495,84 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     }
   }, [activeGroup, activeGroupIndex, authorGroups, viewerItemIndex]);
 
+  // Keep latest viewer/drawer flags accessible to the capture-phase popstate handler
+  useEffect(() => {
+    viewerStateRef.current = {
+      viewerOpen: Boolean(viewerAuthorId),
+      commentsOpen: commentsDrawerOpen,
+      viewersOpen: viewersDrawerOpen,
+      actionOpen: Boolean(responsActionTarget),
+      editOpen: Boolean(editingRespons),
+    };
+  }, [viewerAuthorId, commentsDrawerOpen, viewersDrawerOpen, responsActionTarget, editingRespons]);
+
+  // Android hardware back button (capture phase so AppContext doesn't exit Beranda)
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (closingProgrammaticallyRef.current) {
+        closingProgrammaticallyRef.current = false;
+        event.stopImmediatePropagation();
+        return;
+      }
+      const st = viewerStateRef.current;
+      if (!st.viewerOpen) return;
+      event.stopImmediatePropagation();
+
+      if (st.editOpen) {
+        setEditingRespons(null);
+        setEditResponsText('');
+        window.history.pushState({ jivlayKabarkuViewer: true }, '');
+        return;
+      }
+      if (st.actionOpen) {
+        setResponsActionTarget(null);
+        window.history.pushState({ jivlayKabarkuViewer: true }, '');
+        return;
+      }
+      if (st.viewersOpen) {
+        setViewersDrawerOpen(false);
+        window.history.pushState({ jivlayKabarkuViewer: true }, '');
+        return;
+      }
+      if (st.commentsOpen) {
+        setCommentsDrawerOpen(false);
+        window.history.pushState({ jivlayKabarkuViewer: true }, '');
+        return;
+      }
+      pushedHistoryRef.current = false;
+      setViewerAuthorId(null);
+      setViewerItemIndex(0);
+      setCommentsDrawerOpen(false);
+      setViewersDrawerOpen(false);
+      setResponsActionTarget(null);
+      setEditingRespons(null);
+      setReplyText('');
+      setProgressPct(0);
+    };
+
+    window.addEventListener('popstate', handlePopState, true);
+    return () => {
+      window.removeEventListener('popstate', handlePopState, true);
+    };
+  }, []);
+
+  // Push a single history entry when the fullscreen viewer opens
+  useEffect(() => {
+    if (viewerAuthorId && !pushedHistoryRef.current) {
+      window.history.pushState({ jivlayKabarkuViewer: true }, '');
+      pushedHistoryRef.current = true;
+    }
+  }, [viewerAuthorId]);
+
+  // Clean up any pending long-press timer on unmount
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
   // Auto-progress bar for text & photo kabars (6 seconds each)
   const shouldPauseTimer =
     !activeItem ||
@@ -483,6 +580,8 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     progressPaused ||
     commentsDrawerOpen ||
     viewersDrawerOpen ||
+    Boolean(responsActionTarget) ||
+    Boolean(editingRespons) ||
     replyText.trim().length > 0;
 
   useEffect(() => {
@@ -668,26 +767,6 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     }
   };
 
-  const handleDeleteActiveKabarku = async () => {
-    if (!activeItem || !isOwnerOfActive) return;
-    const targetId = activeItem.id;
-    try {
-      if (isActiveRemote) {
-        await deleteKabarkuWithSubcollections(targetId);
-      }
-      setLocalItems((prev) => {
-        const next = prev.filter((item) => item.id !== targetId);
-        writeLocalItems(next);
-        return next;
-      });
-      setViewersDrawerOpen(false);
-      setCommentsDrawerOpen(false);
-      showToast('Kabarku dihapus.');
-    } catch {
-      showToast('Gagal menghapus Kabarku.');
-    }
-  };
-
   const handleToggleLike = async () => {
     if (!activeItem) return;
     if (isActiveRemote) {
@@ -734,14 +813,12 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       authorName: currentUser.name,
       authorInitials: currentUser.initials,
       authorAvatarUrl: currentUser.avatarUrl,
-      parentId: replyTarget?.parentId,
-      replyToName: replyTarget?.replyToName,
       text: clean,
       createdAtMs: Date.now(),
+      isEdited: false,
     };
 
     setReplyText('');
-    setReplyTarget(null);
 
     if (isActiveRemote) {
       try {
@@ -751,13 +828,11 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
           authorName: currentUser.name,
           authorInitials: currentUser.initials,
           authorAvatarUrl: currentUser.avatarUrl,
-          parentId: newComment.parentId,
-          replyToName: newComment.replyToName,
           text: clean,
         });
-        showToast('Komentar terkirim.');
+        showToast('Respons terkirim.');
       } catch {
-        showToast('Gagal mengirim komentar.');
+        showToast('Gagal mengirim Respons.');
       }
       return;
     }
@@ -775,7 +850,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       writeLocalItems(next);
       return next;
     });
-    showToast('Komentar terkirim.');
+    showToast('Respons terkirim.');
   };
 
   const handleDeleteComment = async (comment: KabarkuComment) => {
@@ -783,8 +858,9 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     if (isActiveRemote) {
       try {
         await deleteKabarkuCommentDoc(activeItem.id, comment.id);
+        showToast('Respons dihapus.');
       } catch {
-        showToast('Gagal menghapus komentar.');
+        showToast('Gagal menghapus Respons.');
       }
       return;
     }
@@ -801,12 +877,80 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       writeLocalItems(next);
       return next;
     });
+    showToast('Respons dihapus.');
+  };
+
+  const handleCopyRespons = async (comment: KabarkuComment) => {
+    const ok = await copyTextSafe(comment.text);
+    setResponsActionTarget(null);
+    showToast(ok ? 'Respons disalin.' : 'Gagal menyalin Respons.');
+  };
+
+  const handleOpenEditRespons = (comment: KabarkuComment) => {
+    setResponsActionTarget(null);
+    setEditingRespons(comment);
+    setEditResponsText(comment.text);
+    window.setTimeout(() => editResponsInputRef.current?.focus(), 60);
+  };
+
+  const handleSaveEditRespons = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeItem || !editingRespons) return;
+    const clean = editResponsText.trim();
+    if (!clean) {
+      showToast('Respons tidak boleh kosong.');
+      return;
+    }
+    const targetId = editingRespons.id;
+    setEditingRespons(null);
+    setEditResponsText('');
+
+    if (isActiveRemote) {
+      try {
+        await updateKabarkuCommentDoc(activeItem.id, targetId, clean);
+        showToast('Respons diperbarui.');
+      } catch {
+        showToast('Gagal memperbarui Respons.');
+      }
+      return;
+    }
+
+    setLocalItems((prev) => {
+      const next = prev.map((item) => {
+        if (item.id !== activeItem.id) return item;
+        return {
+          ...item,
+          comments: (item.comments ?? []).map((c) =>
+            c.id === targetId ? { ...c, text: clean, isEdited: true } : c
+          ),
+        };
+      });
+      writeLocalItems(next);
+      return next;
+    });
+    showToast('Respons diperbarui.');
+  };
+
+  const cancelResponsLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const startResponsLongPress = (comment: KabarkuComment) => {
+    cancelResponsLongPress();
+    longPressTriggeredRef.current = false;
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressTriggeredRef.current = true;
+      setResponsActionTarget(comment);
+    }, 450);
   };
 
   const openGroup = (authorId: string) => {
     const group = authorGroups.find((g) => g.authorId === authorId);
     if (!group) return;
-    // Start at the first unviewed kabar in that friend's stack (or index 0 if all viewed)
     const firstUnviewedIdx = group.isOwn
       ? 0
       : group.items.findIndex((item) => !viewedIds.has(item.id));
@@ -814,7 +958,9 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setViewerItemIndex(firstUnviewedIdx >= 0 ? firstUnviewedIdx : 0);
     setCommentsDrawerOpen(false);
     setViewersDrawerOpen(false);
-    setReplyTarget(null);
+    setResponsActionTarget(null);
+    setEditingRespons(null);
+    setEditResponsText('');
     setReplyText('');
     setProgressPct(0);
   };
@@ -824,23 +970,32 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setViewerItemIndex(0);
     setCommentsDrawerOpen(false);
     setViewersDrawerOpen(false);
-    setReplyTarget(null);
+    setResponsActionTarget(null);
+    setEditingRespons(null);
+    setEditResponsText('');
     setReplyText('');
     setProgressPct(0);
+    if (pushedHistoryRef.current) {
+      closingProgrammaticallyRef.current = true;
+      pushedHistoryRef.current = false;
+      window.history.back();
+    }
   };
 
   const activeComments = isActiveRemote ? activeRemoteComments : activeItem?.comments ?? [];
   const activeLiked = isActiveRemote ? activeIsLikedRemote : Boolean(activeItem?.isLiked);
-  const topComments = useMemo(
-    () => activeComments.filter((c) => !c.parentId),
+  const latestResponses = useMemo(
+    () => activeComments.slice(-3),
     [activeComments]
   );
-  const repliesByParent = useMemo(() => {
-    const map: Record<string, KabarkuComment[]> = {};
+  const visibleViewerAvatars = useMemo(
+    () => mergedOwnerViewers.slice(0, 5),
+    [mergedOwnerViewers]
+  );
+  const latestCommentByAuthor = useMemo(() => {
+    const map = new Map<string, KabarkuComment>();
     for (const c of activeComments) {
-      if (!c.parentId) continue;
-      if (!map[c.parentId]) map[c.parentId] = [];
-      map[c.parentId].push(c);
+      map.set(c.authorId, c);
     }
     return map;
   }, [activeComments]);
@@ -1126,148 +1281,66 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         onUseCapture={handleCameraCapture}
       />
 
-      {/* FULLSCREEN KABARKU VIEWER */}
+      {/* FULLSCREEN KABARKU VIEWER — full-bleed 100% × 100% matching reference */}
       {activeItem &&
         activeGroup &&
         createPortal(
           <div
-            className="fixed inset-0 z-[120] bg-[#060414] flex flex-col jivlay-keep-light-text select-none"
-            style={{
-              paddingTop: 'var(--safe-top, 0px)',
-              paddingBottom: 'var(--safe-bottom, 0px)',
-            }}
+            className="fixed inset-0 z-[120] w-full h-full bg-black overflow-hidden jivlay-keep-light-text select-none"
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeGroup.isOwn ? 'Kabarku' : `Kabarku ${activeGroup.authorName}`}
           >
-            {/* Progress segments */}
-            <div className="flex items-center gap-1 px-3 pt-2 pb-1 z-20">
-              {activeGroup.items.map((item, idx) => {
-                const widthPct =
-                  idx < viewerItemIndex
-                    ? 100
-                    : idx === viewerItemIndex
-                      ? progressPct
-                      : 0;
-                return (
-                  <div
-                    key={item.id}
-                    className="h-[3px] flex-1 rounded-full bg-white/30 overflow-hidden"
-                  >
-                    <div
-                      className="h-full bg-white transition-[width] duration-75 ease-linear"
-                      style={{ width: `${widthPct}%` }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Header */}
-            <div className="flex items-center justify-between gap-2 px-3 py-2 z-20">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <Avatar
-                  user={makeAvatarUser(
-                    activeGroup.authorId,
-                    activeGroup.authorName,
-                    activeGroup.authorInitials,
-                    activeGroup.authorAvatarUrl,
-                    currentUser
-                  )}
-                  size="sm"
-                />
-                <div className="min-w-0 flex flex-col leading-tight">
-                  <p className="text-[20px] font-bold text-white truncate">
-                    {activeGroup.isOwn ? 'Kabarku' : activeGroup.authorName}
-                  </p>
-                  <p className="text-[16px] text-white whitespace-nowrap">
-                    {formatFacebookTime(activeItem.createdAtMs, undefined, nowMs)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                {isOwnerOfActive && (
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteActiveKabarku()}
-                    aria-label="Hapus Kabarku"
-                    className="w-11 h-11 rounded-full bg-black/45 border border-white/30 flex items-center justify-center text-white"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={closeViewer}
-                  aria-label="Tutup Kabarku"
-                  className="w-11 h-11 rounded-full bg-black/45 border border-white/30 flex items-center justify-center text-white"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
-
-            {/* Main Media Stage */}
+            {/* FULL-BLEED MEDIA LAYER (100% × 100%, no letterbox bars) */}
             <div
-              className="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden"
+              className="absolute inset-0 w-full h-full"
               onPointerDown={() => setProgressPaused(true)}
               onPointerUp={() => setProgressPaused(false)}
               onPointerCancel={() => setProgressPaused(false)}
             >
               {activeItem.type === 'text' && (
                 <div
-                  className="w-full h-full flex items-center justify-center px-6 py-8"
+                  className="w-full h-full flex items-center justify-center px-6 py-24"
                   style={{ background: getBgStyle(activeItem.textBg) }}
                 >
-                  <p className="text-[24px] font-bold text-white text-center whitespace-pre-line break-words leading-snug max-w-lg">
+                  <p className="jivlay-kabarku-viewer-text text-[26px] font-bold text-center whitespace-pre-line break-words leading-snug max-w-lg">
                     {activeItem.text}
                   </p>
                 </div>
               )}
 
               {activeItem.type === 'photo' && (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-black">
+                <div className="w-full h-full bg-black">
                   {activeItem.mediaUrl && (
                     <img
                       src={activeItem.mediaUrl}
                       alt={activeItem.text || 'Foto Kabarku'}
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover object-center"
+                      draggable={false}
                     />
-                  )}
-                  {activeItem.text && (
-                    <div className="absolute bottom-3 left-3 right-3 px-4 py-2.5 rounded-xl bg-black/65">
-                      <p className="text-[18px] text-white text-center whitespace-pre-line break-words">
-                        {activeItem.text}
-                      </p>
-                    </div>
                   )}
                 </div>
               )}
 
               {activeItem.type === 'video' && (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-black">
+                <div className="w-full h-full bg-black flex items-center justify-center">
                   {activeItem.mediaUrl ? (
                     <video
                       src={activeItem.mediaUrl}
                       controls
                       autoPlay
                       playsInline
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover object-center"
                     />
                   ) : (
-                    <p className="text-[18px] text-white px-6 text-center">
+                    <p className="jivlay-kabarku-viewer-text text-[19px] px-6 text-center">
                       Video tidak tersedia di perangkat ini.
                     </p>
-                  )}
-                  {activeItem.text && (
-                    <div className="absolute bottom-14 left-3 right-3 px-4 py-2 rounded-xl bg-black/65 pointer-events-none">
-                      <p className="text-[18px] text-white text-center whitespace-pre-line break-words">
-                        {activeItem.text}
-                      </p>
-                    </div>
                   )}
                 </div>
               )}
 
-              {/* Tap zones for previous / next (text & photo only so video controls work) */}
+              {/* Subtle invisible edge tap zones for prev/next (text & photo only) */}
               {activeItem.type !== 'video' && (
                 <>
                   <button
@@ -1284,253 +1357,444 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   />
                 </>
               )}
-
-              {/* Subtle side arrows for desktop/video navigation */}
-              {(viewerItemIndex > 0 || activeGroupIndex > 0) && (
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  aria-label="Kabar sebelumnya"
-                  className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/50 border border-white/30 items-center justify-center text-white"
-                >
-                  <ChevronLeft className="w-6 h-6" />
-                </button>
-              )}
-              {(viewerItemIndex + 1 < activeGroup.items.length ||
-                activeGroupIndex + 1 < authorGroups.length) && (
-                <button
-                  type="button"
-                  onClick={goNext}
-                  aria-label="Kabar berikutnya"
-                  className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/50 border border-white/30 items-center justify-center text-white"
-                >
-                  <ChevronRight className="w-6 h-6" />
-                </button>
-              )}
             </div>
 
-            {/* Bottom Controls: Suka, Komentar, Owner-only Eye, and Quick Balas Input */}
-            <div className="px-3 pt-2.5 pb-3 bg-[#09061a] border-t border-white/15 space-y-2 z-20">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleLike()}
-                    className="min-h-[42px] px-3.5 rounded-full border border-white/30 bg-white/10 flex items-center gap-1.5 text-white"
-                  >
-                    <Heart
-                      className={`w-5 h-5 ${
-                        activeLiked ? 'text-rose-400 fill-rose-400' : 'text-white'
-                      }`}
-                    />
-                    <span className="text-[16px] font-bold">
-                      Suka {activeItem.likesCount > 0 ? activeItem.likesCount : ''}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setViewersDrawerOpen(false);
-                      setCommentsDrawerOpen(true);
-                    }}
-                    className="min-h-[42px] px-3.5 rounded-full border border-white/30 bg-white/10 flex items-center gap-1.5 text-white"
-                  >
-                    <MessageCircle className="w-5 h-5 text-white" />
-                    <span className="text-[16px] font-bold">
-                      Komentar {activeComments.length > 0 ? activeComments.length : ''}
-                    </span>
-                  </button>
-                </div>
-
-                {/* Owner-only Eye icon + count */}
-                {isOwnerOfActive && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCommentsDrawerOpen(false);
-                      setViewersDrawerOpen(true);
-                    }}
-                    aria-label={`Lihat siapa saja yang melihat (${ownerViewCount})`}
-                    className="min-h-[42px] px-3.5 rounded-full border border-violet-300/60 bg-violet-600/40 flex items-center gap-1.5 text-white"
-                  >
-                    <Eye className="w-5 h-5 text-white" />
-                    <span className="text-[16px] font-bold">{ownerViewCount}</span>
-                  </button>
-                )}
+            {/* TOP SCRIM + PROGRESS BAR + HEADER OVERLAY */}
+            <div
+              className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/60 via-black/25 to-transparent px-3 pb-10 pointer-events-none"
+              style={{ paddingTop: 'calc(var(--safe-top, 0px) + 8px)' }}
+            >
+              {/* Thin white segmented progress bar */}
+              <div className="flex items-center gap-1.5 pb-3">
+                {activeGroup.items.map((item, idx) => {
+                  const widthPct =
+                    idx < viewerItemIndex
+                      ? 100
+                      : idx === viewerItemIndex
+                        ? progressPct
+                        : 0;
+                  return (
+                    <div
+                      key={item.id}
+                      className="h-[3px] flex-1 rounded-full bg-white/35 overflow-hidden shadow-sm"
+                    >
+                      <div
+                        className="h-full bg-white transition-[width] duration-75 ease-linear"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
-              {replyTarget && (
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-violet-900/50 border border-violet-300/40">
-                  <span className="text-[15px] text-white">
-                    Membalas <strong>{replyTarget.replyToName}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setReplyTarget(null)}
-                    aria-label="Batal membalas"
-                    className="text-white p-1"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+              {/* Header Row: avatar + name/time on left, bare white X ONLY on right */}
+              <div className="flex items-center justify-between gap-2 pointer-events-auto">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-[46px] h-[46px] rounded-full overflow-hidden shrink-0 shadow-[0_2px_10px_rgba(0,0,0,0.55)] bg-[#120d2b] flex items-center justify-center">
+                    {makeAvatarUser(
+                      activeGroup.authorId,
+                      activeGroup.authorName,
+                      activeGroup.authorInitials,
+                      activeGroup.authorAvatarUrl,
+                      currentUser
+                    ).avatarUrl ? (
+                      <img
+                        src={
+                          makeAvatarUser(
+                            activeGroup.authorId,
+                            activeGroup.authorName,
+                            activeGroup.authorInitials,
+                            activeGroup.authorAvatarUrl,
+                            currentUser
+                          ).avatarUrl
+                        }
+                        alt={activeGroup.isOwn ? 'Kabarku' : activeGroup.authorName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="jivlay-kabarku-viewer-text text-[18px] font-bold leading-none">
+                        {activeGroup.authorInitials}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex flex-col leading-tight">
+                    <p className="jivlay-kabarku-viewer-text text-[21px] font-bold truncate">
+                      {activeGroup.isOwn ? 'Kabarku' : activeGroup.authorName}
+                    </p>
+                    <p className="jivlay-kabarku-viewer-text text-[17px] font-medium whitespace-nowrap">
+                      {formatFacebookTime(activeItem.createdAtMs, undefined, nowMs)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Bare white X close button — NO circle box, NO Trash icon */}
+                <button
+                  type="button"
+                  onClick={closeViewer}
+                  aria-label="Tutup Kabarku"
+                  className="w-11 h-11 flex items-center justify-center bg-transparent border-0 text-white shrink-0 active:scale-95 transition-transform"
+                  style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.9))' }}
+                >
+                  <X className="w-8 h-8 text-white" strokeWidth={2.4} />
+                </button>
+              </div>
+            </div>
+
+            {/* BOTTOM SCRIM + OPTIONAL CAPTION + RESPONS PREVIEW + OWNER VIEWERS + HEART & RESPONS PILL */}
+            <div
+              className="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/75 via-black/30 to-transparent pt-14 px-3.5 space-y-2.5 pointer-events-none"
+              style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 14px)' }}
+            >
+              {/* Photo / Video caption (only if provided) */}
+              {activeItem.type !== 'text' && activeItem.text && (
+                <p className="jivlay-kabarku-viewer-text text-[18px] font-medium text-center whitespace-pre-line break-words px-2 pb-1">
+                  {activeItem.text}
+                </p>
+              )}
+
+              {/* Minimal floating Respons preview (hidden completely when 0 Respons so view matches screenshot 100%) */}
+              {activeComments.length > 0 && (
+                <div className="space-y-1.5 pointer-events-auto">
+                  {latestResponses.map((comment) => (
+                    <div
+                      key={comment.id}
+                      onTouchStart={() => startResponsLongPress(comment)}
+                      onTouchEnd={cancelResponsLongPress}
+                      onTouchMove={cancelResponsLongPress}
+                      onTouchCancel={cancelResponsLongPress}
+                      onMouseDown={() => startResponsLongPress(comment)}
+                      onMouseUp={cancelResponsLongPress}
+                      onMouseLeave={cancelResponsLongPress}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        cancelResponsLongPress();
+                        setResponsActionTarget(comment);
+                      }}
+                      onClick={() => {
+                        if (longPressTriggeredRef.current) {
+                          longPressTriggeredRef.current = false;
+                          return;
+                        }
+                        setViewersDrawerOpen(false);
+                        setCommentsDrawerOpen(true);
+                      }}
+                      className="flex items-start gap-2.5 px-3 py-1.5 rounded-2xl bg-black/45 border border-white/25 backdrop-blur-sm max-w-[92%] active:scale-[0.99] transition-transform cursor-pointer"
+                    >
+                      <Avatar
+                        user={makeAvatarUser(
+                          comment.authorId,
+                          comment.authorName,
+                          comment.authorInitials,
+                          comment.authorAvatarUrl,
+                          currentUser
+                        )}
+                        size="xs"
+                      />
+                      <div className="min-w-0 flex-1 leading-snug">
+                        <span className="jivlay-kabarku-viewer-text text-[16px] font-bold mr-1.5">
+                          {comment.authorName}
+                        </span>
+                        <span className="jivlay-kabarku-viewer-text text-[16px] font-normal break-words">
+                          {comment.text}
+                        </span>
+                        {comment.isEdited && (
+                          <span className="jivlay-kabarku-viewer-text text-[14px] font-medium ml-1.5">
+                            (Diedit)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {activeComments.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewersDrawerOpen(false);
+                        setCommentsDrawerOpen(true);
+                      }}
+                      className="jivlay-kabarku-viewer-text text-[16px] font-bold pl-1 bg-transparent border-0"
+                    >
+                      Lihat semua {activeComments.length} Respons
+                    </button>
+                  )}
                 </div>
               )}
 
-              <form onSubmit={handleSendComment} className="flex items-center gap-2">
-                <input
-                  ref={replyInputRef}
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  maxLength={600}
-                  placeholder={
-                    replyTarget
-                      ? `Balas ${replyTarget.replyToName}...`
-                      : 'Tulis komentar atau balasan...'
-                  }
-                  className="flex-1 min-h-[46px] px-4 rounded-full border border-white/35"
-                />
+              {/* OWNER-ONLY overlapping circular avatars + "X orang melihat" */}
+              {isOwnerOfActive && (
                 <button
-                  type="submit"
-                  disabled={!replyText.trim()}
-                  aria-label="Kirim komentar"
-                  className="w-[46px] h-[46px] rounded-full bg-violet-600 disabled:opacity-45 flex items-center justify-center text-white shrink-0"
+                  type="button"
+                  onClick={() => {
+                    setCommentsDrawerOpen(false);
+                    setViewersDrawerOpen(true);
+                  }}
+                  aria-label={`${ownerViewCount} orang melihat Kabarku`}
+                  className="pointer-events-auto flex items-center gap-3 bg-transparent border-0 p-0 text-left active:scale-[0.98] transition-transform"
                 >
-                  <Send className="w-5 h-5" />
+                  {visibleViewerAvatars.length > 0 && (
+                    <span className="flex items-center -space-x-2.5 shrink-0">
+                      {visibleViewerAvatars.map((viewer) => (
+                        <span
+                          key={viewer.viewerId}
+                          className="jivlay-kabarku-viewer-avatar-stack w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-[#1e1b4b] shrink-0"
+                        >
+                          {viewer.viewerAvatarUrl ? (
+                            <img
+                              src={viewer.viewerAvatarUrl}
+                              alt={viewer.viewerName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="jivlay-kabarku-viewer-text text-[14px] font-bold leading-none">
+                              {viewer.viewerInitials || 'JV'}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span className="jivlay-kabarku-viewer-text text-[19px] font-bold whitespace-nowrap">
+                    {ownerViewCount} orang melihat
+                  </span>
                 </button>
-              </form>
+              )}
+
+              {/* VERY BOTTOM ROW: bare Heart icon ONLY + translucent "Respons..." pill */}
+              <div className="flex items-center gap-3 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => void handleToggleLike()}
+                  aria-label={activeLiked ? 'Batal Suka' : 'Suka'}
+                  className="w-11 h-11 flex items-center justify-center bg-transparent border-0 shrink-0 active:scale-90 transition-transform"
+                  style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.85))' }}
+                >
+                  <Heart
+                    className={`w-8 h-8 ${
+                      activeLiked ? 'text-rose-400 fill-rose-400' : 'text-white'
+                    }`}
+                    strokeWidth={2.2}
+                  />
+                </button>
+
+                <form onSubmit={handleSendComment} className="relative flex-1 min-w-0">
+                  <input
+                    ref={replyInputRef}
+                    type="text"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    maxLength={600}
+                    placeholder="Respons..."
+                    aria-label="Tulis Respons"
+                    className={`jivlay-kabarku-respons-input w-full min-h-[48px] pl-5 rounded-full focus:outline-none ${
+                      replyText.trim().length > 0 ? 'pr-12' : 'pr-5'
+                    }`}
+                  />
+                  {replyText.trim().length > 0 && (
+                    <button
+                      type="submit"
+                      aria-label="Kirim Respons"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center bg-transparent border-0 text-white active:scale-90 transition-transform"
+                      style={{ filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.9))' }}
+                    >
+                      <Send className="w-5 h-5 text-white" strokeWidth={2.3} />
+                    </button>
+                  )}
+                </form>
+              </div>
             </div>
 
-            {/* COMMENTS & REPLIES DRAWER */}
+            {/* SCROLLABLE RESPONS DRAWER */}
             {commentsDrawerOpen && (
-              <div className="absolute inset-0 z-30 bg-black/65 flex items-end">
-                <div className="jivlay-sheet-solid w-full max-h-[70vh] rounded-t-2xl border-t border-violet-300/40 flex flex-col">
+              <div
+                className="absolute inset-0 z-30 bg-black/65 flex items-end"
+                onClick={() => setCommentsDrawerOpen(false)}
+              >
+                <div
+                  className="jivlay-sheet-solid w-full max-h-[72vh] rounded-t-2xl border-t border-violet-300/40 flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
-                    <h3 className="text-[20px] font-bold text-white">
-                      Komentar ({activeComments.length})
+                    <h3 className="jivlay-kabarku-viewer-text text-[20px] font-bold">
+                      Respons ({activeComments.length})
                     </h3>
                     <button
                       type="button"
                       onClick={() => setCommentsDrawerOpen(false)}
-                      aria-label="Tutup komentar"
-                      className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white"
+                      aria-label="Tutup Respons"
+                      className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-white"
                     >
-                      <X className="w-5 h-5" />
+                      <X className="w-6 h-6 text-white" />
                     </button>
                   </div>
 
+                  <p className="jivlay-kabarku-viewer-text px-4 py-2 text-[16px] border-b border-white/10">
+                    Tekan lama Respons untuk Edit, Hapus, atau Salin.
+                  </p>
+
                   <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                    {topComments.length === 0 ? (
-                      <p className="text-center text-[17px] text-white py-6">
-                        Belum ada komentar. Jadilah yang pertama!
+                    {activeComments.length === 0 ? (
+                      <p className="jivlay-kabarku-viewer-text text-center text-[18px] py-6">
+                        Belum ada Respons. Jadilah yang pertama!
                       </p>
                     ) : (
-                      topComments.map((comment) => {
-                        const replies = repliesByParent[comment.id] ?? [];
-                        const canDelete =
-                          comment.authorId === myId || isOwnerOfActive;
+                      activeComments.map((comment) => (
+                        <div
+                          key={comment.id}
+                          onTouchStart={() => startResponsLongPress(comment)}
+                          onTouchEnd={cancelResponsLongPress}
+                          onTouchMove={cancelResponsLongPress}
+                          onTouchCancel={cancelResponsLongPress}
+                          onMouseDown={() => startResponsLongPress(comment)}
+                          onMouseUp={cancelResponsLongPress}
+                          onMouseLeave={cancelResponsLongPress}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            cancelResponsLongPress();
+                            setResponsActionTarget(comment);
+                          }}
+                          className="flex items-start gap-3 p-2.5 rounded-xl bg-white/5 border border-white/10 active:bg-white/10 transition-colors cursor-pointer"
+                        >
+                          <Avatar
+                            user={makeAvatarUser(
+                              comment.authorId,
+                              comment.authorName,
+                              comment.authorInitials,
+                              comment.authorAvatarUrl,
+                              currentUser
+                            )}
+                            size="sm"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <p className="jivlay-kabarku-viewer-text text-[19px] font-bold truncate">
+                                {comment.authorName}
+                              </p>
+                              <span className="jivlay-kabarku-viewer-text text-[15px] whitespace-nowrap shrink-0">
+                                {formatFacebookTime(comment.createdAtMs, undefined, nowMs)}
+                              </span>
+                            </div>
+                            <p className="jivlay-kabarku-viewer-text text-[18px] break-words mt-0.5">
+                              {comment.text}
+                              {comment.isEdited && (
+                                <span className="jivlay-kabarku-viewer-text text-[15px] font-medium ml-1.5">
+                                  (Diedit)
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* OWNER-ONLY SCROLLABLE "DAFTAR YANG MELIHAT" DRAWER */}
+            {viewersDrawerOpen && isOwnerOfActive && (
+              <div
+                className="absolute inset-0 z-30 bg-black/65 flex items-end"
+                onClick={() => setViewersDrawerOpen(false)}
+              >
+                <div
+                  className="jivlay-sheet-solid w-full max-h-[75vh] rounded-t-2xl border-t border-violet-300/40 flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
+                    <h3 className="jivlay-kabarku-viewer-text text-[20px] font-bold">
+                      {ownerViewCount} orang melihat
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setViewersDrawerOpen(false)}
+                      aria-label="Tutup daftar yang melihat"
+                      className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-white"
+                    >
+                      <X className="w-6 h-6 text-white" />
+                    </button>
+                  </div>
+
+                  <p className="jivlay-kabarku-viewer-text px-4 py-2 text-[16px] border-b border-white/10">
+                    Hanya Anda yang bisa melihat daftar ini. Hilang otomatis setelah 24 jam.
+                  </p>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-2">
+                    {mergedOwnerViewers.length === 0 ? (
+                      <p className="jivlay-kabarku-viewer-text text-center text-[18px] py-8">
+                        Belum ada yang melihat Kabarku ini.
+                      </p>
+                    ) : (
+                      mergedOwnerViewers.map((viewer) => {
+                        const viewerCommentObj = latestCommentByAuthor.get(viewer.viewerId);
                         return (
-                          <div key={comment.id} className="space-y-2">
-                            <div className="flex items-start gap-2.5">
-                              <Avatar
-                                user={makeAvatarUser(
-                                  comment.authorId,
-                                  comment.authorName,
-                                  comment.authorInitials,
-                                  comment.authorAvatarUrl,
-                                  currentUser
-                                )}
-                                size="sm"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <p className="text-[18px] font-bold text-white truncate">
-                                    {comment.authorName}
-                                  </p>
-                                  <span className="text-[14px] text-white whitespace-nowrap shrink-0">
-                                    {formatFacebookTime(comment.createdAtMs, undefined, nowMs)}
-                                  </span>
-                                </div>
-                                <p className="text-[17px] text-white break-words">
-                                  {comment.text}
+                          <div
+                            key={viewer.viewerId}
+                            className="flex items-start gap-3 py-2.5 border-b border-white/15 last:border-b-0"
+                          >
+                            <Avatar
+                              user={makeAvatarUser(
+                                viewer.viewerId,
+                                viewer.viewerName,
+                                viewer.viewerInitials,
+                                viewer.viewerAvatarUrl,
+                                currentUser
+                              )}
+                              size="sm"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="jivlay-kabarku-viewer-text text-[19px] font-bold truncate">
+                                  {viewer.viewerName}
                                 </p>
-                                <div className="flex items-center gap-4 pt-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setReplyTarget({
-                                        parentId: comment.id,
-                                        replyToName: comment.authorName,
-                                      });
-                                      setCommentsDrawerOpen(false);
-                                      window.setTimeout(() => replyInputRef.current?.focus(), 60);
-                                    }}
-                                    className="text-[15px] font-bold text-violet-200"
-                                  >
-                                    Balas
-                                  </button>
-                                  {canDelete && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleDeleteComment(comment)}
-                                      className="text-[15px] font-bold text-rose-300"
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {viewer.hasLiked && (
+                                    <span
+                                      title="Memberi Suka"
+                                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/35 border border-rose-300/70 text-[14px] font-bold text-white"
                                     >
-                                      Hapus
-                                    </button>
+                                      <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-300" />
+                                      Suka
+                                    </span>
+                                  )}
+                                  {viewer.comments && viewer.comments.length > 0 && (
+                                    <span
+                                      title="Memberi Respons"
+                                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-500/40 border border-violet-300/70 text-[14px] font-bold text-white"
+                                    >
+                                      <MessageCircle className="w-3.5 h-3.5 text-white" />
+                                      Respons
+                                    </span>
                                   )}
                                 </div>
                               </div>
+                              <p className="jivlay-kabarku-viewer-text text-[16px]">
+                                {formatFacebookTime(viewer.viewedAtMs, undefined, nowMs)}
+                              </p>
+                              {viewer.comments && viewer.comments.length > 0 && (
+                                <div className="mt-1.5 space-y-1">
+                                  {viewer.comments.map((cmt, idx) => (
+                                    <p
+                                      key={idx}
+                                      onTouchStart={() => {
+                                        if (viewerCommentObj) startResponsLongPress(viewerCommentObj);
+                                      }}
+                                      onTouchEnd={cancelResponsLongPress}
+                                      onTouchMove={cancelResponsLongPress}
+                                      onTouchCancel={cancelResponsLongPress}
+                                      onContextMenu={(e) => {
+                                        if (!viewerCommentObj) return;
+                                        e.preventDefault();
+                                        cancelResponsLongPress();
+                                        setResponsActionTarget(viewerCommentObj);
+                                      }}
+                                      className="jivlay-kabarku-viewer-text text-[17px] pl-2.5 border-l-2 border-violet-300 break-words"
+                                    >
+                                      {cmt}
+                                    </p>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-
-                            {replies.length > 0 && (
-                              <div className="pl-10 space-y-2">
-                                {replies.map((rep) => {
-                                  const canDeleteRep =
-                                    rep.authorId === myId || isOwnerOfActive;
-                                  return (
-                                    <div key={rep.id} className="flex items-start gap-2">
-                                      <Avatar
-                                        user={makeAvatarUser(
-                                          rep.authorId,
-                                          rep.authorName,
-                                          rep.authorInitials,
-                                          rep.authorAvatarUrl,
-                                          currentUser
-                                        )}
-                                        size="xs"
-                                      />
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-baseline justify-between gap-2">
-                                          <p className="text-[17px] font-bold text-white truncate">
-                                            {rep.authorName}
-                                          </p>
-                                          <span className="text-[14px] text-white whitespace-nowrap shrink-0">
-                                            {formatFacebookTime(rep.createdAtMs, undefined, nowMs)}
-                                          </span>
-                                        </div>
-                                        <p className="text-[16px] text-white break-words">
-                                          {rep.replyToName && (
-                                            <span className="font-bold text-violet-200 mr-1">
-                                              @{rep.replyToName}
-                                            </span>
-                                          )}
-                                          {rep.text}
-                                        </p>
-                                        {canDeleteRep && (
-                                          <button
-                                            type="button"
-                                            onClick={() => void handleDeleteComment(rep)}
-                                            className="text-[14px] font-bold text-rose-300 pt-0.5"
-                                          >
-                                            Hapus
-                                          </button>
-                                        )}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
                           </div>
                         );
                       })
@@ -1540,99 +1804,139 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
               </div>
             )}
 
-            {/* OWNER-ONLY VIEWERS LIST DRAWER */}
-            {viewersDrawerOpen && isOwnerOfActive && (
-              <div className="absolute inset-0 z-30 bg-black/65 flex items-end">
-                <div className="jivlay-sheet-solid w-full max-h-[70vh] rounded-t-2xl border-t border-violet-300/40 flex flex-col">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
-                    <div className="flex items-center gap-2">
-                      <Eye className="w-5 h-5 text-white" />
-                      <h3 className="text-[20px] font-bold text-white">
-                        Dilihat oleh ({mergedOwnerViewers.length})
-                      </h3>
-                    </div>
+            {/* LONG-PRESS ACTION SHEET FOR RESPONS: EDIT / HAPUS / SALIN */}
+            {responsActionTarget && (
+              <div
+                className="absolute inset-0 z-40 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4"
+                onClick={() => setResponsActionTarget(null)}
+              >
+                <div
+                  className="jivlay-sheet-solid w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl border border-violet-300/45 overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="px-4 py-3 border-b border-white/15">
+                    <p className="jivlay-kabarku-viewer-text text-[18px] font-bold truncate">
+                      {responsActionTarget.authorName}
+                    </p>
+                    <p className="jivlay-kabarku-viewer-text text-[17px] break-words line-clamp-2 mt-0.5">
+                      {responsActionTarget.text}
+                    </p>
+                  </div>
+
+                  <div className="p-2 space-y-1">
+                    {responsActionTarget.authorId === myId && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditRespons(responsActionTarget)}
+                        className="w-full min-h-[50px] px-4 rounded-xl flex items-center gap-3 text-white hover:bg-white/10 active:bg-white/15 transition-colors"
+                      >
+                        <Pencil className="w-5 h-5 text-white shrink-0" />
+                        <span className="jivlay-kabarku-viewer-text text-[19px] font-bold">
+                          Edit
+                        </span>
+                      </button>
+                    )}
+
+                    {(responsActionTarget.authorId === myId || isOwnerOfActive) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = responsActionTarget;
+                          setResponsActionTarget(null);
+                          void handleDeleteComment(target);
+                        }}
+                        className="w-full min-h-[50px] px-4 rounded-xl flex items-center gap-3 text-white hover:bg-white/10 active:bg-white/15 transition-colors"
+                      >
+                        <Trash2 className="w-5 h-5 text-rose-400 shrink-0" />
+                        <span className="jivlay-kabarku-viewer-text text-[19px] font-bold">
+                          Hapus
+                        </span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => setViewersDrawerOpen(false)}
-                      aria-label="Tutup daftar penonton"
-                      className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white"
+                      onClick={() => void handleCopyRespons(responsActionTarget)}
+                      className="w-full min-h-[50px] px-4 rounded-xl flex items-center gap-3 text-white hover:bg-white/10 active:bg-white/15 transition-colors"
                     >
-                      <X className="w-5 h-5" />
+                      <Copy className="w-5 h-5 text-white shrink-0" />
+                      <span className="jivlay-kabarku-viewer-text text-[19px] font-bold">
+                        Salin
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setResponsActionTarget(null)}
+                      className="w-full min-h-[48px] px-4 rounded-xl flex items-center justify-center border-t border-white/15 mt-1 text-white hover:bg-white/10"
+                    >
+                      <span className="jivlay-kabarku-viewer-text text-[18px] font-bold">
+                        Batal
+                      </span>
                     </button>
                   </div>
-
-                  <p className="px-4 py-2 text-[15px] text-white border-b border-white/10">
-                    Hanya Anda yang bisa melihat daftar ini. Hilang otomatis setelah 24 jam.
-                  </p>
-
-                  <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                    {mergedOwnerViewers.length === 0 ? (
-                      <p className="text-center text-[17px] text-white py-6">
-                        Belum ada yang melihat Kabarku ini.
-                      </p>
-                    ) : (
-                      mergedOwnerViewers.map((viewer) => (
-                        <div
-                          key={viewer.viewerId}
-                          className="flex items-start gap-3 py-2 border-b border-white/10 last:border-b-0"
-                        >
-                          <Avatar
-                            user={makeAvatarUser(
-                              viewer.viewerId,
-                              viewer.viewerName,
-                              viewer.viewerInitials,
-                              viewer.viewerAvatarUrl,
-                              currentUser
-                            )}
-                            size="sm"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-[19px] font-bold text-white truncate">
-                                {viewer.viewerName}
-                              </p>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                {viewer.hasLiked && (
-                                  <span
-                                    title="Menyukai Kabarku"
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/60 text-[13px] font-bold text-white"
-                                  >
-                                    <Heart className="w-3.5 h-3.5 text-rose-300 fill-rose-300" />
-                                    Suka
-                                  </span>
-                                )}
-                                {viewer.comments && viewer.comments.length > 0 && (
-                                  <span
-                                    title="Berkomentar di Kabarku"
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-500/35 border border-violet-300/60 text-[13px] font-bold text-white"
-                                  >
-                                    <MessageCircle className="w-3.5 h-3.5 text-violet-200" />
-                                    Komentar
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <p className="text-[15px] text-white">
-                              {formatFacebookTime(viewer.viewedAtMs, undefined, nowMs)}
-                            </p>
-                            {viewer.comments && viewer.comments.length > 0 && (
-                              <div className="mt-1 space-y-1">
-                                {viewer.comments.map((cmt, idx) => (
-                                  <p
-                                    key={idx}
-                                    className="text-[16px] text-white pl-2.5 border-l-2 border-violet-300/70 break-words"
-                                  >
-                                    {cmt}
-                                  </p>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
                 </div>
+              </div>
+            )}
+
+            {/* EDIT RESPONS MODAL */}
+            {editingRespons && (
+              <div
+                className="absolute inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+                onClick={() => {
+                  setEditingRespons(null);
+                  setEditResponsText('');
+                }}
+              >
+                <form
+                  onSubmit={handleSaveEditRespons}
+                  onClick={(e) => e.stopPropagation()}
+                  className="jivlay-sheet-solid w-full max-w-sm rounded-2xl border border-violet-300/50 p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="jivlay-kabarku-viewer-text text-[20px] font-bold">
+                      Edit Respons
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRespons(null);
+                        setEditResponsText('');
+                      }}
+                      aria-label="Batal edit"
+                      className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white"
+                    >
+                      <X className="w-5 h-5 text-white" />
+                    </button>
+                  </div>
+                  <textarea
+                    ref={editResponsInputRef}
+                    value={editResponsText}
+                    onChange={(e) => setEditResponsText(e.target.value)}
+                    maxLength={600}
+                    rows={3}
+                    placeholder="Tulis Respons..."
+                    className="jivlay-kabarku-respons-input w-full rounded-2xl px-4 py-3 focus:outline-none resize-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRespons(null);
+                        setEditResponsText('');
+                      }}
+                      className="flex-1 min-h-[46px] rounded-xl bg-white/10 border border-white/25 text-white text-[18px] font-bold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 min-h-[46px] rounded-xl bg-violet-600 text-white text-[18px] font-bold"
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </form>
               </div>
             )}
           </div>,

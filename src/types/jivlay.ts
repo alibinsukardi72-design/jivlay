@@ -180,6 +180,7 @@ export interface KabarkuComment {
   parentId?: string;
   replyToName?: string;
   text: string;
+  isEdited?: boolean;
   createdAtMs: number;
 }
 

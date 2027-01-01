@@ -1606,15 +1606,23 @@ service cloud.firestore {
         allow create: if isValidId(kabarId) && isValidId(commentId) && isSignedIn() &&
           incoming().authorId == request.auth.uid &&
           incoming().keys().hasAll(['authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
-          incoming().keys().hasOnly(['authorId', 'authorName', 'authorInitials', 'authorAvatarUrl', 'parentId', 'replyToName', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['authorId', 'authorName', 'authorInitials', 'authorAvatarUrl', 'parentId', 'replyToName', 'text', 'isEdited', 'createdAt']) &&
           incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
           incoming().authorInitials is string && incoming().authorInitials.size() >= 1 && incoming().authorInitials.size() <= 4 &&
           (!('authorAvatarUrl' in incoming()) || isValidAvatarUrl(incoming().authorAvatarUrl)) &&
           (!('parentId' in incoming()) || incoming().parentId == '' || isValidId(incoming().parentId)) &&
           (!('replyToName' in incoming()) || (incoming().replyToName is string && incoming().replyToName.size() <= 80)) &&
+          (!('isEdited' in incoming()) || incoming().isEdited is bool) &&
           incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 600 &&
           incoming().createdAt == request.time &&
           exists(/databases/$(database)/documents/kabarku/$(kabarId));
+        allow update: if isValidId(kabarId) && isValidId(commentId) && isSignedIn() &&
+          existing().authorId == request.auth.uid &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'isEdited']) &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 600 &&
+          (!('isEdited' in incoming()) || incoming().isEdited is bool);
         allow delete: if isValidId(kabarId) && isValidId(commentId) && (
           hasRole(['super_admin', 'security_admin', 'moderator']) ||
           (isSignedIn() && existing().authorId == request.auth.uid) ||

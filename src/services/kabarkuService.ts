@@ -305,6 +305,7 @@ export function subscribeKabarkuComments(
           replyToName:
             typeof d.replyToName === 'string' && d.replyToName ? d.replyToName : undefined,
           text: typeof d.text === 'string' ? d.text : '',
+          isEdited: Boolean(d.isEdited),
           createdAtMs: tsToMs(d.createdAt),
         });
       });
@@ -348,6 +349,20 @@ export async function addKabarkuCommentDoc(payload: {
     commentsCount: increment(1),
     updatedAt: serverTimestamp(),
   }).catch(() => undefined);
+}
+
+export async function updateKabarkuCommentDoc(
+  kabarId: string,
+  commentId: string,
+  newText: string
+): Promise<void> {
+  if (!db || !auth?.currentUser) return;
+  const cleanText = newText.trim().slice(0, 600);
+  if (!cleanText) return;
+  await updateDoc(doc(db, 'kabarku', kabarId, 'comments', commentId), {
+    text: cleanText,
+    isEdited: true,
+  });
 }
 
 export async function deleteKabarkuCommentDoc(
