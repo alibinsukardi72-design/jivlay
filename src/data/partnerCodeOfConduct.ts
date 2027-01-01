@@ -10,10 +10,10 @@ export interface PartnerEthicsQuestion {
   answer: number;
 }
 
-export const PARTNER_CODE_OF_CONDUCT_TITLE = 'KODE ETIK PARTNER JIVLAY';
+export const PARTNER_CODE_OF_CONDUCT_TITLE = 'ADAB DAN AKHLAK PARTNER JIVLAY';
 export const PARTNER_CODE_OF_CONDUCT_SUBTITLE = 'JIVLAY Partner Code of Conduct';
 export const PARTNER_ETHICS_CHECKBOX_LABEL =
-  'Saya telah membaca, memahami, dan menyetujui Kode Etik Partner JIVLAY';
+  'Saya telah membaca, memahami, dan menyetujui Adab dan Akhlak Partner JIVLAY';
 
 export const PARTNER_ETHICS_TOTAL_QUESTIONS = 10;
 export const PARTNER_ETHICS_PASS_CORRECT = 8;
@@ -115,7 +115,7 @@ export const PARTNER_CODE_OF_CONDUCT_SECTIONS: CodeOfConductSection[] = [
       },
       {
         number: 21,
-        text: 'Partner yang melanggar Kode Etik ini dikenakan sanksi berupa peringatan, penangguhan akun, hingga pencabutan status Partner.',
+        text: 'Partner yang melanggar Adab dan Akhlak ini dikenakan sanksi berupa peringatan, penangguhan akun, hingga pencabutan status Partner.',
       },
     ],
   },

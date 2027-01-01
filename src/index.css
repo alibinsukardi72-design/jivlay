@@ -720,6 +720,16 @@ html.light .jivlay-sheet {
   box-shadow: 0 0 22px rgba(139, 92, 246, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
 }
 
+/* Solid opaque panel exclusively for the floating Wallpaper picker modal */
+html.dark .jivlay-sheet-solid,
+html.light .jivlay-sheet-solid {
+  background: #120d2b !important;
+  border: 1.5px solid rgba(196, 132, 252, 0.95) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 0 26px rgba(139, 92, 246, 0.72), 0 18px 40px rgba(0, 0, 0, 0.65) !important;
+}
+
 html.dark .jivlay-toast,
 html.light .jivlay-toast {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.55) 0%, rgba(59, 130, 246, 0.55) 100%) !important;
@@ -1124,21 +1134,21 @@ html.light :is(
 }
 
 /* Keep crisp light neon-readable ink inside translucent dark glass modal popups (.jivlay-sheet) */
-html.light .jivlay-sheet :is(h1, h2, h3, h4, .text-white) {
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(h1, h2, h3, h4, .text-white) {
   color: #f8f7ff;
 }
 
-html.light .jivlay-sheet :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-white\/70, .text-white\/75, .text-white\/85, .text-white\/90) {
-  color: #d8d2f4;
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-white\/70, .text-white\/75, .text-white\/85, .text-white\/90) {
+  color: #e4dff9;
 }
 
-html.light .jivlay-sheet :is(.text-violet-300, .text-violet-400) {
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.text-violet-300, .text-violet-400) {
   color: #c4b5fd;
 }
 
 /* Keep solid colorful pills/CTAs crisp bold white inside popups */
-html.light .jivlay-sheet :is(.jivlay-apply-pill, .aurora-cta, .bg-violet-600, .bg-violet-700, .bg-emerald-600, .bg-emerald-700, .bg-rose-600, .bg-rose-700, .bg-red-600, .bg-pink-600, .bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-amber-600),
-html.light .jivlay-sheet :is(.jivlay-apply-pill, .aurora-cta, .bg-violet-600, .bg-violet-700, .bg-emerald-600, .bg-emerald-700, .bg-rose-600, .bg-rose-700, .bg-red-600, .bg-pink-600, .bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-amber-600) :is(.text-white, .text-white\/90, p, span, svg) {
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-apply-pill, .aurora-cta, .bg-violet-600, .bg-violet-700, .bg-emerald-600, .bg-emerald-700, .bg-rose-600, .bg-rose-700, .bg-red-600, .bg-pink-600, .bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-amber-600),
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-apply-pill, .aurora-cta, .bg-violet-600, .bg-violet-700, .bg-emerald-600, .bg-emerald-700, .bg-rose-600, .bg-rose-700, .bg-red-600, .bg-pink-600, .bg-blue-600, .bg-indigo-600, .bg-sky-600, .bg-amber-600) :is(.text-white, .text-white\/90, p, span, svg) {
   color: #ffffff !important;
 }
 

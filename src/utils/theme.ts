@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { getBuiltinWallpaper, getWallpaperConfig } from './wallpaper';
 
-export type ThemeMode = 'system' | 'dark' | 'light';
+export type ThemeMode = 'wallpaper';
 export type ResolvedTheme = 'dark' | 'light';
 
 export const THEME_STORAGE_KEY = 'jivlay_theme_mode';
@@ -11,35 +12,37 @@ const THEME_META_COLOR: Record<ResolvedTheme, string> = {
   light: '#FAF6F9',
 };
 
-export function getStoredThemeMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'system';
-  try {
-    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'dark' || raw === 'light' || raw === 'system') return raw;
-  } catch {
-    // Ignore storage access errors
+export function resolveStoredWallpaperTone(): ResolvedTheme {
+  if (typeof window === 'undefined') return 'dark';
+  const cfg = getWallpaperConfig();
+  const active = cfg.all;
+  if (active.type === 'builtin') {
+    return getBuiltinWallpaper(active.id)?.tone ?? 'dark';
   }
-  return 'system';
+  if (active.type === 'custom') {
+    return active.tone;
+  }
+  return 'dark';
+}
+
+export function getStoredThemeMode(): ThemeMode {
+  return 'wallpaper';
 }
 
 export function getSystemTheme(): ResolvedTheme {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return 'dark';
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return resolveStoredWallpaperTone();
 }
 
-export function resolveTheme(mode: ThemeMode): ResolvedTheme {
-  return mode === 'system' ? getSystemTheme() : mode;
+export function resolveTheme(_mode?: ThemeMode): ResolvedTheme {
+  return resolveStoredWallpaperTone();
 }
 
-export function applyThemeMode(mode: ThemeMode): ResolvedTheme {
-  const resolved = resolveTheme(mode);
+export function applyResolvedTheme(resolved: ResolvedTheme): ResolvedTheme {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.classList.toggle('dark', resolved === 'dark');
     root.classList.toggle('light', resolved === 'light');
-    root.dataset.themeMode = mode;
+    root.dataset.themeMode = 'wallpaper';
     root.style.colorScheme = resolved;
 
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -50,70 +53,40 @@ export function applyThemeMode(mode: ThemeMode): ResolvedTheme {
   return resolved;
 }
 
-export function setThemeMode(mode: ThemeMode): void {
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
-    } catch {
-      // Ignore storage access errors
-    }
-  }
-  const resolved = applyThemeMode(mode);
+export function applyThemeMode(_mode?: ThemeMode): ResolvedTheme {
+  return applyResolvedTheme(resolveStoredWallpaperTone());
+}
+
+export function setThemeFromWallpaper(tone: ResolvedTheme): void {
+  const resolved = applyResolvedTheme(tone);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
-      new CustomEvent(THEME_CHANGE_EVENT, { detail: { mode, resolved } })
+      new CustomEvent(THEME_CHANGE_EVENT, { detail: { mode: 'wallpaper', resolved } })
     );
   }
 }
 
+export function setThemeMode(_mode?: ThemeMode): void {
+  setThemeFromWallpaper(resolveStoredWallpaperTone());
+}
+
 export function initThemeListener(): () => void {
-  const current = getStoredThemeMode();
-  applyThemeMode(current);
+  applyResolvedTheme(resolveStoredWallpaperTone());
 
   if (typeof window === 'undefined') return () => {};
 
-  const mql =
-    typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)')
-      : null;
-
-  const handleSystemChange = () => {
-    const stored = getStoredThemeMode();
-    if (stored === 'system') {
-      const resolved = applyThemeMode('system');
-      window.dispatchEvent(
-        new CustomEvent(THEME_CHANGE_EVENT, { detail: { mode: 'system', resolved } })
-      );
-    }
-  };
-
   const handleStorageChange = (e: StorageEvent) => {
-    if (e.key === THEME_STORAGE_KEY) {
-      const next = getStoredThemeMode();
-      const resolved = applyThemeMode(next);
+    if (e.key === 'jivlay_wallpaper_config_v1') {
+      const resolved = applyResolvedTheme(resolveStoredWallpaperTone());
       window.dispatchEvent(
-        new CustomEvent(THEME_CHANGE_EVENT, { detail: { mode: next, resolved } })
+        new CustomEvent(THEME_CHANGE_EVENT, { detail: { mode: 'wallpaper', resolved } })
       );
     }
   };
 
-  if (mql) {
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', handleSystemChange);
-    } else if (typeof mql.addListener === 'function') {
-      mql.addListener(handleSystemChange);
-    }
-  }
   window.addEventListener('storage', handleStorageChange);
 
   return () => {
-    if (mql) {
-      if (typeof mql.removeEventListener === 'function') {
-        mql.removeEventListener('change', handleSystemChange);
-      } else if (typeof mql.removeListener === 'function') {
-        mql.removeListener(handleSystemChange);
-      }
-    }
     window.removeEventListener('storage', handleStorageChange);
   };
 }
@@ -123,22 +96,18 @@ export function useThemeMode(): {
   resolvedTheme: ResolvedTheme;
   setMode: (mode: ThemeMode) => void;
 } {
-  const [mode, setModeState] = useState<ThemeMode>(() => getStoredThemeMode());
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
-    resolveTheme(getStoredThemeMode())
+    resolveStoredWallpaperTone()
   );
 
   useEffect(() => {
     const sync = () => {
-      const nextMode = getStoredThemeMode();
-      setModeState(nextMode);
-      setResolvedTheme(resolveTheme(nextMode));
+      setResolvedTheme(resolveStoredWallpaperTone());
     };
 
     const handleCustom = (e: Event) => {
       const detail = (e as CustomEvent<{ mode: ThemeMode; resolved: ResolvedTheme }>).detail;
-      if (detail) {
-        setModeState(detail.mode);
+      if (detail?.resolved) {
         setResolvedTheme(detail.resolved);
       } else {
         sync();
@@ -153,10 +122,10 @@ export function useThemeMode(): {
   }, []);
 
   return {
-    mode,
+    mode: 'wallpaper',
     resolvedTheme,
-    setMode: (next: ThemeMode) => {
-      setThemeMode(next);
+    setMode: () => {
+      setThemeFromWallpaper(resolveStoredWallpaperTone());
     },
   };
 }

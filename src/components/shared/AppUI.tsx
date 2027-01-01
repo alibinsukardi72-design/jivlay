@@ -7,7 +7,7 @@ import {
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { ActiveUserMode, AppLanguage, AppScreenId, MainTab, UserProfile } from '../../types/jivlay';
-import { useThemeMode } from '../../utils/theme';
+import { setThemeFromWallpaper } from '../../utils/theme';
 import {
   getBuiltinWallpaper,
   resolveActiveWallpaper,
@@ -28,10 +28,20 @@ export const GlobalAuroraBackground: React.FC<{
   hideWallpaper?: boolean;
 }> = ({ screen = 'home', userMode = 'customer', hideWallpaper = false }) => {
   const config = useWallpaperConfig();
-  const { resolvedTheme } = useThemeMode();
 
   const active = resolveActiveWallpaper(config, screen, userMode);
   const hasActiveWallpaper = !hideWallpaper && active.type !== 'default';
+
+  const autoTheme: 'light' | 'dark' =
+    active.type === 'builtin'
+      ? getBuiltinWallpaper(active.id)?.tone ?? 'dark'
+      : active.type === 'custom'
+        ? active.tone
+        : 'dark';
+
+  useEffect(() => {
+    setThemeFromWallpaper(autoTheme);
+  }, [autoTheme]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -58,13 +68,9 @@ export const GlobalAuroraBackground: React.FC<{
     const def = getBuiltinWallpaper(active.id);
     if (def) {
       const overlayColor =
-        resolvedTheme === 'dark'
-          ? def.tone === 'light'
-            ? 'rgba(11, 16, 38, 0.62)'
-            : 'rgba(11, 16, 38, 0.40)'
-          : def.tone === 'dark'
-            ? 'rgba(250, 246, 249, 0.62)'
-            : 'rgba(250, 246, 249, 0.45)';
+        def.tone === 'light'
+          ? 'rgba(250, 246, 249, 0.42)'
+          : 'rgba(11, 16, 38, 0.36)';
 
       return (
         <div
@@ -90,19 +96,15 @@ export const GlobalAuroraBackground: React.FC<{
 
   if (active.type === 'custom') {
     const overlayColor =
-      resolvedTheme === 'dark'
-        ? active.tone === 'light'
-          ? 'rgba(11, 16, 38, 0.62)'
-          : 'rgba(11, 16, 38, 0.40)'
-        : active.tone === 'dark'
-          ? 'rgba(250, 246, 249, 0.62)'
-          : 'rgba(250, 246, 249, 0.45)';
+      active.tone === 'light'
+        ? 'rgba(250, 246, 249, 0.42)'
+        : 'rgba(11, 16, 38, 0.36)';
 
     return (
       <div
         aria-hidden="true"
         className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
-        style={{ backgroundColor: resolvedTheme === 'dark' ? '#0B1026' : '#FAF6F9' }}
+        style={{ backgroundColor: autoTheme === 'dark' ? '#0B1026' : '#FAF6F9' }}
       >
         <img
           src={active.dataUrl}
@@ -372,7 +374,9 @@ export const ModalSheet: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
-}> = ({ open, title, onClose, children, footer }) => {
+  variant?: 'default' | 'solid';
+  titleClassName?: string;
+}> = ({ open, title, onClose, children, footer, variant = 'default', titleClassName }) => {
   const { requestLeaveWithDirtyCheck, settings } = useApp();
   useHideBottomNav(open);
   if (!open) return null;
@@ -381,6 +385,8 @@ export const ModalSheet: React.FC<{
     requestLeaveWithDirtyCheck(onClose);
   };
 
+  const sheetSurfaceClass = variant === 'solid' ? 'jivlay-sheet-solid' : 'jivlay-sheet';
+
   const sheetNode = (
     <div
       className="fixed inset-0 w-full h-full z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
@@ -388,23 +394,23 @@ export const ModalSheet: React.FC<{
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg jivlay-sheet border-t sm:border border-white/[0.14] overflow-hidden pb-safe">
+      <div className={`w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg ${sheetSurfaceClass} border-t sm:border border-white/[0.14] overflow-hidden pb-safe`}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.12]">
-          <h2 className="font-display text-base font-semibold text-white leading-snug pe-2">
+          <h2 className={titleClassName || 'font-display text-base font-semibold text-white leading-snug pe-2'}>
             {title}
           </h2>
           <button
             type="button"
             onClick={handleClose}
             aria-label={pickText(settings.language, 'Tutup modal', 'Close dialog', 'إغلاق النافذة')}
-            className="min-w-[40px] min-h-[40px] -me-1 flex items-center justify-center rounded-md text-slate-300 hover:bg-white/[0.08] transition-colors shrink-0"
+            className="min-w-[40px] min-h-[40px] -me-1 flex items-center justify-center rounded-md text-white hover:bg-white/[0.08] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="scroll-area flex-1 px-4 py-4">{children}</div>
         {footer && (
-          <div className="px-4 py-3 border-t border-white/[0.12] jivlay-sheet">
+          <div className={`px-4 py-3 border-t border-white/[0.12] ${sheetSurfaceClass}`}>
             {footer}
           </div>
         )}

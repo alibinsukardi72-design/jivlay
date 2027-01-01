@@ -4065,7 +4065,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (!verifEval.ethicsExamPassed) {
           showToast(
-            'Wajib menyetujui Kode Etik Partner JIVLAY dan lulus Ujian Online (minimal 8/10) sebelum mengaktifkan mode Siap Narik.'
+            'Wajib menyetujui Adab dan Akhlak Partner JIVLAY dan lulus Ujian Online (minimal 8/10) sebelum mengaktifkan mode Siap Narik.'
           );
           return false;
         }
@@ -5021,7 +5021,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const message =
             err instanceof Error && err.message
               ? err.message
-              : 'Gagal menyimpan hasil ujian Kode Etik Partner ke Firestore. Silakan coba lagi.';
+              : 'Gagal menyimpan hasil ujian Adab dan Akhlak Partner ke Firestore. Silakan coba lagi.';
           throw new Error(message);
         }
       }
@@ -5029,7 +5029,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDriverProfile(nextDriver);
       if (passed) {
         logActivity(
-          `Menyetujui Kode Etik Partner JIVLAY & lulus Ujian Online (${correct}/${total})`,
+          `Menyetujui Adab dan Akhlak Partner JIVLAY & lulus Ujian Online (${correct}/${total})`,
           'Partner Mobility'
         );
         showToast(

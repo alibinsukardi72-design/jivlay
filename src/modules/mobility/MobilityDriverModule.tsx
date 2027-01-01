@@ -792,10 +792,10 @@ export const MobilityDriverHomeScreen: React.FC = () => {
                   <AlertTriangle className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-cyan-100 leading-snug">
-                      Wajib Kode Etik &amp; Ujian Online Partner
+                      Wajib Adab dan Akhlak &amp; Ujian Online Partner
                     </p>
                     <p className="text-[11px] text-slate-300 leading-snug">
-                      Setujui Kode Etik &amp; lulus ujian minimal 8/10 untuk mengaktifkan Siap Narik
+                      Setujui Adab dan Akhlak &amp; lulus ujian minimal 8/10 untuk mengaktifkan Siap Narik
                     </p>
                   </div>
                 </div>
@@ -3546,7 +3546,7 @@ export const PartnerVerificationFormSection: React.FC = () => {
           </div>
           <div className="px-4 py-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-slate-300">
-              <span>Ujian Kode Etik Partner</span>
+              <span>Ujian Adab dan Akhlak Partner</span>
               <span
                 className={`font-semibold ${
                   liveEval.ethicsExamPassed ? 'text-emerald-300' : 'text-amber-300'
@@ -3568,7 +3568,7 @@ export const PartnerVerificationFormSection: React.FC = () => {
               className="w-full min-h-[42px] px-4 rounded-full jivlay-partner-solid-pill text-xs font-semibold text-cyan-200 flex items-center justify-center gap-1.5 transition-colors"
             >
               <FileCheck2 className="w-4 h-4 shrink-0" />
-              <span>Baca Kode Etik &amp; Ujian</span>
+              <span>Baca Adab dan Akhlak &amp; Ujian</span>
             </button>
           </div>
           {!liveEval.isVerified && liveEval.missingRequiredDocs.length > 0 && (

@@ -98,7 +98,7 @@ export const PartnerCodeOfConductSection: React.FC = () => {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : 'Gagal menyimpan hasil ujian Kode Etik ke Firestore. Silakan coba kirim ulang.';
+          : 'Gagal menyimpan hasil ujian Adab dan Akhlak ke Firestore. Silakan coba kirim ulang.';
       setSaveError(msg);
       showToast(msg);
     } finally {
@@ -180,7 +180,7 @@ export const PartnerCodeOfConductSection: React.FC = () => {
             {PARTNER_CODE_OF_CONDUCT_TITLE}
           </h2>
           <p className="text-xs text-slate-300 leading-snug">
-            Baca seluruh isi Kode Etik, centang persetujuan, lalu lulus Ujian Online (minimal{' '}
+            Baca seluruh isi Adab dan Akhlak, centang persetujuan, lalu lulus Ujian Online (minimal{' '}
             {PARTNER_ETHICS_PASS_CORRECT} dari {PARTNER_ETHICS_TOTAL_QUESTIONS}) sebelum dapat
             mengaktifkan mode Siap Narik.
           </p>
@@ -218,7 +218,7 @@ export const PartnerCodeOfConductSection: React.FC = () => {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.12] py-2.5 text-xs">
             <span className="font-semibold text-white">
-              Ujian Online Kode Etik Partner ({PARTNER_ETHICS_TOTAL_QUESTIONS} Soal)
+              Ujian Online Adab dan Akhlak Partner ({PARTNER_ETHICS_TOTAL_QUESTIONS} Soal)
             </span>
             <span className="font-mono-num text-cyan-300 font-semibold shrink-0">
               Terjawab {answeredCount}/{PARTNER_ETHICS_TOTAL_QUESTIONS}
@@ -316,7 +316,7 @@ export const PartnerCodeOfConductSection: React.FC = () => {
               onClick={() => setExamStarted(false)}
               className="min-h-[44px] px-4 rounded-md border border-white/[0.18] text-xs font-semibold text-white"
             >
-              Baca Kembali Kode Etik
+              Baca Kembali Adab dan Akhlak
             </button>
             <button
               type="button"

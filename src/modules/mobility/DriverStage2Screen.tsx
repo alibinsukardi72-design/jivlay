@@ -195,7 +195,7 @@ export const DriverStage2Screen: React.FC<{
   );
   const [kespPhotoUrl, setKespPhotoUrl] = useState(() => driverProfile.kespPhotoUrl || '');
 
-  // Online Training & Kode Etik Partner (minimal 8/10 = nilai >= 80)
+  // Online Training & Adab dan Akhlak Partner (minimal 8/10 = nilai >= 80)
   const [modulesRead, setModulesRead] = useState<boolean[]>(() =>
     driverProfile.trainingScore && driverProfile.trainingScore >= PARTNER_ETHICS_PASS_SCORE
       ? TRAINING_MODULES.map(() => true)
@@ -260,7 +260,7 @@ export const DriverStage2Screen: React.FC<{
     setQuizSubmitted(true);
     if (correct >= PARTNER_ETHICS_PASS_CORRECT) {
       showToast(
-        `Lulus Ujian Kode Etik Partner! Nilai Anda: ${correct}/${PARTNER_ETHICS_TOTAL_QUESTIONS} (${score})`
+        `Lulus Ujian Adab dan Akhlak Partner! Nilai Anda: ${correct}/${PARTNER_ETHICS_TOTAL_QUESTIONS} (${score})`
       );
     } else {
       showToast(
@@ -668,7 +668,7 @@ export const DriverStage2Screen: React.FC<{
 
             <div className="space-y-4 pt-2">
               <p className="text-xs font-bold text-white">
-                Kuis Evaluasi Kode Etik Partner ({PARTNER_ETHICS_TOTAL_QUESTIONS} Soal · Minimal{' '}
+                Kuis Evaluasi Adab dan Akhlak Partner ({PARTNER_ETHICS_TOTAL_QUESTIONS} Soal · Minimal{' '}
                 {PARTNER_ETHICS_PASS_CORRECT}/{PARTNER_ETHICS_TOTAL_QUESTIONS})
               </p>
               <div className="divide-y divide-white/[0.10]">

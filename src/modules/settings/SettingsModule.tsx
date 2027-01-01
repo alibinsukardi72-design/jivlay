@@ -25,7 +25,6 @@ import {
   Laptop,
   Lock,
   LogOut,
-  Moon,
   Navigation,
   PlaySquare,
   Power,
@@ -35,8 +34,6 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Sun,
-  SunMoon,
   Trash2,
   Truck,
   UserCheck,
@@ -75,8 +72,7 @@ import {
   playJivlayOrderOnce,
   stopIncomingOrderAlertLoop,
 } from '../../utils/jivlaySound';
-import { ThemeMode, useThemeMode } from '../../utils/theme';
-import { getBuiltinWallpaper, useWallpaperConfig } from '../../utils/wallpaper';
+import { useWallpaperConfig } from '../../utils/wallpaper';
 import { WallpaperPickerModal } from './WallpaperPickerModal';
 
 export const SettingsScreen: React.FC = () => {
@@ -95,17 +91,8 @@ export const SettingsScreen: React.FC = () => {
   const lang = settings.language;
   const [searchQuery, setSearchQuery] = useState('');
   const [langPickerOpen, setLangPickerOpen] = useState(false);
-  const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [wallpaperPickerOpen, setWallpaperPickerOpen] = useState(false);
-  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const wallpaperConfig = useWallpaperConfig();
-
-  const currentThemeLabel =
-    themeMode === 'light'
-      ? pickText(lang, 'Mode Terang', 'Light Mode', 'الوضع الفاتح')
-      : themeMode === 'dark'
-        ? pickText(lang, 'Mode Gelap', 'Dark Mode', 'الوضع الداكن')
-        : pickText(lang, 'Ikuti HP', 'Follow Device', 'اتبع الجهاز');
 
   const currentWallpaperLabel = (() => {
     const target = wallpaperConfig.dashboard ?? wallpaperConfig.all;
@@ -113,10 +100,9 @@ export const SettingsScreen: React.FC = () => {
       return pickText(lang, 'Foto Galeri', 'Gallery Photo', 'صورة من المعرض');
     }
     if (target.type === 'builtin') {
-      const def = getBuiltinWallpaper(target.id);
-      if (def) return def.label;
+      return pickText(lang, 'Wallpaper Aktif', 'Active Wallpaper', 'خلفية نشطة');
     }
-    return pickText(lang, 'Aurora Bawaan', 'Default Aurora', 'أورورا افتراضية');
+    return pickText(lang, 'Wallpaper Bawaan', 'Default Wallpaper', 'خلفية افتراضية');
   })();
 
   const groups: {
@@ -352,25 +338,6 @@ export const SettingsScreen: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setThemePickerOpen(true)}
-            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <SunMoon className="w-4 h-4 text-violet-300 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white leading-snug">
-                  {pickText(lang, 'Tampilan', 'Appearance', 'المظهر')}
-                </p>
-                <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
-                  {currentThemeLabel}
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
-          </button>
-
-          <button
-            type="button"
             onClick={() => setWallpaperPickerOpen(true)}
             className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-white/[0.03] text-left transition-colors"
           >
@@ -471,87 +438,6 @@ export const SettingsScreen: React.FC = () => {
                   <p className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-white/90' : 'text-slate-300'}`}>
                     {item.sub}
                   </p>
-                </div>
-                {active && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      </ModalSheet>
-
-      <ModalSheet
-        open={themePickerOpen}
-        title={pickText(lang, 'Pilih Tampilan', 'Choose Appearance', 'اختر المظهر')}
-        onClose={() => setThemePickerOpen(false)}
-      >
-        <div className="space-y-2">
-          {(
-            [
-              {
-                id: 'light' as ThemeMode,
-                label: pickText(lang, 'Mode Terang', 'Light Mode', 'الوضع الفاتح'),
-                sub: pickText(
-                  lang,
-                  'Aurora putih mutiara dengan sentuhan pink lembut',
-                  'Pearl-white aurora with soft pink tint',
-                  'أورورا بيضاء لؤلؤية بلمسة وردية ناعمة'
-                ),
-                toast: pickText(lang, 'Tampilan diubah ke Mode Terang', 'Switched to Light Mode'),
-                icon: Sun,
-              },
-              {
-                id: 'dark' as ThemeMode,
-                label: pickText(lang, 'Mode Gelap', 'Dark Mode', 'الوضع الداكن'),
-                sub: pickText(
-                  lang,
-                  'Aurora ungu tua ke biru tua yang tenang',
-                  'Deep purple to blue aurora wash',
-                  'أورورا بنفسجية داكنة وزرقاء هادئة'
-                ),
-                toast: pickText(lang, 'Tampilan diubah ke Mode Gelap', 'Switched to Dark Mode'),
-                icon: Moon,
-              },
-              {
-                id: 'system' as ThemeMode,
-                label: pickText(lang, 'Ikuti HP', 'Follow Device', 'اتبع الجهاز'),
-                sub: pickText(
-                  lang,
-                  'Otomatis menyesuaikan mode terang atau gelap HP',
-                  'Automatically follows your device appearance',
-                  'يتبع وضع جهازك تلقائيًا'
-                ),
-                toast: pickText(lang, 'Tampilan mengikuti mode HP', 'Appearance set to follow device'),
-                icon: Smartphone,
-              },
-            ]
-          ).map((item) => {
-            const active = themeMode === item.id;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setThemeMode(item.id);
-                  showToast(item.toast);
-                  setThemePickerOpen(false);
-                }}
-                className={`w-full min-h-[60px] px-5 py-3 rounded-full flex items-center justify-between gap-3 text-left transition-transform active:scale-[0.98] ${
-                  active
-                    ? 'jivlay-apply-pill jivlay-keep-light-text'
-                    : 'jivlay-pill'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-violet-300'}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-bold leading-snug ${active ? 'text-white' : 'text-white'}`}>
-                      {item.label}
-                    </p>
-                    <p className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-white/90' : 'text-slate-300'}`}>
-                      {item.sub}
-                    </p>
-                  </div>
                 </div>
                 {active && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
               </button>
