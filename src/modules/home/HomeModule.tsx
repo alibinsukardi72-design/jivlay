@@ -48,6 +48,7 @@ import {
   PostTextFontId,
 } from '../../utils/postTextStyles';
 import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
+import { KabarkuSection } from './KabarkuSection';
 
 interface TextPostStyleControlsProps {
   textBg: PostTextBgId;
@@ -418,8 +419,16 @@ export const HomeScreen: React.FC = () => {
         <div className="w-full max-w-full px-0 pt-0.5 pb-0">
           {/* Primary Social Feed Column (full width edge-to-edge) */}
           <div className="w-full min-w-0 max-w-full">
+            {/* Kabarku 24-hour status row — directly above "Apa kabarmu hari ini?", no heading */}
+            <KabarkuSection
+              currentUser={currentUser}
+              firebaseUid={firebaseUid}
+              users={users}
+              showToast={showToast}
+            />
+
             {/* Post Composer Trigger (edge-to-edge, transparent wrapper, neon glass pill) */}
-            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="w-full px-3 sm:px-4 pt-2.5 pb-3">
+            <section aria-label={pickText(lang, 'Buat Postingan', 'Create Post', 'إنشاء منشور')} className="w-full px-3 sm:px-4 pt-2 pb-3">
               <div className="flex items-center gap-3">
                 <Avatar user={currentUser} size="sm" />
                 <button

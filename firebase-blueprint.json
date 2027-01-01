@@ -192,6 +192,70 @@
       },
       "required": ["uid", "updatedAt"]
     },
+    "Kabarku": {
+      "title": "Kabarku",
+      "description": "Ephemeral 24-hour status update stored in kabarku collection, completely separate from permanent postingan.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "authorAvatarUrl": { "type": "string", "maxLength": 250000 },
+        "type": { "type": "string", "enum": ["text", "photo", "video"] },
+        "text": { "type": "string", "maxLength": 1000 },
+        "mediaUrl": { "type": "string", "maxLength": 700000 },
+        "textBg": { "type": "string", "maxLength": 64 },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "viewsCount": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorInitials", "type", "text", "likesCount", "commentsCount", "viewsCount", "expiresAtMs", "createdAt", "updatedAt"]
+    },
+    "KabarkuView": {
+      "title": "KabarkuView",
+      "description": "Viewer receipt under kabarku/{kabarId}/views/{viewerId} (list readable strictly by kabar owner).",
+      "type": "object",
+      "properties": {
+        "viewerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "viewerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "viewerInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "viewerAvatarUrl": { "type": "string", "maxLength": 250000 },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["viewerId", "viewerName", "viewerInitials", "viewedAt"]
+    },
+    "KabarkuLike": {
+      "title": "KabarkuLike",
+      "description": "Like receipt under kabarku/{kabarId}/likes/{userId} (list readable strictly by kabar owner).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "userAvatarUrl": { "type": "string", "maxLength": 250000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userInitials", "createdAt"]
+    },
+    "KabarkuComment": {
+      "title": "KabarkuComment",
+      "description": "Comment or reply under kabarku/{kabarId}/comments/{commentId}.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "authorAvatarUrl": { "type": "string", "maxLength": 250000 },
+        "parentId": { "type": "string", "maxLength": 128 },
+        "replyToName": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorInitials", "text", "createdAt"]
+    },
     "AdminFinancialRecord": {
       "title": "AdminFinancialRecord",
       "description": "Protected GFly Admin Finance & Smart Wallet ledger document (restricted strictly to authorized admins).",
@@ -335,6 +399,10 @@
     "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: App configuration." },
     "/system_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "GFly Admin ONLY: System configuration." },
     "/competition_periods/{periodKey}": { "schema": { "$ref": "#/entities/AdminFinancialRecord" }, "description": "App JIVLAY: Immutable locked monthly competition winner snapshots." },
-    "/competition_seen/{userId}": { "schema": { "$ref": "#/entities/UserSettings" }, "description": "App JIVLAY: Per-user seen state for winner heartbeat pulse." }
+    "/competition_seen/{userId}": { "schema": { "$ref": "#/entities/UserSettings" }, "description": "App JIVLAY: Per-user seen state for winner heartbeat pulse." },
+    "/kabarku/{kabarId}": { "schema": { "$ref": "#/entities/Kabarku" }, "description": "App JIVLAY: Ephemeral 24-hour Kabarku status items (separated from permanent postingan)." },
+    "/kabarku/{kabarId}/views/{viewerId}": { "schema": { "$ref": "#/entities/KabarkuView" }, "description": "App JIVLAY: Owner-only listable viewer receipts for a Kabarku status (removed after 24h)." },
+    "/kabarku/{kabarId}/likes/{userId}": { "schema": { "$ref": "#/entities/KabarkuLike" }, "description": "App JIVLAY: Likes on a Kabarku status (owner-only listable, removed after 24h)." },
+    "/kabarku/{kabarId}/comments/{commentId}": { "schema": { "$ref": "#/entities/KabarkuComment" }, "description": "App JIVLAY: Comments and replies on a Kabarku status (removed after 24h)." }
   }
 }

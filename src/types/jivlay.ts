@@ -169,6 +169,51 @@ export interface ShortVideo {
   createdAtMs?: number;
 }
 
+export type KabarkuType = 'text' | 'photo' | 'video';
+
+export interface KabarkuComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  parentId?: string;
+  replyToName?: string;
+  text: string;
+  createdAtMs: number;
+}
+
+export interface KabarkuViewer {
+  viewerId: string;
+  viewerName: string;
+  viewerInitials: string;
+  viewerAvatarUrl?: string;
+  viewedAtMs: number;
+  hasLiked?: boolean;
+  comments?: string[];
+}
+
+export interface KabarkuItem {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  type: KabarkuType;
+  text: string;
+  mediaUrl?: string;
+  textBg?: string;
+  likesCount: number;
+  commentsCount: number;
+  viewsCount: number;
+  createdAtMs: number;
+  expiresAtMs: number;
+  isLiked?: boolean;
+  isViewed?: boolean;
+  comments?: KabarkuComment[];
+  viewers?: KabarkuViewer[];
+}
+
 export type DirectMobilityType = 'ojek' | 'mobil' | LogisticsServiceId | 'makanan' | 'kurir' | 'pengiriman';
 
 export interface RideBooking {

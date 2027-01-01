@@ -3006,3 +3006,90 @@ html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-post-author, .jiv
     0 2px 6px rgba(0, 0, 0, 0.94),
     0 1px 2px rgba(0, 0, 0, 0.98) !important;
 }
+
+/* ============================================================================
+   KABARKU 24-HOUR STATUS ROW
+   - Unviewed: static glowing light-purple ring (NO pulsing animation)
+   - Viewed: glowing ring disappears completely
+   - Label: 16px solid pure #FFFFFF (dark) / #000000 (light), single line
+   ============================================================================ */
+.jivlay-kabarku-add-circle,
+html.dark .jivlay-kabarku-add-circle {
+  background: rgba(16, 10, 42, 0.56) !important;
+  border: 2px dashed rgba(216, 180, 254, 0.92) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.light .jivlay-kabarku-add-circle {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 2px dashed rgba(109, 40, 217, 0.85) !important;
+  color: #000000 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+}
+
+.jivlay-kabarku-ring-unviewed {
+  border: 2.5px solid #d8b4fe !important;
+  background: transparent !important;
+  box-shadow:
+    0 0 11px rgba(192, 132, 252, 0.95),
+    0 0 4px rgba(233, 213, 255, 0.98) !important;
+  animation: none !important;
+}
+
+.jivlay-kabarku-ring-viewed,
+html.dark .jivlay-kabarku-ring-viewed {
+  border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+html.light .jivlay-kabarku-ring-viewed {
+  border: 1.5px solid rgba(26, 16, 51, 0.32) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.jivlay-kabarku-ring-own,
+html.dark .jivlay-kabarku-ring-own {
+  border: 2px solid rgba(255, 255, 255, 0.78) !important;
+  background: transparent !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  animation: none !important;
+}
+
+html.light .jivlay-kabarku-ring-own {
+  border: 2px solid rgba(26, 16, 51, 0.65) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.jivlay-kabarku-label,
+html.dark .jivlay-kabarku-label {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.94),
+    0 1px 2px rgba(0, 0, 0, 0.98) !important;
+}
+
+html.light .jivlay-kabarku-label {
+  color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(255, 255, 255, 0.85) !important;
+}
+

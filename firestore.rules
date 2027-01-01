@@ -1495,5 +1495,132 @@ service cloud.firestore {
         (incoming().induk_id == null || incoming().induk_id is number);
       allow delete: if hasRole(['super_admin', 'security_admin']);
     }
+
+    // Ephemeral 24-hour Kabarku (strictly separated from permanent postingan)
+    function isValidKabarku(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorInitials', 'type', 'text',
+          'likesCount', 'commentsCount', 'viewsCount', 'expiresAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
+          'type', 'text', 'mediaUrl', 'textBg',
+          'likesCount', 'commentsCount', 'viewsCount', 'expiresAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4 &&
+        (!('authorAvatarUrl' in data) || isValidAvatarUrl(data.authorAvatarUrl)) &&
+        data.type in ['text', 'photo', 'video'] &&
+        data.text is string && data.text.size() <= 1000 &&
+        (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 700000)) &&
+        (!('textBg' in data) || (data.textBg is string && data.textBg.size() <= 64)) &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        data.viewsCount is int && data.viewsCount >= 0 &&
+        data.expiresAtMs is number && data.expiresAtMs > 0 &&
+        data.updatedAt == request.time;
+    }
+
+    function isKabarkuOwner(kabarId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/kabarku/$(kabarId)) &&
+        get(/databases/$(database)/documents/kabarku/$(kabarId)).data.authorId == request.auth.uid;
+    }
+
+    match /kabarku/{kabarId} {
+      allow get: if isValidId(kabarId) && (isSignedIn() || isActiveAdmin());
+      allow list: if isSignedIn() || isActiveAdmin();
+      allow create: if isValidId(kabarId) && isSignedIn() &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().viewsCount == 0 &&
+        isValidKabarku(incoming());
+      allow update: if isValidId(kabarId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (
+          isSignedIn() && isValidKabarku(incoming()) &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().expiresAtMs == existing().expiresAtMs && (
+            (existing().authorId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt'])) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+              (incoming().likesCount == existing().likesCount + 1 || incoming().likesCount == existing().likesCount - 1)) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+              (incoming().commentsCount == existing().commentsCount + 1 || incoming().commentsCount == existing().commentsCount - 1)) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'updatedAt']) &&
+              incoming().viewsCount == existing().viewsCount + 1)
+          )
+        )
+      );
+      allow delete: if isValidId(kabarId) && (
+        hasRole(['super_admin', 'security_admin', 'moderator']) ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+
+      // Viewer receipts: strictly owner-only for listing who viewed the kabar
+      match /views/{viewerId} {
+        allow get: if isValidId(kabarId) && isValidId(viewerId) && isSignedIn() &&
+          (viewerId == request.auth.uid || isKabarkuOwner(kabarId));
+        allow list: if isKabarkuOwner(kabarId);
+        allow create, update: if isValidId(kabarId) && isValidId(viewerId) && isSignedIn() &&
+          viewerId == request.auth.uid &&
+          incoming().viewerId == request.auth.uid &&
+          incoming().keys().hasAll(['viewerId', 'viewerName', 'viewerInitials', 'viewedAt']) &&
+          incoming().keys().hasOnly(['viewerId', 'viewerName', 'viewerInitials', 'viewerAvatarUrl', 'viewedAt']) &&
+          incoming().viewerName is string && incoming().viewerName.size() >= 1 && incoming().viewerName.size() <= 80 &&
+          incoming().viewerInitials is string && incoming().viewerInitials.size() >= 1 && incoming().viewerInitials.size() <= 4 &&
+          (!('viewerAvatarUrl' in incoming()) || isValidAvatarUrl(incoming().viewerAvatarUrl)) &&
+          incoming().viewedAt == request.time &&
+          exists(/databases/$(database)/documents/kabarku/$(kabarId));
+        allow delete: if isValidId(kabarId) && isValidId(viewerId) &&
+          (isKabarkuOwner(kabarId) || hasRole(['super_admin', 'security_admin', 'moderator']));
+      }
+
+      // Likes: list strictly owner-only (for owner viewer drawer), individuals manage own like
+      match /likes/{userId} {
+        allow get: if isValidId(kabarId) && isValidId(userId) && isSignedIn() &&
+          (userId == request.auth.uid || isKabarkuOwner(kabarId));
+        allow list: if isKabarkuOwner(kabarId);
+        allow create: if isValidId(kabarId) && isValidId(userId) && isSignedIn() &&
+          userId == request.auth.uid &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'userName', 'userInitials', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'userName', 'userInitials', 'userAvatarUrl', 'createdAt']) &&
+          incoming().userName is string && incoming().userName.size() >= 1 && incoming().userName.size() <= 80 &&
+          incoming().userInitials is string && incoming().userInitials.size() >= 1 && incoming().userInitials.size() <= 4 &&
+          (!('userAvatarUrl' in incoming()) || isValidAvatarUrl(incoming().userAvatarUrl)) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/kabarku/$(kabarId));
+        allow delete: if isValidId(kabarId) && isValidId(userId) && isSignedIn() &&
+          (userId == request.auth.uid || isKabarkuOwner(kabarId) || hasRole(['super_admin', 'security_admin', 'moderator']));
+      }
+
+      // Comments & Replies inside Kabarku
+      match /comments/{commentId} {
+        allow get: if isValidId(kabarId) && isValidId(commentId) && (isSignedIn() || isActiveAdmin());
+        allow list: if isSignedIn() || isActiveAdmin();
+        allow create: if isValidId(kabarId) && isValidId(commentId) && isSignedIn() &&
+          incoming().authorId == request.auth.uid &&
+          incoming().keys().hasAll(['authorId', 'authorName', 'authorInitials', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['authorId', 'authorName', 'authorInitials', 'authorAvatarUrl', 'parentId', 'replyToName', 'text', 'createdAt']) &&
+          incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+          incoming().authorInitials is string && incoming().authorInitials.size() >= 1 && incoming().authorInitials.size() <= 4 &&
+          (!('authorAvatarUrl' in incoming()) || isValidAvatarUrl(incoming().authorAvatarUrl)) &&
+          (!('parentId' in incoming()) || incoming().parentId == '' || isValidId(incoming().parentId)) &&
+          (!('replyToName' in incoming()) || (incoming().replyToName is string && incoming().replyToName.size() <= 80)) &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 600 &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/kabarku/$(kabarId));
+        allow delete: if isValidId(kabarId) && isValidId(commentId) && (
+          hasRole(['super_admin', 'security_admin', 'moderator']) ||
+          (isSignedIn() && existing().authorId == request.auth.uid) ||
+          isKabarkuOwner(kabarId)
+        );
+      }
+    }
   }
 }
