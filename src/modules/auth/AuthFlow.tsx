@@ -945,10 +945,10 @@ export const AuthScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleBackStep}
-            aria-label="Kembali"
-            className="w-10 h-10 -ml-2 flex items-center justify-center text-white hover:bg-white/[0.08] shrink-0"
+            aria-label="Kembali ke halaman sebelumnya"
+            className="jivlay-back-btn shrink-0"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5 shrink-0" />
           </button>
           <JivlayLogo size="sm" />
         </div>

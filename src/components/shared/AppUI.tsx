@@ -321,17 +321,17 @@ export const TopBar: React.FC<{
   if (variant === 'floating-pill') {
     return (
       <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full border-0">
-        <div className="flex items-center gap-1.5 min-h-[48px] px-0 py-1 w-full max-w-full min-w-0">
+        <div className="flex items-center gap-2 min-h-[56px] px-2 py-1.5 w-full max-w-full min-w-0">
           <button
             type="button"
             onClick={onBack ?? goBack}
             aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="w-9 h-9 min-h-[36px] ml-1 jivlay-neon-circle-btn flex items-center justify-center text-white shrink-0"
+            className="jivlay-back-btn shrink-0"
           >
-            <ArrowLeft className={`w-4.5 h-4.5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
-          <div className="flex-1 min-w-0 min-h-[40px] px-4 mr-1 jivlay-privacy-pill flex items-center">
-            <h1 className="font-display text-[15px] font-bold text-white leading-none whitespace-nowrap truncate">
+          <div className="flex-1 min-w-0 min-h-[40px] px-4 jivlay-privacy-pill flex items-center">
+            <h1 className="font-display text-[20px] font-bold text-white leading-tight break-words">
               {title}
             </h1>
           </div>
@@ -347,22 +347,22 @@ export const TopBar: React.FC<{
 
   return (
     <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] pl-safe pr-safe w-full jivlay-topbar border-0">
-      <div className="flex items-center justify-between gap-2 min-h-[56px] px-2 sm:px-4 py-2 w-full max-w-full min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+      <div className="flex items-center justify-between gap-2 min-h-[58px] px-2 sm:px-4 py-1.5 w-full max-w-full min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
             onClick={onBack ?? goBack}
             aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="w-9 h-9 min-h-[36px] jivlay-neon-circle-btn flex items-center justify-center text-white shrink-0"
+            className="jivlay-back-btn shrink-0"
           >
-            <ArrowLeft className={`w-4.5 h-4.5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-[20px] font-bold text-white leading-snug break-words">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-[15px] font-medium text-slate-400 leading-snug break-words">{subtitle}</p>
+              <p className="text-[18px] font-medium text-slate-400 leading-snug break-words">{subtitle}</p>
             )}
           </div>
         </div>

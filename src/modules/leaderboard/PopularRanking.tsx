@@ -466,16 +466,16 @@ export const LeaderboardScreen: React.FC = () => {
       {/* Plain Flat Top Header */}
       <header className="shrink-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
         <div className="w-full min-h-[52px] px-2 sm:px-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={handleBack}
-              aria-label="Kembali ke beranda"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md shrink-0 cursor-pointer"
+              aria-label="Kembali ke halaman sebelumnya"
+              className="jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
-            <h1 className="font-display text-base font-bold text-white leading-tight break-words">
+            <h1 className="font-display text-[20px] font-bold text-white leading-tight break-words">
               Peringkat Populer
             </h1>
           </div>

@@ -939,12 +939,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[44px] px-2.5 text-sm font-semibold text-white flex items-center gap-1.5 rounded-md hover:bg-white/[0.06] shrink-0"
+              aria-label="Kembali ke halaman sebelumnya"
+              className="jivlay-back-btn shrink-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />
-              <span>KEMBALI</span>
             </button>
-            <span className="text-xs font-medium text-slate-400">
+            <span className="text-[20px] font-bold text-white">
               Akses Terbatas
             </span>
           </div>
@@ -982,12 +982,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[44px] px-2.5 text-sm font-semibold text-white flex items-center gap-1.5 rounded-md hover:bg-white/[0.06] shrink-0"
+              aria-label="Kembali ke halaman sebelumnya"
+              className="jivlay-back-btn shrink-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />
-              <span>KEMBALI</span>
             </button>
-            <span className="text-xs font-semibold text-pink-300">
+            <span className="text-[20px] font-bold text-pink-300">
               Mode Pengujian 3D
             </span>
           </div>
@@ -1108,12 +1108,12 @@ export const MobilityPickupSimScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setStage('landing')}
-              aria-label="Kembali"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md shrink-0"
+              aria-label="Kembali ke halaman sebelumnya"
+              className="jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
-            <h1 className="font-display text-sm sm:text-base font-bold text-white leading-tight break-words">
+            <h1 className="font-display text-[20px] font-bold text-white leading-tight break-words">
               Pengaturan Simulasi Penjemputan
             </h1>
           </div>
@@ -1314,10 +1314,10 @@ export const MobilityPickupSimScreen: React.FC = () => {
                 handleReset();
                 setStage('form');
               }}
-              aria-label="Kembali"
-              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] text-white flex items-center justify-center shrink-0"
+              aria-label="Kembali ke halaman sebelumnya"
+              className="jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
             <div className="min-w-0">
               <h1 className="font-display text-xs sm:text-sm font-bold text-white leading-tight break-words">

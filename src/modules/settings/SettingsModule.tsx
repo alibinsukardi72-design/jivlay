@@ -277,18 +277,18 @@ export const SettingsScreen: React.FC = () => {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden">
-      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+6px)] pb-2 px-3 bg-transparent border-0">
-        <div className="relative flex items-center justify-center min-h-[36px] w-full">
+      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+8px)] pb-2 px-2 sm:px-4 bg-transparent border-0">
+        <div className="flex items-center gap-2 min-h-[48px] w-full">
           <button
             type="button"
             onClick={goBack}
             aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
-            className="jivlay-settings-back absolute start-0 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/[0.10] active:scale-95 transition-colors shrink-0"
+            className="jivlay-back-btn shrink-0"
           >
             <ArrowLeft className={`w-5 h-5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
           </button>
 
-          <div className="jivlay-pill jivlay-settings-title-pill inline-flex items-center justify-center px-5 w-fit max-w-[calc(100%-84px)]">
+          <div className="jivlay-pill jivlay-settings-title-pill inline-flex items-center justify-center px-5 w-fit max-w-[calc(100%-60px)]">
             <span className="jivlay-settings-title-text">
               {pickText(lang, 'Pengaturan', 'Settings', 'الإعدادات')}
             </span>

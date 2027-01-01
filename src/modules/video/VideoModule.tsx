@@ -856,10 +856,10 @@ export const UploadVideoScreen: React.FC<{
         <button
           type="button"
           onClick={goBack}
-          aria-label="Kembali"
-          className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/55 border border-white/15 backdrop-blur-sm flex items-center justify-center text-white transition-colors shrink-0"
+          aria-label="Kembali ke halaman sebelumnya"
+          className="jivlay-back-btn jivlay-keep-light-text shrink-0"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 shrink-0" />
         </button>
 
         <div className="jivlay-status-pill jivlay-keep-light-text jivlay-video-pill px-4 py-1.5 inline-flex items-center justify-center whitespace-nowrap shrink-0">

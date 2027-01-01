@@ -1080,9 +1080,9 @@ const CustomerGojekBooking: React.FC = () => {
               type="button"
               onClick={() => resetToRoute({ screen: 'home' })}
               aria-label="Kembali ke Halaman Utama"
-              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white shrink-0"
+              className="jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
             <div className="flex items-center gap-2.5 min-w-0">
               <img
@@ -1722,9 +1722,9 @@ const CustomerGojekBooking: React.FC = () => {
                   type="button"
                   onClick={() => setMapExpanded(false)}
                   aria-label="Tutup Peta"
-                  className="min-w-[40px] min-h-[40px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white"
+                  className="jivlay-back-btn shrink-0"
                 >
-                  <ArrowLeft className="w-5 h-5" />
+                  <ArrowLeft className="w-5 h-5 shrink-0" />
                 </button>
                 <span className="font-display text-sm font-bold text-white">
                   Geser Pin di Peta
@@ -1826,9 +1826,9 @@ const CustomerGojekBooking: React.FC = () => {
               type="button"
               onClick={() => setPickupConfirmOpen(false)}
               aria-label="Kembali ubah pesanan"
-              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white"
+              className="jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
             <div className="min-w-0">
               <p className="font-display text-sm font-bold text-white break-words">
@@ -1931,9 +1931,9 @@ const CustomerGojekBooking: React.FC = () => {
               type="button"
               onClick={() => setPreviewPaymentBrand(null)}
               aria-label="Kembali ke Metode Pembayaran"
-              className="min-w-[44px] min-h-[44px] rounded-md hover:bg-white/[0.06] flex items-center justify-center text-white shrink-0"
+              className="jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-base font-bold text-white break-words">

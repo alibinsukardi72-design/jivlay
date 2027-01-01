@@ -2096,10 +2096,12 @@ header.jivlay-topbar > div {
   font-weight: 700 !important;
 }
 
+/* Legacy class kept at 44px minimum touch target if referenced anywhere */
 .jivlay-settings-back {
-  height: 34px !important;
-  min-height: 34px !important;
-  width: 34px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
   padding: 0 !important;
 }
 
@@ -2422,3 +2424,175 @@ html.light :is(header, main, nav, footer) :is(button, a, div, span):not(.jivlay-
   filter: none !important;
 }
 
+/* ============================================================================
+   UNIFIED BACK NAVIGATION BUTTON (ALL INNER / SUB-SCREENS)
+   - Consistent size (44x44px min tap target), round shape, top-left placement
+   - Adapts automatically to light (#1a1033) vs dark (#ffffff) wallpaper
+   - Strong drop-shadow keeps arrow crisp over busy wallpapers
+   ============================================================================ */
+.jivlay-back-btn,
+html.dark .jivlay-back-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(196, 132, 252, 0.85) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    0 0 8px rgba(168, 85, 247, 0.35) !important;
+  transition: transform 120ms ease, background-color 150ms ease !important;
+  cursor: pointer;
+}
+
+.jivlay-back-btn:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.jivlay-back-btn:active {
+  transform: scale(0.95);
+}
+
+.jivlay-back-btn > svg,
+html.dark .jivlay-back-btn > svg {
+  width: 20px !important;
+  height: 20px !important;
+  color: #ffffff !important;
+  stroke-width: 2.4 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.78)) !important;
+}
+
+html.light .jivlay-back-btn:not(.jivlay-keep-light-text) {
+  background: transparent !important;
+  border: 1px solid rgba(26, 16, 51, 0.48) !important;
+  color: #1a1033 !important;
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.65) !important;
+}
+
+html.light .jivlay-back-btn:not(.jivlay-keep-light-text):hover {
+  background: rgba(26, 16, 51, 0.08) !important;
+}
+
+html.light .jivlay-back-btn:not(.jivlay-keep-light-text) > svg {
+  color: #1a1033 !important;
+  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.78)) !important;
+}
+
+/* Preserve white back arrow inside dark modal sheets & keep-light headers on light wallpapers */
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-back-btn,
+html.light .jivlay-back-btn.jivlay-keep-light-text {
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) .jivlay-back-btn > svg,
+html.light .jivlay-back-btn.jivlay-keep-light-text > svg {
+  color: #ffffff !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.92)) !important;
+}
+
+/* ============================================================================
+   GLOBAL FORM INPUT & UPLOAD BOX READABILITY (EXCEPTION TO TRANSPARENT CARDS)
+   - Dark semi-transparent backing rgba(10, 5, 30, 0.55) on all inputs/uploads
+   - Non-form bars and cards remain 100% transparent (outline only)
+   - Body font (never monospace) for placeholders (18px) & typed text (20px bold)
+   ============================================================================ */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+textarea:not(.jivlay-raw-textarea),
+select,
+.jivlay-form-surface,
+html.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+html.light textarea:not(.jivlay-raw-textarea),
+html.light select,
+html.light .jivlay-form-surface,
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+html.dark textarea:not(.jivlay-raw-textarea),
+html.dark select,
+html.dark .jivlay-form-surface {
+  background: rgba(10, 5, 30, 0.55) !important;
+  background-color: rgba(10, 5, 30, 0.55) !important;
+  background-image: none !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  font-family: var(--font-sans) !important;
+  color: #ffffff !important;
+  caret-color: #ffffff !important;
+  text-shadow: none !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+textarea:not(.jivlay-raw-textarea),
+select {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  border-color: rgba(196, 132, 252, 0.72) !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"])::placeholder,
+textarea:not(.jivlay-raw-textarea)::placeholder,
+html.light input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"])::placeholder,
+html.light textarea:not(.jivlay-raw-textarea)::placeholder,
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="color"])::placeholder,
+html.dark textarea:not(.jivlay-raw-textarea)::placeholder {
+  font-family: var(--font-sans) !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+  opacity: 1 !important;
+  letter-spacing: normal !important;
+}
+
+select option {
+  background-color: #120d2b !important;
+  color: #ffffff !important;
+  font-family: var(--font-sans) !important;
+  font-size: 18px !important;
+}
+
+/* Keep icons sitting inside dark semi-transparent inputs crisp light even on light wallpapers */
+html.light .relative:has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) > svg.lucide {
+  color: rgba(255, 255, 255, 0.86) !important;
+  filter: none !important;
+}
+
+/* Strong readable text shadows for Partner verification labels, headings & Wajib badges */
+.jivlay-text-shadow-strong,
+html.dark .jivlay-text-shadow-strong {
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.92),
+    0 1px 2px rgba(0, 0, 0, 0.96) !important;
+}
+
+html.light .jivlay-text-shadow-strong {
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.95),
+    0 0 8px rgba(255, 255, 255, 0.82) !important;
+}
+
+/* Yellow "Wajib" and green "Terunggah" badges keep a strong dark shadow over every wallpaper */
+.jivlay-badge-wajib,
+html.dark .jivlay-badge-wajib,
+html.light .jivlay-badge-wajib {
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.95),
+    0 1px 2px rgba(0, 0, 0, 0.98) !important;
+}
+
+html.light .jivlay-badge-wajib.text-amber-300 {
+  color: #fde047 !important;
+}
+
+html.light .jivlay-badge-wajib.text-emerald-300 {
+  color: #6ee7b7 !important;
+}

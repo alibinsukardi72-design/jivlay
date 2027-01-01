@@ -359,21 +359,21 @@ const DRIVER_REQUIRED_STEPS = [
 const DriverStage2LockedGate: React.FC<{ screenTitle?: string }> = ({
   screenTitle = 'Akun Partner Terkunci Otomatis',
 }) => {
-  const { driverProfile, navigate, resetToRoute } = useApp();
+  const { driverProfile, navigate, goBack, resetToRoute } = useApp();
   const compliance = getDriverComplianceStatus(driverProfile);
 
   return (
     <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#080a1c]">
-      <header className="shrink-0 min-h-[52px] px-3 flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
+      <header className="shrink-0 min-h-[56px] px-2 sm:px-4 py-1.5 flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
         <button
           type="button"
-          onClick={() => resetToRoute({ screen: 'home' })}
-          aria-label="Kembali ke Beranda"
-          className="min-w-[40px] min-h-[40px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md"
+          onClick={goBack}
+          aria-label="Kembali ke halaman sebelumnya"
+          className="jivlay-back-btn shrink-0"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 shrink-0" />
         </button>
-        <span className="font-display text-base font-bold text-white">Kepatuhan Tahap 2</span>
+        <span className="font-display text-[20px] font-bold text-white">Kepatuhan Tahap 2</span>
       </header>
 
       <main className="flex-1 w-full max-w-lg mx-auto py-8 px-4 space-y-5">
@@ -423,7 +423,7 @@ const DriverStage2LockedGate: React.FC<{ screenTitle?: string }> = ({
 const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
   screenTitle = 'Dashboard Partner Terkunci',
 }) => {
-  const { driverProfile, navigate, resetToRoute } = useApp();
+  const { driverProfile, navigate, goBack, resetToRoute } = useApp();
   const isRejected = driverProfile.verificationStatus === 'rejected';
   const reasons =
     driverProfile.aiRejectionReasons && driverProfile.aiRejectionReasons.length > 0
@@ -448,16 +448,16 @@ const DriverLockedGate: React.FC<{ screenTitle?: string }> = ({
 
   return (
     <div className="relative w-full h-full min-h-0 flex flex-col pt-safe pb-safe pl-safe pr-safe overflow-y-auto scroll-area bg-[#080a1c]">
-      <header className="shrink-0 min-h-[52px] px-3 flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
+      <header className="shrink-0 min-h-[56px] px-2 sm:px-4 py-1.5 flex items-center gap-2 border-b border-white/[0.12] bg-[#080a1c]">
         <button
           type="button"
-          onClick={() => resetToRoute({ screen: 'home' })}
-          aria-label="Kembali ke Beranda"
-          className="min-w-[40px] min-h-[40px] flex items-center justify-center text-white hover:bg-white/[0.06] rounded-md"
+          onClick={goBack}
+          aria-label="Kembali ke halaman sebelumnya"
+          className="jivlay-back-btn shrink-0"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 shrink-0" />
         </button>
-        <span className="font-display text-base font-bold text-white">Partner JIVLAY</span>
+        <span className="font-display text-[20px] font-bold text-white">Partner JIVLAY</span>
       </header>
 
       <main className="flex-1 w-full max-w-lg mx-auto py-8 px-4 space-y-5">
@@ -655,10 +655,10 @@ export const MobilityDriverHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
-              aria-label="Kembali ke Halaman Utama"
-              className="pointer-events-auto w-10 h-10 rounded-full jivlay-pill jivlay-keep-light-text flex items-center justify-center text-white shrink-0 transition-transform active:scale-95"
+              aria-label="Kembali ke halaman sebelumnya"
+              className="pointer-events-auto jivlay-back-btn shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
 
             <button
@@ -1547,7 +1547,7 @@ const MobilityDriverActiveScreenInner: React.FC = () => {
               type="button"
               onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'mobility-driver' }))}
               aria-label="Kembali ke halaman sebelumnya"
-              className="min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-white hover:bg-white/[0.06] shrink-0"
+              className="jivlay-back-btn shrink-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />
             </button>
@@ -3107,18 +3107,22 @@ const DriverDocUploadField: React.FC<DriverDocUploadFieldProps> = ({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-slate-200">{label}</span>
+        <span className="text-[20px] font-semibold text-white jivlay-text-shadow-strong">{label}</span>
         <span
-          className={`text-[10px] font-semibold ${
-            value ? 'text-emerald-300' : 'text-amber-300'
+          className={`text-[18px] font-bold shrink-0 ${
+            value ? 'text-emerald-300 jivlay-badge-wajib' : 'text-amber-300 jivlay-badge-wajib'
           }`}
         >
           {value ? 'Terunggah' : requiredBadge}
         </span>
       </div>
-      {helper && <p className="text-[11px] text-slate-400">{helper}</p>}
+      {helper && (
+        <p className="text-[18px] font-medium text-slate-200 leading-snug jivlay-text-shadow-strong">
+          {helper}
+        </p>
+      )}
       <input
         ref={inputRef}
         type="file"
@@ -3129,32 +3133,32 @@ const DriverDocUploadField: React.FC<DriverDocUploadFieldProps> = ({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className={`w-full rounded-md border p-2.5 flex items-center gap-3 text-left transition-colors ${
+        className={`jivlay-form-surface jivlay-keep-light-text w-full rounded-lg border p-3 flex items-center gap-3 text-left transition-colors ${
           value
-            ? 'border-emerald-400/50 bg-[#080a1c]'
-            : 'border-dashed border-white/[0.18] bg-[#080a1c] hover:bg-white/[0.03]'
+            ? 'border-emerald-400/75'
+            : 'border-dashed border-violet-300/70 hover:border-violet-200'
         }`}
       >
         {value ? (
           <img
             src={value}
             alt={label}
-            className="w-12 h-12 rounded-md object-cover shrink-0 border border-white/[0.12]"
+            className="w-12 h-12 rounded-md object-cover shrink-0 border border-white/25"
           />
         ) : (
-          <div className="w-11 h-11 rounded-md border border-white/[0.12] flex items-center justify-center shrink-0 text-cyan-300">
+          <div className="w-11 h-11 rounded-md border border-white/25 flex items-center justify-center shrink-0 text-cyan-300">
             {uploading ? <Upload className="w-5 h-5 animate-pulse" /> : <Camera className="w-5 h-5" />}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-white leading-snug">
+          <p className="text-[20px] font-bold text-white leading-snug">
             {uploading ? 'Memproses foto...' : value ? 'Ganti Foto' : 'Upload Foto'}
           </p>
-          <p className="text-[11px] text-slate-400 leading-snug">
+          <p className="text-[18px] font-medium text-white/80 leading-snug">
             {value ? 'Foto siap disimpan' : 'Pilih dari galeri atau kamera'}
           </p>
         </div>
-        <Upload className="w-4 h-4 text-slate-300 shrink-0" />
+        <Upload className="w-5 h-5 text-white/85 shrink-0" />
       </button>
     </div>
   );
@@ -3302,11 +3306,11 @@ export const PartnerVerificationFormSection: React.FC = () => {
       <section className="border-b border-white/[0.12] text-xs">
         <div className="px-4 pt-4 pb-2 flex items-center gap-2">
           <ShieldCheck
-            className={`w-4 h-4 ${
+            className={`w-5 h-5 shrink-0 ${
               liveEval.isVerified ? 'text-emerald-300' : 'text-rose-300'
             }`}
           />
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+          <h2 className="text-[20px] font-bold uppercase tracking-wider text-white jivlay-text-shadow-strong">
             Dokumen Verifikasi
           </h2>
         </div>
@@ -3315,8 +3319,8 @@ export const PartnerVerificationFormSection: React.FC = () => {
           <div className="divide-y divide-white/[0.10]">
             {/* 1. NIK KTP + Upload Foto E-KTP */}
             <div className="px-4 py-3.5 space-y-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-200">
+              <div className="space-y-1.5">
+                <label className="block text-[20px] font-semibold text-white jivlay-text-shadow-strong">
                   1. NIK KTP (Wajib)
                 </label>
                 <input
@@ -3325,7 +3329,7 @@ export const PartnerVerificationFormSection: React.FC = () => {
                   value={ktpNumber}
                   onChange={(e) => setKtpNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
                   placeholder="16 digit NIK KTP"
-                  className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
+                  className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
                 />
               </div>
               <DriverDocUploadField
@@ -3337,8 +3341,8 @@ export const PartnerVerificationFormSection: React.FC = () => {
 
             {/* 2. Nomor SIM + Upload Foto SIM */}
             <div className="px-4 py-3.5 space-y-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-200">
+              <div className="space-y-1.5">
+                <label className="block text-[20px] font-semibold text-white jivlay-text-shadow-strong">
                   2. Nomor SIM (Wajib)
                 </label>
                 <input
@@ -3347,7 +3351,7 @@ export const PartnerVerificationFormSection: React.FC = () => {
                   value={simNumber}
                   onChange={(e) => setSimNumber(e.target.value.replace(/\s+/g, '').slice(0, 20))}
                   placeholder="Nomor SIM aktif (SIM C / A)"
-                  className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
+                  className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
                 />
               </div>
               <DriverDocUploadField
@@ -3412,12 +3416,14 @@ export const PartnerVerificationFormSection: React.FC = () => {
 
             {/* 7. Rekening Pencairan */}
             <div className="px-4 py-3.5 space-y-3">
-              <p className="text-xs font-medium text-slate-200">
+              <p className="text-[20px] font-semibold text-white jivlay-text-shadow-strong">
                 7. Rekening Pencairan (Wajib)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-[11px] text-slate-400">Nomor Rekening Pencairan</label>
+                <div className="space-y-1.5">
+                  <label className="block text-[18px] font-medium text-slate-200 jivlay-text-shadow-strong">
+                    Nomor Rekening Pencairan
+                  </label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -3426,21 +3432,23 @@ export const PartnerVerificationFormSection: React.FC = () => {
                       setBankAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 24))
                     }
                     placeholder="Contoh: 1234567890"
-                    className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
+                    className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="block text-[11px] text-slate-400">Nama Bank</label>
+                <div className="space-y-1.5">
+                  <label className="block text-[18px] font-medium text-slate-200 jivlay-text-shadow-strong">
+                    Nama Bank
+                  </label>
                   <input
                     type="text"
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
                     placeholder="Contoh: BCA / BRI / Mandiri"
-                    className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
+                    className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
                   />
                 </div>
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="block text-[11px] text-slate-400">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="block text-[18px] font-medium text-slate-200 jivlay-text-shadow-strong">
                     Nama Pemilik Rekening
                   </label>
                   <input
@@ -3448,18 +3456,18 @@ export const PartnerVerificationFormSection: React.FC = () => {
                     value={bankAccountHolder}
                     onChange={(e) => setBankAccountHolder(e.target.value)}
                     placeholder="Sesuai buku tabungan"
-                    className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
+                    className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
                   />
                 </div>
               </div>
             </div>
 
             {/* 8. Nomor Darurat */}
-            <div className="px-4 py-3.5 space-y-1">
-              <label className="block text-xs font-medium text-slate-200">
+            <div className="px-4 py-3.5 space-y-1.5">
+              <label className="block text-[20px] font-semibold text-white jivlay-text-shadow-strong">
                 8. Nomor Darurat (Wajib)
               </label>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[18px] font-medium text-slate-200 jivlay-text-shadow-strong">
                 Hanya nomor HP saja (tanpa foto KTP kontak darurat).
               </p>
               <input
@@ -3470,13 +3478,13 @@ export const PartnerVerificationFormSection: React.FC = () => {
                   setEmergencyContactPhone(formatIndonesianPhoneInput(e.target.value))
                 }
                 placeholder="+62 81234567890"
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white placeholder:text-slate-500"
+                className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
               />
             </div>
 
             {/* 9. Model / Jenis Kendaraan */}
-            <div className="px-4 py-3.5 space-y-1">
-              <label className="block text-xs font-medium text-slate-200">
+            <div className="px-4 py-3.5 space-y-1.5">
+              <label className="block text-[20px] font-semibold text-white jivlay-text-shadow-strong">
                 9. Model / Jenis Kendaraan
               </label>
               <input
@@ -3484,13 +3492,13 @@ export const PartnerVerificationFormSection: React.FC = () => {
                 value={vehicleModel}
                 onChange={(e) => setVehicleModel(e.target.value)}
                 placeholder="Contoh: Honda Beat / Toyota Avanza"
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
+                className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white"
               />
             </div>
 
             {/* 10. Nomor Polisi */}
-            <div className="px-4 py-3.5 space-y-1">
-              <label className="block text-xs font-medium text-slate-200">
+            <div className="px-4 py-3.5 space-y-1.5">
+              <label className="block text-[20px] font-semibold text-white jivlay-text-shadow-strong">
                 10. Nomor Polisi
               </label>
               <input
@@ -3498,7 +3506,7 @@ export const PartnerVerificationFormSection: React.FC = () => {
                 value={plateNumber}
                 onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
                 placeholder="Contoh: B 1234 XYZ"
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] font-mono-num text-sm text-white uppercase placeholder:text-slate-500"
+                className="w-full min-h-[48px] px-3.5 rounded-lg border border-violet-300/65 text-[20px] font-bold text-white uppercase"
               />
             </div>
           </div>
@@ -3598,6 +3606,7 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
     driverProfile,
     updateDriverProfileSettings,
     navigate,
+    goBack,
     openConfirmDialog,
     closeConfirmDialog,
     logoutUser,
@@ -3621,17 +3630,17 @@ const MobilityDriverProfileScreenInner: React.FC = () => {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#080a1c]">
-      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+14px)] pb-3 px-4 pl-safe pr-safe bg-[#0f1433] border-b border-violet-400/40">
-        <div className="flex items-center gap-2.5 min-w-0 max-w-3xl mx-auto">
+      <header className="shrink-0 z-30 pt-[calc(var(--safe-top,0px)+10px)] pb-2.5 px-2 sm:px-4 pl-safe pr-safe bg-[#0f1433] border-b border-violet-400/40">
+        <div className="flex items-center gap-2 min-w-0 max-w-3xl mx-auto">
           <button
             type="button"
-            onClick={() => navigate({ screen: 'mobility-driver' })}
-            aria-label="Kembali ke Dasbor Partner"
-            className="w-9 h-9 rounded-full jivlay-partner-solid-pill flex items-center justify-center text-white shrink-0"
+            onClick={goBack}
+            aria-label="Kembali ke halaman sebelumnya"
+            className="jivlay-back-btn shrink-0"
           >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <ArrowLeft className="w-5 h-5 shrink-0" />
           </button>
-          <h1 className="font-display text-lg font-bold text-white leading-tight whitespace-nowrap truncate">
+          <h1 className="font-display text-[20px] font-bold text-white leading-tight break-words">
             Profil Partner
           </h1>
         </div>

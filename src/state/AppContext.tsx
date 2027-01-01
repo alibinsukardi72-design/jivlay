@@ -1289,11 +1289,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'home',
         'mobility-customer',
         'video',
-        'mobility',
         'profile',
       ]);
       if (!topScreen || primaryScreens.has(topScreen)) return;
-      const fallbackScreen = resolveScreenForTab(resolveTabForScreen(topScreen, stack));
+      const fallbackScreen =
+        topScreen === 'mobility'
+          ? 'home'
+          : resolveScreenForTab(resolveTabForScreen(topScreen, stack));
       requestLeaveWithDirtyCheck(() => {
         isDirtyRef.current = false;
         setHistoryStack([{ screen: fallbackScreen }]);
@@ -1316,6 +1318,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [pushBrowserHistory]
   );
 
+  // Seed one browser history entry on mount so Android hardware back fires popstate cleanly
+  useEffect(() => {
+    try {
+      const currentState = window.history.state as { jivlayDepth?: number } | null;
+      if (!currentState || typeof currentState.jivlayDepth !== 'number') {
+        window.history.replaceState({ jivlayDepth: 0 }, '');
+        window.history.pushState({ jivlayDepth: 1 }, '');
+      }
+    } catch {
+      // Ignore if restricted in sandbox
+    }
+  }, []);
+
   // Android / Browser Hardware Back Button integration
   useEffect(() => {
     const handlePopState = () => {
@@ -1336,6 +1351,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       } else if (isAuthenticated && stackRef.current[0]?.screen !== 'home') {
         setHistoryStack([{ screen: 'home' }]);
+        pushBrowserHistory(1);
+      } else {
+        // Keep history guard armed so pressing Back on root doesn't abruptly close the app
         pushBrowserHistory(1);
       }
     };

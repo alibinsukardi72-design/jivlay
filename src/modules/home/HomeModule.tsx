@@ -526,7 +526,7 @@ export const HomeScreen: React.FC = () => {
                 onChange={(e) => setComposerText(e.target.value)}
                 placeholder="Apa kabarmu hari ini?"
                 autoFocus
-                className={`w-full bg-transparent text-center text-base leading-relaxed focus:outline-none resize-none ${
+                className={`jivlay-raw-textarea w-full bg-transparent text-center text-base leading-relaxed focus:outline-none resize-none ${
                   activeComposerFont.fontClass
                 } ${activeComposerColor.textClass} ${
                   composerTextColor === 'dark'
@@ -1168,7 +1168,7 @@ export const CreatePostScreen: React.FC = () => {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={pickText(lang, 'Apa kabarmu hari ini?', 'How are you doing today?')}
-                className={`w-full bg-transparent text-center text-base leading-relaxed focus:outline-none resize-none ${
+                className={`jivlay-raw-textarea w-full bg-transparent text-center text-base leading-relaxed focus:outline-none resize-none ${
                   activeFont.fontClass
                 } ${activeColor.textClass} ${
                   textColor === 'dark'
