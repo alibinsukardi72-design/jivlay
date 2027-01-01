@@ -173,10 +173,10 @@ const FullScreenWallpaperPreview: React.FC<{
         <button
           type="button"
           onClick={onBack}
-          aria-label={pickText(lang, 'Kembali', 'Back', 'رجوع')}
-          className="w-11 h-11 rounded-full bg-black/65 text-white border border-white/25 flex items-center justify-center active:scale-95 transition-transform shrink-0 jivlay-keep-light-text"
+          aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back', 'رجوع')}
+          className="jivlay-back-btn jivlay-keep-light-text shrink-0"
         >
-          <ArrowLeft className={`w-5 h-5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+          <ArrowLeft className={`w-5 h-5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
         </button>
       </div>
 
@@ -440,10 +440,10 @@ export const WallpaperPickerModal: React.FC<{
             <button
               type="button"
               onClick={() => setCustomDraft(null)}
-              className="inline-flex items-center gap-1.5 text-[18px] font-medium text-white hover:text-violet-200"
+              aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Back', 'رجوع')}
+              className="jivlay-back-btn jivlay-keep-light-text shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
-              <span>{pickText(lang, 'Kembali', 'Back', 'رجوع')}</span>
+              <ArrowLeft className={`w-5 h-5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
             </button>
             <button
               type="button"

@@ -380,18 +380,16 @@ export const VideoShareSheet: React.FC<VideoShareSheetProps> = ({
           className="pt-2.5 pb-2.5 px-4 flex flex-col items-center touch-pan-y select-none border-b border-white/[0.12]"
         >
           <div className="w-10 h-1 bg-white/25 mb-3" aria-hidden="true" />
-          <div className="w-full relative flex items-center justify-center min-h-[32px]">
-            {view !== 'menu' && (
-              <button
-                type="button"
-                onClick={() => setView('menu')}
-                aria-label="Kembali"
-                className="absolute left-0 w-9 h-9 hover:bg-white/[0.08] flex items-center justify-center text-white transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-            )}
-            <h2 className="text-[15px] font-bold tracking-tight text-white">
+          <div className="w-full flex items-center justify-between gap-2 min-h-[48px]">
+            <button
+              type="button"
+              onClick={() => (view !== 'menu' ? setView('menu') : onClose())}
+              aria-label="Kembali ke halaman sebelumnya"
+              className="jivlay-back-btn jivlay-keep-light-text shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5 shrink-0" />
+            </button>
+            <h2 className="text-[20px] font-bold tracking-tight text-white text-center flex-1 min-w-0 truncate">
               {headerTitle}
             </h2>
             <button

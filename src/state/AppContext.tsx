@@ -1266,8 +1266,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const execute = () => {
         isDirtyRef.current = false;
-        setHistoryStack([{ screen: resolveScreenForTab(tab) }]);
-        pushBrowserHistory(1);
+        const targetScreen = resolveScreenForTab(tab);
+        if (tab === 'home') {
+          setHistoryStack([{ screen: 'home' }]);
+          pushBrowserHistory(1);
+          return;
+        }
+        setHistoryStack((prev) => {
+          const top = prev[prev.length - 1];
+          if (top && top.screen === targetScreen) {
+            return prev;
+          }
+          const next = [...prev.slice(-39), { screen: targetScreen }];
+          pushBrowserHistory(next.length);
+          return next;
+        });
       };
       if (isDirtyRef.current) {
         requestLeaveWithDirtyCheck(execute);
@@ -1287,18 +1300,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'onboarding',
         'auth',
         'home',
-        'mobility-customer',
-        'video',
-        'profile',
       ]);
       if (!topScreen || primaryScreens.has(topScreen)) return;
-      const fallbackScreen =
-        topScreen === 'mobility'
-          ? 'home'
-          : resolveScreenForTab(resolveTabForScreen(topScreen, stack));
       requestLeaveWithDirtyCheck(() => {
         isDirtyRef.current = false;
-        setHistoryStack([{ screen: fallbackScreen }]);
+        setHistoryStack([{ screen: 'home' }]);
         pushBrowserHistory(1);
       });
       return;

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
   BadgeCheck,
   Edit3,
   EyeOff,
@@ -80,6 +81,9 @@ export const ProfileScreen: React.FC = () => {
     posts,
     videos,
     navigate,
+    goBack,
+    canGoBack,
+    resetToRoute,
     setActiveVideoId,
     settings,
   } = useApp();
@@ -100,10 +104,20 @@ export const ProfileScreen: React.FC = () => {
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#080a1c]">
       <header className="absolute top-0 left-0 right-0 z-30 pt-[var(--safe-top,0px)] bg-[#080a1c] border-b border-white/[0.12]">
-        <div className="w-full min-h-[52px] px-4 flex items-center justify-between gap-2">
-          <h1 className="font-display text-base font-bold text-white break-words min-w-0">
-            @{currentUser.username}
-          </h1>
+        <div className="w-full min-h-[58px] px-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
+              aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
+              className="jivlay-back-btn shrink-0"
+            >
+              <ArrowLeft className={`w-5 h-5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+            <h1 className="font-display text-[20px] font-bold text-white break-words min-w-0">
+              @{currentUser.username}
+            </h1>
+          </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -133,7 +147,7 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </header>
 
-      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+53px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
+      <div className="scroll-area w-full h-full pt-[calc(var(--safe-top,0px)+60px)] pb-[calc(var(--safe-bottom,0px)+49px)] lg:pb-10 pl-safe pr-safe bg-[#080a1c]">
         <div className="w-full divide-y divide-white/[0.10]">
           {/* Profile Header Section */}
           <section className="px-4 py-4 space-y-4">

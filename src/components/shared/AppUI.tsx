@@ -424,15 +424,25 @@ export const ModalSheet: React.FC<{
       aria-label={title}
     >
       <div className={`w-full sm:max-w-xl max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg ${sheetSurfaceClass} border-t sm:border border-white/[0.14] overflow-hidden pb-safe`}>
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.12]">
-          <h2 className={titleClassName || 'font-display text-base font-semibold text-white leading-snug pe-2'}>
-            {title}
-          </h2>
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.12]">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label={pickText(settings.language, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
+              className="jivlay-back-btn shrink-0"
+            >
+              <ArrowLeft className={`w-5 h-5 shrink-0 ${settings.language === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+            <h2 className={titleClassName || 'font-display text-[20px] font-bold text-white leading-snug break-words min-w-0'}>
+              {title}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={handleClose}
             aria-label={pickText(settings.language, 'Tutup modal', 'Close dialog', 'إغلاق النافذة')}
-            className="min-w-[40px] min-h-[40px] -me-1 flex items-center justify-center rounded-md text-white hover:bg-white/[0.08] transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] -me-1 flex items-center justify-center rounded-md text-white hover:bg-white/[0.08] transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>

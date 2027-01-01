@@ -626,6 +626,8 @@ const CustomerGojekBooking: React.FC = () => {
     activeRide,
     createDemoRide,
     navigate,
+    goBack,
+    canGoBack,
     resetToRoute,
     setDirtyGuard,
     showToast,
@@ -1078,8 +1080,8 @@ const CustomerGojekBooking: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => resetToRoute({ screen: 'home' })}
-              aria-label="Kembali ke Halaman Utama"
+              onClick={() => (canGoBack ? goBack() : resetToRoute({ screen: 'home' }))}
+              aria-label="Kembali ke halaman sebelumnya"
               className="jivlay-back-btn shrink-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />

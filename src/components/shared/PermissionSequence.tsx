@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Camera, CheckCircle2, MapPin, Mic, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Bell, Camera, CheckCircle2, MapPin, Mic, RefreshCw } from 'lucide-react';
 import { JivlayLogo } from './AppUI';
 import { reverseGeocodeHumanLabel } from '../../utils/jivlaySound';
 

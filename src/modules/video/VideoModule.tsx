@@ -511,14 +511,14 @@ export const VideoFeedScreen: React.FC = () => {
       {/* Fullscreen Vertical Swipe/Scroll Video Player Container */}
       <div className="relative w-full h-full min-w-0 min-h-0 flex-1 overflow-hidden bg-black">
         {/* Flat Top Overlay Navigation (z-30, Back + Underline Tabs + Actions) */}
-        <div className="absolute top-0 left-0 right-0 max-w-full z-30 pt-[var(--safe-top,0px)] px-2 flex items-center justify-between gap-1 bg-black/55 border-b border-white/[0.12] min-h-[52px]">
+        <div className="absolute top-0 left-0 right-0 max-w-full z-30 pt-[var(--safe-top,0px)] px-2 py-1 flex items-center justify-between gap-1 bg-black/55 border-b border-white/[0.12] min-h-[58px]">
           <button
             type="button"
             onClick={() => (canGoBack ? goBack() : switchTab('home'))}
-            aria-label="Kembali"
-            className="w-10 h-10 shrink-0 flex items-center justify-center text-white hover:bg-white/[0.08]"
+            aria-label={pickText(lang, 'Kembali ke halaman sebelumnya', 'Go back to previous screen', 'العودة إلى الصفحة السابقة')}
+            className="jivlay-back-btn jivlay-keep-light-text shrink-0"
           >
-            <ArrowLeft className="w-5 h-5 shrink-0" />
+            <ArrowLeft className={`w-5 h-5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
           </button>
 
           <div className="flex items-center gap-3 min-w-0 shrink">
