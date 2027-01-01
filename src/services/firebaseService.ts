@@ -17,7 +17,6 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import {
-  Timestamp,
   addDoc,
   collection,
   deleteDoc,
@@ -39,6 +38,7 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions, googleProvider, isFirebaseConfigured } from '../config/firebase';
 import { isValidAvatarUrl } from '../utils/imageCompress';
+import { formatFacebookTime } from '../utils/timeFormat';
 import {
   AppNotification,
   ChatMessage,
@@ -122,22 +122,10 @@ function makeInitials(name: string): string {
 
 function formatFirestoreTime(value: unknown): string {
   if (!value) return 'Baru saja';
-  if (typeof value === 'string') return value;
-  if (value instanceof Timestamp) {
-    const date = value.toDate();
-    const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
-    if (diffMin < 1) return 'Baru saja';
-    if (diffMin < 60) return `${diffMin} mnt lalu`;
-    const diffHour = Math.floor(diffMin / 60);
-    if (diffHour < 24) return `${diffHour} jam lalu`;
-    return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-  }
-  if (typeof value === 'object' && value !== null && 'seconds' in value) {
-    const secs = Number((value as { seconds: number }).seconds);
-    if (Number.isFinite(secs)) {
-      const date = new Date(secs * 1000);
-      return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-    }
+  if (typeof value === 'string') return formatFacebookTime(undefined, value);
+  const ms = firestoreTimestampToMs(value);
+  if (ms !== undefined) {
+    return formatFacebookTime(ms, 'Baru saja');
   }
   return 'Baru saja';
 }
@@ -1018,6 +1006,7 @@ export function subscribePostinganFeed(
               ? d.authorAvatarUrl
               : undefined,
           timestamp: formatFirestoreTime(d.createdAt),
+          createdAtMs: firestoreTimestampToMs(d.createdAt),
           content: typeof d.content === 'string' ? d.content : '',
           imageUrl: typeof d.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
           videoId: typeof d.videoId === 'string' && d.videoId ? d.videoId : undefined,
@@ -1101,6 +1090,7 @@ export function subscribeRecentKomentar(
               : undefined,
           text: typeof d.text === 'string' ? d.text : '',
           timestamp: formatFirestoreTime(d.createdAt),
+          createdAtMs: firestoreTimestampToMs(d.createdAt),
           likesCount: typeof d.likesCount === 'number' ? Math.max(0, d.likesCount) : 0,
           isLiked: false,
           isEdited: Boolean(d.isEdited),
@@ -1987,6 +1977,7 @@ export function subscribeVideosFeed(onUpdate: (videos: ShortVideo[]) => void): (
           views: typeof d.views === 'number' ? d.views : 0,
           comments: [],
           createdAt: formatFirestoreTime(d.createdAt),
+          createdAtMs: firestoreTimestampToMs(d.createdAt),
         });
       }
       onUpdate(items);

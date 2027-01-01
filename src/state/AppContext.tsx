@@ -2339,6 +2339,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         type: payload.type,
         authorId: currentUserId,
         timestamp: 'Baru saja',
+        createdAtMs: Date.now(),
         content: payload.content,
         imageUrl: payload.imageUrl,
         videoId: payload.videoId,
@@ -2584,6 +2585,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     authorAvatarUrl: me.avatarUrl,
                     text: clean,
                     timestamp: 'Baru saja',
+                    createdAtMs: Date.now(),
                     likesCount: 0,
                     isLiked: false,
                     isEdited: false,
@@ -2823,6 +2825,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     authorAvatarUrl: me.avatarUrl,
                     text: clean,
                     timestamp: 'Baru saja',
+                    createdAtMs: Date.now(),
                     likesCount: 0,
                     isLiked: false,
                     isEdited: false,
@@ -3219,6 +3222,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         views: 1,
         comments: [],
         createdAt: 'Baru saja',
+        createdAtMs: Date.now(),
       };
       setVideos((prev) => [created, ...prev]);
       setActiveVideoId(newId);

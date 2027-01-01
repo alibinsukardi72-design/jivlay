@@ -47,6 +47,7 @@ import {
   PostTextColorId,
   PostTextFontId,
 } from '../../utils/postTextStyles';
+import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
 
 interface TextPostStyleControlsProps {
   textBg: PostTextBgId;
@@ -185,6 +186,7 @@ export const HomeScreen: React.FC = () => {
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [sharePostId, setSharePostId] = useState<string | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
+  const nowMs = useNowTick(30_000);
 
   useEffect(() => {
     let active = true;
@@ -478,6 +480,7 @@ export const HomeScreen: React.FC = () => {
                       })
                     }
                     lang={lang}
+                    nowMs={nowMs}
                   />
                 );
               })}
@@ -847,6 +850,7 @@ interface FeedPostCardProps {
   onNotInterested: () => void;
   onReport: () => void;
   lang: AppLanguage;
+  nowMs: number;
 }
 
 const FeedPostCard: React.FC<FeedPostCardProps> = ({
@@ -862,34 +866,33 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
   onNotInterested,
   onReport,
   lang,
+  nowMs,
 }) => {
-  const categoryLabel = {
-    text: pickText(lang, 'Postingan', 'Post', 'منشور'),
-    photo: pickText(lang, 'Foto', 'Photo', 'صورة'),
-    video: pickText(lang, 'Video Pendek', 'Short Video', 'فيديو قصير'),
-    activity: pickText(lang, 'Aktivitas Teman', 'Friend Activity', 'نشاط صديق'),
-  }[post.type];
+  const timeLabel = formatFacebookTime(post.createdAtMs, post.timestamp, nowMs);
 
   return (
     <article className="w-full max-w-full min-w-0 jivlay-neon-card jivlay-keep-light-text">
-      <div className="py-3 space-y-2.5 min-w-0 max-w-full">
+      <div className="py-2.5 space-y-2 min-w-0 max-w-full">
         {/* Post Header */}
-        <div className="px-3 sm:px-4 flex items-center justify-between gap-3">
+        <div className="px-3 sm:px-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5">
           <button
             type="button"
             onClick={onOpenAuthor}
-            className="flex items-center gap-3 text-left min-w-0 hover:opacity-90"
+            className="col-start-1 row-span-2 self-start pt-0.5 shrink-0 hover:opacity-90"
+            aria-label={author.name}
           >
             <Avatar user={author} size="sm" />
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">{author.name}</p>
-              <p className="text-xs text-violet-100/80 truncate">
-                {categoryLabel} · {post.timestamp}
-              </p>
-            </div>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenAuthor}
+            className="col-start-2 row-start-1 text-left min-w-0 self-center hover:opacity-90"
+          >
+            <p className="jivlay-post-author truncate">{author.name}</p>
+          </button>
+
+          <div className="col-start-3 row-start-1 flex items-center gap-1.5 shrink-0 self-center">
             <button
               type="button"
               onClick={onNotInterested}
@@ -917,6 +920,14 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
               <Bookmark className={`w-4 h-4 text-white ${post.isBookmarked ? 'fill-white' : ''}`} />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenAuthor}
+            className="col-start-2 col-span-2 row-start-2 text-left min-w-0 -mt-0.5 hover:opacity-90"
+          >
+            <p className="jivlay-post-timestamp">{timeLabel}</p>
+          </button>
         </div>
 
         {/* Post Text — transparent background, snug glowing thin glass ring */}

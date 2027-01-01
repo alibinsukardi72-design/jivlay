@@ -119,6 +119,7 @@ export interface PostComment {
   authorAvatarUrl?: string;
   text: string;
   timestamp: string;
+  createdAtMs?: number;
   likesCount?: number;
   isLiked?: boolean;
   isEdited?: boolean;
@@ -133,6 +134,7 @@ export interface SocialPost {
   authorId: string;
   authorAvatarUrl?: string;
   timestamp: string;
+  createdAtMs?: number;
   content: string;
   imageUrl?: string;
   videoId?: string;
@@ -164,6 +166,7 @@ export interface ShortVideo {
   views: number;
   comments: PostComment[];
   createdAt: string;
+  createdAtMs?: number;
 }
 
 export type DirectMobilityType = 'ojek' | 'mobil' | LogisticsServiceId | 'makanan' | 'kurir' | 'pengiriman';

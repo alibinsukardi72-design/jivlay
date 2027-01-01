@@ -2647,7 +2647,10 @@ html.dark :is(
   .text-white\/80,
   .text-white\/85,
   .text-white\/90,
-  .text-white\/95
+  .text-white\/95,
+  .text-violet-100\/75,
+  .text-violet-100\/80,
+  .text-violet-200\/80
 ) {
   color: #ffffff !important;
   opacity: 1 !important;
@@ -2714,7 +2717,10 @@ html.light :is(
   .text-white\/80,
   .text-white\/85,
   .text-white\/90,
-  .text-white\/95
+  .text-white\/95,
+  .text-violet-100\/75,
+  .text-violet-100\/80,
+  .text-violet-200\/80
 ):not(.jivlay-sheet *):not(.jivlay-sheet-solid *):not(.jivlay-keep-light-text):not(.jivlay-keep-light-text *):not(.jivlay-form-surface):not(.jivlay-form-surface *):not(.jivlay-raw-textarea):not(.jivlay-badge-wajib):not(.jivlay-badge-count) {
   color: #000000 !important;
   opacity: 1 !important;
@@ -2940,4 +2946,63 @@ html.light .jivlay-menu-row > .jivlay-menu-icon-col > svg:not([class*="text-rose
   opacity: 1 !important;
 }
 
+/* ============================================================================
+   POST HEADER: AUTHOR (20px BOLD) & FACEBOOK-STYLE LIVE TIMESTAMP (18px, 1 LINE)
+   - Zero dimmed/gray opacity; pure #FFFFFF on dark wallpapers, #000000 on light wallpapers
+   - Strong readable shadow over busy wallpapers
+   - Timestamp stays strictly on ONE line (never wraps to 2 lines)
+   ============================================================================ */
+.jivlay-post-author,
+html.dark .jivlay-post-author {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.94),
+    0 1px 2px rgba(0, 0, 0, 0.98) !important;
+}
 
+html.light .jivlay-post-author {
+  color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(255, 255, 255, 0.85) !important;
+}
+
+.jivlay-post-timestamp,
+html.dark .jivlay-post-timestamp {
+  display: inline-block;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.94),
+    0 1px 2px rgba(0, 0, 0, 0.98) !important;
+}
+
+html.light .jivlay-post-timestamp {
+  color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 1px 4px rgba(255, 255, 255, 0.96),
+    0 0 8px rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Dark modal sheets (e.g. CommentsSheet) always keep white text & dark shadow even on light wallpapers */
+html.light :is(.jivlay-sheet, .jivlay-sheet-solid) :is(.jivlay-post-author, .jivlay-post-timestamp) {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.94),
+    0 1px 2px rgba(0, 0, 0, 0.98) !important;
+}

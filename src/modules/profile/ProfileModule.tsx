@@ -31,6 +31,7 @@ import {
   formatLeaderboardPoints,
 } from '../../utils/leaderboard';
 import { compressProfilePhotoToDataUrl } from '../../utils/imageCompress';
+import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
 
 function useLiveUserPoints(
   firebaseUid: string | null,
@@ -91,6 +92,7 @@ export const ProfileScreen: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'posts' | 'videos'>('posts');
   const myPoints = useLiveUserPoints(firebaseUid, firebaseUid || currentUser.id);
+  const nowMs = useNowTick(30_000);
 
   const myPosts = useMemo(
     () => posts.filter((p) => p.authorId === currentUser.id),
@@ -291,8 +293,10 @@ export const ProfileScreen: React.FC = () => {
                 </div>
               ) : (
                 myPosts.map((p) => (
-                  <div key={p.id} className="w-full py-3.5 space-y-2.5">
-                    <p className="px-4 text-xs text-slate-400">{p.timestamp}</p>
+                  <div key={p.id} className="w-full py-3 space-y-2">
+                    <p className="px-4 jivlay-post-timestamp">
+                      {formatFacebookTime(p.createdAtMs, p.timestamp, nowMs)}
+                    </p>
                     <p className="px-4 text-sm text-slate-200 whitespace-pre-line break-words">{p.content}</p>
                     {p.imageUrl && (
                       <SmartImage
@@ -581,6 +585,7 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
   const user = users[userId];
   const [tab, setTab] = useState<'posts' | 'videos'>('posts');
   const otherPoints = useLiveUserPoints(firebaseUid, userId);
+  const nowMs = useNowTick(30_000);
 
   if (!user) {
     return (
@@ -826,8 +831,10 @@ export const OtherUserProfileScreen: React.FC<{ userId: string }> = ({ userId })
                 </div>
               ) : (
                 userPosts.map((p) => (
-                  <div key={p.id} className="w-full jivlay-neon-card jivlay-keep-light-text px-3 sm:px-4 py-3 space-y-1.5">
-                    <p className="text-xs text-white/85">{p.timestamp}</p>
+                  <div key={p.id} className="w-full jivlay-neon-card jivlay-keep-light-text px-3 sm:px-4 py-2.5 space-y-1.5">
+                    <p className="jivlay-post-timestamp">
+                      {formatFacebookTime(p.createdAtMs, p.timestamp, nowMs)}
+                    </p>
                     <div>
                       <p className="jivlay-post-text-ring text-sm text-white whitespace-pre-line break-words">{p.content}</p>
                     </div>

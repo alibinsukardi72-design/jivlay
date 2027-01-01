@@ -15,6 +15,7 @@ import {
 import { PostComment, UserProfile } from '../../types/jivlay';
 import { VIDEO_REPORT_REASONS, copyTextSafe } from '../../modules/video/VideoShareSheet';
 import { ModalSheet } from './AppUI';
+import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
 
 interface CommentsSheetProps {
   open: boolean;
@@ -70,6 +71,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const nowMs = useNowTick(30_000);
 
   // Action menu state (triggered by long-press on mobile or 3-dot icon on desktop/tap)
   const [menuComment, setMenuComment] = useState<PostComment | null>(null);
@@ -349,7 +351,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
 
           {/* Action Row below bubble: Suka · Balas · Waktu (· Diedit) */}
           {!isEditing && (
-            <div className="flex items-center gap-1.5 px-2 pt-2 text-[11px] text-slate-400">
+            <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 px-2 pt-1.5 text-[11px] text-slate-400">
               <button
                 type="button"
                 onClick={() => onToggleLike(comment.id)}
@@ -368,7 +370,9 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({
                 Balas
               </button>
               <span aria-hidden="true">·</span>
-              <span>{comment.timestamp}</span>
+              <span className="jivlay-post-timestamp">
+                {formatFacebookTime(comment.createdAtMs, comment.timestamp, nowMs)}
+              </span>
               {comment.isEdited && (
                 <>
                   <span aria-hidden="true">·</span>
