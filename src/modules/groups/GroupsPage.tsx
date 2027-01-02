@@ -156,19 +156,17 @@ export const GroupsPage: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden">
-      {/* Header with uniform >=44px back arrow */}
-      <header
-        className={`shrink-0 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-3 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] flex items-center gap-3 ${ui.surfaceHeader}`}
-      >
+      {/* Header with 100% transparent background and 1px light purple divider */}
+      <header className="shrink-0 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-3 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] flex items-center gap-3 bg-transparent backdrop-blur-none shadow-none border-b border-purple-200">
         <button
           type="button"
           onClick={goBack}
           aria-label="Kembali"
-          className={`w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 ${ui.backBtn}`}
+          className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-transparent border-0 shadow-none text-purple-950"
         >
-          <ArrowLeft className={`w-6 h-6 ${ui.iconColor}`} />
+          <ArrowLeft className="w-6 h-6 text-purple-950" />
         </button>
-        <h1 className={`text-[22px] font-bold truncate ${ui.textPrimary}`}>Grup</h1>
+        <h1 className="text-[22px] font-bold truncate text-purple-950 [text-shadow:none]">Grup</h1>
       </header>
 
       {/* Scrollable Body */}

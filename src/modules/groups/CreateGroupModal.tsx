@@ -136,19 +136,17 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         className={`w-full sm:max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden ${ui.surfaceSheet}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className={`flex items-center justify-between px-4 py-3 ${
-            ui.isDark ? 'border-b border-white/20' : 'border-b border-black/15'
-          }`}
-        >
-          <h2 className={`text-[20px] font-bold ${ui.textPrimary}`}>Buat Grup Baru</h2>
+        <div className="flex items-center justify-between px-4 py-3 bg-transparent backdrop-blur-none shadow-none border-b border-purple-200">
+          <h2 className="text-[20px] font-bold text-purple-950 [text-shadow:none]">
+            Buat Grup Baru
+          </h2>
           <button
             type="button"
             onClick={handleClose}
             aria-label="Tutup"
-            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95"
+            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-transparent border-0 shadow-none text-purple-950"
           >
-            <X className={`w-6 h-6 ${ui.iconColor}`} />
+            <X className="w-6 h-6 text-purple-950" />
           </button>
         </div>
 
