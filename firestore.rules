@@ -1529,7 +1529,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
           'type', 'text', 'mediaUrl', 'mediaPending', 'mediaMimeType',
-          'mediaChunkCount', 'mediaSizeBytes', 'textBg',
+          'mediaChunkCount', 'mediaSizeBytes', 'textBg', 'overlayJson',
           'likesCount', 'commentsCount', 'viewsCount', 'expiresAtMs', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.authorId) &&
@@ -1544,6 +1544,7 @@ service cloud.firestore {
         (!('mediaChunkCount' in data) || (data.mediaChunkCount is int && data.mediaChunkCount >= 0 && data.mediaChunkCount <= 60)) &&
         (!('mediaSizeBytes' in data) || (data.mediaSizeBytes is int && data.mediaSizeBytes >= 0 && data.mediaSizeBytes <= 15000000)) &&
         (!('textBg' in data) || (data.textBg is string && data.textBg.size() <= 64)) &&
+        (!('overlayJson' in data) || (data.overlayJson is string && data.overlayJson.size() <= 2000)) &&
         data.likesCount is int && data.likesCount >= 0 &&
         data.commentsCount is int && data.commentsCount >= 0 &&
         data.viewsCount is int && data.viewsCount >= 0 &&

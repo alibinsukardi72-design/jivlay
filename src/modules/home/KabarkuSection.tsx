@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  AlertCircle,
+  ArrowLeft,
   Camera,
   Copy,
   Heart,
   Image as ImageIcon,
   Loader2,
   MessageCircle,
+  Pause,
   Pencil,
+  Play,
   Plus,
   Send,
   Trash2,
@@ -21,6 +25,7 @@ import {
   SimpleDeviceCameraModal,
 } from '../../components/shared/SimpleDeviceCameraModal';
 import {
+  KABARKU_MAX_PHOTO_BYTES,
   KABARKU_MAX_VIDEO_BYTES,
   KABARKU_TTL_MS,
   addKabarkuCommentDoc,
@@ -28,6 +33,8 @@ import {
   cleanupExpiredOwnKabarkuDocs,
   createKabarkuDoc,
   deleteKabarkuCommentDoc,
+  inferPhotoMimeType,
+  inferVideoMimeType,
   recordKabarkuView,
   resolveKabarkuVideoUrl,
   subscribeActiveKabarku,
@@ -41,6 +48,8 @@ import {
 import {
   KabarkuComment,
   KabarkuItem,
+  KabarkuTextColor,
+  KabarkuTextOverlay,
   KabarkuType,
   KabarkuViewer,
   UserProfile,
@@ -60,6 +69,51 @@ const KABARKU_BG_PRESETS = [
   { id: 'berry', label: 'Beri', style: 'linear-gradient(155deg, #4a044e 0%, #a21caf 52%, #be185d 100%)' },
   { id: 'midnight', label: 'Malam', style: 'linear-gradient(155deg, #020617 0%, #1e1b4b 55%, #312e81 100%)' },
 ] as const;
+
+const KABARKU_OVERLAY_COLORS: ReadonlyArray<{
+  id: KabarkuTextColor;
+  label: string;
+  hex: string;
+  shadow: string;
+}> = [
+  {
+    id: 'white',
+    label: 'Putih',
+    hex: '#FFFFFF',
+    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
+  },
+  {
+    id: 'black',
+    label: 'Hitam',
+    hex: '#000000',
+    shadow: '0 1px 6px rgba(255,255,255,0.92), 0 0 2px rgba(255,255,255,0.98)',
+  },
+  {
+    id: 'yellow',
+    label: 'Kuning',
+    hex: '#FACC15',
+    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
+  },
+  {
+    id: 'red',
+    label: 'Merah',
+    hex: '#EF4444',
+    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
+  },
+  {
+    id: 'green',
+    label: 'Hijau',
+    hex: '#22C55E',
+    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
+  },
+];
+
+function getOverlayColorMeta(color: KabarkuTextColor) {
+  return (
+    KABARKU_OVERLAY_COLORS.find((c) => c.id === color) ??
+    KABARKU_OVERLAY_COLORS[0]
+  );
+}
 
 function getBgStyle(id?: string): string {
   return (
@@ -176,12 +230,32 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [composerMediaUrl, setComposerMediaUrl] = useState<string | undefined>(undefined);
   const [composerLocalVideoFallback, setComposerLocalVideoFallback] = useState<string | undefined>(undefined);
   const [composerVideoBlob, setComposerVideoBlob] = useState<Blob | null>(null);
+  const [composerVideoFileName, setComposerVideoFileName] = useState<string | undefined>(undefined);
+  const [mediaPreviewOpen, setMediaPreviewOpen] = useState(false);
+  const [mediaError, setMediaError] = useState('');
+  const [previewVideoPlaying, setPreviewVideoPlaying] = useState(true);
+  const [previewVideoReady, setPreviewVideoReady] = useState(false);
+  const [textOverlays, setTextOverlays] = useState<KabarkuTextOverlay[]>([]);
+  const [textEditorOpen, setTextEditorOpen] = useState(false);
+  const [editingOverlayId, setEditingOverlayId] = useState<string | null>(null);
+  const [overlayDraftText, setOverlayDraftText] = useState('');
+  const [overlayDraftColor, setOverlayDraftColor] = useState<KabarkuTextColor>('white');
   const [uploadProgressPct, setUploadProgressPct] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const composerTextAreaRef = useRef<HTMLTextAreaElement | null>(null);
+  const previewVideoRef = useRef<HTMLVideoElement | null>(null);
+  const previewStageRef = useRef<HTMLDivElement | null>(null);
+  const overlayInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const draggingOverlayRef = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
 
   // Fullscreen viewer state
   const [viewerAuthorId, setViewerAuthorId] = useState<string | null>(null);
@@ -228,7 +302,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [activeVideoError, setActiveVideoError] = useState<string | null>(null);
   const [activeVideoRetryTick, setActiveVideoRetryTick] = useState(0);
 
-  useHideBottomNav(composerOpen || Boolean(viewerAuthorId) || cameraOpen);
+  useHideBottomNav(composerOpen || mediaPreviewOpen || Boolean(viewerAuthorId) || cameraOpen);
 
   // Auto-size text Kabarku textarea so short text stays centered and long text fits vertically
   useEffect(() => {
@@ -670,6 +744,16 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setComposerMediaUrl(undefined);
     setComposerLocalVideoFallback(undefined);
     setComposerVideoBlob(null);
+    setComposerVideoFileName(undefined);
+    setMediaPreviewOpen(false);
+    setMediaError('');
+    setPreviewVideoPlaying(true);
+    setPreviewVideoReady(false);
+    setTextOverlays([]);
+    setTextEditorOpen(false);
+    setEditingOverlayId(null);
+    setOverlayDraftText('');
+    setOverlayDraftColor('white');
     setUploadProgressPct(0);
   };
 
@@ -678,83 +762,325 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setComposerOpen(true);
   };
 
+  const handleTogglePreviewVideo = useCallback(() => {
+    const el = previewVideoRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.muted = true;
+      void el
+        .play()
+        .then(() => {
+          setPreviewVideoPlaying(true);
+          setMediaError('');
+        })
+        .catch(() => {
+          setPreviewVideoPlaying(false);
+          setMediaError('Video tidak dapat diputar otomatis. Ketuk tombol Putar untuk mencoba lagi.');
+        });
+    } else {
+      el.pause();
+      setPreviewVideoPlaying(false);
+    }
+  }, []);
+
+  const handleOpenNewTextOverlay = () => {
+    setEditingOverlayId(null);
+    setOverlayDraftText('');
+    setOverlayDraftColor('white');
+    setTextEditorOpen(true);
+    window.setTimeout(() => overlayInputRef.current?.focus(), 60);
+  };
+
+  const handleEditTextOverlay = (ov: KabarkuTextOverlay) => {
+    setEditingOverlayId(ov.id);
+    setOverlayDraftText(ov.text);
+    setOverlayDraftColor(ov.color);
+    setTextEditorOpen(true);
+    window.setTimeout(() => overlayInputRef.current?.focus(), 60);
+  };
+
+  const handleSaveTextOverlay = () => {
+    const clean = overlayDraftText.trim().slice(0, 140);
+    if (!clean) {
+      if (editingOverlayId) {
+        setTextOverlays((prev) => prev.filter((item) => item.id !== editingOverlayId));
+      }
+      setTextEditorOpen(false);
+      setEditingOverlayId(null);
+      setOverlayDraftText('');
+      return;
+    }
+    if (editingOverlayId) {
+      setTextOverlays((prev) =>
+        prev.map((item) =>
+          item.id === editingOverlayId
+            ? { ...item, text: clean, color: overlayDraftColor }
+            : item
+        )
+      );
+    } else {
+      const nextId = `ov-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      const offsetY = Math.min(72, 42 + (textOverlays.length % 4) * 7);
+      setTextOverlays((prev) => [
+        ...prev.slice(0, 7),
+        { id: nextId, text: clean, color: overlayDraftColor, xPct: 50, yPct: offsetY },
+      ]);
+    }
+    setTextEditorOpen(false);
+    setEditingOverlayId(null);
+    setOverlayDraftText('');
+  };
+
+  const handleDeleteTextOverlay = () => {
+    if (editingOverlayId) {
+      setTextOverlays((prev) => prev.filter((item) => item.id !== editingOverlayId));
+    }
+    setTextEditorOpen(false);
+    setEditingOverlayId(null);
+    setOverlayDraftText('');
+  };
+
+  const handleOverlayPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    ov: KabarkuTextOverlay
+  ) => {
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
+    draggingOverlayRef.current = {
+      id: ov.id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+    };
+  };
+
+  const handleOverlayPointerMove = (
+    e: React.PointerEvent<HTMLDivElement>,
+    ovId: string
+  ) => {
+    const drag = draggingOverlayRef.current;
+    if (!drag || drag.id !== ovId || drag.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    const dx = Math.abs(e.clientX - drag.startX);
+    const dy = Math.abs(e.clientY - drag.startY);
+    if (dx > 5 || dy > 5) drag.moved = true;
+    const stage = previewStageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const xPct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(12, Math.min(86, ((e.clientY - rect.top) / rect.height) * 100));
+    setTextOverlays((prev) =>
+      prev.map((item) => (item.id === ovId ? { ...item, xPct, yPct } : item))
+    );
+  };
+
+  const handleOverlayPointerUp = (
+    e: React.PointerEvent<HTMLDivElement>,
+    ov: KabarkuTextOverlay
+  ) => {
+    const drag = draggingOverlayRef.current;
+    if (!drag || drag.id !== ov.id || drag.pointerId !== e.pointerId) return;
+    e.stopPropagation();
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    const wasTap = !drag.moved;
+    draggingOverlayRef.current = null;
+    if (wasTap) {
+      handleEditTextOverlay(ov);
+    }
+  };
+
   const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast('Pilih file foto yang valid.');
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) {
+      input.value = '';
+      return;
+    }
+    const mime = inferPhotoMimeType(file.name, file.type);
+    if (!mime) {
+      input.value = '';
+      const msg = 'Format foto tidak didukung. Pilih foto JPG atau PNG.';
+      setMediaError(msg);
+      showToast(msg);
+      return;
+    }
+    if (file.size <= 0) {
+      input.value = '';
+      const msg = 'File foto kosong atau rusak. Pilih foto lain.';
+      setMediaError(msg);
+      showToast(msg);
+      return;
+    }
+    if (file.size > KABARKU_MAX_PHOTO_BYTES) {
+      input.value = '';
+      const msg = 'Ukuran foto terlalu besar. Maksimal 10 MB.';
+      setMediaError(msg);
+      showToast(msg);
       return;
     }
     try {
-      const compressed = await compressImageFileToDataUrl(file, 720, 0.62);
+      const compressed = await compressImageFileToDataUrl(file, 720, 0.68);
+      if (!compressed) {
+        throw new Error('Gagal membaca foto.');
+      }
+      if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(composerLocalVideoFallback);
+        } catch {
+          // ignore
+        }
+      }
+      setMediaError('');
       setComposerMediaUrl(compressed);
       setComposerLocalVideoFallback(undefined);
       setComposerVideoBlob(null);
+      setComposerVideoFileName(undefined);
       setComposerType('photo');
+      setMediaPreviewOpen(true);
     } catch {
-      showToast('Gagal memproses foto Kabarku.');
+      const msg = 'Foto gagal dibaca dari galeri. Coba pilih foto JPG atau PNG lain.';
+      setMediaError(msg);
+      showToast(msg);
+    } finally {
+      input.value = '';
     }
   };
 
   const handlePickVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!file.type.startsWith('video/')) {
-      showToast('Pilih file video yang valid.');
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) {
+      input.value = '';
+      return;
+    }
+    const mime = inferVideoMimeType(file.name, file.type);
+    if (!mime) {
+      input.value = '';
+      const msg = 'Format video tidak didukung. Pilih video MP4, MOV, atau WebM.';
+      setMediaError(msg);
+      showToast(msg);
+      return;
+    }
+    if (file.size <= 0) {
+      input.value = '';
+      const msg = 'File video kosong atau tidak bisa dibaca. Pilih video lain.';
+      setMediaError(msg);
+      showToast(msg);
       return;
     }
     if (file.size > KABARKU_MAX_VIDEO_BYTES) {
-      showToast('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
+      input.value = '';
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      const msg = `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 12 MB.`;
+      setMediaError(msg);
+      showToast(msg);
       return;
     }
-    if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
-      try {
-        URL.revokeObjectURL(composerLocalVideoFallback);
-      } catch {
-        // ignore
+    try {
+      // Normalize MIME on Blob if Android WebView left file.type empty or octet-stream
+      const playableBlob =
+        file.type && file.type.startsWith('video/')
+          ? file
+          : new Blob([file], { type: mime });
+      const blobUrl = URL.createObjectURL(playableBlob);
+      if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(composerLocalVideoFallback);
+        } catch {
+          // ignore
+        }
       }
+      setMediaError('');
+      setPreviewVideoReady(false);
+      setPreviewVideoPlaying(true);
+      setComposerLocalVideoFallback(blobUrl);
+      setComposerVideoBlob(playableBlob);
+      setComposerVideoFileName(file.name || undefined);
+      setComposerMediaUrl(undefined);
+      setComposerType('video');
+      setMediaPreviewOpen(true);
+    } catch {
+      const msg = 'Video gagal dibaca dari galeri. Coba pilih video lain.';
+      setMediaError(msg);
+      showToast(msg);
+    } finally {
+      // Reset input value AFTER reading/creating object URL (critical on Android WebView)
+      input.value = '';
     }
-    const blobUrl = URL.createObjectURL(file);
-    setComposerLocalVideoFallback(blobUrl);
-    setComposerVideoBlob(file);
-    setComposerMediaUrl(undefined);
-    setComposerType('video');
   };
 
   const handleCameraCapture = (result: DeviceCameraResult) => {
     setCameraOpen(false);
     setComposerOpen(true);
+    setMediaError('');
     if (result.kind === 'photo') {
+      if (!result.url) {
+        const msg = 'Foto dari kamera gagal dibaca. Silakan ambil ulang.';
+        setMediaError(msg);
+        showToast(msg);
+        return;
+      }
       setComposerMediaUrl(result.url);
       setComposerLocalVideoFallback(undefined);
       setComposerVideoBlob(null);
+      setComposerVideoFileName(undefined);
       setComposerType('photo');
+      setMediaPreviewOpen(true);
       return;
     }
+    if (!result.url) {
+      const msg = 'Video dari kamera gagal dibaca. Silakan rekam ulang.';
+      setMediaError(msg);
+      showToast(msg);
+      return;
+    }
+    setPreviewVideoReady(false);
+    setPreviewVideoPlaying(true);
     setComposerLocalVideoFallback(result.url);
     setComposerMediaUrl(undefined);
     setComposerVideoBlob(null);
+    setComposerVideoFileName('kamera-kabarku.webm');
     setComposerType('video');
+    setMediaPreviewOpen(true);
     void fetch(result.url)
       .then((res) => res.blob())
       .then((blob) => {
+        if (blob.size <= 0) {
+          const msg = 'Hasil rekaman video kosong. Silakan rekam ulang.';
+          setMediaError(msg);
+          setComposerVideoBlob(null);
+          return;
+        }
         if (blob.size > KABARKU_MAX_VIDEO_BYTES) {
-          showToast('Ukuran video maksimal 12 MB. Rekam video yang lebih pendek.');
+          const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
+          const msg = `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 12 MB.`;
+          setMediaError(msg);
+          showToast(msg);
           setComposerVideoBlob(null);
           return;
         }
         setComposerVideoBlob(blob);
       })
       .catch(() => {
-        showToast('Gagal membaca hasil rekaman video kamera.');
+        const msg = 'Gagal membaca hasil rekaman video kamera.';
+        setMediaError(msg);
+        showToast(msg);
         setComposerVideoBlob(null);
       });
   };
 
-  const handlePublishKabarku = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handlePublishKabarku = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (submitting) return;
     const cleanText = composerText.trim();
     if (composerType === 'text' && !cleanText) {
@@ -762,16 +1088,22 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       return;
     }
     if (composerType === 'photo' && !composerMediaUrl) {
-      showToast('Pilih atau ambil foto terlebih dahulu.');
+      const msg = 'Pilih atau ambil foto terlebih dahulu.';
+      setMediaError(msg);
+      showToast(msg);
       return;
     }
     if (composerType === 'video') {
       if (!composerLocalVideoFallback && !composerVideoBlob) {
-        showToast('Pilih atau rekam video terlebih dahulu.');
+        const msg = 'Pilih atau rekam video terlebih dahulu.';
+        setMediaError(msg);
+        showToast(msg);
         return;
       }
       if (!isOnline) {
-        showToast('Silakan masuk terlebih dahulu untuk mengunggah video ke server.');
+        const msg = 'Silakan masuk terlebih dahulu untuk mengunggah video ke server.';
+        setMediaError(msg);
+        showToast(msg);
         return;
       }
     }
@@ -779,9 +1111,11 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     const now = Date.now();
     const id = `kabar-${now}-${Math.random().toString(36).slice(2, 7)}`;
     const expiresAtMs = now + KABARKU_TTL_MS;
+    const overlaysToSave = textOverlays.length > 0 ? textOverlays : undefined;
 
     // Video MUST upload completely to the server — never create an empty/local-only kabar
     if (composerType === 'video') {
+      setMediaError('');
       setSubmitting(true);
       setUploadProgressPct(2);
       try {
@@ -790,10 +1124,11 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
           videoBlob = await fetch(composerLocalVideoFallback).then((r) => r.blob());
         }
         if (!videoBlob || videoBlob.size <= 0) {
-          throw new Error('File video tidak dapat dibaca.');
+          throw new Error('File video tidak dapat dibaca. Pilih video MP4, MOV, atau WebM lain.');
         }
         if (videoBlob.size > KABARKU_MAX_VIDEO_BYTES) {
-          throw new Error('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
+          const sizeMb = (videoBlob.size / (1024 * 1024)).toFixed(1);
+          throw new Error(`Ukuran video terlalu besar (${sizeMb} MB). Maksimal 12 MB.`);
         }
         await uploadKabarkuVideoToServer({
           id,
@@ -801,8 +1136,10 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
           authorInitials: currentUser.initials,
           authorAvatarUrl: currentUser.avatarUrl,
           text: cleanText,
+          textOverlays: overlaysToSave,
           expiresAtMs,
           videoBlob,
+          fileName: composerVideoFileName,
           onProgress: (pct) => setUploadProgressPct(pct),
         });
         resetComposer();
@@ -813,6 +1150,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
           err instanceof Error && err.message
             ? err.message
             : 'Gagal mengunggah video ke server. Silakan coba lagi.';
+        setMediaError(msg);
         showToast(msg);
       } finally {
         setSubmitting(false);
@@ -821,6 +1159,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       return;
     }
 
+    setMediaError('');
     setSubmitting(true);
     const newItem: KabarkuItem = {
       id,
@@ -832,6 +1171,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       text: cleanText,
       mediaUrl: composerType === 'photo' ? composerMediaUrl : undefined,
       textBg: composerType === 'text' ? composerBg : undefined,
+      textOverlays: overlaysToSave,
       likesCount: 0,
       commentsCount: 0,
       viewsCount: 0,
@@ -854,6 +1194,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
           text: cleanText,
           mediaUrl: composerType === 'text' ? undefined : composerMediaUrl,
           textBg: composerType === 'text' ? composerBg : undefined,
+          textOverlays: overlaysToSave,
           expiresAtMs,
         });
       } else {
@@ -1183,18 +1524,18 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         </div>
       </section>
 
-      {/* Hidden file pickers for Kabarku Photo & Video */}
+      {/* Hidden file pickers for Kabarku Photo (JPG/PNG) & Video (MP4/MOV/WebM) */}
       <input
         ref={photoInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,.jpg,.jpeg,.png"
         className="hidden"
         onChange={handlePickPhoto}
       />
       <input
         ref={videoInputRef}
         type="file"
-        accept="video/*"
+        accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
         className="hidden"
         onChange={handlePickVideo}
       />
@@ -1232,6 +1573,10 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       setComposerMediaUrl(undefined);
                       setComposerLocalVideoFallback(undefined);
                       setComposerVideoBlob(null);
+                      setComposerVideoFileName(undefined);
+                      setMediaPreviewOpen(false);
+                      setMediaError('');
+                      setTextOverlays([]);
                     }}
                     className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold disabled:opacity-60 ${
                       composerType === 'text'
@@ -1305,22 +1650,39 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   </>
                 ) : composerType === 'photo' ? (
                   <div className="space-y-3">
+                    {mediaError && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2.5 p-3 rounded-xl bg-red-600/25 border border-red-300/60 text-white text-[14px] leading-snug"
+                      >
+                        <AlertCircle className="w-5 h-5 shrink-0 text-red-200 mt-0.5" />
+                        <span className="flex-1 font-medium">{mediaError}</span>
+                      </div>
+                    )}
                     {composerMediaUrl ? (
-                      <div className="rounded-2xl overflow-hidden border border-white/20 bg-black">
+                      <button
+                        type="button"
+                        onClick={() => setMediaPreviewOpen(true)}
+                        className="relative w-full rounded-2xl overflow-hidden border border-white/20 bg-black"
+                      >
                         <img
                           src={composerMediaUrl}
                           alt="Pratinjau foto Kabarku"
                           className="w-full max-h-[260px] object-contain"
                         />
-                      </div>
+                        <span className="absolute bottom-2 right-2 px-3 py-1 rounded-full bg-black/75 border border-white/30 text-white text-[13px] font-bold">
+                          Buka Pratinjau &amp; Teks
+                        </span>
+                      </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => photoInputRef.current?.click()}
-                        className="jivlay-form-surface w-full min-h-[160px] rounded-2xl border border-dashed border-violet-300/60 flex flex-col items-center justify-center gap-2 text-white"
+                        className="jivlay-form-surface w-full min-h-[160px] rounded-2xl border border-dashed border-violet-300/60 flex flex-col items-center justify-center gap-2 text-white px-4"
                       >
                         <ImageIcon className="w-8 h-8" />
                         <span className="text-[18px] font-semibold">Pilih Foto dari Galeri</span>
+                        <span className="text-[13px] text-white/80">JPG atau PNG (maks. 10 MB)</span>
                       </button>
                     )}
                     <input
@@ -1334,23 +1696,42 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    {mediaError && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2.5 p-3 rounded-xl bg-red-600/25 border border-red-300/60 text-white text-[14px] leading-snug"
+                      >
+                        <AlertCircle className="w-5 h-5 shrink-0 text-red-200 mt-0.5" />
+                        <span className="flex-1 font-medium">{mediaError}</span>
+                      </div>
+                    )}
                     {composerMediaUrl || composerLocalVideoFallback ? (
-                      <div className="rounded-2xl overflow-hidden border border-white/20 bg-black">
+                      <button
+                        type="button"
+                        onClick={() => setMediaPreviewOpen(true)}
+                        className="relative w-full rounded-2xl overflow-hidden border border-white/20 bg-black"
+                      >
                         <video
                           src={composerMediaUrl || composerLocalVideoFallback}
-                          controls
+                          muted
+                          loop
+                          autoPlay
                           playsInline
                           className="w-full max-h-[260px] object-contain"
                         />
-                      </div>
+                        <span className="absolute bottom-2 right-2 px-3 py-1 rounded-full bg-black/75 border border-white/30 text-white text-[13px] font-bold">
+                          Buka Pratinjau &amp; Teks
+                        </span>
+                      </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => videoInputRef.current?.click()}
-                        className="jivlay-form-surface w-full min-h-[160px] rounded-2xl border border-dashed border-violet-300/60 flex flex-col items-center justify-center gap-2 text-white"
+                        className="jivlay-form-surface w-full min-h-[160px] rounded-2xl border border-dashed border-violet-300/60 flex flex-col items-center justify-center gap-2 text-white px-4"
                       >
                         <Video className="w-8 h-8" />
                         <span className="text-[18px] font-semibold">Pilih Video Pendek</span>
+                        <span className="text-[13px] text-white/80">MP4, MOV, atau WebM (maks. 12 MB)</span>
                       </button>
                     )}
                     <input
@@ -1401,6 +1782,383 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 </p>
               </form>
             </div>
+          </div>,
+          document.body
+        )}
+
+      {/* FULLSCREEN MEDIA PREVIEW & WHATSAPP-STYLE TEXT OVERLAY EDITOR */}
+      {mediaPreviewOpen &&
+        composerType !== 'text' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[130] w-full h-full bg-black overflow-hidden jivlay-keep-light-text flex flex-col select-none"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pratinjau Kabarku"
+          >
+            {/* Interactive Media + Draggable Text Stage */}
+            <div
+              ref={previewStageRef}
+              className="relative flex-1 w-full h-full overflow-hidden bg-black flex items-center justify-center"
+              onClick={() => {
+                if (composerType === 'video' && !textEditorOpen && previewVideoReady) {
+                  handleTogglePreviewVideo();
+                }
+              }}
+            >
+              {composerType === 'photo' && composerMediaUrl && (
+                <img
+                  src={composerMediaUrl}
+                  alt="Pratinjau foto Kabarku"
+                  className="w-full h-full object-contain pointer-events-none"
+                  draggable={false}
+                  onError={() => {
+                    setMediaError('Foto tidak dapat ditampilkan. Silakan pilih foto JPG atau PNG lain.');
+                  }}
+                />
+              )}
+
+              {composerType === 'video' && (composerLocalVideoFallback || composerMediaUrl) && (
+                <>
+                  <video
+                    ref={previewVideoRef}
+                    key={composerLocalVideoFallback || composerMediaUrl}
+                    src={composerLocalVideoFallback || composerMediaUrl}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    className="w-full h-full object-contain"
+                    onLoadedData={() => {
+                      setPreviewVideoReady(true);
+                      setMediaError('');
+                      const el = previewVideoRef.current;
+                      if (el) {
+                        el.muted = true;
+                        void el
+                          .play()
+                          .then(() => setPreviewVideoPlaying(true))
+                          .catch(() => setPreviewVideoPlaying(false));
+                      }
+                    }}
+                    onPlay={() => setPreviewVideoPlaying(true)}
+                    onPause={() => setPreviewVideoPlaying(false)}
+                    onError={() => {
+                      setPreviewVideoReady(false);
+                      setPreviewVideoPlaying(false);
+                      setMediaError(
+                        'Video tidak dapat diputar di perangkat ini. Pastikan format video MP4, MOV, atau WebM.'
+                      );
+                    }}
+                  />
+
+                  {/* Loading indicator while video buffer warms up */}
+                  {!previewVideoReady && !mediaError && (
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40">
+                      <Loader2 className="w-9 h-9 text-white animate-spin" />
+                      <span className="text-white text-[15px] font-semibold">
+                        Menyiapkan pratinjau video...
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Explicit Play / Pause button */}
+                  {!textEditorOpen && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTogglePreviewVideo();
+                      }}
+                      aria-label={previewVideoPlaying ? 'Jeda video' : 'Putar video'}
+                      className={`absolute z-10 w-16 h-16 rounded-full flex items-center justify-center bg-black/55 border border-white/60 text-white transition-opacity active:scale-95 ${
+                        previewVideoPlaying ? 'opacity-45 hover:opacity-90' : 'opacity-100'
+                      }`}
+                    >
+                      {previewVideoPlaying ? (
+                        <Pause className="w-7 h-7 text-white fill-white" />
+                      ) : (
+                        <Play className="w-7 h-7 text-white fill-white ml-1" />
+                      )}
+                    </button>
+                  )}
+                </>
+              )}
+
+              {/* Empty / unreadable fallback — NEVER silent */}
+              {((composerType === 'photo' && !composerMediaUrl) ||
+                (composerType === 'video' && !composerLocalVideoFallback && !composerMediaUrl)) && (
+                <div className="px-6 text-center space-y-4">
+                  <AlertCircle className="w-12 h-12 text-red-300 mx-auto" />
+                  <p className="text-white text-[17px] font-bold">
+                    {mediaError || 'File media gagal dibaca dari galeri.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      composerType === 'video'
+                        ? videoInputRef.current?.click()
+                        : photoInputRef.current?.click()
+                    }
+                    className="min-h-[46px] px-5 rounded-full bg-violet-600 text-white font-bold text-[15px]"
+                  >
+                    Pilih Ulang {composerType === 'video' ? 'Video' : 'Foto'}
+                  </button>
+                </div>
+              )}
+
+              {/* Draggable WhatsApp-style Text Overlays */}
+              {textOverlays.map((ov) => {
+                const colorMeta = getOverlayColorMeta(ov.color);
+                return (
+                  <div
+                    key={ov.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => handleOverlayPointerDown(e, ov)}
+                    onPointerMove={(e) => handleOverlayPointerMove(e, ov.id)}
+                    onPointerUp={(e) => handleOverlayPointerUp(e, ov)}
+                    onPointerCancel={(e) => handleOverlayPointerUp(e, ov)}
+                    style={{
+                      left: `${ov.xPct}%`,
+                      top: `${ov.yPct}%`,
+                      transform: 'translate(-50%, -50%)',
+                      color: colorMeta.hex,
+                      textShadow: colorMeta.shadow,
+                    }}
+                    className="absolute z-20 max-w-[84%] px-2.5 py-1 text-[24px] sm:text-[28px] font-extrabold leading-tight text-center whitespace-pre-wrap break-words touch-none cursor-grab active:cursor-grabbing"
+                  >
+                    {ov.text}
+                  </div>
+                );
+              })}
+
+              {/* Top Overlay Bar: Back + Add Text ("T") */}
+              <div
+                className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-3.5 pb-6 bg-gradient-to-b from-black/75 via-black/35 to-transparent pointer-events-none"
+                style={{ paddingTop: 'calc(var(--safe-top, 0px) + 10px)' }}
+              >
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (submitting) return;
+                    setMediaPreviewOpen(false);
+                  }}
+                  aria-label="Kembali"
+                  className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center bg-black/50 border border-white/60 text-white active:scale-95 transition-transform disabled:opacity-50"
+                >
+                  <ArrowLeft className="w-6 h-6 text-white" strokeWidth={2.5} />
+                </button>
+
+                <div className="pointer-events-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      composerType === 'video'
+                        ? videoInputRef.current?.click()
+                        : photoInputRef.current?.click();
+                    }}
+                    className="h-11 px-3.5 rounded-full flex items-center gap-1.5 bg-black/50 border border-white/60 text-white text-[14px] font-bold active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    {composerType === 'video' ? (
+                      <Video className="w-4 h-4 text-white" />
+                    ) : (
+                      <ImageIcon className="w-4 h-4 text-white" />
+                    )}
+                    <span>Ganti</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenNewTextOverlay();
+                    }}
+                    aria-label="Tambah teks"
+                    className="h-11 px-3.5 rounded-full flex items-center gap-1.5 bg-black/55 border border-white/75 text-white text-[14px] font-bold active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    <Type className="w-5 h-5 text-white" strokeWidth={2.5} />
+                    <span>Teks</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Visible Error Banner inside Fullscreen Preview */}
+              {mediaError && (
+                <div
+                  role="alert"
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute top-[74px] left-3 right-3 z-30 flex items-start gap-2.5 p-3 rounded-xl bg-red-600/90 border border-red-200/80 text-white text-[14px] leading-snug shadow-lg"
+                >
+                  <AlertCircle className="w-5 h-5 shrink-0 text-white mt-0.5" />
+                  <span className="flex-1 font-semibold">{mediaError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setMediaError('')}
+                    aria-label="Tutup pesan error"
+                    className="w-6 h-6 flex items-center justify-center text-white shrink-0"
+                  >
+                    <X className="w-4 h-4 text-white" />
+                  </button>
+                </div>
+              )}
+
+              {/* Subtle drag hint when overlays exist */}
+              {textOverlays.length > 0 && !textEditorOpen && (
+                <div className="pointer-events-none absolute bottom-[126px] left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-black/55 border border-white/25 text-white text-[12px] font-medium whitespace-nowrap">
+                  Geser teks dengan jari • Ketuk untuk edit
+                </div>
+              )}
+
+              {/* Text Editor Overlay (WhatsApp-style input + 5 color swatches) */}
+              {textEditorOpen && (
+                <div
+                  className="absolute inset-0 z-40 bg-black/75 flex flex-col justify-between p-4"
+                  style={{
+                    paddingTop: 'calc(var(--safe-top, 0px) + 14px)',
+                    paddingBottom: 'calc(var(--safe-bottom, 0px) + 20px)',
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between">
+                    {editingOverlayId ? (
+                      <button
+                        type="button"
+                        onClick={handleDeleteTextOverlay}
+                        className="h-10 px-3.5 rounded-full bg-red-600/85 border border-red-200/60 text-white text-[14px] font-bold flex items-center gap-1.5"
+                      >
+                        <Trash2 className="w-4 h-4 text-white" />
+                        <span>Hapus</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTextEditorOpen(false);
+                          setEditingOverlayId(null);
+                          setOverlayDraftText('');
+                        }}
+                        className="h-10 px-4 rounded-full bg-white/15 border border-white/40 text-white text-[14px] font-bold"
+                      >
+                        Batal
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleSaveTextOverlay}
+                      className="h-10 px-5 rounded-full bg-violet-600 border border-violet-300/70 text-white text-[15px] font-bold"
+                    >
+                      Selesai
+                    </button>
+                  </div>
+
+                  <div className="flex-1 flex items-center justify-center px-2">
+                    <textarea
+                      ref={overlayInputRef}
+                      rows={2}
+                      value={overlayDraftText}
+                      onChange={(e) => setOverlayDraftText(e.target.value)}
+                      maxLength={140}
+                      placeholder="Ketik teks..."
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSaveTextOverlay();
+                        }
+                      }}
+                      style={{
+                        color: getOverlayColorMeta(overlayDraftColor).hex,
+                        textShadow: getOverlayColorMeta(overlayDraftColor).shadow,
+                        caretColor: '#FFFFFF',
+                        backgroundColor: 'transparent',
+                      }}
+                      className="jivlay-raw-textarea w-full max-w-md text-center text-[28px] font-extrabold leading-tight bg-transparent border-0 outline-none focus:ring-0 resize-none"
+                    />
+                  </div>
+
+                  {/* 5 Color Swatches: Putih, Hitam, Kuning, Merah, Hijau */}
+                  <div className="space-y-2.5">
+                    <p className="text-center text-white text-[13px] font-semibold">
+                      Pilih warna teks
+                    </p>
+                    <div className="flex items-center justify-center gap-3.5">
+                      {KABARKU_OVERLAY_COLORS.map((swatch) => {
+                        const selected = overlayDraftColor === swatch.id;
+                        return (
+                          <button
+                            key={swatch.id}
+                            type="button"
+                            onClick={() => setOverlayDraftColor(swatch.id)}
+                            aria-label={`Warna ${swatch.label}`}
+                            style={{ backgroundColor: swatch.hex }}
+                            className={`jivlay-text-swatch w-10 h-10 rounded-full border-2 transition-transform active:scale-95 ${
+                              selected
+                                ? 'border-violet-400 ring-2 ring-white scale-110'
+                                : 'border-white/70'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Caption + Send Bar */}
+            {!textEditorOpen && (
+              <div
+                className="relative z-30 bg-gradient-to-t from-black/95 via-black/80 to-black/30 px-3.5 pt-3 space-y-2.5"
+                style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 14px)' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="text"
+                    value={composerText}
+                    onChange={(e) => setComposerText(e.target.value)}
+                    maxLength={300}
+                    placeholder="Tambahkan keterangan..."
+                    disabled={submitting}
+                    className="jivlay-kabarku-respons-input flex-1 min-h-[48px] px-4 rounded-full outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={
+                      submitting ||
+                      (composerType === 'photo' && !composerMediaUrl) ||
+                      (composerType === 'video' &&
+                        !composerLocalVideoFallback &&
+                        !composerVideoBlob)
+                    }
+                    onClick={() => void handlePublishKabarku()}
+                    className="min-h-[48px] px-5 rounded-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold text-[15px] flex items-center justify-center gap-2 shrink-0 active:scale-95 transition-transform"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-5 h-5 text-white animate-spin" />
+                        <span>
+                          {composerType === 'video' && uploadProgressPct > 0
+                            ? `${uploadProgressPct}%`
+                            : 'Kirim...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4 text-white" />
+                        <span>Kirim</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>,
           document.body
         )}
@@ -1483,6 +2241,30 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       </p>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Saved WhatsApp-style Text Overlays rendered identically for everyone */}
+              {activeItem.textOverlays && activeItem.textOverlays.length > 0 && (
+                <div className="pointer-events-none absolute inset-0 z-[15]">
+                  {activeItem.textOverlays.map((ov) => {
+                    const colorMeta = getOverlayColorMeta(ov.color);
+                    return (
+                      <div
+                        key={ov.id}
+                        style={{
+                          left: `${ov.xPct}%`,
+                          top: `${ov.yPct}%`,
+                          transform: 'translate(-50%, -50%)',
+                          color: colorMeta.hex,
+                          textShadow: colorMeta.shadow,
+                        }}
+                        className="absolute max-w-[84%] px-2.5 py-1 text-[24px] sm:text-[28px] font-extrabold leading-tight text-center whitespace-pre-wrap break-words"
+                      >
+                        {ov.text}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 

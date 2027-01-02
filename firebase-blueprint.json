@@ -209,6 +209,7 @@
         "mediaChunkCount": { "type": "integer" },
         "mediaSizeBytes": { "type": "integer" },
         "textBg": { "type": "string", "maxLength": 64 },
+        "overlayJson": { "type": "string", "maxLength": 2000 },
         "likesCount": { "type": "number" },
         "commentsCount": { "type": "number" },
         "viewsCount": { "type": "number" },

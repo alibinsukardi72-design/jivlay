@@ -20,6 +20,8 @@ import { auth, db } from '../config/firebase';
 import {
   KabarkuComment,
   KabarkuItem,
+  KabarkuTextColor,
+  KabarkuTextOverlay,
   KabarkuType,
   KabarkuViewer,
 } from '../types/jivlay';
@@ -44,15 +46,102 @@ function cacheKeyForKabar(kabarId: string): string {
   return `${origin}/__jivlay_kabarku_cache/${encodeURIComponent(kabarId)}`;
 }
 
-function normalizeVideoMimeType(raw?: string): string {
+export const KABARKU_MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const VALID_OVERLAY_COLORS: ReadonlySet<KabarkuTextColor> = new Set([
+  'white',
+  'black',
+  'yellow',
+  'red',
+  'green',
+]);
+
+export function inferVideoMimeType(fileName?: string, rawMime?: string): string | null {
+  const cleaned = (rawMime || '').split(';')[0].trim().toLowerCase();
+  if (cleaned === 'video/mp4' || cleaned === 'video/x-m4v') return 'video/mp4';
+  if (cleaned === 'video/quicktime' || cleaned === 'video/mov') return 'video/quicktime';
+  if (cleaned === 'video/webm') return 'video/webm';
+
+  const ext = (fileName || '').trim().toLowerCase().split('.').pop() || '';
+  if (ext === 'mp4' || ext === 'm4v') return 'video/mp4';
+  if (ext === 'mov') return 'video/quicktime';
+  if (ext === 'webm') return 'video/webm';
+  return null;
+}
+
+export function inferPhotoMimeType(fileName?: string, rawMime?: string): string | null {
+  const cleaned = (rawMime || '').split(';')[0].trim().toLowerCase();
+  if (cleaned === 'image/jpeg' || cleaned === 'image/jpg') return 'image/jpeg';
+  if (cleaned === 'image/png') return 'image/png';
+
+  const ext = (fileName || '').trim().toLowerCase().split('.').pop() || '';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  return null;
+}
+
+export function serializeTextOverlays(
+  overlays?: KabarkuTextOverlay[]
+): string | undefined {
+  if (!overlays || overlays.length === 0) return undefined;
+  const cleaned: KabarkuTextOverlay[] = [];
+  for (const ov of overlays) {
+    const text = (ov.text || '').trim().slice(0, 140);
+    if (!text) continue;
+    const color: KabarkuTextColor = VALID_OVERLAY_COLORS.has(ov.color) ? ov.color : 'white';
+    const xPct = Math.max(8, Math.min(92, Number.isFinite(ov.xPct) ? Math.round(ov.xPct * 10) / 10 : 50));
+    const yPct = Math.max(12, Math.min(86, Number.isFinite(ov.yPct) ? Math.round(ov.yPct * 10) / 10 : 50));
+    cleaned.push({
+      id: (ov.id || `ov-${cleaned.length}`).slice(0, 32),
+      text,
+      color,
+      xPct,
+      yPct,
+    });
+    if (cleaned.length >= 8) break;
+  }
+  if (cleaned.length === 0) return undefined;
+  const json = JSON.stringify(cleaned);
+  return json.length <= 2000 ? json : undefined;
+}
+
+export function parseTextOverlays(raw: unknown): KabarkuTextOverlay[] | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return undefined;
+    const list: KabarkuTextOverlay[] = [];
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== 'object') continue;
+      const obj = entry as Record<string, unknown>;
+      const text = typeof obj.text === 'string' ? obj.text.trim().slice(0, 140) : '';
+      if (!text) continue;
+      const rawColor = obj.color;
+      const color: KabarkuTextColor =
+        typeof rawColor === 'string' && VALID_OVERLAY_COLORS.has(rawColor as KabarkuTextColor)
+          ? (rawColor as KabarkuTextColor)
+          : 'white';
+      const xRaw = typeof obj.xPct === 'number' && Number.isFinite(obj.xPct) ? obj.xPct : 50;
+      const yRaw = typeof obj.yPct === 'number' && Number.isFinite(obj.yPct) ? obj.yPct : 50;
+      list.push({
+        id: typeof obj.id === 'string' && obj.id ? obj.id.slice(0, 32) : `ov-${list.length}`,
+        text,
+        color,
+        xPct: Math.max(8, Math.min(92, xRaw)),
+        yPct: Math.max(12, Math.min(86, yRaw)),
+      });
+      if (list.length >= 8) break;
+    }
+    return list.length > 0 ? list : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeVideoMimeType(raw?: string, fileName?: string): string {
+  const inferred = inferVideoMimeType(fileName, raw);
+  if (inferred) return inferred;
   const cleaned = (raw || '').split(';')[0].trim().toLowerCase();
-  if (
-    cleaned === 'video/mp4' ||
-    cleaned === 'video/webm' ||
-    cleaned === 'video/quicktime' ||
-    cleaned === 'video/3gpp' ||
-    cleaned === 'video/ogg'
-  ) {
+  if (cleaned === 'video/3gpp' || cleaned === 'video/ogg') {
     return cleaned;
   }
   return 'video/mp4';
@@ -254,6 +343,7 @@ export function subscribeActiveKabarku(
               ? Math.max(0, Math.floor(d.mediaSizeBytes))
               : undefined,
           textBg: typeof d.textBg === 'string' && d.textBg ? d.textBg : undefined,
+          textOverlays: parseTextOverlays(d.overlayJson),
           likesCount: typeof d.likesCount === 'number' ? Math.max(0, Math.floor(d.likesCount)) : 0,
           commentsCount:
             typeof d.commentsCount === 'number' ? Math.max(0, Math.floor(d.commentsCount)) : 0,
@@ -285,12 +375,14 @@ export async function createKabarkuDoc(payload: {
   mediaChunkCount?: number;
   mediaSizeBytes?: number;
   textBg?: string;
+  textOverlays?: KabarkuTextOverlay[];
   expiresAtMs: number;
 }): Promise<boolean> {
   if (!db || !auth?.currentUser) return false;
   const uid = auth.currentUser.uid;
   const avatar = sanitizeAvatar(payload.authorAvatarUrl);
   const media = sanitizeMediaUrl(payload.mediaUrl);
+  const overlayJson = serializeTextOverlays(payload.textOverlays);
   const docData: Record<string, unknown> = {
     authorId: uid,
     authorName: (payload.authorName || 'Pengguna JIVLAY').slice(0, 80),
@@ -315,6 +407,7 @@ export async function createKabarkuDoc(payload: {
     docData.mediaSizeBytes = Math.max(0, Math.min(15_000_000, Math.floor(payload.mediaSizeBytes)));
   }
   if (payload.textBg) docData.textBg = payload.textBg.slice(0, 64);
+  if (overlayJson) docData.overlayJson = overlayJson;
 
   await setDoc(doc(db, 'kabarku', payload.id), docData);
   return true;
@@ -326,8 +419,10 @@ export async function uploadKabarkuVideoToServer(payload: {
   authorInitials: string;
   authorAvatarUrl?: string;
   text: string;
+  textOverlays?: KabarkuTextOverlay[];
   expiresAtMs: number;
   videoBlob: Blob;
+  fileName?: string;
   onProgress?: (pct: number) => void;
 }): Promise<{
   mediaUrl: string;
@@ -348,7 +443,7 @@ export async function uploadKabarkuVideoToServer(payload: {
     throw new Error('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
   }
 
-  const mimeType = normalizeVideoMimeType(videoBlob.type);
+  const mimeType = normalizeVideoMimeType(videoBlob.type, payload.fileName);
   const rawBuffer = await videoBlob.arrayBuffer();
   const bytes = new Uint8Array(rawBuffer);
   const totalChunks = Math.ceil(bytes.byteLength / KABARKU_CHUNK_BINARY_BYTES);
@@ -368,6 +463,7 @@ export async function uploadKabarkuVideoToServer(payload: {
       authorAvatarUrl: payload.authorAvatarUrl,
       type: 'video',
       text: payload.text,
+      textOverlays: payload.textOverlays,
       mediaPending: true,
       mediaMimeType: mimeType,
       mediaChunkCount: totalChunks,

@@ -197,6 +197,16 @@ export interface KabarkuViewer {
   comments?: string[];
 }
 
+export type KabarkuTextColor = 'white' | 'black' | 'yellow' | 'red' | 'green';
+
+export interface KabarkuTextOverlay {
+  id: string;
+  text: string;
+  color: KabarkuTextColor;
+  xPct: number;
+  yPct: number;
+}
+
 export interface KabarkuItem {
   id: string;
   authorId: string;
@@ -211,6 +221,7 @@ export interface KabarkuItem {
   mediaChunkCount?: number;
   mediaSizeBytes?: number;
   textBg?: string;
+  textOverlays?: KabarkuTextOverlay[];
   likesCount: number;
   commentsCount: number;
   viewsCount: number;
