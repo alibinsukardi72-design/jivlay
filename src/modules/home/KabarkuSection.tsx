@@ -13,6 +13,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Scissors,
   Send,
   Trash2,
   Type,
@@ -27,14 +28,17 @@ import {
 import {
   KABARKU_MAX_PHOTO_BYTES,
   KABARKU_MAX_VIDEO_BYTES,
+  KABARKU_MAX_VIDEO_DURATION_SEC,
   KABARKU_TTL_MS,
   addKabarkuCommentDoc,
   checkCurrentUserKabarkuLiked,
   cleanupExpiredOwnKabarkuDocs,
   createKabarkuDoc,
   deleteKabarkuCommentDoc,
+  formatDurationMmSs,
   inferPhotoMimeType,
   inferVideoMimeType,
+  probeVideoDurationSec,
   recordKabarkuView,
   resolveKabarkuVideoUrl,
   subscribeActiveKabarku,
@@ -42,6 +46,7 @@ import {
   subscribeKabarkuOwnerLikes,
   subscribeKabarkuOwnerViewers,
   toggleKabarkuLikeDoc,
+  trimVideoToFirst60Seconds,
   updateKabarkuCommentDoc,
   uploadKabarkuVideoToServer,
 } from '../../services/kabarkuService';
@@ -235,6 +240,9 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [mediaError, setMediaError] = useState('');
   const [previewVideoPlaying, setPreviewVideoPlaying] = useState(true);
   const [previewVideoReady, setPreviewVideoReady] = useState(false);
+  const [previewVideoDurationSec, setPreviewVideoDurationSec] = useState<number | null>(null);
+  const [trimmingVideo, setTrimmingVideo] = useState(false);
+  const [trimProgressPct, setTrimProgressPct] = useState(0);
   const [textOverlays, setTextOverlays] = useState<KabarkuTextOverlay[]>([]);
   const [textEditorOpen, setTextEditorOpen] = useState(false);
   const [editingOverlayId, setEditingOverlayId] = useState<string | null>(null);
@@ -249,6 +257,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const overlayInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const trimAbortRef = useRef<AbortController | null>(null);
   const draggingOverlayRef = useRef<{
     id: string;
     pointerId: number;
@@ -731,6 +740,10 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   }, [activeItem, goNext, shouldPauseTimer]);
 
   const resetComposer = () => {
+    if (trimAbortRef.current) {
+      trimAbortRef.current.abort();
+      trimAbortRef.current = null;
+    }
     if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
       try {
         URL.revokeObjectURL(composerLocalVideoFallback);
@@ -749,12 +762,74 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setMediaError('');
     setPreviewVideoPlaying(true);
     setPreviewVideoReady(false);
+    setPreviewVideoDurationSec(null);
+    setTrimmingVideo(false);
+    setTrimProgressPct(0);
     setTextOverlays([]);
     setTextEditorOpen(false);
     setEditingOverlayId(null);
     setOverlayDraftText('');
     setOverlayDraftColor('white');
     setUploadProgressPct(0);
+  };
+
+  const isVideoTooLong =
+    composerType === 'video' &&
+    previewVideoDurationSec !== null &&
+    previewVideoDurationSec > KABARKU_MAX_VIDEO_DURATION_SEC + 0.5;
+
+  const handleTrimVideoTo60Sec = async () => {
+    const srcUrl = composerLocalVideoFallback || composerMediaUrl;
+    if (!srcUrl || trimmingVideo || submitting) return;
+    if (trimAbortRef.current) {
+      trimAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    trimAbortRef.current = controller;
+    setTrimmingVideo(true);
+    setTrimProgressPct(1);
+    setMediaError('');
+    if (previewVideoRef.current) {
+      previewVideoRef.current.pause();
+      setPreviewVideoPlaying(false);
+    }
+    try {
+      const result = await trimVideoToFirst60Seconds({
+        sourceUrl: srcUrl,
+        maxDurationSec: KABARKU_MAX_VIDEO_DURATION_SEC,
+        signal: controller.signal,
+        onProgress: (pct) => setTrimProgressPct(pct),
+      });
+      const nextUrl = URL.createObjectURL(result.blob);
+      if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(composerLocalVideoFallback);
+        } catch {
+          // ignore
+        }
+      }
+      setComposerLocalVideoFallback(nextUrl);
+      setComposerVideoBlob(result.blob);
+      setComposerVideoFileName(result.fileName);
+      setPreviewVideoDurationSec(result.durationSec);
+      setPreviewVideoReady(false);
+      setPreviewVideoPlaying(true);
+      setMediaError('');
+      showToast('Video berhasil dipotong menjadi 60 detik pertama.');
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal memotong video. Potong video menjadi maksimal 60 detik di galeri terlebih dahulu.';
+      setMediaError(msg);
+      showToast(msg);
+    } finally {
+      setTrimmingVideo(false);
+      setTrimProgressPct(0);
+      if (trimAbortRef.current === controller) {
+        trimAbortRef.current = null;
+      }
+    }
   };
 
   const handleOpenComposer = () => {
@@ -981,7 +1056,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     if (file.size > KABARKU_MAX_VIDEO_BYTES) {
       input.value = '';
       const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      const msg = `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 12 MB.`;
+      const msg = `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 50 MB.`;
       setMediaError(msg);
       showToast(msg);
       return;
@@ -1003,12 +1078,26 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       setMediaError('');
       setPreviewVideoReady(false);
       setPreviewVideoPlaying(true);
+      setPreviewVideoDurationSec(null);
+      setTrimmingVideo(false);
+      setTrimProgressPct(0);
       setComposerLocalVideoFallback(blobUrl);
       setComposerVideoBlob(playableBlob);
       setComposerVideoFileName(file.name || undefined);
       setComposerMediaUrl(undefined);
       setComposerType('video');
       setMediaPreviewOpen(true);
+
+      // Probe exact duration so videos > 60s clearly warn + offer trimming
+      void probeVideoDurationSec(blobUrl).then((dur) => {
+        if (dur === null) return;
+        setPreviewVideoDurationSec(dur);
+        if (dur > KABARKU_MAX_VIDEO_DURATION_SEC + 0.5) {
+          const msg = `Video maksimal 60 detik (durasi video ini ${formatDurationMmSs(dur)}). Potong ke 60 detik pertama untuk mengunggah.`;
+          setMediaError(msg);
+          showToast('Video maksimal 60 detik');
+        }
+      });
     } catch {
       const msg = 'Video gagal dibaca dari galeri. Coba pilih video lain.';
       setMediaError(msg);
@@ -1046,6 +1135,9 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     }
     setPreviewVideoReady(false);
     setPreviewVideoPlaying(true);
+    setPreviewVideoDurationSec(result.durationSec ?? null);
+    setTrimmingVideo(false);
+    setTrimProgressPct(0);
     setComposerLocalVideoFallback(result.url);
     setComposerMediaUrl(undefined);
     setComposerVideoBlob(null);
@@ -1063,7 +1155,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         }
         if (blob.size > KABARKU_MAX_VIDEO_BYTES) {
           const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
-          const msg = `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 12 MB.`;
+          const msg = `Ukuran video terlalu besar (${sizeMb} MB). Maksimal 50 MB.`;
           setMediaError(msg);
           showToast(msg);
           setComposerVideoBlob(null);
@@ -1081,7 +1173,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
 
   const handlePublishKabarku = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (submitting) return;
+    if (submitting || trimmingVideo) return;
     const cleanText = composerText.trim();
     if (composerType === 'text' && !cleanText) {
       showToast('Tulis kabarmu terlebih dahulu.');
@@ -1100,6 +1192,12 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         showToast(msg);
         return;
       }
+      if (isVideoTooLong) {
+        const msg = 'Video maksimal 60 detik. Ketuk "Potong 60 Detik Pertama" untuk melanjutkan.';
+        setMediaError(msg);
+        showToast('Video maksimal 60 detik');
+        return;
+      }
       if (!isOnline) {
         const msg = 'Silakan masuk terlebih dahulu untuk mengunggah video ke server.';
         setMediaError(msg);
@@ -1113,11 +1211,11 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     const expiresAtMs = now + KABARKU_TTL_MS;
     const overlaysToSave = textOverlays.length > 0 ? textOverlays : undefined;
 
-    // Video MUST upload completely to the server — never create an empty/local-only kabar
+    // Video MUST upload completely to Firebase Storage — never create an empty/local-only kabar
     if (composerType === 'video') {
       setMediaError('');
       setSubmitting(true);
-      setUploadProgressPct(2);
+      setUploadProgressPct(1);
       try {
         let videoBlob = composerVideoBlob;
         if (!videoBlob && composerLocalVideoFallback) {
@@ -1128,7 +1226,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         }
         if (videoBlob.size > KABARKU_MAX_VIDEO_BYTES) {
           const sizeMb = (videoBlob.size / (1024 * 1024)).toFixed(1);
-          throw new Error(`Ukuran video terlalu besar (${sizeMb} MB). Maksimal 12 MB.`);
+          throw new Error(`Ukuran video terlalu besar (${sizeMb} MB). Maksimal 50 MB.`);
         }
         await uploadKabarkuVideoToServer({
           id,
@@ -1149,7 +1247,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         const msg =
           err instanceof Error && err.message
             ? err.message
-            : 'Gagal mengunggah video ke server. Silakan coba lagi.';
+            : 'Gagal mengunggah video ke Firebase Storage. Silakan coba lagi.';
         setMediaError(msg);
         showToast(msg);
       } finally {
@@ -1731,7 +1829,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       >
                         <Video className="w-8 h-8" />
                         <span className="text-[18px] font-semibold">Pilih Video Pendek</span>
-                        <span className="text-[13px] text-white/80">MP4, MOV, atau WebM (maks. 12 MB)</span>
+                        <span className="text-[13px] text-white/80">MP4, MOV, atau WebM (maks. 60 detik • 50 MB)</span>
                       </button>
                     )}
                     <input
@@ -1830,9 +1928,19 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                     playsInline
                     preload="auto"
                     className="w-full h-full object-contain"
+                    onLoadedMetadata={(e) => {
+                      const dur = e.currentTarget.duration;
+                      if (Number.isFinite(dur) && dur > 0) {
+                        setPreviewVideoDurationSec(dur);
+                        if (dur > KABARKU_MAX_VIDEO_DURATION_SEC + 0.5) {
+                          setMediaError(
+                            `Video maksimal 60 detik (durasi video ini ${formatDurationMmSs(dur)}). Potong ke 60 detik pertama untuk mengunggah.`
+                          );
+                        }
+                      }
+                    }}
                     onLoadedData={() => {
                       setPreviewVideoReady(true);
-                      setMediaError('');
                       const el = previewVideoRef.current;
                       if (el) {
                         el.muted = true;
@@ -1989,8 +2097,68 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 </div>
               </div>
 
+              {/* Duration > 60s Warning + Trim to First 60s CTA */}
+              {composerType === 'video' && (isVideoTooLong || trimmingVideo) && !textEditorOpen && (
+                <div
+                  role="alert"
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute top-[74px] left-3 right-3 z-30 p-3.5 rounded-xl bg-amber-600/95 border border-amber-200/80 text-white shadow-xl space-y-2.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-5 h-5 shrink-0 text-white mt-0.5" />
+                    <div className="flex-1 min-w-0 text-[14px] leading-snug">
+                      <p className="font-bold">
+                        {trimmingVideo
+                          ? `Memotong ke 60 detik pertama... ${trimProgressPct}%`
+                          : 'Video maksimal 60 detik'}
+                      </p>
+                      <p className="text-white/95 text-[13px] mt-0.5">
+                        {trimmingVideo
+                          ? 'Tunggu sebentar hingga proses pemotongan selesai.'
+                          : `Durasi video ini ${formatDurationMmSs(previewVideoDurationSec || 0)}. Potong menjadi 60 detik pertama agar bisa dikirim.`}
+                      </p>
+                    </div>
+                  </div>
+                  {trimmingVideo ? (
+                    <div className="space-y-2">
+                      <div className="w-full h-2 rounded-full bg-black/30 overflow-hidden">
+                        <div
+                          className="h-full bg-white transition-[width] duration-200"
+                          style={{ width: `${trimProgressPct}%` }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => trimAbortRef.current?.abort()}
+                        className="w-full min-h-[40px] px-4 rounded-lg bg-black/40 border border-white/50 text-white text-[14px] font-bold"
+                      >
+                        Batal Memotong
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleTrimVideoTo60Sec()}
+                        className="flex-1 min-h-[42px] px-3.5 rounded-lg bg-violet-700 hover:bg-violet-600 border border-white/60 text-white text-[14px] font-bold flex items-center justify-center gap-1.5"
+                      >
+                        <Scissors className="w-4 h-4 text-white shrink-0" />
+                        <span>Potong 60 Detik Pertama</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => videoInputRef.current?.click()}
+                        className="min-h-[42px] px-3.5 rounded-lg bg-black/35 border border-white/50 text-white text-[14px] font-bold shrink-0"
+                      >
+                        Ganti
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Visible Error Banner inside Fullscreen Preview */}
-              {mediaError && (
+              {mediaError && !(composerType === 'video' && (isVideoTooLong || trimmingVideo)) && (
                 <div
                   role="alert"
                   onClick={(e) => e.stopPropagation()}
@@ -2112,38 +2280,60 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
               )}
             </div>
 
-            {/* Bottom Caption + Send Bar */}
+            {/* Bottom Caption + Send Bar (strictly bounded inside viewport on small phones) */}
             {!textEditorOpen && (
               <div
-                className="relative z-30 bg-gradient-to-t from-black/95 via-black/80 to-black/30 px-3.5 pt-3 space-y-2.5"
-                style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 14px)' }}
+                className="relative z-30 w-full max-w-full box-border overflow-hidden bg-gradient-to-t from-black/95 via-black/85 to-black/35 pt-3 space-y-2.5"
+                style={{
+                  paddingLeft: 'max(14px, var(--safe-left, 0px))',
+                  paddingRight: 'max(14px, var(--safe-right, 0px))',
+                  paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)',
+                }}
               >
-                <div className="flex items-center gap-2.5">
+                {submitting && composerType === 'video' && (
+                  <div className="w-full space-y-1">
+                    <div className="flex items-center justify-between text-white text-[13px] font-bold">
+                      <span>Mengunggah video...</span>
+                      <span>{uploadProgressPct}%</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-white/25 overflow-hidden">
+                      <div
+                        className="h-full bg-violet-400 transition-[width] duration-200"
+                        style={{ width: `${Math.max(2, uploadProgressPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2.5 w-full max-w-full min-w-0">
                   <input
                     type="text"
                     value={composerText}
                     onChange={(e) => setComposerText(e.target.value)}
                     maxLength={300}
                     placeholder="Tambahkan keterangan..."
-                    disabled={submitting}
-                    className="jivlay-kabarku-respons-input flex-1 min-h-[48px] px-4 rounded-full outline-none"
+                    disabled={submitting || trimmingVideo}
+                    className="jivlay-kabarku-respons-input flex-1 min-w-0 w-0 min-h-[48px] px-4 rounded-full outline-none box-border"
                   />
                   <button
                     type="button"
                     disabled={
                       submitting ||
+                      trimmingVideo ||
+                      isVideoTooLong ||
                       (composerType === 'photo' && !composerMediaUrl) ||
                       (composerType === 'video' &&
                         !composerLocalVideoFallback &&
                         !composerVideoBlob)
                     }
                     onClick={() => void handlePublishKabarku()}
-                    className="min-h-[48px] px-5 rounded-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold text-[15px] flex items-center justify-center gap-2 shrink-0 active:scale-95 transition-transform"
+                    aria-label="Kirim Kabarku"
+                    className="shrink-0 whitespace-nowrap min-h-[48px] px-4 rounded-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold text-[15px] flex items-center justify-center gap-1.5 active:scale-95 transition-transform box-border"
                   >
                     {submitting ? (
                       <>
-                        <Loader2 className="w-5 h-5 text-white animate-spin" />
-                        <span>
+                        <Loader2 className="w-4 h-4 text-white animate-spin shrink-0" />
+                        <span className="leading-none">
                           {composerType === 'video' && uploadProgressPct > 0
                             ? `${uploadProgressPct}%`
                             : 'Kirim...'}
@@ -2151,8 +2341,8 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       </>
                     ) : (
                       <>
-                        <Send className="w-4 h-4 text-white" />
-                        <span>Kirim</span>
+                        <Send className="w-4 h-4 text-white shrink-0" />
+                        <span className="leading-none">Kirim</span>
                       </>
                     )}
                   </button>

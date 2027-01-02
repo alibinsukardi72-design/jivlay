@@ -1542,7 +1542,7 @@ service cloud.firestore {
         (!('mediaPending' in data) || data.mediaPending is bool) &&
         (!('mediaMimeType' in data) || (data.mediaMimeType is string && data.mediaMimeType.size() <= 64)) &&
         (!('mediaChunkCount' in data) || (data.mediaChunkCount is int && data.mediaChunkCount >= 0 && data.mediaChunkCount <= 60)) &&
-        (!('mediaSizeBytes' in data) || (data.mediaSizeBytes is int && data.mediaSizeBytes >= 0 && data.mediaSizeBytes <= 15000000)) &&
+        (!('mediaSizeBytes' in data) || (data.mediaSizeBytes is int && data.mediaSizeBytes >= 0 && data.mediaSizeBytes <= 52428800)) &&
         (!('textBg' in data) || (data.textBg is string && data.textBg.size() <= 64)) &&
         (!('overlayJson' in data) || (data.overlayJson is string && data.overlayJson.size() <= 2000)) &&
         data.likesCount is int && data.likesCount >= 0 &&

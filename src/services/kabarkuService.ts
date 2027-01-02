@@ -16,7 +16,13 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { auth, db } from '../config/firebase';
+import {
+  deleteObject,
+  getDownloadURL,
+  ref as storageRef,
+  uploadBytesResumable,
+} from 'firebase/storage';
+import { auth, db, storage } from '../config/firebase';
 import {
   KabarkuComment,
   KabarkuItem,
@@ -28,15 +34,281 @@ import {
 import { isValidAvatarUrl } from '../utils/imageCompress';
 
 export const KABARKU_TTL_MS = 24 * 60 * 60 * 1000;
-export const KABARKU_MAX_VIDEO_BYTES = 12 * 1024 * 1024;
+export const KABARKU_MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const KABARKU_MAX_VIDEO_DURATION_SEC = 60;
 const MAX_MEDIA_DATA_URL_LEN = 680_000;
-const KABARKU_CHUNK_BINARY_BYTES = 315_000;
 const KABARKU_CHUNK_MAX_COUNT = 60;
 const KABARKU_CHUNK_SCHEME = 'firestore-chunks://v1/';
 const KABARKU_CACHE_NAME = 'jivlay-kabarku-media-v1';
 
 const resolvedVideoUrlCache = new Map<string, string>();
 const inFlightVideoLoads = new Map<string, Promise<string>>();
+
+export function formatDurationMmSs(seconds: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const mm = String(Math.floor(safe / 60)).padStart(2, '0');
+  const ss = String(safe % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+export function probeVideoDurationSec(videoUrl: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    if (typeof document === 'undefined' || !videoUrl) {
+      resolve(null);
+      return;
+    }
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+    let done = false;
+    const finish = (val: number | null) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      video.removeAttribute('src');
+      video.load();
+      resolve(val);
+    };
+    const timer = window.setTimeout(() => finish(null), 6000);
+    video.onloadedmetadata = () => {
+      const dur = video.duration;
+      if (Number.isFinite(dur) && dur > 0) {
+        finish(dur);
+      } else {
+        finish(null);
+      }
+    };
+    video.onerror = () => finish(null);
+    video.src = videoUrl;
+  });
+}
+
+function getFileExtensionForVideoMime(mimeType: string, fileName?: string): string {
+  const ext = (fileName || '').trim().toLowerCase().split('.').pop() || '';
+  if (ext === 'mp4' || ext === 'm4v') return 'mp4';
+  if (ext === 'mov') return 'mov';
+  if (ext === 'webm') return 'webm';
+  if (mimeType === 'video/quicktime') return 'mov';
+  if (mimeType === 'video/webm') return 'webm';
+  return 'mp4';
+}
+
+function mapFirebaseStorageError(err: unknown): string {
+  const code =
+    err && typeof err === 'object' && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const msg =
+    err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  const lower = `${code} ${msg}`.toLowerCase();
+
+  if (
+    code === 'storage/bucket-not-found' ||
+    code === 'storage/project-not-found' ||
+    lower.includes('404') ||
+    lower.includes('does not exist') ||
+    lower.includes('bucket-not-found')
+  ) {
+    return 'Firebase Storage belum aktif di project ini. Aktifkan menu Storage di Firebase Console (project jivplay) agar video hingga 50 MB dapat diunggah.';
+  }
+  if (code === 'storage/unauthorized' || lower.includes('permission') || lower.includes('403')) {
+    return 'Izin unggah Firebase Storage ditolak. Pastikan aturan storage.rules sudah dipasang di Firebase Console.';
+  }
+  if (code === 'storage/canceled') {
+    return 'Unggahan video dibatalkan.';
+  }
+  if (code === 'storage/quota-exceeded') {
+    return 'Kuota Firebase Storage sudah penuh.';
+  }
+  if (code === 'storage/retry-limit-exceeded' || lower.includes('network')) {
+    return 'Koneksi terputus saat mengunggah video. Periksa jaringan lalu coba lagi.';
+  }
+  if (msg) {
+    return `Gagal mengunggah video ke Firebase Storage: ${msg}`;
+  }
+  return 'Gagal mengunggah video ke Firebase Storage. Silakan coba lagi.';
+}
+
+export async function trimVideoToFirst60Seconds(params: {
+  sourceUrl: string;
+  maxDurationSec?: number;
+  onProgress?: (pct: number) => void;
+  signal?: AbortSignal;
+}): Promise<{ blob: Blob; mimeType: string; durationSec: number; fileName: string }> {
+  const maxSec = Math.max(1, params.maxDurationSec ?? KABARKU_MAX_VIDEO_DURATION_SEC);
+  if (typeof window === 'undefined' || typeof MediaRecorder === 'undefined') {
+    throw new Error(
+      'Perangkat ini belum mendukung pemotongan video otomatis. Potong video menjadi maksimal 60 detik di galeri terlebih dahulu.'
+    );
+  }
+
+  const video = document.createElement('video');
+  video.src = params.sourceUrl;
+  video.playsInline = true;
+  video.muted = false;
+  video.volume = 0;
+  video.preload = 'auto';
+  video.crossOrigin = 'anonymous';
+  video.style.position = 'fixed';
+  video.style.width = '1px';
+  video.style.height = '1px';
+  video.style.opacity = '0';
+  video.style.pointerEvents = 'none';
+  video.style.left = '-9999px';
+  document.body.appendChild(video);
+
+  const cleanup = () => {
+    try {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    } catch {
+      // ignore
+    }
+    video.remove();
+  };
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(
+        () => reject(new Error('Waktu memuat video habis saat memotong.')),
+        10_000
+      );
+      video.onloadedmetadata = () => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      video.onerror = () => {
+        window.clearTimeout(timer);
+        reject(new Error('Video tidak dapat dibaca untuk dipotong.'));
+      };
+    });
+
+    const captureFn =
+      (video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream })
+        .captureStream ||
+      (video as HTMLVideoElement & { mozCaptureStream?: () => MediaStream }).mozCaptureStream;
+    if (typeof captureFn !== 'function') {
+      throw new Error(
+        'Browser ini belum mendukung pemotongan video otomatis. Potong video menjadi maksimal 60 detik di galeri terlebih dahulu.'
+      );
+    }
+
+    // Ensure muted autoplay works reliably while keeping captured audio track if browser provides it
+    video.muted = true;
+    const stream = captureFn.call(video);
+    const mimeCandidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+      'video/mp4',
+    ];
+    const supportedMime =
+      mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    const recorder = supportedMime
+      ? new MediaRecorder(stream, {
+          mimeType: supportedMime,
+          videoBitsPerSecond: 1_800_000,
+        })
+      : new MediaRecorder(stream, { videoBitsPerSecond: 1_800_000 });
+
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    const recordedBlob = await new Promise<Blob>((resolve, reject) => {
+      let stopped = false;
+      let progressTimer: number | null = null;
+      let stopTimer: number | null = null;
+
+      const finishStop = () => {
+        if (stopped) return;
+        stopped = true;
+        if (progressTimer !== null) window.clearInterval(progressTimer);
+        if (stopTimer !== null) window.clearTimeout(stopTimer);
+        try {
+          video.pause();
+        } catch {
+          // ignore
+        }
+        try {
+          if (recorder.state !== 'inactive') recorder.stop();
+        } catch {
+          // ignore
+        }
+      };
+
+      if (params.signal) {
+        if (params.signal.aborted) {
+          finishStop();
+          reject(new Error('Pemotongan video dibatalkan.'));
+          return;
+        }
+        params.signal.addEventListener(
+          'abort',
+          () => {
+            finishStop();
+            reject(new Error('Pemotongan video dibatalkan.'));
+          },
+          { once: true }
+        );
+      }
+
+      recorder.onerror = () => {
+        if (progressTimer !== null) window.clearInterval(progressTimer);
+        if (stopTimer !== null) window.clearTimeout(stopTimer);
+        reject(new Error('Gagal memotong video ke 60 detik.'));
+      };
+
+      recorder.onstop = () => {
+        if (progressTimer !== null) window.clearInterval(progressTimer);
+        if (stopTimer !== null) window.clearTimeout(stopTimer);
+        const type = recorder.mimeType || supportedMime || 'video/webm';
+        const out = new Blob(chunks, { type });
+        if (out.size <= 0) {
+          reject(new Error('Hasil pemotongan video kosong.'));
+          return;
+        }
+        resolve(out);
+      };
+
+      video.currentTime = 0;
+      recorder.start(500);
+      params.onProgress?.(1);
+
+      progressTimer = window.setInterval(() => {
+        const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+        const pct = Math.max(1, Math.min(99, Math.round((cur / maxSec) * 100)));
+        params.onProgress?.(pct);
+        if (cur >= maxSec || video.ended) {
+          finishStop();
+        }
+      }, 200);
+
+      stopTimer = window.setTimeout(finishStop, (maxSec + 1.5) * 1000);
+      void video.play().catch(() => {
+        finishStop();
+        reject(new Error('Video gagal diputar saat memotong. Coba potong di galeri HP.'));
+      });
+    });
+
+    const outMime = (recordedBlob.type || supportedMime || 'video/webm').split(';')[0];
+    if (recordedBlob.size > KABARKU_MAX_VIDEO_BYTES) {
+      throw new Error('Hasil potongan video masih melebihi 50 MB.');
+    }
+    params.onProgress?.(100);
+    return {
+      blob: recordedBlob,
+      mimeType: outMime,
+      durationSec: maxSec,
+      fileName: outMime === 'video/mp4' ? 'kabarku-60detik.mp4' : 'kabarku-60detik.webm',
+    };
+  } finally {
+    cleanup();
+  }
+}
 
 function cacheKeyForKabar(kabarId: string): string {
   const origin =
@@ -147,16 +419,6 @@ function normalizeVideoMimeType(raw?: string, fileName?: string): string {
   return 'video/mp4';
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
-  const step = 0x8000;
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += step) {
-    const slice = bytes.subarray(i, Math.min(i + step, bytes.length));
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
-}
-
 function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   const binary = atob(b64);
   const buffer = new ArrayBuffer(binary.length);
@@ -169,14 +431,6 @@ function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
 
 export function isChunkedKabarkuMediaUrl(url?: string): boolean {
   return Boolean(url && url.startsWith(KABARKU_CHUNK_SCHEME));
-}
-
-function encodeChunkMediaUrl(
-  mimeType: string,
-  chunkCount: number,
-  totalBytes: number
-): string {
-  return `${KABARKU_CHUNK_SCHEME}${encodeURIComponent(mimeType)}/${chunkCount}/${totalBytes}`;
 }
 
 function parseChunkMediaUrl(url: string): {
@@ -404,7 +658,7 @@ export async function createKabarkuDoc(payload: {
     docData.mediaChunkCount = Math.max(0, Math.min(KABARKU_CHUNK_MAX_COUNT, Math.floor(payload.mediaChunkCount)));
   }
   if (typeof payload.mediaSizeBytes === 'number') {
-    docData.mediaSizeBytes = Math.max(0, Math.min(15_000_000, Math.floor(payload.mediaSizeBytes)));
+    docData.mediaSizeBytes = Math.max(0, Math.min(KABARKU_MAX_VIDEO_BYTES, Math.floor(payload.mediaSizeBytes)));
   }
   if (payload.textBg) docData.textBg = payload.textBg.slice(0, 64);
   if (overlayJson) docData.overlayJson = overlayJson;
@@ -433,28 +687,56 @@ export async function uploadKabarkuVideoToServer(payload: {
   if (!db || !auth?.currentUser) {
     throw new Error('Silakan masuk terlebih dahulu untuk mengunggah video.');
   }
-  const database = db;
+  if (!storage) {
+    throw new Error(
+      'Firebase Storage belum dikonfigurasi. Periksa storageBucket pada konfigurasi Firebase.'
+    );
+  }
   const uid = auth.currentUser.uid;
   const { videoBlob } = payload;
   if (!videoBlob || videoBlob.size <= 0) {
     throw new Error('File video kosong atau rusak.');
   }
   if (videoBlob.size > KABARKU_MAX_VIDEO_BYTES) {
-    throw new Error('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
+    const sizeMb = (videoBlob.size / (1024 * 1024)).toFixed(1);
+    throw new Error(`Ukuran video terlalu besar (${sizeMb} MB). Maksimal 50 MB.`);
   }
 
   const mimeType = normalizeVideoMimeType(videoBlob.type, payload.fileName);
-  const rawBuffer = await videoBlob.arrayBuffer();
-  const bytes = new Uint8Array(rawBuffer);
-  const totalChunks = Math.ceil(bytes.byteLength / KABARKU_CHUNK_BINARY_BYTES);
-  if (totalChunks < 1 || totalChunks > KABARKU_CHUNK_MAX_COUNT) {
-    throw new Error('Ukuran video melebihi batas unggahan server.');
-  }
+  const ext = getFileExtensionForVideoMime(mimeType, payload.fileName);
+  const path = `kabarku/${uid}/${payload.id}.${ext}`;
+  const videoRef = storageRef(storage, path);
 
-  payload.onProgress?.(4);
-  let parentCreated = false;
+  payload.onProgress?.(1);
   try {
-    // 1. Create parent doc marked pending so friends never see an unfinished/empty video
+    // 1. Upload video directly to Firebase Storage with resumable progress (no base64 in Firestore!)
+    const uploadTask = uploadBytesResumable(videoRef, videoBlob, {
+      contentType: mimeType,
+      cacheControl: 'public,max-age=86400',
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      uploadTask.on(
+        'state_changed',
+        (snapshot) => {
+          if (snapshot.totalBytes > 0) {
+            const pct = Math.max(
+              1,
+              Math.min(97, Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 96))
+            );
+            payload.onProgress?.(pct);
+          }
+        },
+        (err) => reject(new Error(mapFirebaseStorageError(err))),
+        () => resolve()
+      );
+    });
+
+    // 2. Obtain permanent download URL from Firebase Storage
+    const mediaUrl = await getDownloadURL(uploadTask.snapshot.ref);
+    payload.onProgress?.(98);
+
+    // 3. Save compact metadata + download URL in Firestore (never base64!)
     await createKabarkuDoc({
       id: payload.id,
       authorId: uid,
@@ -464,58 +746,30 @@ export async function uploadKabarkuVideoToServer(payload: {
       type: 'video',
       text: payload.text,
       textOverlays: payload.textOverlays,
-      mediaPending: true,
-      mediaMimeType: mimeType,
-      mediaChunkCount: totalChunks,
-      mediaSizeBytes: bytes.byteLength,
-      expiresAtMs: payload.expiresAtMs,
-    });
-    parentCreated = true;
-
-    // 2. Upload binary video slices into kabarku/{id}/media_chunks
-    for (let i = 0; i < totalChunks; i += 1) {
-      const start = i * KABARKU_CHUNK_BINARY_BYTES;
-      const end = Math.min(start + KABARKU_CHUNK_BINARY_BYTES, bytes.byteLength);
-      const b64 = bytesToBase64(bytes.subarray(start, end));
-      const chunkId = String(i).padStart(4, '0');
-      await setDoc(doc(database, 'kabarku', payload.id, 'media_chunks', chunkId), {
-        authorId: uid,
-        index: i,
-        data: b64,
-        createdAt: serverTimestamp(),
-      });
-      const pct = Math.round(5 + ((i + 1) / totalChunks) * 88);
-      payload.onProgress?.(pct);
-    }
-
-    // 3. Finalize parent doc once every chunk is persisted on the server
-    const mediaUrl = encodeChunkMediaUrl(mimeType, totalChunks, bytes.byteLength);
-    await updateDoc(doc(database, 'kabarku', payload.id), {
       mediaUrl,
       mediaPending: false,
       mediaMimeType: mimeType,
-      mediaChunkCount: totalChunks,
-      mediaSizeBytes: bytes.byteLength,
-      updatedAt: serverTimestamp(),
+      mediaChunkCount: 0,
+      mediaSizeBytes: videoBlob.size,
+      expiresAtMs: payload.expiresAtMs,
     });
-
-    // 4. Pre-warm memory + persistent device cache for instant owner replay
-    const cachedBlobUrl = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
-    resolvedVideoUrlCache.set(payload.id, cachedBlobUrl);
-    void saveVideoBlobToDeviceCache(payload.id, new Blob([bytes], { type: mimeType }));
 
     payload.onProgress?.(100);
     return {
       mediaUrl,
       mediaMimeType: mimeType,
-      mediaChunkCount: totalChunks,
-      mediaSizeBytes: bytes.byteLength,
+      mediaChunkCount: 0,
+      mediaSizeBytes: videoBlob.size,
     };
   } catch (err) {
-    if (parentCreated) {
-      await deleteKabarkuWithSubcollections(payload.id).catch(() => undefined);
+    // Clean up orphaned Storage object if Firestore save fails after upload
+    if (err && typeof err === 'object' && 'code' in err) {
+      await deleteObject(videoRef).catch(() => undefined);
+      throw new Error(mapFirebaseStorageError(err));
     }
-    throw err;
+    throw err instanceof Error
+      ? err
+      : new Error('Gagal mengunggah video ke Firebase Storage. Silakan coba lagi.');
   }
 }
 
@@ -597,6 +851,24 @@ export async function resolveKabarkuVideoUrl(item: KabarkuItem): Promise<string>
 export async function deleteKabarkuWithSubcollections(kabarId: string): Promise<void> {
   if (!db || !auth?.currentUser) return;
   const database = db;
+  // Best-effort remove Firebase Storage video object if present
+  if (storage) {
+    try {
+      const parentSnap = await getDoc(doc(database, 'kabarku', kabarId));
+      const mediaUrl = parentSnap.exists()
+        ? (parentSnap.data() as Record<string, unknown>).mediaUrl
+        : undefined;
+      if (
+        typeof mediaUrl === 'string' &&
+        (mediaUrl.includes('firebasestorage.googleapis.com') ||
+          mediaUrl.includes('firebasestorage.app'))
+      ) {
+        await deleteObject(storageRef(storage, mediaUrl)).catch(() => undefined);
+      }
+    } catch {
+      // Ignore storage cleanup error
+    }
+  }
   const subcollections = ['media_chunks', 'views', 'likes', 'comments'] as const;
   for (const sub of subcollections) {
     try {
