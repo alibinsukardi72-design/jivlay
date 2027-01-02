@@ -377,8 +377,8 @@ export function serializeTextOverlays(
       ov.bg && VALID_OVERLAY_BGS.has(ov.bg) ? ov.bg : 'none';
     const rawScale = typeof ov.scale === 'number' && Number.isFinite(ov.scale) ? ov.scale : 1;
     const scale = Math.round(Math.max(0.5, Math.min(3, rawScale)) * 100) / 100;
-    const xPct = Math.max(6, Math.min(94, Number.isFinite(ov.xPct) ? Math.round(ov.xPct * 10) / 10 : 50));
-    const yPct = Math.max(10, Math.min(88, Number.isFinite(ov.yPct) ? Math.round(ov.yPct * 10) / 10 : 50));
+    const xPct = Math.max(4, Math.min(96, Number.isFinite(ov.xPct) ? Math.round(ov.xPct * 10) / 10 : 50));
+    const yPct = Math.max(5, Math.min(95, Number.isFinite(ov.yPct) ? Math.round(ov.yPct * 10) / 10 : 50));
     const entry: KabarkuTextOverlay = {
       id: (ov.id || `ov-${cleaned.length}`).slice(0, 32),
       text,
@@ -431,8 +431,8 @@ export function parseTextOverlays(raw: unknown): KabarkuTextOverlay[] | undefine
         color,
         bg,
         scale,
-        xPct: Math.max(6, Math.min(94, xRaw)),
-        yPct: Math.max(10, Math.min(88, yRaw)),
+        xPct: Math.max(4, Math.min(96, xRaw)),
+        yPct: Math.max(5, Math.min(95, yRaw)),
       });
       if (list.length >= 8) break;
     }

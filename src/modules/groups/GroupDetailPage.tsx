@@ -18,12 +18,18 @@ import {
   Share2,
   Shield,
   Trash2,
+  Type,
   UserMinus,
   Users,
   X,
 } from 'lucide-react';
 import { Avatar } from '../../components/shared/AppUI';
 import { GlassSelect } from '../../components/shared/GlassSelect';
+import {
+  bakeTextOverlaysOntoImage,
+  MediaTextOverlayModal,
+  TextOverlayStaticLayer,
+} from '../../components/shared/MediaTextOverlayEditor';
 import { db } from '../../config/firebase';
 import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import {
@@ -54,6 +60,7 @@ import {
   GroupMember,
   GroupPost,
   GroupRole,
+  KabarkuTextOverlay,
   UserProfile,
 } from '../../types/jivlay';
 import {
@@ -127,6 +134,8 @@ export const GroupDetailPage: React.FC<GroupDetailPageProps> = ({ groupId }) => 
   // Composer state
   const [postText, setPostText] = useState('');
   const [postImage, setPostImage] = useState('');
+  const [postOverlays, setPostOverlays] = useState<KabarkuTextOverlay[]>([]);
+  const [postOverlayEditorOpen, setPostOverlayEditorOpen] = useState(false);
   const [postError, setPostError] = useState('');
   const [posting, setPosting] = useState(false);
   const [postCompressing, setPostCompressing] = useState(false);
@@ -495,6 +504,7 @@ export const GroupDetailPage: React.FC<GroupDetailPageProps> = ({ groupId }) => 
         return;
       }
       setPostImage(dataUrl);
+      setPostOverlays([]);
     } catch {
       setPostError('Gagal memproses foto.');
     } finally {
@@ -517,13 +527,25 @@ export const GroupDetailPage: React.FC<GroupDetailPageProps> = ({ groupId }) => 
     }
     setPosting(true);
     try {
+      let finalImageUrl = postImage;
+      if (postImage && postOverlays.length > 0) {
+        try {
+          finalImageUrl = await bakeTextOverlaysOntoImage(postImage, postOverlays, 900, 0.7);
+          if (finalImageUrl.length > MAX_AVATAR_DATA_URL_LENGTH) {
+            finalImageUrl = await bakeTextOverlaysOntoImage(postImage, postOverlays, 640, 0.56);
+          }
+        } catch {
+          // fallback to clean image if canvas fails
+        }
+      }
       await createGroupPost({
         groupId: group.id,
         text: cleanText,
-        imageUrl: postImage,
+        imageUrl: finalImageUrl,
       });
       setPostText('');
       setPostImage('');
+      setPostOverlays([]);
       showToast('Postingan terkirim ke grup.');
     } catch (err) {
       setPostError(formatGroupError(err, 'Gagal mengirim postingan.'));
@@ -883,22 +905,45 @@ export const GroupDetailPage: React.FC<GroupDetailPageProps> = ({ groupId }) => 
                       className={`w-full p-3 rounded-xl text-[18px] focus:outline-none resize-none ${ui.inputClass}`}
                     />
                     {postImage && (
-                      <div className="relative rounded-xl overflow-hidden">
+                      <div className="relative rounded-xl overflow-hidden bg-black">
                         <img
                           src={postImage}
                           alt="Pratinjau foto postingan"
                           className="w-full max-h-56 object-cover"
                         />
+                        <TextOverlayStaticLayer overlays={postOverlays} zIndexClass="z-[5]" />
                         <button
                           type="button"
-                          onClick={() => setPostImage('')}
+                          onClick={() => setPostOverlayEditorOpen(true)}
+                          className="absolute top-2 left-2 z-10 min-h-[36px] px-3 rounded-full bg-black/75 border border-white/50 text-[#FFFFFF] text-[13px] font-bold flex items-center gap-1.5"
+                        >
+                          <Type className="w-4 h-4" />
+                          <span>Edit Teks</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPostImage('');
+                            setPostOverlays([]);
+                          }}
                           aria-label="Hapus foto"
-                          className="absolute top-2 right-2 w-9 h-9 rounded-full bg-black/75 text-[#FFFFFF] flex items-center justify-center"
+                          className="absolute top-2 right-2 z-10 w-9 h-9 rounded-full bg-black/75 text-[#FFFFFF] flex items-center justify-center"
                         >
                           <X className="w-5 h-5" />
                         </button>
                       </div>
                     )}
+                    <MediaTextOverlayModal
+                      open={postOverlayEditorOpen && Boolean(postImage)}
+                      mediaType="photo"
+                      mediaUrl={postImage}
+                      initialOverlays={postOverlays}
+                      onClose={() => setPostOverlayEditorOpen(false)}
+                      onSave={(next) => {
+                        setPostOverlays(next);
+                        setPostOverlayEditorOpen(false);
+                      }}
+                    />
                     {postError && (
                       <p role="alert" className="p-2.5 rounded-xl bg-red-700 text-[#FFFFFF] text-[15px] font-semibold">
                         {postError}

@@ -162,6 +162,7 @@ export interface ShortVideo {
   localVideoUrl?: string;
   visualScene: 'city' | 'alpine' | 'studio' | 'aurora' | 'custom';
   privacy: 'Publik' | 'Pengikut' | 'Pribadi';
+  textOverlays?: KabarkuTextOverlay[];
   likes: number;
   isLiked: boolean;
   isSaved: boolean;

@@ -15,6 +15,7 @@ import {
   Search,
   Share2,
   Trophy,
+  Type,
   Video,
   X,
 } from 'lucide-react';
@@ -30,10 +31,15 @@ import {
   DeviceCameraResult,
   SimpleDeviceCameraModal,
 } from '../../components/shared/SimpleDeviceCameraModal';
+import {
+  bakeTextOverlaysOntoImage,
+  MediaTextOverlayModal,
+  TextOverlayStaticLayer,
+} from '../../components/shared/MediaTextOverlayEditor';
 import { pickText } from '../../i18n/translations';
 import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import { useApp } from '../../state/AppContext';
-import { AppLanguage, SocialPost } from '../../types/jivlay';
+import { AppLanguage, KabarkuTextOverlay, SocialPost } from '../../types/jivlay';
 import { CommentsSheet } from '../../components/shared/CommentsSheet';
 import { PostShareSheet } from './PostShareSheet';
 import {
@@ -254,6 +260,8 @@ export const HomeScreen: React.FC = () => {
   const [composerTextBg, setComposerTextBg] = useState<PostTextBgId>('none');
   const [composerTextFont, setComposerTextFont] = useState<PostTextFontId>('modern');
   const [composerTextColor, setComposerTextColor] = useState<PostTextColorId>('white');
+  const [composerMediaOverlays, setComposerMediaOverlays] = useState<KabarkuTextOverlay[]>([]);
+  const [composerOverlayEditorOpen, setComposerOverlayEditorOpen] = useState(false);
   const composerFileRef = useRef<HTMLInputElement | null>(null);
 
   const isComposerTextOnly = !composerImage && !composerVideoId && !composerVideoClip;
@@ -286,6 +294,7 @@ export const HomeScreen: React.FC = () => {
       return;
     }
     setComposerImage(URL.createObjectURL(file));
+    setComposerMediaOverlays([]);
     setComposerMode('photo');
   };
 
@@ -299,9 +308,11 @@ export const HomeScreen: React.FC = () => {
     setComposerTextBg('none');
     setComposerTextFont('modern');
     setComposerTextColor('white');
+    setComposerMediaOverlays([]);
+    setComposerOverlayEditorOpen(false);
   };
 
-  const handleSubmitComposerSheet = (e: React.FormEvent) => {
+  const handleSubmitComposerSheet = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isComposerReady) {
       showToast('Tulis sesuatu atau pilih media terlebih dahulu');
@@ -320,9 +331,18 @@ export const HomeScreen: React.FC = () => {
         localVideoUrl: composerVideoClip.url,
         visualScene: 'custom',
         privacy: 'Publik',
+        textOverlays: composerMediaOverlays.length > 0 ? composerMediaOverlays : undefined,
       });
     }
     const postType = resolvedVideoId ? 'video' : composerImage ? 'photo' : 'text';
+    let finalImageUrl = composerImage;
+    if (postType === 'photo' && composerImage && composerMediaOverlays.length > 0) {
+      try {
+        finalImageUrl = await bakeTextOverlaysOntoImage(composerImage, composerMediaOverlays, 1080, 0.85);
+      } catch {
+        // fallback to original photo if canvas fails
+      }
+    }
     const finalContent =
       (composerText.trim() ||
         (resolvedVideoId
@@ -331,7 +351,7 @@ export const HomeScreen: React.FC = () => {
     createPost({
       content: finalContent,
       type: postType,
-      imageUrl: composerImage,
+      imageUrl: finalImageUrl,
       videoId: resolvedVideoId,
       textBg: postType === 'text' && composerTextBg !== 'none' ? composerTextBg : undefined,
       textFont: postType === 'text' && composerTextFont !== 'modern' ? composerTextFont : undefined,
@@ -646,13 +666,25 @@ export const HomeScreen: React.FC = () => {
           )}
 
           {composerImage && (
-            <div className="relative overflow-hidden border border-white/[0.12]">
+            <div className="relative overflow-hidden border border-white/[0.12] bg-black">
               <SmartImage src={composerImage} alt="Pratinjau foto" className="w-full max-h-56 object-cover" />
+              <TextOverlayStaticLayer overlays={composerMediaOverlays} zIndexClass="z-[5]" />
               <button
                 type="button"
-                onClick={() => setComposerImage(undefined)}
+                onClick={() => setComposerOverlayEditorOpen(true)}
+                className="absolute top-2 left-2 z-10 min-h-[36px] px-3 rounded-full bg-black/75 border border-white/50 text-white jivlay-keep-light-text text-xs font-bold flex items-center gap-1.5"
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>Edit Teks</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setComposerImage(undefined);
+                  setComposerMediaOverlays([]);
+                }}
                 aria-label="Hapus foto"
-                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-md bg-black/75 text-white flex items-center justify-center"
+                className="absolute top-2 right-2 z-10 min-w-[36px] min-h-[36px] rounded-md bg-black/75 text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -668,19 +700,40 @@ export const HomeScreen: React.FC = () => {
                 playsInline
                 className="w-full max-h-64 object-contain bg-black"
               />
-              <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-black/75 text-[11px] font-mono-num font-semibold text-white jivlay-keep-light-text">
-                Video · {composerVideoClip.durationSec}d
-              </span>
+              <TextOverlayStaticLayer overlays={composerMediaOverlays} zIndexClass="z-[5]" />
               <button
                 type="button"
-                onClick={() => setComposerVideoClip(null)}
+                onClick={() => setComposerOverlayEditorOpen(true)}
+                className="absolute top-2 left-2 z-10 min-h-[36px] px-3 rounded-full bg-black/75 border border-white/50 text-white jivlay-keep-light-text text-xs font-bold flex items-center gap-1.5"
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>Edit Teks</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setComposerVideoClip(null);
+                  setComposerMediaOverlays([]);
+                }}
                 aria-label="Hapus video"
-                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-full bg-black/75 text-white jivlay-keep-light-text flex items-center justify-center"
+                className="absolute top-2 right-2 z-10 min-w-[36px] min-h-[36px] rounded-full bg-black/75 text-white jivlay-keep-light-text flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           )}
+
+          <MediaTextOverlayModal
+            open={composerOverlayEditorOpen && Boolean(composerImage || composerVideoClip)}
+            mediaType={composerVideoClip ? 'video' : 'photo'}
+            mediaUrl={composerVideoClip?.url || composerImage || ''}
+            initialOverlays={composerMediaOverlays}
+            onClose={() => setComposerOverlayEditorOpen(false)}
+            onSave={(next) => {
+              setComposerMediaOverlays(next);
+              setComposerOverlayEditorOpen(false);
+            }}
+          />
 
           {composerVideoId && !composerVideoClip && (
             <div className="flex items-center justify-between gap-3 py-2.5 border-y border-white/[0.10]">
@@ -1135,6 +1188,8 @@ export const CreatePostScreen: React.FC = () => {
   const [textBg, setTextBg] = useState<PostTextBgId>('none');
   const [textFont, setTextFont] = useState<PostTextFontId>('modern');
   const [textColor, setTextColor] = useState<PostTextColorId>('white');
+  const [mediaOverlays, setMediaOverlays] = useState<KabarkuTextOverlay[]>([]);
+  const [overlayEditorOpen, setOverlayEditorOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isTextOnly = !selectedImage && !selectedVideoClip;
@@ -1164,10 +1219,12 @@ export const CreatePostScreen: React.FC = () => {
     const url = URL.createObjectURL(file);
     setSelectedVideoClip(null);
     setSelectedImage(url);
+    setMediaOverlays([]);
   };
 
   const handleUseCameraCapture = (result: DeviceCameraResult) => {
     setCameraOpen(false);
+    setMediaOverlays([]);
     if (result.kind === 'photo') {
       setSelectedVideoClip(null);
       setSelectedImage(result.url);
@@ -1183,7 +1240,7 @@ export const CreatePostScreen: React.FC = () => {
     showToast(pickText(lang, 'Video siap diberi caption dan diposting', 'Video ready for caption and posting'));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim() && !selectedImage && !selectedVideoClip) {
       showToast(pickText(lang, 'Tulis sesuatu atau tambahkan foto/video terlebih dahulu', 'Write something or attach a photo/video first'));
@@ -1201,9 +1258,18 @@ export const CreatePostScreen: React.FC = () => {
         localVideoUrl: selectedVideoClip.url,
         visualScene: 'custom',
         privacy: 'Publik',
+        textOverlays: mediaOverlays.length > 0 ? mediaOverlays : undefined,
       });
     }
     const postType = resolvedVideoId ? 'video' : selectedImage ? 'photo' : 'text';
+    let finalImageUrl = selectedImage;
+    if (postType === 'photo' && selectedImage && mediaOverlays.length > 0) {
+      try {
+        finalImageUrl = await bakeTextOverlaysOntoImage(selectedImage, mediaOverlays, 1080, 0.85);
+      } catch {
+        // fallback to original photo if canvas fails
+      }
+    }
     setDirtyGuard(false);
     createPost({
       content:
@@ -1212,7 +1278,7 @@ export const CreatePostScreen: React.FC = () => {
           ? pickText(lang, 'Membagikan video pendek baru', 'Shared a new video')
           : pickText(lang, 'Membagikan foto baru', 'Shared a new photo')),
       type: postType,
-      imageUrl: selectedImage,
+      imageUrl: finalImageUrl,
       videoId: resolvedVideoId,
       textBg: postType === 'text' && textBg !== 'none' ? textBg : undefined,
       textFont: postType === 'text' && textFont !== 'modern' ? textFont : undefined,
@@ -1295,13 +1361,25 @@ export const CreatePostScreen: React.FC = () => {
           )}
 
           {selectedImage && (
-            <div className="relative overflow-hidden border border-white/[0.12]">
+            <div className="relative overflow-hidden border border-white/[0.12] bg-black">
               <SmartImage src={selectedImage} alt={pickText(lang, 'Pratinjau foto', 'Photo preview')} className="w-full max-h-72 object-cover" />
+              <TextOverlayStaticLayer overlays={mediaOverlays} zIndexClass="z-[5]" />
               <button
                 type="button"
-                onClick={() => setSelectedImage(undefined)}
+                onClick={() => setOverlayEditorOpen(true)}
+                className="absolute top-2 left-2 z-10 min-h-[36px] px-3 rounded-full bg-black/75 border border-white/50 text-white jivlay-keep-light-text text-xs font-bold flex items-center gap-1.5"
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>Edit Teks</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedImage(undefined);
+                  setMediaOverlays([]);
+                }}
                 aria-label={pickText(lang, 'Hapus foto', 'Remove photo')}
-                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-md bg-black/75 text-white flex items-center justify-center"
+                className="absolute top-2 right-2 z-10 min-w-[36px] min-h-[36px] rounded-md bg-black/75 text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1317,19 +1395,40 @@ export const CreatePostScreen: React.FC = () => {
                 playsInline
                 className="w-full max-h-72 object-contain bg-black"
               />
-              <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-black/75 text-[11px] font-mono-num font-semibold text-white jivlay-keep-light-text">
-                Video · {selectedVideoClip.durationSec}d
-              </span>
+              <TextOverlayStaticLayer overlays={mediaOverlays} zIndexClass="z-[5]" />
               <button
                 type="button"
-                onClick={() => setSelectedVideoClip(null)}
+                onClick={() => setOverlayEditorOpen(true)}
+                className="absolute top-2 left-2 z-10 min-h-[36px] px-3 rounded-full bg-black/75 border border-white/50 text-white jivlay-keep-light-text text-xs font-bold flex items-center gap-1.5"
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>Edit Teks</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedVideoClip(null);
+                  setMediaOverlays([]);
+                }}
                 aria-label={pickText(lang, 'Hapus video', 'Remove video')}
-                className="absolute top-2 right-2 min-w-[36px] min-h-[36px] rounded-full bg-black/75 text-white jivlay-keep-light-text flex items-center justify-center"
+                className="absolute top-2 right-2 z-10 min-w-[36px] min-h-[36px] rounded-full bg-black/75 text-white jivlay-keep-light-text flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           )}
+
+          <MediaTextOverlayModal
+            open={overlayEditorOpen && Boolean(selectedImage || selectedVideoClip)}
+            mediaType={selectedVideoClip ? 'video' : 'photo'}
+            mediaUrl={selectedVideoClip?.url || selectedImage || ''}
+            initialOverlays={mediaOverlays}
+            onClose={() => setOverlayEditorOpen(false)}
+            onSave={(next) => {
+              setMediaOverlays(next);
+              setOverlayEditorOpen(false);
+            }}
+          />
 
           <div className="space-y-2">
             <p className="text-xs font-medium text-slate-300">{pickText(lang, 'Lampirkan Media', 'Attach Media')}</p>

@@ -13,6 +13,7 @@ import {
   Play,
   Plus,
   Share2,
+  Type,
   Upload,
   UserCheck,
   UserPlus,
@@ -25,10 +26,14 @@ import {
   SmartImage,
   TopBar,
 } from '../../components/shared/AppUI';
+import {
+  MediaTextOverlayModal,
+  TextOverlayStaticLayer,
+} from '../../components/shared/MediaTextOverlayEditor';
 import { pickText } from '../../i18n/translations';
 import { useApp } from '../../state/AppContext';
 import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
-import { AppLanguage, ShortVideo } from '../../types/jivlay';
+import { AppLanguage, KabarkuTextOverlay, ShortVideo } from '../../types/jivlay';
 import { CommentsSheet } from '../../components/shared/CommentsSheet';
 import { VideoShareSheet } from './VideoShareSheet';
 
@@ -152,6 +157,8 @@ const VideoSlide: React.FC<VideoSlideProps> = ({
           />
         </div>
       )}
+
+      <TextOverlayStaticLayer overlays={video.textOverlays} zIndexClass="z-[4]" />
 
       {/* Measured Contrast Scrims (z-[5]) for readable text on bright and dark videos */}
       <div
@@ -776,6 +783,8 @@ export const UploadVideoScreen: React.FC<{
     initialDurationSec ? Math.min(60, Math.max(1, initialDurationSec)) : 30
   );
   const [durationError, setDurationError] = useState<string | null>(null);
+  const [videoOverlays, setVideoOverlays] = useState<KabarkuTextOverlay[]>([]);
+  const [overlayEditorOpen, setOverlayEditorOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -808,6 +817,7 @@ export const UploadVideoScreen: React.FC<{
       setDurationError(null);
       setDetectedDuration(Math.max(1, dur));
       setLocalVideoUrl(objectUrl);
+      setVideoOverlays([]);
       if (!title.trim()) {
         setTitle(file.name.replace(/\.[^/.]+$/, ''));
       }
@@ -839,6 +849,7 @@ export const UploadVideoScreen: React.FC<{
       localVideoUrl,
       visualScene: 'custom',
       privacy,
+      textOverlays: videoOverlays.length > 0 ? videoOverlays : undefined,
     });
     navigate({ screen: 'video', params: { videoId: newId } });
   };
@@ -897,12 +908,21 @@ export const UploadVideoScreen: React.FC<{
 
             {localVideoUrl ? (
               <div className="space-y-2">
-                <div className="overflow-hidden rounded-xl border border-white/15 bg-black/75">
+                <div className="relative overflow-hidden rounded-xl border border-white/15 bg-black/75">
                   <video
                     src={localVideoUrl}
                     controls
                     className="w-full max-h-[260px] object-contain"
                   />
+                  <TextOverlayStaticLayer overlays={videoOverlays} zIndexClass="z-[5]" />
+                  <button
+                    type="button"
+                    onClick={() => setOverlayEditorOpen(true)}
+                    className="absolute top-2 left-2 z-10 min-h-[36px] px-3 rounded-full bg-black/75 border border-white/50 text-white text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Type className="w-3.5 h-3.5" />
+                    <span>Edit Teks</span>
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -912,6 +932,17 @@ export const UploadVideoScreen: React.FC<{
                   <Upload className="w-4 h-4 text-violet-300" />
                   <span>Ganti Video</span>
                 </button>
+                <MediaTextOverlayModal
+                  open={overlayEditorOpen && Boolean(localVideoUrl)}
+                  mediaType="video"
+                  mediaUrl={localVideoUrl}
+                  initialOverlays={videoOverlays}
+                  onClose={() => setOverlayEditorOpen(false)}
+                  onSave={(next) => {
+                    setVideoOverlays(next);
+                    setOverlayEditorOpen(false);
+                  }}
+                />
               </div>
             ) : (
               <button

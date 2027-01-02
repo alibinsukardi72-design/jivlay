@@ -26,6 +26,13 @@ import {
   SimpleDeviceCameraModal,
 } from '../../components/shared/SimpleDeviceCameraModal';
 import {
+  OVERLAY_BGS,
+  TextOverlayInputModal,
+  TextOverlayInteractiveLayer,
+  TextOverlayStaticLayer,
+  useTextOverlayStageGestures,
+} from '../../components/shared/MediaTextOverlayEditor';
+import {
   KABARKU_MAX_PHOTO_BYTES,
   KABARKU_MAX_VIDEO_BYTES,
   KABARKU_MAX_VIDEO_DURATION_SEC,
@@ -75,99 +82,6 @@ const KABARKU_BG_PRESETS = [
   { id: 'berry', label: 'Beri', style: 'linear-gradient(155deg, #4a044e 0%, #a21caf 52%, #be185d 100%)' },
   { id: 'midnight', label: 'Malam', style: 'linear-gradient(155deg, #020617 0%, #1e1b4b 55%, #312e81 100%)' },
 ] as const;
-
-const KABARKU_OVERLAY_COLORS: ReadonlyArray<{
-  id: KabarkuTextColor;
-  label: string;
-  hex: string;
-  shadow: string;
-}> = [
-  {
-    id: 'white',
-    label: 'Putih',
-    hex: '#FFFFFF',
-    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
-  },
-  {
-    id: 'black',
-    label: 'Hitam',
-    hex: '#000000',
-    shadow: '0 1px 6px rgba(255,255,255,0.92), 0 0 2px rgba(255,255,255,0.98)',
-  },
-  {
-    id: 'yellow',
-    label: 'Kuning',
-    hex: '#FACC15',
-    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
-  },
-  {
-    id: 'red',
-    label: 'Merah',
-    hex: '#EF4444',
-    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
-  },
-  {
-    id: 'green',
-    label: 'Hijau',
-    hex: '#22C55E',
-    shadow: '0 2px 8px rgba(0,0,0,0.95), 0 1px 3px rgba(0,0,0,0.98)',
-  },
-];
-
-const KABARKU_OVERLAY_BGS: ReadonlyArray<{
-  id: KabarkuTextBg;
-  label: string;
-  bgHex: string;
-  autoTextColor: KabarkuTextColor;
-}> = [
-  { id: 'none', label: 'Tanpa Latar', bgHex: 'transparent', autoTextColor: 'white' },
-  { id: 'black', label: 'Pil Hitam', bgHex: '#000000', autoTextColor: 'white' },
-  { id: 'white', label: 'Pil Putih', bgHex: '#FFFFFF', autoTextColor: 'black' },
-  { id: 'blue', label: 'Pil Biru', bgHex: '#2563EB', autoTextColor: 'white' },
-  { id: 'red', label: 'Pil Merah', bgHex: '#EF4444', autoTextColor: 'white' },
-  { id: 'green', label: 'Pil Hijau', bgHex: '#22C55E', autoTextColor: 'white' },
-  { id: 'purple', label: 'Pil Ungu', bgHex: '#7C3AED', autoTextColor: 'white' },
-  { id: 'pink', label: 'Pil Pink', bgHex: '#EC4899', autoTextColor: 'white' },
-  { id: 'yellow', label: 'Pil Kuning', bgHex: '#FACC15', autoTextColor: 'black' },
-];
-
-function getOverlayColorMeta(color: KabarkuTextColor) {
-  return (
-    KABARKU_OVERLAY_COLORS.find((c) => c.id === color) ??
-    KABARKU_OVERLAY_COLORS[0]
-  );
-}
-
-function getOverlayBgMeta(bg?: KabarkuTextBg) {
-  return (
-    KABARKU_OVERLAY_BGS.find((b) => b.id === bg) ??
-    KABARKU_OVERLAY_BGS[0]
-  );
-}
-
-function getOverlayPillSpanStyle(
-  color: KabarkuTextColor,
-  bg?: KabarkuTextBg
-): React.CSSProperties {
-  const colorMeta = getOverlayColorMeta(color);
-  const bgMeta = getOverlayBgMeta(bg);
-  if (bgMeta.id === 'none') {
-    return {
-      color: colorMeta.hex,
-      textShadow: colorMeta.shadow,
-    };
-  }
-  return {
-    display: 'inline',
-    color: colorMeta.hex,
-    backgroundColor: bgMeta.bgHex,
-    textShadow: 'none',
-    padding: '4px 12px',
-    borderRadius: '10px',
-    boxDecorationBreak: 'clone',
-    WebkitBoxDecorationBreak: 'clone',
-  };
-}
 
 function getBgStyle(id?: string): string {
   return (
@@ -298,8 +212,6 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [overlayDraftText, setOverlayDraftText] = useState('');
   const [overlayDraftColor, setOverlayDraftColor] = useState<KabarkuTextColor>('white');
   const [overlayDraftBg, setOverlayDraftBg] = useState<KabarkuTextBg>('none');
-  const [snapGuideV, setSnapGuideV] = useState(false);
-  const [snapGuideH, setSnapGuideH] = useState(false);
   const [uploadProgressPct, setUploadProgressPct] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -310,25 +222,6 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const overlayInputRef = useRef<HTMLTextAreaElement | null>(null);
   const trimAbortRef = useRef<AbortController | null>(null);
-  const textOverlaysRef = useRef<KabarkuTextOverlay[]>([]);
-  textOverlaysRef.current = textOverlays;
-  const draggingOverlayRef = useRef<{
-    id: string;
-    pointerId: number;
-    startX: number;
-    startY: number;
-    moved: boolean;
-  } | null>(null);
-  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const pinchOverlayRef = useRef<{
-    id: string;
-    startDist: number;
-    startScale: number;
-  } | null>(null);
-  const snapStateRef = useRef<{ v: boolean; h: boolean }>({ v: false, h: false });
-  const lastTouchedOverlayIdRef = useRef<string | null>(null);
-  const didPinchRef = useRef<boolean>(false);
-  const suppressStageClickUntilRef = useRef<number>(0);
 
   // Fullscreen viewer state
   const [viewerAuthorId, setViewerAuthorId] = useState<string | null>(null);
@@ -835,14 +728,6 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setOverlayDraftText('');
     setOverlayDraftColor('white');
     setOverlayDraftBg('none');
-    setSnapGuideV(false);
-    setSnapGuideH(false);
-    snapStateRef.current = { v: false, h: false };
-    activePointersRef.current.clear();
-    pinchOverlayRef.current = null;
-    draggingOverlayRef.current = null;
-    lastTouchedOverlayIdRef.current = null;
-    didPinchRef.current = false;
     setUploadProgressPct(0);
   };
 
@@ -931,17 +816,6 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     }
   }, []);
 
-  const clearSnapGuides = useCallback(() => {
-    if (snapStateRef.current.v) {
-      snapStateRef.current.v = false;
-      setSnapGuideV(false);
-    }
-    if (snapStateRef.current.h) {
-      snapStateRef.current.h = false;
-      setSnapGuideH(false);
-    }
-  }, []);
-
   const handleOpenNewTextOverlay = () => {
     setEditingOverlayId(null);
     setOverlayDraftText('');
@@ -951,18 +825,18 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     window.setTimeout(() => overlayInputRef.current?.focus(), 60);
   };
 
-  const handleEditTextOverlay = (ov: KabarkuTextOverlay) => {
+  const handleEditTextOverlay = useCallback((ov: KabarkuTextOverlay) => {
     setEditingOverlayId(ov.id);
     setOverlayDraftText(ov.text);
     setOverlayDraftColor(ov.color);
     setOverlayDraftBg(ov.bg ?? 'none');
     setTextEditorOpen(true);
     window.setTimeout(() => overlayInputRef.current?.focus(), 60);
-  };
+  }, []);
 
   const handleCycleOverlayBg = () => {
-    const idx = KABARKU_OVERLAY_BGS.findIndex((b) => b.id === overlayDraftBg);
-    const next = KABARKU_OVERLAY_BGS[(idx + 1) % KABARKU_OVERLAY_BGS.length];
+    const idx = OVERLAY_BGS.findIndex((b) => b.id === overlayDraftBg);
+    const next = OVERLAY_BGS[(idx + 1) % OVERLAY_BGS.length];
     setOverlayDraftBg(next.id);
     if (next.id !== 'none') {
       setOverlayDraftColor(next.autoTextColor);
@@ -1019,156 +893,13 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     setOverlayDraftText('');
   };
 
-  const beginPinchForOverlay = (overlayId: string) => {
-    const pts = Array.from(activePointersRef.current.values());
-    if (pts.length < 2) return;
-    const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
-    const currentOv = textOverlaysRef.current.find((item) => item.id === overlayId);
-    const startScale =
-      currentOv && typeof currentOv.scale === 'number' && Number.isFinite(currentOv.scale)
-        ? currentOv.scale
-        : 1;
-    pinchOverlayRef.current = { id: overlayId, startDist: dist, startScale };
-    didPinchRef.current = true;
-    if (draggingOverlayRef.current) {
-      draggingOverlayRef.current.moved = true;
-    }
-    clearSnapGuides();
-  };
-
-  const handleOverlayPointerDown = (
-    e: React.PointerEvent<HTMLDivElement>,
-    ov: KabarkuTextOverlay
-  ) => {
-    if (textEditorOpen) return;
-    e.stopPropagation();
-    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    lastTouchedOverlayIdRef.current = ov.id;
-    try {
-      previewStageRef.current?.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore if unsupported
-    }
-    if (activePointersRef.current.size === 1) {
-      didPinchRef.current = false;
-      draggingOverlayRef.current = {
-        id: ov.id,
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        moved: false,
-      };
-    } else if (activePointersRef.current.size >= 2) {
-      beginPinchForOverlay(draggingOverlayRef.current?.id || ov.id);
-    }
-  };
-
-  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (textEditorOpen) return;
-    if (activePointersRef.current.size === 1 && lastTouchedOverlayIdRef.current) {
-      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore if unsupported
-      }
-      beginPinchForOverlay(draggingOverlayRef.current?.id || lastTouchedOverlayIdRef.current);
-    }
-  };
-
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!activePointersRef.current.has(e.pointerId)) return;
-    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    const pinch = pinchOverlayRef.current;
-    if (activePointersRef.current.size >= 2 && pinch) {
-      e.stopPropagation();
-      const pts = Array.from(activePointersRef.current.values());
-      const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
-      const nextScale =
-        Math.round(Math.max(0.5, Math.min(3, pinch.startScale * (dist / pinch.startDist))) * 100) /
-        100;
-      setTextOverlays((prev) =>
-        prev.map((item) => (item.id === pinch.id ? { ...item, scale: nextScale } : item))
-      );
-      return;
-    }
-
-    const drag = draggingOverlayRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    e.stopPropagation();
-    const dx = Math.abs(e.clientX - drag.startX);
-    const dy = Math.abs(e.clientY - drag.startY);
-    if (!drag.moved) {
-      if (dx <= 5 && dy <= 5) return;
-      drag.moved = true;
-    }
-    const stage = previewStageRef.current;
-    if (!stage) return;
-    const rect = stage.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const rawX = ((e.clientX - rect.left) / rect.width) * 100;
-    const rawY = ((e.clientY - rect.top) / rect.height) * 100;
-
-    // Snap-to-center with brief stickiness hysteresis
-    const snapV = snapStateRef.current.v
-      ? Math.abs(rawX - 50) <= 5.0
-      : Math.abs(rawX - 50) <= 3.5;
-    const snapH = snapStateRef.current.h
-      ? Math.abs(rawY - 50) <= 5.0
-      : Math.abs(rawY - 50) <= 3.5;
-
-    if (snapStateRef.current.v !== snapV) {
-      snapStateRef.current.v = snapV;
-      setSnapGuideV(snapV);
-    }
-    if (snapStateRef.current.h !== snapH) {
-      snapStateRef.current.h = snapH;
-      setSnapGuideH(snapH);
-    }
-
-    const xPct = snapV ? 50 : Math.max(6, Math.min(94, rawX));
-    const yPct = snapH ? 50 : Math.max(10, Math.min(88, rawY));
-    setTextOverlays((prev) =>
-      prev.map((item) => (item.id === drag.id ? { ...item, xPct, yPct } : item))
-    );
-  };
-
-  const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!activePointersRef.current.has(e.pointerId)) return;
-    e.stopPropagation();
-    activePointersRef.current.delete(e.pointerId);
-    try {
-      if (previewStageRef.current?.hasPointerCapture(e.pointerId)) {
-        previewStageRef.current.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // ignore
-    }
-
-    if (activePointersRef.current.size < 2) {
-      pinchOverlayRef.current = null;
-    }
-
-    if (activePointersRef.current.size === 0) {
-      clearSnapGuides();
-      const drag = draggingOverlayRef.current;
-      const wasPinch = didPinchRef.current;
-      draggingOverlayRef.current = null;
-      didPinchRef.current = false;
-
-      if (drag && (drag.moved || wasPinch)) {
-        suppressStageClickUntilRef.current = Date.now() + 260;
-      }
-
-      if (drag && !drag.moved && !wasPinch) {
-        const target = textOverlaysRef.current.find((item) => item.id === drag.id);
-        if (target) {
-          handleEditTextOverlay(target);
-        }
-      }
-    }
-  };
+  const overlayGestures = useTextOverlayStageGestures({
+    stageRef: previewStageRef,
+    overlays: textOverlays,
+    onChange: setTextOverlays,
+    onTapOverlay: handleEditTextOverlay,
+    disabled: !mediaPreviewOpen || textEditorOpen,
+  });
 
   const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
@@ -2094,12 +1825,10 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
             <div
               ref={previewStageRef}
               className="relative flex-1 w-full h-full overflow-hidden bg-black flex items-center justify-center touch-none"
-              onPointerDown={handleStagePointerDown}
-              onPointerMove={handleStagePointerMove}
-              onPointerUp={handleStagePointerUp}
-              onPointerCancel={handleStagePointerUp}
+              style={{ touchAction: 'none' }}
+              onPointerDown={overlayGestures.handleStagePointerDown}
               onClick={() => {
-                if (Date.now() < suppressStageClickUntilRef.current) return;
+                if (overlayGestures.shouldSuppressStageClick()) return;
                 if (composerType === 'video' && !textEditorOpen && previewVideoReady) {
                   handleTogglePreviewVideo();
                 }
@@ -2217,48 +1946,14 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 </div>
               )}
 
-              {/* Center Dashed Snap Guides (shown only while dragging near center) */}
-              {snapGuideV && !textEditorOpen && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0 border-l-2 border-dashed border-white/90 z-[18]"
-                  style={{ filter: 'drop-shadow(0 0 3px rgba(0,0,0,0.85))' }}
-                />
-              )}
-              {snapGuideH && !textEditorOpen && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0 border-t-2 border-dashed border-white/90 z-[18]"
-                  style={{ filter: 'drop-shadow(0 0 3px rgba(0,0,0,0.85))' }}
-                />
-              )}
-
-              {/* Draggable & Pinch-Zoomable WhatsApp-style Text Overlays */}
-              {textOverlays.map((ov) => {
-                const hasPill = getOverlayBgMeta(ov.bg).id !== 'none';
-                const scale =
-                  typeof ov.scale === 'number' && Number.isFinite(ov.scale) ? ov.scale : 1;
-                return (
-                  <div
-                    key={ov.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => e.stopPropagation()}
-                    onPointerDown={(e) => handleOverlayPointerDown(e, ov)}
-                    style={{
-                      left: `${ov.xPct}%`,
-                      top: `${ov.yPct}%`,
-                      transform: `translate(-50%, -50%) scale(${scale})`,
-                      transformOrigin: 'center center',
-                    }}
-                    className={`absolute z-20 max-w-[84%] px-1 py-1 text-[24px] sm:text-[28px] font-extrabold text-center whitespace-pre-wrap break-words touch-none cursor-grab active:cursor-grabbing ${
-                      hasPill ? 'leading-[1.48]' : 'leading-tight'
-                    }`}
-                  >
-                    <span style={getOverlayPillSpanStyle(ov.color, ov.bg)}>{ov.text}</span>
-                  </div>
-                );
-              })}
+              <TextOverlayInteractiveLayer
+                overlays={textOverlays}
+                isDragging={overlayGestures.isDragging}
+                snapV={overlayGestures.snapV}
+                snapH={overlayGestures.snapH}
+                hidden={textEditorOpen}
+                onOverlayPointerDown={overlayGestures.handleOverlayPointerDown}
+              />
 
               {/* Top Overlay Bar: Back + Add Text ("T") */}
               <div
@@ -2401,162 +2096,24 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 </div>
               )}
 
-              {/* Text Editor Overlay (WhatsApp-style pill background + 5 color swatches) */}
-              {textEditorOpen && (() => {
-                const activeBgMeta = getOverlayBgMeta(overlayDraftBg);
-                const activeColorMeta = getOverlayColorMeta(overlayDraftColor);
-                const hasPill = activeBgMeta.id !== 'none';
-                const caretHex =
-                  hasPill && (activeBgMeta.id === 'white' || activeBgMeta.id === 'yellow')
-                    ? '#000000'
-                    : '#FFFFFF';
-                const mirrorText = overlayDraftText.endsWith('\n')
-                  ? `${overlayDraftText} `
-                  : overlayDraftText;
-                return (
-                  <div
-                    className="absolute inset-0 z-40 bg-black/75 flex flex-col justify-between p-4"
-                    style={{
-                      paddingTop: 'calc(var(--safe-top, 0px) + 14px)',
-                      paddingBottom: 'calc(var(--safe-bottom, 0px) + 20px)',
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      {editingOverlayId ? (
-                        <button
-                          type="button"
-                          onClick={handleDeleteTextOverlay}
-                          className="h-10 px-3.5 rounded-full bg-red-600/85 border border-red-200/60 text-white text-[14px] font-bold flex items-center gap-1.5 shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4 text-white" />
-                          <span>Hapus</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTextEditorOpen(false);
-                            setEditingOverlayId(null);
-                            setOverlayDraftText('');
-                          }}
-                          className="h-10 px-4 rounded-full bg-white/15 border border-white/40 text-white text-[14px] font-bold shrink-0"
-                        >
-                          Batal
-                        </button>
-                      )}
-
-                      {/* Pill / Bar Background Toggle Button */}
-                      <button
-                        type="button"
-                        onClick={handleCycleOverlayBg}
-                        aria-label={`Latar teks: ${activeBgMeta.label}. Ketuk untuk mengganti latar`}
-                        className="h-10 px-3 rounded-full bg-white/15 border border-white/45 text-white text-[13px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform min-w-0"
-                      >
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            backgroundColor: hasPill ? activeBgMeta.bgHex : 'transparent',
-                            color: hasPill ? getOverlayColorMeta(activeBgMeta.autoTextColor).hex : '#FFFFFF',
-                            border: hasPill
-                              ? '1.5px solid rgba(255,255,255,0.8)'
-                              : '1.5px dashed rgba(255,255,255,0.85)',
-                          }}
-                          className="w-6 h-6 rounded-md flex items-center justify-center text-[13px] font-black leading-none shrink-0"
-                        >
-                          A
-                        </span>
-                        <span className="truncate whitespace-nowrap">{activeBgMeta.label}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleSaveTextOverlay}
-                        className="h-10 px-4 rounded-full bg-violet-600 border border-violet-300/70 text-white text-[14px] font-bold shrink-0"
-                      >
-                        Selesai
-                      </button>
-                    </div>
-
-                    {/* Live WhatsApp-style tightly hugging pill preview synced with transparent textarea */}
-                    <div className="flex-1 flex items-center justify-center px-3">
-                      <div className="relative w-full max-w-md min-h-[60px]">
-                        <div
-                          aria-hidden="true"
-                          className={`w-full text-center text-[26px] sm:text-[28px] font-extrabold whitespace-pre-wrap break-words py-1 pointer-events-none ${
-                            hasPill ? 'px-3 leading-[1.48]' : 'px-3 leading-tight'
-                          }`}
-                        >
-                          {overlayDraftText.length > 0 ? (
-                            <span
-                              style={{
-                                ...getOverlayPillSpanStyle(overlayDraftColor, overlayDraftBg),
-                                ...(hasPill ? { padding: '4px 10px' } : {}),
-                              }}
-                            >
-                              {mirrorText}
-                            </span>
-                          ) : (
-                            <span className="opacity-0">.</span>
-                          )}
-                        </div>
-                        <textarea
-                          ref={overlayInputRef}
-                          rows={2}
-                          value={overlayDraftText}
-                          onChange={(e) => setOverlayDraftText(e.target.value)}
-                          maxLength={140}
-                          placeholder="Ketik teks..."
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
-                              e.preventDefault();
-                              handleSaveTextOverlay();
-                            }
-                          }}
-                          style={{
-                            color: overlayDraftText.length > 0 ? 'transparent' : activeColorMeta.hex,
-                            textShadow:
-                              overlayDraftText.length > 0 ? 'none' : activeColorMeta.shadow,
-                            caretColor: caretHex,
-                            backgroundColor: 'transparent',
-                            paddingLeft: hasPill ? '22px' : '12px',
-                            paddingRight: hasPill ? '22px' : '12px',
-                          }}
-                          className={`jivlay-raw-textarea absolute inset-0 w-full h-full text-center text-[26px] sm:text-[28px] font-extrabold whitespace-pre-wrap break-words py-1 bg-transparent border-0 outline-none focus:ring-0 resize-none overflow-hidden placeholder:text-white/60 ${
-                            hasPill ? 'leading-[1.48]' : 'leading-tight'
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    {/* 5 Manual Color Swatches: Putih, Hitam, Kuning, Merah, Hijau */}
-                    <div className="space-y-2.5">
-                      <p className="text-center text-white text-[13px] font-semibold">
-                        Pilih warna teks
-                      </p>
-                      <div className="flex items-center justify-center gap-3.5">
-                        {KABARKU_OVERLAY_COLORS.map((swatch) => {
-                          const selected = overlayDraftColor === swatch.id;
-                          return (
-                            <button
-                              key={swatch.id}
-                              type="button"
-                              onClick={() => setOverlayDraftColor(swatch.id)}
-                              aria-label={`Warna ${swatch.label}`}
-                              style={{ backgroundColor: swatch.hex }}
-                              className={`jivlay-text-swatch w-10 h-10 rounded-full border-2 transition-transform active:scale-95 ${
-                                selected
-                                  ? 'border-violet-400 ring-2 ring-white scale-110'
-                                  : 'border-white/70'
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
+              <TextOverlayInputModal
+                open={textEditorOpen}
+                editingId={editingOverlayId}
+                draftText={overlayDraftText}
+                draftColor={overlayDraftColor}
+                draftBg={overlayDraftBg}
+                inputRef={overlayInputRef}
+                onChangeText={setOverlayDraftText}
+                onChangeColor={setOverlayDraftColor}
+                onCycleBg={handleCycleOverlayBg}
+                onCancel={() => {
+                  setTextEditorOpen(false);
+                  setEditingOverlayId(null);
+                  setOverlayDraftText('');
+                }}
+                onDelete={handleDeleteTextOverlay}
+                onDone={handleSaveTextOverlay}
+              />
             </div>
 
             {/* Bottom Caption + Send Bar (strictly bounded inside viewport on small phones) */}
@@ -2713,32 +2270,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 </div>
               )}
 
-              {/* Saved WhatsApp-style Text Overlays rendered identically for everyone */}
-              {activeItem.textOverlays && activeItem.textOverlays.length > 0 && (
-                <div className="pointer-events-none absolute inset-0 z-[15]">
-                  {activeItem.textOverlays.map((ov) => {
-                    const hasPill = getOverlayBgMeta(ov.bg).id !== 'none';
-                    const scale =
-                      typeof ov.scale === 'number' && Number.isFinite(ov.scale) ? ov.scale : 1;
-                    return (
-                      <div
-                        key={ov.id}
-                        style={{
-                          left: `${ov.xPct}%`,
-                          top: `${ov.yPct}%`,
-                          transform: `translate(-50%, -50%) scale(${scale})`,
-                          transformOrigin: 'center center',
-                        }}
-                        className={`absolute max-w-[84%] px-1 py-1 text-[24px] sm:text-[28px] font-extrabold text-center whitespace-pre-wrap break-words ${
-                          hasPill ? 'leading-[1.48]' : 'leading-tight'
-                        }`}
-                      >
-                        <span style={getOverlayPillSpanStyle(ov.color, ov.bg)}>{ov.text}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <TextOverlayStaticLayer overlays={activeItem.textOverlays} zIndexClass="z-[15]" />
 
               {/* Subtle invisible edge tap zones for prev/next (text & photo only) */}
               {activeItem.type !== 'video' && (
