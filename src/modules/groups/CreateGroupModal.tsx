@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Globe, Image as ImageIcon, Loader2, Lock, X } from 'lucide-react';
+import { ArrowLeft, Camera, Globe, Loader2, Lock } from 'lucide-react';
 import { createGroup } from '../../services/groupService';
 import { GroupCategory, GroupDoc, GroupPrivacy } from '../../types/jivlay';
 import {
@@ -136,18 +136,18 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         className={`w-full sm:max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden ${ui.surfaceSheet}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 bg-transparent backdrop-blur-none shadow-none border-b border-purple-200">
-          <h2 className="text-[20px] font-bold text-purple-950 [text-shadow:none]">
-            Buat Grup Baru
-          </h2>
+        <div className="flex items-center gap-3 px-4 py-3 bg-transparent backdrop-blur-none shadow-none border-b border-slate-200">
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Tutup"
-            className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-transparent border-0 shadow-none text-purple-950"
+            aria-label="Kembali"
+            className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-slate-100/75 border border-slate-300 shadow-none text-purple-950 shrink-0"
           >
-            <X className="w-6 h-6 text-purple-950" />
+            <ArrowLeft className="w-6 h-6 text-purple-950" />
           </button>
+          <h2 className="text-[20px] font-bold text-purple-950 [text-shadow:none] truncate">
+            Buat Grup Baru
+          </h2>
         </div>
 
         <form onSubmit={handleSubmit} className="overflow-y-auto px-4 py-4 space-y-4">
@@ -167,28 +167,46 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={compressingCover}
-              className={`w-full h-36 rounded-xl overflow-hidden flex items-center justify-center relative ${ui.secondaryBtn}`}
+              className={`w-full aspect-video min-h-[200px] rounded-xl overflow-hidden flex items-center justify-center relative transition-colors ${
+                coverUrl
+                  ? 'bg-transparent border border-slate-200'
+                  : ui.isDark
+                    ? 'bg-violet-950/55 hover:bg-violet-900/60 border border-dashed border-violet-300/70'
+                    : 'bg-violet-50 hover:bg-violet-100 border border-dashed border-violet-300'
+              }`}
             >
               {coverUrl ? (
                 <>
                   <img
                     src={coverUrl}
                     alt="Pratinjau foto sampul"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                   />
                   <span className="absolute bottom-2 right-2 px-3 py-1 rounded-full bg-black/75 text-[#FFFFFF] text-[14px] font-semibold">
                     Ganti Foto
                   </span>
                 </>
               ) : (
-                <div className="flex flex-col items-center gap-1.5 px-4 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 px-4 text-center">
                   {compressingCover ? (
-                    <Loader2 className={`w-7 h-7 animate-spin ${ui.iconColor}`} />
+                    <Loader2
+                      className={`w-8 h-8 animate-spin ${
+                        ui.isDark ? 'text-white' : 'text-purple-950'
+                      }`}
+                    />
                   ) : (
-                    <ImageIcon className={`w-7 h-7 ${ui.iconColor}`} />
+                    <Camera
+                      className={`w-8 h-8 ${
+                        ui.isDark ? 'text-white' : 'text-purple-950'
+                      }`}
+                    />
                   )}
-                  <span className={`text-[16px] font-semibold ${ui.textPrimary}`}>
-                    {compressingCover ? 'Memproses foto...' : 'Pilih Foto Sampul Grup'}
+                  <span
+                    className={`text-[16px] font-semibold [text-shadow:none] ${
+                      ui.isDark ? 'text-white' : 'text-purple-950'
+                    }`}
+                  >
+                    {compressingCover ? 'Memproses foto...' : 'Ketuk untuk memilih foto sampul'}
                   </span>
                 </div>
               )}
