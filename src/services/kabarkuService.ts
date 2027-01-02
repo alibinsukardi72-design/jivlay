@@ -26,6 +26,7 @@ import { auth, db, storage } from '../config/firebase';
 import {
   KabarkuComment,
   KabarkuItem,
+  KabarkuTextBg,
   KabarkuTextColor,
   KabarkuTextOverlay,
   KabarkuType,
@@ -327,6 +328,18 @@ const VALID_OVERLAY_COLORS: ReadonlySet<KabarkuTextColor> = new Set([
   'green',
 ]);
 
+const VALID_OVERLAY_BGS: ReadonlySet<KabarkuTextBg> = new Set([
+  'none',
+  'black',
+  'white',
+  'blue',
+  'red',
+  'green',
+  'purple',
+  'pink',
+  'yellow',
+]);
+
 export function inferVideoMimeType(fileName?: string, rawMime?: string): string | null {
   const cleaned = (rawMime || '').split(';')[0].trim().toLowerCase();
   if (cleaned === 'video/mp4' || cleaned === 'video/x-m4v') return 'video/mp4';
@@ -360,15 +373,26 @@ export function serializeTextOverlays(
     const text = (ov.text || '').trim().slice(0, 140);
     if (!text) continue;
     const color: KabarkuTextColor = VALID_OVERLAY_COLORS.has(ov.color) ? ov.color : 'white';
-    const xPct = Math.max(8, Math.min(92, Number.isFinite(ov.xPct) ? Math.round(ov.xPct * 10) / 10 : 50));
-    const yPct = Math.max(12, Math.min(86, Number.isFinite(ov.yPct) ? Math.round(ov.yPct * 10) / 10 : 50));
-    cleaned.push({
+    const bg: KabarkuTextBg =
+      ov.bg && VALID_OVERLAY_BGS.has(ov.bg) ? ov.bg : 'none';
+    const rawScale = typeof ov.scale === 'number' && Number.isFinite(ov.scale) ? ov.scale : 1;
+    const scale = Math.round(Math.max(0.5, Math.min(3, rawScale)) * 100) / 100;
+    const xPct = Math.max(6, Math.min(94, Number.isFinite(ov.xPct) ? Math.round(ov.xPct * 10) / 10 : 50));
+    const yPct = Math.max(10, Math.min(88, Number.isFinite(ov.yPct) ? Math.round(ov.yPct * 10) / 10 : 50));
+    const entry: KabarkuTextOverlay = {
       id: (ov.id || `ov-${cleaned.length}`).slice(0, 32),
       text,
       color,
       xPct,
       yPct,
-    });
+    };
+    if (bg !== 'none') {
+      entry.bg = bg;
+    }
+    if (Math.abs(scale - 1) >= 0.01) {
+      entry.scale = scale;
+    }
+    cleaned.push(entry);
     if (cleaned.length >= 8) break;
   }
   if (cleaned.length === 0) return undefined;
@@ -392,14 +416,23 @@ export function parseTextOverlays(raw: unknown): KabarkuTextOverlay[] | undefine
         typeof rawColor === 'string' && VALID_OVERLAY_COLORS.has(rawColor as KabarkuTextColor)
           ? (rawColor as KabarkuTextColor)
           : 'white';
+      const rawBg = obj.bg;
+      const bg: KabarkuTextBg =
+        typeof rawBg === 'string' && VALID_OVERLAY_BGS.has(rawBg as KabarkuTextBg)
+          ? (rawBg as KabarkuTextBg)
+          : 'none';
+      const scaleRaw = typeof obj.scale === 'number' && Number.isFinite(obj.scale) ? obj.scale : 1;
+      const scale = Math.round(Math.max(0.5, Math.min(3, scaleRaw)) * 100) / 100;
       const xRaw = typeof obj.xPct === 'number' && Number.isFinite(obj.xPct) ? obj.xPct : 50;
       const yRaw = typeof obj.yPct === 'number' && Number.isFinite(obj.yPct) ? obj.yPct : 50;
       list.push({
         id: typeof obj.id === 'string' && obj.id ? obj.id.slice(0, 32) : `ov-${list.length}`,
         text,
         color,
-        xPct: Math.max(8, Math.min(92, xRaw)),
-        yPct: Math.max(12, Math.min(86, yRaw)),
+        bg,
+        scale,
+        xPct: Math.max(6, Math.min(94, xRaw)),
+        yPct: Math.max(10, Math.min(88, yRaw)),
       });
       if (list.length >= 8) break;
     }

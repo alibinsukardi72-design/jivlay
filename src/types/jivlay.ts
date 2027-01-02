@@ -199,10 +199,23 @@ export interface KabarkuViewer {
 
 export type KabarkuTextColor = 'white' | 'black' | 'yellow' | 'red' | 'green';
 
+export type KabarkuTextBg =
+  | 'none'
+  | 'black'
+  | 'white'
+  | 'blue'
+  | 'red'
+  | 'green'
+  | 'purple'
+  | 'pink'
+  | 'yellow';
+
 export interface KabarkuTextOverlay {
   id: string;
   text: string;
   color: KabarkuTextColor;
+  bg?: KabarkuTextBg;
+  scale?: number;
   xPct: number;
   yPct: number;
 }
