@@ -448,6 +448,30 @@ service cloud.firestore {
         allow create, update: if isValidId(userId) && isOwner(userId) && isValidPenggunaPrivate(incoming());
         allow delete: if isValidId(userId) && isOwner(userId);
       }
+
+      // Per-user index of joined groups (fast Grup Saya lookup & admin badge)
+      match /group_refs/{groupId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || isActiveAdmin());
+        allow create: if isValidId(userId) && isValidId(groupId) &&
+          incoming().keys().hasAll(['role', 'joinedAt']) &&
+          incoming().keys().hasOnly(['role', 'joinedAt']) &&
+          incoming().role in ['admin', 'moderator', 'member'] &&
+          incoming().joinedAt == request.time && (
+            (isOwner(userId) && incoming().role == 'admin' &&
+              getAfter(/databases/$(database)/documents/groups/$(groupId)).data.createdBy == request.auth.uid) ||
+            (isOwner(userId) && incoming().role == 'member' &&
+              get(/databases/$(database)/documents/groups/$(groupId)).data.privacy == 'public' &&
+              get(/databases/$(database)/documents/groups/$(groupId)).data.status == 'active') ||
+            (isGroupModOrAdmin(groupId) && incoming().role == 'member' &&
+              exists(/databases/$(database)/documents/groups/$(groupId)/joinRequests/$(userId)))
+          );
+        allow update: if isValidId(userId) && isValidId(groupId) &&
+          (isGroupAdmin(groupId) || isActiveAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['role']) &&
+          incoming().role in ['admin', 'moderator', 'member'];
+        allow delete: if isValidId(userId) && isValidId(groupId) &&
+          (isOwner(userId) || isGroupAdmin(groupId) || isGroupModOrAdmin(groupId) || isActiveAdmin());
+      }
       allow delete: if isValidId(userId) && (isOwner(userId) || hasRole(['super_admin', 'security_admin']));
     }
 
@@ -1504,7 +1528,8 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'authorId', 'authorName', 'authorInitials', 'authorAvatarUrl',
-          'type', 'text', 'mediaUrl', 'textBg',
+          'type', 'text', 'mediaUrl', 'mediaPending', 'mediaMimeType',
+          'mediaChunkCount', 'mediaSizeBytes', 'textBg',
           'likesCount', 'commentsCount', 'viewsCount', 'expiresAtMs', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.authorId) &&
@@ -1514,6 +1539,10 @@ service cloud.firestore {
         data.type in ['text', 'photo', 'video'] &&
         data.text is string && data.text.size() <= 1000 &&
         (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 700000)) &&
+        (!('mediaPending' in data) || data.mediaPending is bool) &&
+        (!('mediaMimeType' in data) || (data.mediaMimeType is string && data.mediaMimeType.size() <= 64)) &&
+        (!('mediaChunkCount' in data) || (data.mediaChunkCount is int && data.mediaChunkCount >= 0 && data.mediaChunkCount <= 60)) &&
+        (!('mediaSizeBytes' in data) || (data.mediaSizeBytes is int && data.mediaSizeBytes >= 0 && data.mediaSizeBytes <= 15000000)) &&
         (!('textBg' in data) || (data.textBg is string && data.textBg.size() <= 64)) &&
         data.likesCount is int && data.likesCount >= 0 &&
         data.commentsCount is int && data.commentsCount >= 0 &&
@@ -1547,6 +1576,12 @@ service cloud.firestore {
           incoming().expiresAtMs == existing().expiresAtMs && (
             (existing().authorId == request.auth.uid &&
               incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt'])) ||
+            (existing().authorId == request.auth.uid &&
+              ('mediaPending' in existing()) && existing().mediaPending == true &&
+              incoming().mediaPending == false &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'mediaUrl', 'mediaPending', 'mediaMimeType', 'mediaChunkCount', 'mediaSizeBytes', 'updatedAt'
+              ])) ||
             (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
               (incoming().likesCount == existing().likesCount + 1 || incoming().likesCount == existing().likesCount - 1)) ||
             (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
@@ -1560,6 +1595,23 @@ service cloud.firestore {
         hasRole(['super_admin', 'security_admin', 'moderator']) ||
         (isSignedIn() && existing().authorId == request.auth.uid)
       );
+
+      // Server-persisted chunked video slices for Kabarku video statuses
+      match /media_chunks/{chunkId} {
+        allow get, list: if isValidId(kabarId) && (isSignedIn() || isActiveAdmin());
+        allow create: if isValidId(kabarId) && isValidId(chunkId) &&
+          isKabarkuOwner(kabarId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().keys().hasAll(['authorId', 'index', 'data', 'createdAt']) &&
+          incoming().keys().hasOnly(['authorId', 'index', 'data', 'createdAt']) &&
+          incoming().index is int && incoming().index >= 0 && incoming().index <= 60 &&
+          incoming().data is string && incoming().data.size() >= 1 && incoming().data.size() <= 500000 &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(kabarId) && isValidId(chunkId) && (
+          isKabarkuOwner(kabarId) || hasRole(['super_admin', 'security_admin', 'moderator'])
+        );
+      }
 
       // Viewer receipts: strictly owner-only for listing who viewed the kabar
       match /views/{viewerId} {
@@ -1628,6 +1680,266 @@ service cloud.firestore {
           (isSignedIn() && existing().authorId == request.auth.uid) ||
           isKabarkuOwner(kabarId)
         );
+      }
+    }
+
+    // =========================================================================
+    // FACEBOOK-STYLE GROUPS & MODERATION (/groups/{groupId})
+    // =========================================================================
+    function isValidGroupCategory(cat) {
+      return cat in [
+        'Pengajian',
+        'Info Wilayah',
+        'Komunitas',
+        'Ojek dan Transportasi',
+        'UMKM dan Jualan',
+        'Pendidikan',
+        'Kesehatan',
+        'Olahraga',
+        'Hobi',
+        'Sosial dan Kemanusiaan'
+      ];
+    }
+
+    function isValidGroup(data) {
+      return data.keys().hasAll([
+          'name', 'description', 'coverUrl', 'category',
+          'privacy', 'status', 'reportCount', 'createdBy',
+          'createdAt', 'memberCount'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'description', 'coverUrl', 'category',
+          'privacy', 'status', 'reportCount', 'createdBy',
+          'createdAt', 'memberCount'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() <= 600 &&
+        isValidAvatarUrl(data.coverUrl) &&
+        isValidGroupCategory(data.category) &&
+        data.privacy in ['public', 'private'] &&
+        data.status in ['active', 'review', 'blocked'] &&
+        data.reportCount is int && data.reportCount >= 0 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.memberCount is int && data.memberCount >= 0;
+    }
+
+    function isValidGroupPost(data) {
+      return data.keys().hasAll(['authorId', 'text', 'imageUrl', 'createdAt', 'likeCount']) &&
+        data.keys().hasOnly(['authorId', 'text', 'imageUrl', 'createdAt', 'likeCount']) &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.text is string && data.text.size() <= 2000 &&
+        isValidAvatarUrl(data.imageUrl) &&
+        (data.text.size() >= 1 || data.imageUrl != '') &&
+        data.likeCount is int && data.likeCount >= 0;
+    }
+
+    function isGroupMember(groupId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function getGroupMemberRole(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role;
+    }
+
+    function isGroupAdmin(groupId) {
+      return isGroupMember(groupId) && getGroupMemberRole(groupId) == 'admin';
+    }
+
+    function isGroupModOrAdmin(groupId) {
+      return isGroupMember(groupId) && getGroupMemberRole(groupId) in ['admin', 'moderator'];
+    }
+
+    function isPublicGroup(groupId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId)) &&
+        get(/databases/$(database)/documents/groups/$(groupId)).data.privacy == 'public';
+    }
+
+    function isActiveGroup(groupId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId)) &&
+        get(/databases/$(database)/documents/groups/$(groupId)).data.status == 'active';
+    }
+
+    match /groups/{groupId} {
+      // Metadata (name, cover, description, category, memberCount) readable by signed-in users
+      // so private group non-members can see the header and request status.
+      allow get: if isValidId(groupId) && (isSignedIn() || isActiveAdmin());
+      // Non-admins can only list active groups; app admins can list review/blocked groups too.
+      allow list: if isActiveAdmin() || (isSignedIn() && existing().status == 'active');
+
+      allow create: if isValidId(groupId) && isSignedIn() &&
+        isValidGroup(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().reportCount == 0 &&
+        incoming().memberCount == 1 &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+
+      allow update: if isValidId(groupId) && isValidGroup(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().privacy == existing().privacy &&
+        incoming().category == existing().category && (
+          // App admin: reactivate (status -> active, reportCount -> 0) or block (status -> blocked)
+          (isActiveAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reportCount']) && (
+              (incoming().status == 'active' && incoming().reportCount == 0) ||
+              (incoming().status == 'blocked' && incoming().reportCount == existing().reportCount)
+            )) ||
+          // Group admin: edit name, description, or cover photo
+          (isGroupAdmin(groupId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'coverUrl'])) ||
+          // Member join (+1) or leave/remove (-1): strictly delta of 1 and tied to membership change
+          (isSignedIn() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberCount']) && (
+              (incoming().memberCount == existing().memberCount + 1 && isActiveGroup(groupId) && (
+                (isPublicGroup(groupId) &&
+                  !exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) &&
+                  existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))) ||
+                isGroupModOrAdmin(groupId)
+              )) ||
+              (incoming().memberCount == existing().memberCount - 1 && (
+                (exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)) &&
+                  !existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))) ||
+                isGroupAdmin(groupId) ||
+                isGroupModOrAdmin(groupId) ||
+                isActiveAdmin()
+              ))
+            )) ||
+          // One-time user report (+1) and mandatory transition to 'review' at 5 reports
+          (isSignedIn() &&
+            !exists(/databases/$(database)/documents/groups/$(groupId)/reports/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/groups/$(groupId)/reports/$(request.auth.uid)) &&
+            incoming().reportCount == existing().reportCount + 1 && (
+              (incoming().reportCount < 5 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['reportCount'])) ||
+              (incoming().reportCount >= 5 &&
+                existing().status == 'active' &&
+                incoming().status == 'review' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['reportCount', 'status'])) ||
+              (incoming().reportCount >= 5 &&
+                existing().status != 'active' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['reportCount']))
+            ))
+        );
+
+      allow delete: if isValidId(groupId) && isActiveAdmin();
+
+      // Members: private group list/get strictly restricted to members or app admins
+      match /members/{uid} {
+        allow get: if isValidId(groupId) && isValidId(uid) &&
+          (isActiveAdmin() || isOwner(uid) || isGroupMember(groupId) || isPublicGroup(groupId));
+        allow list: if isValidId(groupId) &&
+          (isActiveAdmin() || isGroupMember(groupId) || isPublicGroup(groupId));
+        allow create: if isValidId(groupId) && isValidId(uid) &&
+          incoming().keys().hasAll(['role', 'joinedAt']) &&
+          incoming().keys().hasOnly(['role', 'joinedAt']) &&
+          incoming().joinedAt == request.time && (
+            // Creator initial admin doc created atomically with group
+            (isOwner(uid) && incoming().role == 'admin' &&
+              getAfter(/databases/$(database)/documents/groups/$(groupId)).data.createdBy == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/groups/$(groupId)).data.memberCount == 1) ||
+            // Self-join active public group
+            (isOwner(uid) && incoming().role == 'member' &&
+              isPublicGroup(groupId) && isActiveGroup(groupId)) ||
+            // Admin/moderator approving private group join request
+            (isGroupModOrAdmin(groupId) && incoming().role == 'member' &&
+              isActiveGroup(groupId) &&
+              exists(/databases/$(database)/documents/groups/$(groupId)/joinRequests/$(uid)))
+          );
+        allow update: if isValidId(groupId) && isValidId(uid) &&
+          (isGroupAdmin(groupId) || isActiveAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['role']) &&
+          incoming().role in ['admin', 'moderator', 'member'];
+        allow delete: if isValidId(groupId) && isValidId(uid) && (
+          isOwner(uid) ||
+          isGroupAdmin(groupId) ||
+          isActiveAdmin() ||
+          (isGroupModOrAdmin(groupId) && existing().role == 'member')
+        );
+      }
+
+      // Private group join requests
+      match /joinRequests/{uid} {
+        allow get: if isValidId(groupId) && isValidId(uid) &&
+          (isOwner(uid) || isGroupModOrAdmin(groupId) || isActiveAdmin());
+        allow list: if isValidId(groupId) &&
+          (isGroupModOrAdmin(groupId) || isActiveAdmin());
+        allow create: if isValidId(groupId) && isValidId(uid) &&
+          isOwner(uid) &&
+          incoming().keys().hasAll(['requestedAt']) &&
+          incoming().keys().hasOnly(['requestedAt']) &&
+          incoming().requestedAt == request.time &&
+          !isPublicGroup(groupId) &&
+          isActiveGroup(groupId) &&
+          !isGroupMember(groupId);
+        allow update: if false;
+        allow delete: if isValidId(groupId) && isValidId(uid) &&
+          (isOwner(uid) || isGroupModOrAdmin(groupId) || isActiveAdmin());
+      }
+
+      // Group posts: private group posts strictly readable only by members or app admins
+      match /posts/{postId} {
+        allow get, list: if isValidId(groupId) &&
+          (isActiveAdmin() || isGroupMember(groupId) || isPublicGroup(groupId));
+        allow create: if isValidId(groupId) && isValidId(postId) &&
+          isGroupMember(groupId) &&
+          isActiveGroup(groupId) &&
+          isValidGroupPost(incoming()) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().likeCount == 0;
+        allow update: if isValidId(groupId) && isValidId(postId) &&
+          (isGroupMember(groupId) || isPublicGroup(groupId)) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['likeCount']) &&
+          incoming().likeCount is int && incoming().likeCount >= 0 && (
+            (incoming().likeCount == existing().likeCount + 1 &&
+              !exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/likes/$(request.auth.uid)) &&
+              existsAfter(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/likes/$(request.auth.uid))) ||
+            (incoming().likeCount == existing().likeCount - 1 &&
+              exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/likes/$(request.auth.uid)) &&
+              !existsAfter(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId)/likes/$(request.auth.uid)))
+          );
+        allow delete: if isValidId(groupId) && isValidId(postId) && (
+          isActiveAdmin() ||
+          isGroupAdmin(groupId) ||
+          (isSignedIn() && existing().authorId == request.auth.uid) ||
+          (isGroupModOrAdmin(groupId) && (
+            !exists(/databases/$(database)/documents/groups/$(groupId)/members/$(existing().authorId)) ||
+            get(/databases/$(database)/documents/groups/$(groupId)/members/$(existing().authorId)).data.role == 'member'
+          ))
+        );
+
+        match /likes/{uid} {
+          allow get: if isValidId(groupId) && isValidId(postId) && isValidId(uid) &&
+            (isOwner(uid) || isGroupMember(groupId) || isPublicGroup(groupId));
+          allow list: if isValidId(groupId) && isValidId(postId) &&
+            (isActiveAdmin() || isGroupMember(groupId));
+          allow create: if isValidId(groupId) && isValidId(postId) && isValidId(uid) &&
+            isOwner(uid) &&
+            (isGroupMember(groupId) || isPublicGroup(groupId)) &&
+            incoming().keys().hasAll(['createdAt']) &&
+            incoming().keys().hasOnly(['createdAt']) &&
+            incoming().createdAt == request.time;
+          allow delete: if isValidId(groupId) && isValidId(postId) && isValidId(uid) &&
+            (isOwner(uid) || isActiveAdmin());
+        }
+      }
+
+      // Per-user report marker: strictly one report per user per group
+      match /reports/{uid} {
+        allow get: if isValidId(groupId) && isValidId(uid) && (isOwner(uid) || isActiveAdmin());
+        allow list: if isValidId(groupId) && isActiveAdmin();
+        allow create: if isValidId(groupId) && isValidId(uid) &&
+          isOwner(uid) &&
+          incoming().keys().hasAll(['createdAt']) &&
+          incoming().keys().hasOnly(['createdAt', 'reason']) &&
+          (!('reason' in incoming()) || (incoming().reason is string && incoming().reason.size() <= 200)) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/groups/$(groupId));
+        allow update: if false;
+        allow delete: if isValidId(groupId) && isValidId(uid) && isActiveAdmin();
       }
     }
   }

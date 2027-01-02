@@ -63,7 +63,10 @@ export type AppScreenId =
   | 'settings-content-policy'
   | 'settings-live-policy'
   | 'settings-star-policy'
-  | 'settings-developer-info';
+  | 'settings-developer-info'
+  | 'groups'
+  | 'group-detail'
+  | 'group-admin-review';
 
 export type NotificationSoundId = 'jivlay' | 'notif_1' | 'notif_2' | 'notif_3';
 
@@ -203,6 +206,10 @@ export interface KabarkuItem {
   type: KabarkuType;
   text: string;
   mediaUrl?: string;
+  mediaPending?: boolean;
+  mediaMimeType?: string;
+  mediaChunkCount?: number;
+  mediaSizeBytes?: number;
   textBg?: string;
   likesCount: number;
   commentsCount: number;
@@ -213,6 +220,59 @@ export interface KabarkuItem {
   isViewed?: boolean;
   comments?: KabarkuComment[];
   viewers?: KabarkuViewer[];
+}
+
+export type GroupCategory =
+  | 'Pengajian'
+  | 'Info Wilayah'
+  | 'Komunitas'
+  | 'Ojek dan Transportasi'
+  | 'UMKM dan Jualan'
+  | 'Pendidikan'
+  | 'Kesehatan'
+  | 'Olahraga'
+  | 'Hobi'
+  | 'Sosial dan Kemanusiaan';
+
+export type GroupPrivacy = 'public' | 'private';
+
+export type GroupStatus = 'active' | 'review' | 'blocked';
+
+export type GroupRole = 'admin' | 'moderator' | 'member';
+
+export interface GroupDoc {
+  id: string;
+  name: string;
+  description: string;
+  coverUrl: string;
+  category: GroupCategory;
+  privacy: GroupPrivacy;
+  status: GroupStatus;
+  reportCount: number;
+  createdBy: string;
+  createdAtMs: number;
+  memberCount: number;
+}
+
+export interface GroupMember {
+  uid: string;
+  role: GroupRole;
+  joinedAtMs: number;
+}
+
+export interface GroupJoinRequest {
+  uid: string;
+  requestedAtMs: number;
+}
+
+export interface GroupPost {
+  id: string;
+  authorId: string;
+  text: string;
+  imageUrl: string;
+  createdAtMs: number;
+  likeCount: number;
+  isLiked?: boolean;
 }
 
 export type DirectMobilityType = 'ojek' | 'mobil' | LogisticsServiceId | 'makanan' | 'kurir' | 'pengiriman';

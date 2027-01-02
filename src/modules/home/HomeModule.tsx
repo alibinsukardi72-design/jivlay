@@ -15,6 +15,7 @@ import {
   Search,
   Share2,
   Trophy,
+  Users,
   Video,
   X,
 } from 'lucide-react';
@@ -48,6 +49,12 @@ import {
   PostTextFontId,
 } from '../../utils/postTextStyles';
 import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
+import { useThemeMode } from '../../utils/theme';
+import {
+  fetchPendingJoinRequestsForMyAdminGroups,
+  subscribeMyGroupRefs,
+} from '../../services/groupService';
+import { HomeGroupRecommendations } from '../groups/HomeGroupRecommendations';
 import { KabarkuSection } from './KabarkuSection';
 
 interface TextPostStyleControlsProps {
@@ -183,10 +190,12 @@ export const HomeScreen: React.FC = () => {
     firebaseUid,
   } = useApp();
   const lang = settings.language;
+  const { resolvedTheme } = useThemeMode();
 
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [sharePostId, setSharePostId] = useState<string | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
+  const [pendingGroupReqCount, setPendingGroupReqCount] = useState(0);
   const nowMs = useNowTick(30_000);
 
   useEffect(() => {
@@ -202,6 +211,34 @@ export const HomeScreen: React.FC = () => {
       active = false;
     };
   }, [firebaseUid]);
+
+  useEffect(() => {
+    if (!firebaseUid) {
+      setPendingGroupReqCount(0);
+      return;
+    }
+    let alive = true;
+    const unsub = subscribeMyGroupRefs(firebaseUid, (refs) => {
+      void fetchPendingJoinRequestsForMyAdminGroups(refs).then((count) => {
+        if (alive) setPendingGroupReqCount(count);
+      });
+    });
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [firebaseUid]);
+
+  useEffect(() => {
+    if (!firebaseUid || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const groupId = url.searchParams.get('groupId');
+    if (groupId) {
+      url.searchParams.delete('groupId');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      navigate({ screen: 'group-detail', params: { groupId } });
+    }
+  }, [firebaseUid, navigate]);
 
   // Bottom sheet composer state
   const [composerOpen, setComposerOpen] = useState(false);
@@ -374,11 +411,34 @@ export const HomeScreen: React.FC = () => {
           >
             <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
             <span className="jivlay-top-pill-label truncate">
-              Pengguna Populer
+              Populer
             </span>
           </button>
 
-          <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
+          <div className="flex items-center gap-1.5 shrink-0 pointer-events-auto ml-auto">
+            <button
+              type="button"
+              onClick={() => navigate({ screen: 'groups' })}
+              aria-label="Grup"
+              className="jivlay-pill jivlay-top-circle-icon relative w-[32px] h-[32px] min-[380px]:w-[34px] min-[380px]:h-[34px] rounded-full flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
+            >
+              <Users className="w-[16px] h-[16px] min-[380px]:w-[17px] min-[380px]:h-[17px] shrink-0" />
+              {pendingGroupReqCount > 0 && (
+                <span className="jivlay-badge-count absolute -top-1 -end-1 min-w-[16px] h-[16px] px-1 rounded-full bg-red-600 text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center font-mono-num ring-1 ring-white">
+                  {pendingGroupReqCount > 99 ? '99+' : pendingGroupReqCount}
+                </span>
+              )}
+              <span
+                className={`absolute top-full left-1/2 -translate-x-1/2 mt-[2px] text-[10px] font-bold leading-none whitespace-nowrap pointer-events-none ${
+                  resolvedTheme === 'dark'
+                    ? 'text-[#FFFFFF] [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]'
+                    : 'text-[#000000] [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]'
+                }`}
+              >
+                Grup
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => navigate({ screen: 'search' })}
@@ -440,6 +500,16 @@ export const HomeScreen: React.FC = () => {
                 </button>
               </div>
             </section>
+
+            {/* Rekomendasi Grup Publik Aktif yang belum dimasuki */}
+            <HomeGroupRecommendations
+              firebaseUid={firebaseUid}
+              onOpenGroup={(groupId) =>
+                navigate({ screen: 'group-detail', params: { groupId } })
+              }
+              onOpenAllGroups={() => navigate({ screen: 'groups' })}
+              showToast={showToast}
+            />
 
             {/* Mixed Vertical Social Feed — directly below composer pill, zero gap edge-to-edge */}
             <div className="w-full space-y-0 m-0 pb-4">

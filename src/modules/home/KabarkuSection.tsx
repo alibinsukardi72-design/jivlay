@@ -5,6 +5,7 @@ import {
   Copy,
   Heart,
   Image as ImageIcon,
+  Loader2,
   MessageCircle,
   Pencil,
   Plus,
@@ -20,6 +21,7 @@ import {
   SimpleDeviceCameraModal,
 } from '../../components/shared/SimpleDeviceCameraModal';
 import {
+  KABARKU_MAX_VIDEO_BYTES,
   KABARKU_TTL_MS,
   addKabarkuCommentDoc,
   checkCurrentUserKabarkuLiked,
@@ -27,12 +29,14 @@ import {
   createKabarkuDoc,
   deleteKabarkuCommentDoc,
   recordKabarkuView,
+  resolveKabarkuVideoUrl,
   subscribeActiveKabarku,
   subscribeKabarkuComments,
   subscribeKabarkuOwnerLikes,
   subscribeKabarkuOwnerViewers,
   toggleKabarkuLikeDoc,
   updateKabarkuCommentDoc,
+  uploadKabarkuVideoToServer,
 } from '../../services/kabarkuService';
 import {
   KabarkuComment,
@@ -47,7 +51,6 @@ import { copyTextSafe } from '../video/VideoShareSheet';
 
 const LOCAL_ITEMS_KEY = 'jivlay_kabarku_items_v1';
 const LOCAL_VIEWED_KEY = 'jivlay_kabarku_viewed_v1';
-const MAX_INLINE_VIDEO_BYTES = 480_000;
 
 const KABARKU_BG_PRESETS = [
   { id: 'aurora', label: 'Ungu', style: 'linear-gradient(155deg, #2e1065 0%, #6d28d9 52%, #1d4ed8 100%)' },
@@ -172,6 +175,8 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const [composerBg, setComposerBg] = useState<string>(KABARKU_BG_PRESETS[0].id);
   const [composerMediaUrl, setComposerMediaUrl] = useState<string | undefined>(undefined);
   const [composerLocalVideoFallback, setComposerLocalVideoFallback] = useState<string | undefined>(undefined);
+  const [composerVideoBlob, setComposerVideoBlob] = useState<Blob | null>(null);
+  const [uploadProgressPct, setUploadProgressPct] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -217,8 +222,11 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   >([]);
   const [activeIsLikedRemote, setActiveIsLikedRemote] = useState<boolean>(false);
 
-  // Session map for playable video URLs that exceed Firestore inline document limit
-  const [sessionVideoUrls, setSessionVideoUrls] = useState<Record<string, string>>({});
+  // Resolved playable video URL state for server-persisted Kabarku videos
+  const [activeVideoSrc, setActiveVideoSrc] = useState<string | null>(null);
+  const [activeVideoLoading, setActiveVideoLoading] = useState(false);
+  const [activeVideoError, setActiveVideoError] = useState<string | null>(null);
+  const [activeVideoRetryTick, setActiveVideoRetryTick] = useState(0);
 
   useHideBottomNav(composerOpen || Boolean(viewerAuthorId) || cameraOpen);
 
@@ -262,25 +270,22 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     });
   }, [nowMs]);
 
-  // Merge active (< 24h) items: prefer Firestore when signed in, plus any local-only items
+  // Merge active (< 24h) items: prefer Firestore when signed in, ignore broken/empty video items
   const activeItems = useMemo(() => {
     const map = new Map<string, KabarkuItem>();
     for (const item of localItems) {
-      if (item.expiresAtMs > nowMs) {
-        map.set(item.id, item);
-      }
+      if (item.expiresAtMs <= nowMs) continue;
+      if (item.type === 'video' && (!item.mediaUrl || item.mediaUrl.startsWith('blob:'))) continue;
+      map.set(item.id, item);
     }
     for (const item of remoteItems) {
-      if (item.expiresAtMs > nowMs) {
-        const localVideo = sessionVideoUrls[item.id];
-        map.set(item.id, {
-          ...item,
-          mediaUrl: item.mediaUrl || localVideo,
-        });
-      }
+      if (item.expiresAtMs <= nowMs) continue;
+      if (item.mediaPending) continue;
+      if (item.type === 'video' && !item.mediaUrl) continue;
+      map.set(item.id, item);
     }
     return Array.from(map.values()).sort((a, b) => a.createdAtMs - b.createdAtMs);
-  }, [localItems, remoteItems, nowMs, sessionVideoUrls]);
+  }, [localItems, remoteItems, nowMs]);
 
   // Group active kabars by authorId: own bubble right after "+", friends sorted unviewed first
   const authorGroups = useMemo<AuthorGroup[]>(() => {
@@ -333,6 +338,41 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   const isActiveRemote = Boolean(
     activeItem && isOnline && remoteItems.some((r) => r.id === activeItem.id)
   );
+
+  // Resolve server-persisted video URL (memory -> device Cache API -> Firestore media_chunks)
+  useEffect(() => {
+    if (!activeItem || activeItem.type !== 'video') {
+      setActiveVideoSrc(null);
+      setActiveVideoLoading(false);
+      setActiveVideoError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setActiveVideoLoading(true);
+    setActiveVideoError(null);
+    setActiveVideoSrc(null);
+
+    resolveKabarkuVideoUrl(activeItem)
+      .then((url) => {
+        if (cancelled) return;
+        setActiveVideoSrc(url);
+        setActiveVideoLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setActiveVideoError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal memuat video dari server.'
+        );
+        setActiveVideoLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeItem, activeVideoRetryTick]);
 
   // Close viewer gracefully if active kabar expires (24h reached) or is deleted
   useEffect(() => {
@@ -617,11 +657,20 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
   }, [activeItem, goNext, shouldPauseTimer]);
 
   const resetComposer = () => {
+    if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(composerLocalVideoFallback);
+      } catch {
+        // ignore
+      }
+    }
     setComposerText('');
     setComposerType('text');
     setComposerBg(KABARKU_BG_PRESETS[0].id);
     setComposerMediaUrl(undefined);
     setComposerLocalVideoFallback(undefined);
+    setComposerVideoBlob(null);
+    setUploadProgressPct(0);
   };
 
   const handleOpenComposer = () => {
@@ -641,6 +690,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       const compressed = await compressImageFileToDataUrl(file, 720, 0.62);
       setComposerMediaUrl(compressed);
       setComposerLocalVideoFallback(undefined);
+      setComposerVideoBlob(null);
       setComposerType('photo');
     } catch {
       showToast('Gagal memproses foto Kabarku.');
@@ -655,22 +705,22 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       showToast('Pilih file video yang valid.');
       return;
     }
+    if (file.size > KABARKU_MAX_VIDEO_BYTES) {
+      showToast('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
+      return;
+    }
+    if (composerLocalVideoFallback && composerLocalVideoFallback.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(composerLocalVideoFallback);
+      } catch {
+        // ignore
+      }
+    }
     const blobUrl = URL.createObjectURL(file);
     setComposerLocalVideoFallback(blobUrl);
+    setComposerVideoBlob(file);
+    setComposerMediaUrl(undefined);
     setComposerType('video');
-
-    if (file.size <= MAX_INLINE_VIDEO_BYTES) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setComposerMediaUrl(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setComposerMediaUrl(undefined);
-      showToast('Video besar akan diputar langsung pada sesi ini.');
-    }
   };
 
   const handleCameraCapture = (result: DeviceCameraResult) => {
@@ -679,20 +729,33 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     if (result.kind === 'photo') {
       setComposerMediaUrl(result.url);
       setComposerLocalVideoFallback(undefined);
+      setComposerVideoBlob(null);
       setComposerType('photo');
       return;
     }
     setComposerLocalVideoFallback(result.url);
-    setComposerMediaUrl(
-      result.url.startsWith('data:video/') && result.url.length <= 680_000
-        ? result.url
-        : undefined
-    );
+    setComposerMediaUrl(undefined);
+    setComposerVideoBlob(null);
     setComposerType('video');
+    void fetch(result.url)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (blob.size > KABARKU_MAX_VIDEO_BYTES) {
+          showToast('Ukuran video maksimal 12 MB. Rekam video yang lebih pendek.');
+          setComposerVideoBlob(null);
+          return;
+        }
+        setComposerVideoBlob(blob);
+      })
+      .catch(() => {
+        showToast('Gagal membaca hasil rekaman video kamera.');
+        setComposerVideoBlob(null);
+      });
   };
 
   const handlePublishKabarku = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     const cleanText = composerText.trim();
     if (composerType === 'text' && !cleanText) {
       showToast('Tulis kabarmu terlebih dahulu.');
@@ -702,22 +765,63 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       showToast('Pilih atau ambil foto terlebih dahulu.');
       return;
     }
-    if (composerType === 'video' && !composerMediaUrl && !composerLocalVideoFallback) {
-      showToast('Pilih atau rekam video terlebih dahulu.');
+    if (composerType === 'video') {
+      if (!composerLocalVideoFallback && !composerVideoBlob) {
+        showToast('Pilih atau rekam video terlebih dahulu.');
+        return;
+      }
+      if (!isOnline) {
+        showToast('Silakan masuk terlebih dahulu untuk mengunggah video ke server.');
+        return;
+      }
+    }
+
+    const now = Date.now();
+    const id = `kabar-${now}-${Math.random().toString(36).slice(2, 7)}`;
+    const expiresAtMs = now + KABARKU_TTL_MS;
+
+    // Video MUST upload completely to the server — never create an empty/local-only kabar
+    if (composerType === 'video') {
+      setSubmitting(true);
+      setUploadProgressPct(2);
+      try {
+        let videoBlob = composerVideoBlob;
+        if (!videoBlob && composerLocalVideoFallback) {
+          videoBlob = await fetch(composerLocalVideoFallback).then((r) => r.blob());
+        }
+        if (!videoBlob || videoBlob.size <= 0) {
+          throw new Error('File video tidak dapat dibaca.');
+        }
+        if (videoBlob.size > KABARKU_MAX_VIDEO_BYTES) {
+          throw new Error('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
+        }
+        await uploadKabarkuVideoToServer({
+          id,
+          authorName: currentUser.name,
+          authorInitials: currentUser.initials,
+          authorAvatarUrl: currentUser.avatarUrl,
+          text: cleanText,
+          expiresAtMs,
+          videoBlob,
+          onProgress: (pct) => setUploadProgressPct(pct),
+        });
+        resetComposer();
+        setComposerOpen(false);
+        showToast('Kabarku dibagikan (aktif 24 jam).');
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal mengunggah video ke server. Silakan coba lagi.';
+        showToast(msg);
+      } finally {
+        setSubmitting(false);
+        setUploadProgressPct(0);
+      }
       return;
     }
 
     setSubmitting(true);
-    const now = Date.now();
-    const id = `kabar-${now}-${Math.random().toString(36).slice(2, 7)}`;
-    const expiresAtMs = now + KABARKU_TTL_MS;
-    const playableVideoUrl =
-      composerType === 'video' ? composerMediaUrl || composerLocalVideoFallback : undefined;
-
-    if (composerType === 'video' && playableVideoUrl) {
-      setSessionVideoUrls((prev) => ({ ...prev, [id]: playableVideoUrl }));
-    }
-
     const newItem: KabarkuItem = {
       id,
       authorId: myId,
@@ -726,7 +830,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       authorAvatarUrl: currentUser.avatarUrl,
       type: composerType,
       text: cleanText,
-      mediaUrl: composerType === 'photo' ? composerMediaUrl : playableVideoUrl,
+      mediaUrl: composerType === 'photo' ? composerMediaUrl : undefined,
       textBg: composerType === 'text' ? composerBg : undefined,
       likesCount: 0,
       commentsCount: 0,
@@ -763,7 +867,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       setComposerOpen(false);
       showToast('Kabarku dibagikan (aktif 24 jam).');
     } catch {
-      // Fallback to local 24h storage so user never loses their kabar
+      // Fallback to local 24h storage for text/photo only
       setLocalItems((prev) => {
         const next = [...prev, newItem];
         writeLocalItems(next);
@@ -1104,12 +1208,14 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 <h2 className="text-[20px] font-bold text-white">Buat Kabarku</h2>
                 <button
                   type="button"
+                  disabled={submitting}
                   onClick={() => {
+                    if (submitting) return;
                     resetComposer();
                     setComposerOpen(false);
                   }}
                   aria-label="Tutup"
-                  className="w-11 h-11 rounded-full flex items-center justify-center bg-white/10 text-white"
+                  className="w-11 h-11 rounded-full flex items-center justify-center bg-white/10 text-white disabled:opacity-50"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1120,12 +1226,14 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={() => {
                       setComposerType('text');
                       setComposerMediaUrl(undefined);
                       setComposerLocalVideoFallback(undefined);
+                      setComposerVideoBlob(null);
                     }}
-                    className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold ${
+                    className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold disabled:opacity-60 ${
                       composerType === 'text'
                         ? 'bg-violet-600/80 border-violet-300 text-white'
                         : 'bg-white/5 border-white/25 text-white'
@@ -1136,8 +1244,9 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   </button>
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={() => photoInputRef.current?.click()}
-                    className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold ${
+                    className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold disabled:opacity-60 ${
                       composerType === 'photo'
                         ? 'bg-violet-600/80 border-violet-300 text-white'
                         : 'bg-white/5 border-white/25 text-white'
@@ -1148,8 +1257,9 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   </button>
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={() => videoInputRef.current?.click()}
-                    className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold ${
+                    className={`min-h-[44px] rounded-xl border flex items-center justify-center gap-1.5 text-[16px] font-bold disabled:opacity-60 ${
                       composerType === 'video'
                         ? 'bg-violet-600/80 border-violet-300 text-white'
                         : 'bg-white/5 border-white/25 text-white'
@@ -1257,11 +1367,12 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={submitting}
                     onClick={() => {
                       setComposerOpen(false);
                       setCameraOpen(true);
                     }}
-                    className="min-h-[48px] px-4 rounded-xl border border-white/30 bg-white/10 text-white text-[16px] font-bold flex items-center justify-center gap-1.5 shrink-0"
+                    className="min-h-[48px] px-4 rounded-xl border border-white/30 bg-white/10 text-white text-[16px] font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
                   >
                     <Camera className="w-5 h-5" />
                     <span>Kamera</span>
@@ -1269,9 +1380,20 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex-1 min-h-[48px] rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-[18px] font-bold"
+                    className="flex-1 min-h-[48px] rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-75 text-white text-[18px] font-bold flex items-center justify-center gap-2"
                   >
-                    {submitting ? 'Mengirim...' : 'Kirim Kabarku'}
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin shrink-0" />
+                        <span>
+                          {composerType === 'video' && uploadProgressPct > 0
+                            ? `Mengunggah ${uploadProgressPct}%...`
+                            : 'Mengunggah...'}
+                        </span>
+                      </>
+                    ) : (
+                      <span>Kirim Kabarku</span>
+                    )}
                   </button>
                 </div>
                 <p className="text-center text-[15px] text-white">
@@ -1336,18 +1458,30 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
 
               {activeItem.type === 'video' && (
                 <div className="w-full h-full bg-black flex items-center justify-center">
-                  {activeItem.mediaUrl ? (
+                  {activeVideoSrc ? (
                     <video
-                      src={activeItem.mediaUrl}
+                      key={activeVideoSrc}
+                      src={activeVideoSrc}
                       controls
                       autoPlay
                       playsInline
                       className="w-full h-full object-cover object-center"
                     />
+                  ) : activeVideoError ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveVideoRetryTick((t) => t + 1)}
+                      className="jivlay-kabarku-viewer-text px-6 py-3 rounded-xl bg-white/15 border border-white/30 text-[18px] font-bold text-center"
+                    >
+                      {activeVideoError} Ketuk untuk coba lagi.
+                    </button>
                   ) : (
-                    <p className="jivlay-kabarku-viewer-text text-[19px] px-6 text-center">
-                      Video tidak tersedia di perangkat ini.
-                    </p>
+                    <div className="flex flex-col items-center gap-3">
+                      <Loader2 className="w-9 h-9 text-white animate-spin" />
+                      <p className="jivlay-kabarku-viewer-text text-[18px] font-semibold">
+                        {activeVideoLoading ? 'Memuat video...' : 'Menyiapkan video...'}
+                      </p>
+                    </div>
                   )}
                 </div>
               )}

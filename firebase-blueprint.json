@@ -204,6 +204,10 @@
         "type": { "type": "string", "enum": ["text", "photo", "video"] },
         "text": { "type": "string", "maxLength": 1000 },
         "mediaUrl": { "type": "string", "maxLength": 700000 },
+        "mediaPending": { "type": "boolean" },
+        "mediaMimeType": { "type": "string", "maxLength": 64 },
+        "mediaChunkCount": { "type": "integer" },
+        "mediaSizeBytes": { "type": "integer" },
         "textBg": { "type": "string", "maxLength": 64 },
         "likesCount": { "type": "number" },
         "commentsCount": { "type": "number" },
@@ -213,6 +217,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["authorId", "authorName", "authorInitials", "type", "text", "likesCount", "commentsCount", "viewsCount", "expiresAtMs", "createdAt", "updatedAt"]
+    },
+    "KabarkuMediaChunk": {
+      "title": "KabarkuMediaChunk",
+      "description": "Chunked video binary slice stored under kabarku/{kabarId}/media_chunks/{chunkId} so Kabarku videos persist on server across devices and sessions.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "index": { "type": "integer" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 500000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "index", "data", "createdAt"]
     },
     "KabarkuView": {
       "title": "KabarkuView",
@@ -347,6 +363,99 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "locked", "reason", "updatedAt"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "Facebook-style community group with public or private privacy, mandatory category, and moderation status.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "coverUrl": { "type": "string", "maxLength": 250000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Pengajian",
+            "Info Wilayah",
+            "Komunitas",
+            "Ojek dan Transportasi",
+            "UMKM dan Jualan",
+            "Pendidikan",
+            "Kesehatan",
+            "Olahraga",
+            "Hobi",
+            "Sosial dan Kemanusiaan"
+          ]
+        },
+        "privacy": { "type": "string", "enum": ["public", "private"] },
+        "status": { "type": "string", "enum": ["active", "review", "blocked"] },
+        "reportCount": { "type": "integer" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "memberCount": { "type": "integer" }
+      },
+      "required": ["name", "description", "coverUrl", "category", "privacy", "status", "reportCount", "createdBy", "createdAt", "memberCount"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Member entry inside groups/{groupId}/members/{uid}.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin", "moderator", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "joinedAt"]
+    },
+    "GroupJoinRequest": {
+      "title": "GroupJoinRequest",
+      "description": "Pending request to join a private group inside groups/{groupId}/joinRequests/{uid}.",
+      "type": "object",
+      "properties": {
+        "requestedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestedAt"]
+    },
+    "GroupPost": {
+      "title": "GroupPost",
+      "description": "Post published inside groups/{groupId}/posts/{postId}.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 250000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "likeCount": { "type": "integer" }
+      },
+      "required": ["authorId", "text", "imageUrl", "createdAt", "likeCount"]
+    },
+    "GroupPostLike": {
+      "title": "GroupPostLike",
+      "description": "Per-user like marker for a group post.",
+      "type": "object",
+      "properties": {
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["createdAt"]
+    },
+    "GroupReport": {
+      "title": "GroupReport",
+      "description": "One-time user report document enforcing one report per user per group.",
+      "type": "object",
+      "properties": {
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["createdAt"]
+    },
+    "GroupRef": {
+      "title": "GroupRef",
+      "description": "Lightweight per-user membership index inside pengguna/{userId}/group_refs/{groupId}.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin", "moderator", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "joinedAt"]
     }
   },
   "firestore": {
@@ -404,6 +513,14 @@
     "/kabarku/{kabarId}": { "schema": { "$ref": "#/entities/Kabarku" }, "description": "App JIVLAY: Ephemeral 24-hour Kabarku status items (separated from permanent postingan)." },
     "/kabarku/{kabarId}/views/{viewerId}": { "schema": { "$ref": "#/entities/KabarkuView" }, "description": "App JIVLAY: Owner-only listable viewer receipts for a Kabarku status (removed after 24h)." },
     "/kabarku/{kabarId}/likes/{userId}": { "schema": { "$ref": "#/entities/KabarkuLike" }, "description": "App JIVLAY: Likes on a Kabarku status (owner-only listable, removed after 24h)." },
-    "/kabarku/{kabarId}/comments/{commentId}": { "schema": { "$ref": "#/entities/KabarkuComment" }, "description": "App JIVLAY: Comments and replies on a Kabarku status (removed after 24h)." }
+    "/kabarku/{kabarId}/comments/{commentId}": { "schema": { "$ref": "#/entities/KabarkuComment" }, "description": "App JIVLAY: Comments and replies on a Kabarku status (removed after 24h)." },
+    "/kabarku/{kabarId}/media_chunks/{chunkId}": { "schema": { "$ref": "#/entities/KabarkuMediaChunk" }, "description": "App JIVLAY: Server-persisted video chunks for Kabarku video statuses (removed after 24h)." },
+    "/pengguna/{userId}/group_refs/{groupId}": { "schema": { "$ref": "#/entities/GroupRef" }, "description": "App JIVLAY: Per-user index of joined groups for fast Grup Saya lookup and admin pending-request badges." },
+    "/groups/{groupId}": { "schema": { "$ref": "#/entities/Group" }, "description": "App JIVLAY: Community groups with public/private privacy, 10 mandatory categories, and moderation status." },
+    "/groups/{groupId}/members/{uid}": { "schema": { "$ref": "#/entities/GroupMember" }, "description": "App JIVLAY: Group member records (doc ID = user UID)." },
+    "/groups/{groupId}/joinRequests/{uid}": { "schema": { "$ref": "#/entities/GroupJoinRequest" }, "description": "App JIVLAY: Private group join requests (doc ID = user UID)." },
+    "/groups/{groupId}/posts/{postId}": { "schema": { "$ref": "#/entities/GroupPost" }, "description": "App JIVLAY: Posts inside a group (private groups readable only by members)." },
+    "/groups/{groupId}/posts/{postId}/likes/{uid}": { "schema": { "$ref": "#/entities/GroupPostLike" }, "description": "App JIVLAY: Per-user like records for group posts." },
+    "/groups/{groupId}/reports/{uid}": { "schema": { "$ref": "#/entities/GroupReport" }, "description": "App JIVLAY: One-report-per-user records for group moderation." }
   }
 }

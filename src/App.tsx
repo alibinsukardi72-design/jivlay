@@ -179,6 +179,17 @@ const SettingsModerationScreen = lazy(() =>
     default: m.SettingsModerationScreen,
   }))
 );
+const GroupsPage = lazy(() =>
+  import('./modules/groups/GroupsPage').then((m) => ({ default: m.GroupsPage }))
+);
+const GroupDetailPage = lazy(() =>
+  import('./modules/groups/GroupDetailPage').then((m) => ({ default: m.GroupDetailPage }))
+);
+const GroupAdminReviewPage = lazy(() =>
+  import('./modules/groups/GroupAdminReviewPage').then((m) => ({
+    default: m.GroupAdminReviewPage,
+  }))
+);
 
 const ScreenLoadingFallback: React.FC = () => (
   <div className="w-full h-full min-w-0 min-h-0 flex items-center justify-center p-6">
@@ -340,6 +351,12 @@ const JivlayRouter: React.FC = () => {
       case 'settings-language':
       case 'settings-about':
         return <SettingsSubScreen screen={screen} />;
+      case 'groups':
+        return <GroupsPage />;
+      case 'group-detail':
+        return <GroupDetailPage groupId={String(params?.groupId ?? '')} />;
+      case 'group-admin-review':
+        return <GroupAdminReviewPage />;
       default:
         return <HomeScreen />;
     }

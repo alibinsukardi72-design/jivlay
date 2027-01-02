@@ -26,7 +26,143 @@ import {
 import { isValidAvatarUrl } from '../utils/imageCompress';
 
 export const KABARKU_TTL_MS = 24 * 60 * 60 * 1000;
+export const KABARKU_MAX_VIDEO_BYTES = 12 * 1024 * 1024;
 const MAX_MEDIA_DATA_URL_LEN = 680_000;
+const KABARKU_CHUNK_BINARY_BYTES = 315_000;
+const KABARKU_CHUNK_MAX_COUNT = 60;
+const KABARKU_CHUNK_SCHEME = 'firestore-chunks://v1/';
+const KABARKU_CACHE_NAME = 'jivlay-kabarku-media-v1';
+
+const resolvedVideoUrlCache = new Map<string, string>();
+const inFlightVideoLoads = new Map<string, Promise<string>>();
+
+function cacheKeyForKabar(kabarId: string): string {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://jivlay.local';
+  return `${origin}/__jivlay_kabarku_cache/${encodeURIComponent(kabarId)}`;
+}
+
+function normalizeVideoMimeType(raw?: string): string {
+  const cleaned = (raw || '').split(';')[0].trim().toLowerCase();
+  if (
+    cleaned === 'video/mp4' ||
+    cleaned === 'video/webm' ||
+    cleaned === 'video/quicktime' ||
+    cleaned === 'video/3gpp' ||
+    cleaned === 'video/ogg'
+  ) {
+    return cleaned;
+  }
+  return 'video/mp4';
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  const step = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += step) {
+    const slice = bytes.subarray(i, Math.min(i + step, bytes.length));
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(b64);
+  const buffer = new ArrayBuffer(binary.length);
+  const out = new Uint8Array(buffer);
+  for (let i = 0; i < binary.length; i += 1) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+export function isChunkedKabarkuMediaUrl(url?: string): boolean {
+  return Boolean(url && url.startsWith(KABARKU_CHUNK_SCHEME));
+}
+
+function encodeChunkMediaUrl(
+  mimeType: string,
+  chunkCount: number,
+  totalBytes: number
+): string {
+  return `${KABARKU_CHUNK_SCHEME}${encodeURIComponent(mimeType)}/${chunkCount}/${totalBytes}`;
+}
+
+function parseChunkMediaUrl(url: string): {
+  mimeType: string;
+  chunkCount: number;
+  totalBytes: number;
+} | null {
+  if (!url.startsWith(KABARKU_CHUNK_SCHEME)) return null;
+  const rest = url.slice(KABARKU_CHUNK_SCHEME.length);
+  const parts = rest.split('/');
+  if (parts.length < 3) return null;
+  const mimeType = normalizeVideoMimeType(decodeURIComponent(parts[0] || ''));
+  const chunkCount = Number(parts[1]);
+  const totalBytes = Number(parts[2]);
+  if (!Number.isFinite(chunkCount) || chunkCount <= 0) return null;
+  return {
+    mimeType,
+    chunkCount: Math.floor(chunkCount),
+    totalBytes: Number.isFinite(totalBytes) ? Math.max(0, Math.floor(totalBytes)) : 0,
+  };
+}
+
+async function saveVideoBlobToDeviceCache(kabarId: string, blob: Blob): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return;
+  try {
+    const cache = await window.caches.open(KABARKU_CACHE_NAME);
+    const key = cacheKeyForKabar(kabarId);
+    const contentType = normalizeVideoMimeType(blob.type);
+    await cache.put(
+      key,
+      new Response(blob, {
+        headers: {
+          'Content-Type': contentType,
+          'Cache-Control': 'max-age=86400',
+        },
+      })
+    );
+  } catch {
+    // Non-fatal: device cache unavailable or full
+  }
+}
+
+async function readVideoBlobFromDeviceCache(kabarId: string): Promise<Blob | null> {
+  if (typeof window === 'undefined' || !('caches' in window)) return null;
+  try {
+    const cache = await window.caches.open(KABARKU_CACHE_NAME);
+    const matched = await cache.match(cacheKeyForKabar(kabarId));
+    if (!matched) return null;
+    const blob = await matched.blob();
+    return blob.size > 0 ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
+async function evictVideoFromCaches(kabarId: string): Promise<void> {
+  const cachedUrl = resolvedVideoUrlCache.get(kabarId);
+  if (cachedUrl && cachedUrl.startsWith('blob:')) {
+    try {
+      URL.revokeObjectURL(cachedUrl);
+    } catch {
+      // ignore
+    }
+  }
+  resolvedVideoUrlCache.delete(kabarId);
+  inFlightVideoLoads.delete(kabarId);
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const cache = await window.caches.open(KABARKU_CACHE_NAME);
+      await cache.delete(cacheKeyForKabar(kabarId));
+    } catch {
+      // ignore
+    }
+  }
+}
 
 function tsToMs(val: unknown): number {
   if (!val) return Date.now();
@@ -57,6 +193,7 @@ function sanitizeMediaUrl(url?: string): string | undefined {
   const trimmed = url.trim();
   if (!trimmed) return undefined;
   if (/^https?:\/\//i.test(trimmed)) return trimmed.slice(0, 2000);
+  if (trimmed.startsWith(KABARKU_CHUNK_SCHEME)) return trimmed.slice(0, 256);
   if (trimmed.startsWith('data:image/') || trimmed.startsWith('data:video/')) {
     return trimmed.length <= MAX_MEDIA_DATA_URL_LEN ? trimmed : undefined;
   }
@@ -85,6 +222,12 @@ export function subscribeActiveKabarku(
         const typeRaw = d.type;
         const type: KabarkuType =
           typeRaw === 'photo' || typeRaw === 'video' ? typeRaw : 'text';
+        const mediaPending = Boolean(d.mediaPending);
+        const mediaUrl =
+          typeof d.mediaUrl === 'string' && d.mediaUrl.trim() ? d.mediaUrl.trim() : undefined;
+        // Hide unfinished uploads or empty video kabars from every viewer
+        if (mediaPending) return;
+        if (type === 'video' && !mediaUrl) return;
         items.push({
           id: docSnap.id,
           authorId: typeof d.authorId === 'string' ? d.authorId : '',
@@ -96,8 +239,20 @@ export function subscribeActiveKabarku(
               : undefined,
           type,
           text: typeof d.text === 'string' ? d.text : '',
-          mediaUrl:
-            typeof d.mediaUrl === 'string' && d.mediaUrl ? d.mediaUrl : undefined,
+          mediaUrl,
+          mediaPending,
+          mediaMimeType:
+            typeof d.mediaMimeType === 'string' && d.mediaMimeType
+              ? d.mediaMimeType
+              : undefined,
+          mediaChunkCount:
+            typeof d.mediaChunkCount === 'number' && Number.isFinite(d.mediaChunkCount)
+              ? Math.max(0, Math.floor(d.mediaChunkCount))
+              : undefined,
+          mediaSizeBytes:
+            typeof d.mediaSizeBytes === 'number' && Number.isFinite(d.mediaSizeBytes)
+              ? Math.max(0, Math.floor(d.mediaSizeBytes))
+              : undefined,
           textBg: typeof d.textBg === 'string' && d.textBg ? d.textBg : undefined,
           likesCount: typeof d.likesCount === 'number' ? Math.max(0, Math.floor(d.likesCount)) : 0,
           commentsCount:
@@ -125,6 +280,10 @@ export async function createKabarkuDoc(payload: {
   type: KabarkuType;
   text: string;
   mediaUrl?: string;
+  mediaPending?: boolean;
+  mediaMimeType?: string;
+  mediaChunkCount?: number;
+  mediaSizeBytes?: number;
   textBg?: string;
   expiresAtMs: number;
 }): Promise<boolean> {
@@ -147,16 +306,202 @@ export async function createKabarkuDoc(payload: {
   };
   if (avatar) docData.authorAvatarUrl = avatar;
   if (media) docData.mediaUrl = media;
+  if (typeof payload.mediaPending === 'boolean') docData.mediaPending = payload.mediaPending;
+  if (payload.mediaMimeType) docData.mediaMimeType = payload.mediaMimeType.slice(0, 64);
+  if (typeof payload.mediaChunkCount === 'number') {
+    docData.mediaChunkCount = Math.max(0, Math.min(KABARKU_CHUNK_MAX_COUNT, Math.floor(payload.mediaChunkCount)));
+  }
+  if (typeof payload.mediaSizeBytes === 'number') {
+    docData.mediaSizeBytes = Math.max(0, Math.min(15_000_000, Math.floor(payload.mediaSizeBytes)));
+  }
   if (payload.textBg) docData.textBg = payload.textBg.slice(0, 64);
 
   await setDoc(doc(db, 'kabarku', payload.id), docData);
   return true;
 }
 
+export async function uploadKabarkuVideoToServer(payload: {
+  id: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  text: string;
+  expiresAtMs: number;
+  videoBlob: Blob;
+  onProgress?: (pct: number) => void;
+}): Promise<{
+  mediaUrl: string;
+  mediaMimeType: string;
+  mediaChunkCount: number;
+  mediaSizeBytes: number;
+}> {
+  if (!db || !auth?.currentUser) {
+    throw new Error('Silakan masuk terlebih dahulu untuk mengunggah video.');
+  }
+  const database = db;
+  const uid = auth.currentUser.uid;
+  const { videoBlob } = payload;
+  if (!videoBlob || videoBlob.size <= 0) {
+    throw new Error('File video kosong atau rusak.');
+  }
+  if (videoBlob.size > KABARKU_MAX_VIDEO_BYTES) {
+    throw new Error('Ukuran video maksimal 12 MB. Pilih video yang lebih pendek.');
+  }
+
+  const mimeType = normalizeVideoMimeType(videoBlob.type);
+  const rawBuffer = await videoBlob.arrayBuffer();
+  const bytes = new Uint8Array(rawBuffer);
+  const totalChunks = Math.ceil(bytes.byteLength / KABARKU_CHUNK_BINARY_BYTES);
+  if (totalChunks < 1 || totalChunks > KABARKU_CHUNK_MAX_COUNT) {
+    throw new Error('Ukuran video melebihi batas unggahan server.');
+  }
+
+  payload.onProgress?.(4);
+  let parentCreated = false;
+  try {
+    // 1. Create parent doc marked pending so friends never see an unfinished/empty video
+    await createKabarkuDoc({
+      id: payload.id,
+      authorId: uid,
+      authorName: payload.authorName,
+      authorInitials: payload.authorInitials,
+      authorAvatarUrl: payload.authorAvatarUrl,
+      type: 'video',
+      text: payload.text,
+      mediaPending: true,
+      mediaMimeType: mimeType,
+      mediaChunkCount: totalChunks,
+      mediaSizeBytes: bytes.byteLength,
+      expiresAtMs: payload.expiresAtMs,
+    });
+    parentCreated = true;
+
+    // 2. Upload binary video slices into kabarku/{id}/media_chunks
+    for (let i = 0; i < totalChunks; i += 1) {
+      const start = i * KABARKU_CHUNK_BINARY_BYTES;
+      const end = Math.min(start + KABARKU_CHUNK_BINARY_BYTES, bytes.byteLength);
+      const b64 = bytesToBase64(bytes.subarray(start, end));
+      const chunkId = String(i).padStart(4, '0');
+      await setDoc(doc(database, 'kabarku', payload.id, 'media_chunks', chunkId), {
+        authorId: uid,
+        index: i,
+        data: b64,
+        createdAt: serverTimestamp(),
+      });
+      const pct = Math.round(5 + ((i + 1) / totalChunks) * 88);
+      payload.onProgress?.(pct);
+    }
+
+    // 3. Finalize parent doc once every chunk is persisted on the server
+    const mediaUrl = encodeChunkMediaUrl(mimeType, totalChunks, bytes.byteLength);
+    await updateDoc(doc(database, 'kabarku', payload.id), {
+      mediaUrl,
+      mediaPending: false,
+      mediaMimeType: mimeType,
+      mediaChunkCount: totalChunks,
+      mediaSizeBytes: bytes.byteLength,
+      updatedAt: serverTimestamp(),
+    });
+
+    // 4. Pre-warm memory + persistent device cache for instant owner replay
+    const cachedBlobUrl = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+    resolvedVideoUrlCache.set(payload.id, cachedBlobUrl);
+    void saveVideoBlobToDeviceCache(payload.id, new Blob([bytes], { type: mimeType }));
+
+    payload.onProgress?.(100);
+    return {
+      mediaUrl,
+      mediaMimeType: mimeType,
+      mediaChunkCount: totalChunks,
+      mediaSizeBytes: bytes.byteLength,
+    };
+  } catch (err) {
+    if (parentCreated) {
+      await deleteKabarkuWithSubcollections(payload.id).catch(() => undefined);
+    }
+    throw err;
+  }
+}
+
+export async function resolveKabarkuVideoUrl(item: KabarkuItem): Promise<string> {
+  const url = (item.mediaUrl || '').trim();
+  if (!url) {
+    throw new Error('Video tidak memiliki alamat server.');
+  }
+  if (!isChunkedKabarkuMediaUrl(url)) {
+    return url;
+  }
+
+  const cachedMem = resolvedVideoUrlCache.get(item.id);
+  if (cachedMem) return cachedMem;
+
+  const existingFlight = inFlightVideoLoads.get(item.id);
+  if (existingFlight) return existingFlight;
+
+  const loadPromise = (async () => {
+    const parsed = parseChunkMediaUrl(url);
+    const mimeType = normalizeVideoMimeType(item.mediaMimeType || parsed?.mimeType);
+    const expectedCount = item.mediaChunkCount ?? parsed?.chunkCount ?? 0;
+
+    // Try persistent browser Cache API first (instant playback after closing/reopening app)
+    const cachedBlob = await readVideoBlobFromDeviceCache(item.id);
+    if (cachedBlob) {
+      const objUrl = URL.createObjectURL(cachedBlob);
+      resolvedVideoUrlCache.set(item.id, objUrl);
+      return objUrl;
+    }
+
+    if (!db || !auth?.currentUser) {
+      throw new Error('Silakan masuk untuk memuat video dari server.');
+    }
+
+    const q = query(
+      collection(db, 'kabarku', item.id, 'media_chunks'),
+      orderBy('index', 'asc'),
+      limit(KABARKU_CHUNK_MAX_COUNT)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      throw new Error('Data video belum ditemukan di server.');
+    }
+    if (expectedCount > 0 && snap.size < expectedCount) {
+      throw new Error('Data video di server tidak lengkap.');
+    }
+
+    const parts: Array<Uint8Array<ArrayBuffer>> = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data() as Record<string, unknown>;
+      if (typeof d.data === 'string' && d.data.length > 0) {
+        parts.push(base64ToBytes(d.data));
+      }
+    });
+    if (parts.length === 0) {
+      throw new Error('Isi video di server kosong.');
+    }
+
+    const assembledBlob = new Blob(parts, { type: mimeType });
+    if (assembledBlob.size === 0) {
+      throw new Error('Gagal merakit video dari server.');
+    }
+
+    void saveVideoBlobToDeviceCache(item.id, assembledBlob);
+    const objUrl = URL.createObjectURL(assembledBlob);
+    resolvedVideoUrlCache.set(item.id, objUrl);
+    return objUrl;
+  })();
+
+  inFlightVideoLoads.set(item.id, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    inFlightVideoLoads.delete(item.id);
+  }
+}
+
 export async function deleteKabarkuWithSubcollections(kabarId: string): Promise<void> {
   if (!db || !auth?.currentUser) return;
   const database = db;
-  const subcollections = ['views', 'likes', 'comments'] as const;
+  const subcollections = ['media_chunks', 'views', 'likes', 'comments'] as const;
   for (const sub of subcollections) {
     try {
       const snap = await getDocs(collection(database, 'kabarku', kabarId, sub));
@@ -172,6 +517,7 @@ export async function deleteKabarkuWithSubcollections(kabarId: string): Promise<
     }
   }
   await deleteDoc(doc(database, 'kabarku', kabarId));
+  await evictVideoFromCaches(kabarId);
 }
 
 export async function cleanupExpiredOwnKabarkuDocs(ownerUid: string): Promise<void> {
