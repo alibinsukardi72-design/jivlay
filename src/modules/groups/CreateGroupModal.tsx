@@ -136,16 +136,19 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         className={`w-full sm:max-w-lg max-h-[92vh] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden ${ui.surfaceSheet}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3 bg-transparent backdrop-blur-none shadow-none border-b border-slate-200">
+        <div className="jivlay-keep-light-text flex items-center gap-3 px-4 py-3 bg-transparent backdrop-blur-none shadow-none border-b border-white/30">
           <button
             type="button"
             onClick={handleClose}
             aria-label="Kembali"
-            className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-slate-100/75 border border-slate-300 shadow-none text-purple-950 shrink-0"
+            className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-transparent border border-white/75 shadow-none text-[#FFFFFF] shrink-0"
           >
-            <ArrowLeft className="w-6 h-6 text-purple-950" />
+            <ArrowLeft
+              strokeWidth={2.6}
+              className="w-6 h-6 text-[#FFFFFF] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+            />
           </button>
-          <h2 className="text-[20px] font-bold text-purple-950 [text-shadow:none] truncate">
+          <h2 className="text-[20px] font-bold text-[#FFFFFF] [text-shadow:0_1px_3px_rgba(0,0,0,0.92),0_0_6px_rgba(0,0,0,0.7)] truncate">
             Buat Grup Baru
           </h2>
         </div>

@@ -156,17 +156,22 @@ export const GroupsPage: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden">
-      {/* Header with 100% transparent background and 1px light purple divider */}
-      <header className="shrink-0 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-3 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] flex items-center gap-3 bg-transparent backdrop-blur-none shadow-none border-b border-purple-200">
+      {/* Header with 100% transparent background and 1px thin divider */}
+      <header className="jivlay-keep-light-text shrink-0 pt-[calc(var(--safe-top,0px)+0.5rem)] pb-3 pl-[calc(var(--safe-left,0px)+0.75rem)] pr-[calc(var(--safe-right,0px)+0.75rem)] flex items-center gap-3 bg-transparent backdrop-blur-none shadow-none border-b border-white/30">
         <button
           type="button"
           onClick={goBack}
           aria-label="Kembali"
-          className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-transparent border-0 shadow-none text-purple-950"
+          className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center active:scale-95 bg-transparent border border-white/75 shadow-none text-[#FFFFFF]"
         >
-          <ArrowLeft className="w-6 h-6 text-purple-950" />
+          <ArrowLeft
+            strokeWidth={2.6}
+            className="w-6 h-6 text-[#FFFFFF] drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+          />
         </button>
-        <h1 className="text-[22px] font-bold truncate text-purple-950 [text-shadow:none]">Grup</h1>
+        <h1 className="text-[22px] font-bold truncate text-[#FFFFFF] [text-shadow:0_1px_3px_rgba(0,0,0,0.92),0_0_6px_rgba(0,0,0,0.7)]">
+          Grup
+        </h1>
       </header>
 
       {/* Scrollable Body */}
