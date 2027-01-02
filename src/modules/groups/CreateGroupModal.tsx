@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ArrowLeft, Camera, Globe, Loader2, Lock } from 'lucide-react';
+import { GlassSelect } from '../../components/shared/GlassSelect';
 import { createGroup } from '../../services/groupService';
 import { GroupCategory, GroupDoc, GroupPrivacy } from '../../types/jivlay';
 import {
@@ -271,21 +272,15 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
             >
               Kategori Grup *
             </label>
-            <select
+            <GlassSelect<GroupCategory>
               id="group-category-select"
+              title="Pilih Kategori Grup"
               value={category}
-              onChange={(e) => setCategory(e.target.value as GroupCategory | '')}
-              className={`w-full min-h-[48px] px-3.5 rounded-xl text-[18px] focus:outline-none ${ui.inputClass}`}
-            >
-              <option value="" className="text-black bg-white">
-                -- Pilih Kategori --
-              </option>
-              {GROUP_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="text-black bg-white">
-                  {cat}
-                </option>
-              ))}
-            </select>
+              placeholder="-- Pilih Kategori --"
+              onChange={(nextCat) => setCategory(nextCat)}
+              options={GROUP_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+              className="text-[18px]"
+            />
           </div>
 
           {/* Privasi */}

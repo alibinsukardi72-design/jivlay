@@ -1242,7 +1242,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
         });
         resetComposer();
         setComposerOpen(false);
-        showToast('Kabarku dibagikan (aktif 24 jam).');
+        showToast('Kabar dibagikan (aktif 24 jam).');
       } catch (err) {
         const msg =
           err instanceof Error && err.message
@@ -1304,7 +1304,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       }
       resetComposer();
       setComposerOpen(false);
-      showToast('Kabarku dibagikan (aktif 24 jam).');
+      showToast('Kabar dibagikan (aktif 24 jam).');
     } catch {
       // Fallback to local 24h storage for text/photo only
       setLocalItems((prev) => {
@@ -1314,7 +1314,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
       });
       resetComposer();
       setComposerOpen(false);
-      showToast('Kabarku tersimpan di perangkat ini (aktif 24 jam).');
+      showToast('Kabar tersimpan di perangkat ini (aktif 24 jam).');
     } finally {
       setSubmitting(false);
     }
@@ -1557,21 +1557,21 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
     <>
       {/* Single horizontal row directly above "Apa kabarmu hari ini?" — NO section title */}
       <section
-        aria-label="Kabarku"
+        aria-label="Kabar"
         className="w-full max-w-full pt-2 pb-1 px-3 sm:px-4 overflow-x-auto no-scrollbar"
       >
         <div className="flex items-start gap-2 min-[400px]:gap-2.5 w-max">
-          {/* Far-left "+ Kabarku" button */}
+          {/* Far-left "+ Kabar" button */}
           <button
             type="button"
             onClick={handleOpenComposer}
-            aria-label="Buat Kabarku baru"
+            aria-label="Buat Kabar baru"
             className="flex flex-col items-center gap-1 w-[68px] shrink-0 active:scale-95 transition-transform"
           >
             <span className="jivlay-kabarku-add-circle flex items-center justify-center w-[50px] h-[50px] min-[400px]:w-[54px] min-[400px]:h-[54px] rounded-full">
               <Plus className="w-6 h-6" strokeWidth={2.6} />
             </span>
-            <span className="jivlay-kabarku-label">Kabarku</span>
+            <span className="jivlay-kabarku-label">Kabar</span>
           </button>
 
           {/* Own active kabar bubble (if any) + Friends' active kabar bubbles */}
@@ -1595,7 +1595,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 key={group.authorId}
                 type="button"
                 onClick={() => openGroup(group.authorId)}
-                aria-label={`Lihat Kabarku ${group.isOwn ? 'saya' : group.authorName}`}
+                aria-label={`Lihat Kabar ${group.isOwn ? 'saya' : group.authorName}`}
                 className="flex flex-col items-center gap-1 w-[56px] min-[400px]:w-[60px] shrink-0 active:scale-95 transition-transform"
               >
                 <span
@@ -1644,7 +1644,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
           <div className="fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4">
             <div className="jivlay-sheet-solid w-full sm:max-w-md max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-violet-300/40 flex flex-col overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-white/15">
-                <h2 className="text-[20px] font-bold text-white">Buat Kabarku</h2>
+                <h2 className="text-[20px] font-bold text-white">Buat Kabar</h2>
                 <button
                   type="button"
                   disabled={submitting}
@@ -1765,7 +1765,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       >
                         <img
                           src={composerMediaUrl}
-                          alt="Pratinjau foto Kabarku"
+                          alt="Pratinjau foto Kabar"
                           className="w-full max-h-[260px] object-contain"
                         />
                         <span className="absolute bottom-2 right-2 px-3 py-1 rounded-full bg-black/75 border border-white/30 text-white text-[13px] font-bold">
@@ -1788,7 +1788,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       value={composerText}
                       onChange={(e) => setComposerText(e.target.value)}
                       maxLength={300}
-                      placeholder="Tambahkan keterangan (opsional)..."
+                      placeholder="Caption..."
                       className="w-full min-h-[46px] px-4 rounded-xl border border-violet-300/50"
                     />
                   </div>
@@ -1837,7 +1837,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                       value={composerText}
                       onChange={(e) => setComposerText(e.target.value)}
                       maxLength={300}
-                      placeholder="Tambahkan keterangan (opsional)..."
+                      placeholder="Caption..."
                       className="w-full min-h-[46px] px-4 rounded-xl border border-violet-300/50"
                     />
                   </div>
@@ -1871,7 +1871,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                         </span>
                       </>
                     ) : (
-                      <span>Kirim Kabarku</span>
+                      <span>Kirim Kabar</span>
                     )}
                   </button>
                 </div>
@@ -1892,7 +1892,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
             className="fixed inset-0 z-[130] w-full h-full bg-black overflow-hidden jivlay-keep-light-text flex flex-col select-none"
             role="dialog"
             aria-modal="true"
-            aria-label="Pratinjau Kabarku"
+            aria-label="Pratinjau Kabar"
           >
             {/* Interactive Media + Draggable Text Stage */}
             <div
@@ -1907,7 +1907,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
               {composerType === 'photo' && composerMediaUrl && (
                 <img
                   src={composerMediaUrl}
-                  alt="Pratinjau foto Kabarku"
+                  alt="Pratinjau foto Kabar"
                   className="w-full h-full object-contain pointer-events-none"
                   draggable={false}
                   onError={() => {
@@ -2311,7 +2311,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                     value={composerText}
                     onChange={(e) => setComposerText(e.target.value)}
                     maxLength={300}
-                    placeholder="Tambahkan keterangan..."
+                    placeholder="Caption..."
                     disabled={submitting || trimmingVideo}
                     className="jivlay-kabarku-respons-input flex-1 min-w-0 w-0 min-h-[48px] px-4 rounded-full outline-none box-border"
                   />
@@ -2327,7 +2327,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                         !composerVideoBlob)
                     }
                     onClick={() => void handlePublishKabarku()}
-                    aria-label="Kirim Kabarku"
+                    aria-label="Kirim Kabar"
                     className="shrink-0 whitespace-nowrap min-h-[48px] px-4 rounded-full bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold text-[15px] flex items-center justify-center gap-1.5 active:scale-95 transition-transform box-border"
                   >
                     {submitting ? (
@@ -2371,7 +2371,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
             className="fixed inset-0 z-[120] w-full h-full bg-black overflow-hidden jivlay-keep-light-text select-none"
             role="dialog"
             aria-modal="true"
-            aria-label={activeGroup.isOwn ? 'Kabarku' : `Kabarku ${activeGroup.authorName}`}
+            aria-label={activeGroup.isOwn ? 'Kabar' : `Kabar ${activeGroup.authorName}`}
           >
             {/* FULL-BLEED MEDIA LAYER (100% × 100%, no letterbox bars) */}
             <div
@@ -2396,7 +2396,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   {activeItem.mediaUrl && (
                     <img
                       src={activeItem.mediaUrl}
-                      alt={activeItem.text || 'Foto Kabarku'}
+                      alt={activeItem.text || 'Foto Kabar'}
                       className="w-full h-full object-cover object-center"
                       draggable={false}
                     />
@@ -2526,7 +2526,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                             currentUser
                           ).avatarUrl
                         }
-                        alt={activeGroup.isOwn ? 'Kabarku' : activeGroup.authorName}
+                        alt={activeGroup.isOwn ? 'Kabar' : activeGroup.authorName}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -2537,7 +2537,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   </div>
                   <div className="min-w-0 flex flex-col leading-tight">
                     <p className="jivlay-kabarku-viewer-text text-[21px] font-bold truncate">
-                      {activeGroup.isOwn ? 'Kabarku' : activeGroup.authorName}
+                      {activeGroup.isOwn ? 'Kabar' : activeGroup.authorName}
                     </p>
                     <p className="jivlay-kabarku-viewer-text text-[17px] font-medium whitespace-nowrap">
                       {formatFacebookTime(activeItem.createdAtMs, undefined, nowMs)}
@@ -2549,7 +2549,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                 <button
                   type="button"
                   onClick={closeViewer}
-                  aria-label="Tutup Kabarku"
+                  aria-label="Tutup Kabar"
                   className="w-11 h-11 flex items-center justify-center bg-transparent border-0 text-white shrink-0 active:scale-95 transition-transform"
                   style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.9))' }}
                 >
@@ -2646,7 +2646,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                     setCommentsDrawerOpen(false);
                     setViewersDrawerOpen(true);
                   }}
-                  aria-label={`${ownerViewCount} orang melihat Kabarku`}
+                  aria-label={`${ownerViewCount} orang melihat Kabar`}
                   className="pointer-events-auto flex items-center gap-3 bg-transparent border-0 p-0 text-left active:scale-[0.98] transition-transform"
                 >
                   {visibleViewerAvatars.length > 0 && (
@@ -2839,7 +2839,7 @@ export const KabarkuSection: React.FC<KabarkuSectionProps> = ({
                   <div className="flex-1 overflow-y-auto p-4 space-y-2">
                     {mergedOwnerViewers.length === 0 ? (
                       <p className="jivlay-kabarku-viewer-text text-center text-[18px] py-8">
-                        Belum ada yang melihat Kabarku ini.
+                        Belum ada yang melihat Kabar ini.
                       </p>
                     ) : (
                       mergedOwnerViewers.map((viewer) => {

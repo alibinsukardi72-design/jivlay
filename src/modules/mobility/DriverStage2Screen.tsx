@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { TopBar } from '../../components/shared/AppUI';
+import { GlassSelect } from '../../components/shared/GlassSelect';
 import { useApp } from '../../state/AppContext';
 import { getDriverComplianceStatus } from '../../utils/driverCompliance';
 import { compressImageFileToDataUrl } from '../../utils/imageCompress';
@@ -549,17 +550,13 @@ export const DriverStage2Screen: React.FC<{
                 placeholder="Nama lengkap kontak"
                 className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white placeholder:text-slate-500"
               />
-              <select
+              <GlassSelect
+                title="Hubungan Kontak Darurat"
                 value={emergencyContactRelation}
-                onChange={(e) => setEmergencyContactRelation(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-              >
-                {RELATION_OPTIONS.map((rel) => (
-                  <option key={rel} value={rel} className="bg-[#080a1c] text-white">
-                    {rel}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setEmergencyContactRelation(val)}
+                options={RELATION_OPTIONS.map((rel) => ({ value: rel, label: rel }))}
+                className="min-h-[44px] rounded-md text-sm"
+              />
               <input
                 type="tel"
                 inputMode="tel"
@@ -584,17 +581,13 @@ export const DriverStage2Screen: React.FC<{
               <span>4. Rekening Bank Pencairan *</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <select
+              <GlassSelect
+                title="Pilih Bank Pencairan"
                 value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-              >
-                {BANK_OPTIONS.map((b) => (
-                  <option key={b} value={b} className="bg-[#080a1c] text-white">
-                    {b}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setBankName(val)}
+                options={BANK_OPTIONS.map((b) => ({ value: b, label: b }))}
+                className="min-h-[44px] rounded-md text-sm"
+              />
               <input
                 type="text"
                 inputMode="numeric"

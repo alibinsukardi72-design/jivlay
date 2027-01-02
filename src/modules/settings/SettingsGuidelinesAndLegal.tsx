@@ -18,6 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { TopBar } from '../../components/shared/AppUI';
+import { GlassSelect } from '../../components/shared/GlassSelect';
 import { COMMUNITY_GUIDELINES_SECTIONS } from '../../data/communityGuidelinesData';
 import {
   APP_VERSION_INFO,
@@ -609,24 +610,18 @@ export const SettingsHelpScreen: React.FC = () => {
                 <label className="text-xs font-medium text-slate-300">
                   {pickText(lang, 'Kategori', 'Category')}
                 </label>
-                <select
+                <GlassSelect
+                  title={pickText(lang, 'Pilih Kategori Bantuan', 'Select Support Category')}
                   value={ticketCategory}
-                  onChange={(e) => setTicketCategory(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                >
-                  <option value="Akun & Keamanan">
-                    {pickText(lang, 'Akun & Keamanan', 'Account & Security')}
-                  </option>
-                  <option value="Video & LIVE">
-                    {pickText(lang, 'Video & LIVE', 'Video & LIVE')}
-                  </option>
-                  <option value="Star & Hadiah Virtual">
-                    {pickText(lang, 'Star & Hadiah Virtual', 'Star & Virtual Gifts')}
-                  </option>
-                  <option value="Customer & Partner Mobility">
-                    {pickText(lang, 'Customer & Partner Mobility', 'Customer & Partner Mobility', 'العميل والشريك')}
-                  </option>
-                </select>
+                  onChange={(val) => setTicketCategory(val)}
+                  options={[
+                    { value: 'Akun & Keamanan', label: pickText(lang, 'Akun & Keamanan', 'Account & Security') },
+                    { value: 'Video & LIVE', label: pickText(lang, 'Video & LIVE', 'Video & LIVE') },
+                    { value: 'Star & Hadiah Virtual', label: pickText(lang, 'Star & Hadiah Virtual', 'Star & Virtual Gifts') },
+                    { value: 'Customer & Partner Mobility', label: pickText(lang, 'Customer & Partner Mobility', 'Customer & Partner Mobility', 'العميل والشريك') },
+                  ]}
+                  className="min-h-[42px] rounded-md text-sm"
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-medium text-slate-300">

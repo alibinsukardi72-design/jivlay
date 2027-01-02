@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { ModalSheet, TopBar } from '../../components/shared/AppUI';
+import { GlassSelect } from '../../components/shared/GlassSelect';
 import {
   formatReportCategoryLabel,
   formatReportStatusLabel,
@@ -144,36 +145,35 @@ export const SettingsReportScreen: React.FC<{
                 <label className="block text-xs font-medium text-slate-300">
                   {pickText(lang, 'Target Laporan', 'Target Type')}
                 </label>
-                <select
+                <GlassSelect<ModerationReport['targetType']>
+                  title={pickText(lang, 'Target Laporan', 'Target Type')}
                   value={targetType}
-                  onChange={(e) =>
-                    setTargetType(e.target.value as ModerationReport['targetType'])
-                  }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                >
-                  <option value="post">{pickText(lang, 'Postingan Beranda', 'Feed Post')}</option>
-                  <option value="video">{pickText(lang, 'Video Pendek / LIVE', 'Short Video / LIVE')}</option>
-                  <option value="user">{pickText(lang, 'Akun Pengguna', 'User Account', 'حساب مستخدم')}</option>
-                  <option value="comment">{pickText(lang, 'Komentar / Pesan', 'Comment / Chat', 'تعليق / رسالة')}</option>
-                  <option value="general">{pickText(lang, 'Bug / Kendala Sistem', 'System Bug / General')}</option>
-                </select>
+                  onChange={(val) => setTargetType(val)}
+                  options={[
+                    { value: 'post', label: pickText(lang, 'Postingan Beranda', 'Feed Post') },
+                    { value: 'video', label: pickText(lang, 'Video Pendek / LIVE', 'Short Video / LIVE') },
+                    { value: 'user', label: pickText(lang, 'Akun Pengguna', 'User Account', 'حساب مستخدم') },
+                    { value: 'comment', label: pickText(lang, 'Komentar / Pesan', 'Comment / Chat', 'تعليق / رسالة') },
+                    { value: 'general', label: pickText(lang, 'Bug / Kendala Sistem', 'System Bug / General') },
+                  ]}
+                  className="min-h-[42px] rounded-md text-sm"
+                />
               </div>
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">
                   {pickText(lang, 'Kategori Pelanggaran', 'Violation Category')}
                 </label>
-                <select
+                <GlassSelect<ModerationReportCategory>
+                  title={pickText(lang, 'Kategori Pelanggaran', 'Violation Category')}
                   value={category}
-                  onChange={(e) => setCategory(e.target.value as ModerationReportCategory)}
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                >
-                  {REPORT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {formatReportCategoryLabel(lang, cat)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setCategory(val)}
+                  options={REPORT_CATEGORIES.map((cat) => ({
+                    value: cat,
+                    label: formatReportCategoryLabel(lang, cat),
+                  }))}
+                  className="min-h-[42px] rounded-md text-sm"
+                />
               </div>
             </div>
 

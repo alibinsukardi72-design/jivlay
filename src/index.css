@@ -79,7 +79,7 @@
     --jivlay-neon-text-shadow: none;
     --jivlay-bar-bg: rgba(255, 255, 255, 0.36);
     --jivlay-sheet-bg: rgba(20, 16, 50, 0.78);
-    --jivlay-toast-bg: rgba(255, 255, 255, 0.88);
+    --jivlay-toast-bg: rgba(16, 12, 38, 0.8);
     --jivlay-input-bg: rgba(255, 255, 255, 0.44);
 
     --jivlay-divider: rgba(109, 40, 217, 0.52);
@@ -919,13 +919,62 @@ html.dark .jivlay-toast {
 }
 
 html.light .jivlay-toast {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(109, 40, 217, 0.65) !important;
-  backdrop-filter: blur(14px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
-  box-shadow: 0 4px 16px rgba(109, 40, 217, 0.16) !important;
-  color: #1a1033 !important;
-  text-shadow: none !important;
+  background: rgba(16, 12, 38, 0.8) !important;
+  border: 1px solid rgba(196, 132, 252, 0.65) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Global frosted dark glass rules for custom dropdown popups & modal sheets (NEVER plain white) */
+.jivlay-glass-select-panel,
+html.dark .jivlay-glass-select-panel,
+html.light .jivlay-glass-select-panel {
+  background: rgba(14, 10, 32, 0.72) !important;
+  background-color: rgba(14, 10, 32, 0.72) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.jivlay-glass-sheet,
+html.dark .jivlay-glass-sheet,
+html.light .jivlay-glass-sheet {
+  background: rgba(14, 10, 32, 0.74) !important;
+  background-color: rgba(14, 10, 32, 0.74) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+html.light .jivlay-glass-sheet label:not(.text-purple-950),
+html.light .jivlay-glass-sheet p:not(.text-purple-950),
+html.light .jivlay-glass-sheet h2,
+html.light .jivlay-glass-sheet h3 {
+  color: #ffffff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75) !important;
+}
+
+html.light .jivlay-glass-select-trigger {
+  color: #ffffff !important;
+  background: rgba(14, 10, 32, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+
+html.dark .jivlay-glass-select-trigger {
+  color: #ffffff !important;
+  background: rgba(14, 10, 32, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
 }
 
 /* Keep form inputs softly legible over the aurora background */

@@ -17,12 +17,10 @@ export function getGroupThemeClasses(theme: ResolvedTheme) {
     surfaceHeader: isDark
       ? 'bg-black/45 border-b border-white/20 backdrop-blur-md'
       : 'bg-white/80 border-b border-black/15 backdrop-blur-md',
-    surfaceSheet: isDark
-      ? 'bg-[#0e0b22] border border-white/25 text-[#FFFFFF]'
-      : 'bg-[#FFFFFF] border border-black/20 text-[#000000]',
-    inputClass: isDark
-      ? 'bg-black/60 border border-white/30 text-[#FFFFFF] placeholder:text-[#FFFFFF] focus:border-violet-400'
-      : 'bg-white/95 border border-black/30 text-[#000000] placeholder:text-[#000000] focus:border-violet-600',
+    surfaceSheet:
+      'jivlay-keep-light-text jivlay-glass-sheet border border-white/25 text-[#FFFFFF]',
+    inputClass:
+      'bg-black/50 border border-white/30 text-[#FFFFFF] placeholder:text-white/80 focus:border-violet-400 backdrop-blur-md',
     backBtn: isDark
       ? 'bg-black/55 border border-white/30 text-[#FFFFFF] shadow-[0_2px_10px_rgba(0,0,0,0.6)]'
       : 'bg-white/85 border border-black/25 text-[#000000] shadow-[0_2px_10px_rgba(0,0,0,0.18)]',

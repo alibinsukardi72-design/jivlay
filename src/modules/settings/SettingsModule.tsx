@@ -49,6 +49,7 @@ import {
   ModalSheet,
   TopBar,
 } from '../../components/shared/AppUI';
+import { GlassSelect } from '../../components/shared/GlassSelect';
 import { APP_VERSION_INFO } from '../../data/legalAndHelpData';
 import {
   COUNTRY_OPTIONS,
@@ -2397,41 +2398,38 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   <label className="text-xs font-medium text-slate-300">
                     {pickText(lang, 'Negara', 'Country')}
                   </label>
-                  <select
+                  <GlassSelect
+                    title={pickText(lang, 'Pilih Negara', 'Select Country')}
                     value={settings.country}
-                    onChange={(e) => {
-                      const nextCountry = e.target.value;
+                    onChange={(nextCountry) => {
                       const match = COUNTRY_OPTIONS.find((c) => c.code === nextCountry);
                       updateSettings({
                         country: nextCountry,
                         ...(match ? { region: match.defaultRegion } : {}),
                       });
                     }}
-                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                  >
-                    {COUNTRY_OPTIONS.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {lang === 'en' ? c.en : lang === 'ar' ? c.ar : c.id}
-                      </option>
-                    ))}
-                  </select>
+                    options={COUNTRY_OPTIONS.map((c) => ({
+                      value: c.code,
+                      label: lang === 'en' ? c.en : lang === 'ar' ? c.ar : c.id,
+                    }))}
+                    className="min-h-[42px] rounded-md text-sm"
+                  />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-slate-300">
                     {pickText(lang, 'Wilayah & Zona Waktu', 'Region & Timezone', 'المنطقة والتوقيت')}
                   </label>
-                  <select
+                  <GlassSelect
+                    title={pickText(lang, 'Wilayah & Zona Waktu', 'Region & Timezone', 'المنطقة والتوقيت')}
                     value={settings.region}
-                    onChange={(e) => updateSettings({ region: e.target.value })}
-                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                  >
-                    {REGION_TIMEZONES.map((tz) => (
-                      <option key={tz.id} value={tz.id}>
-                        {lang === 'en' ? tz.labelEn : lang === 'ar' ? tz.labelAr : tz.labelId}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => updateSettings({ region: val })}
+                    options={REGION_TIMEZONES.map((tz) => ({
+                      value: tz.id,
+                      label: lang === 'en' ? tz.labelEn : lang === 'ar' ? tz.labelAr : tz.labelId,
+                    }))}
+                    className="min-h-[42px] rounded-md text-sm"
+                  />
                 </div>
               </div>
 
@@ -2440,35 +2438,33 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   <label className="block text-xs font-medium text-slate-300">
                     {pickText(lang, 'Format Tanggal', 'Date Format')}
                   </label>
-                  <select
+                  <GlassSelect<'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD'>
+                    title={pickText(lang, 'Format Tanggal', 'Date Format')}
                     value={settings.dateFormat}
-                    onChange={(e) =>
-                      updateSettings({
-                        dateFormat: e.target.value as 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD',
-                      })
-                    }
-                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white font-mono-num"
-                  >
-                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                    <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                  </select>
+                    onChange={(val) => updateSettings({ dateFormat: val })}
+                    options={[
+                      { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' },
+                      { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY' },
+                      { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
+                    ]}
+                    className="min-h-[42px] rounded-md text-sm font-mono-num"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-slate-300">
                     {pickText(lang, 'Format Waktu', 'Time Format')}
                   </label>
-                  <select
+                  <GlassSelect<'24h' | '12h'>
+                    title={pickText(lang, 'Format Waktu', 'Time Format')}
                     value={settings.timeFormat}
-                    onChange={(e) =>
-                      updateSettings({ timeFormat: e.target.value as '24h' | '12h' })
-                    }
-                    className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                  >
-                    <option value="24h">{pickText(lang, '24 Jam (14:30)', '24-Hour (14:30)')}</option>
-                    <option value="12h">{pickText(lang, '12 Jam (02:30 PM)', '12-Hour (02:30 PM)')}</option>
-                  </select>
+                    onChange={(val) => updateSettings({ timeFormat: val })}
+                    options={[
+                      { value: '24h', label: pickText(lang, '24 Jam (14:30)', '24-Hour (14:30)') },
+                      { value: '12h', label: pickText(lang, '12 Jam (02:30 PM)', '12-Hour (02:30 PM)') },
+                    ]}
+                    className="min-h-[42px] rounded-md text-sm"
+                  />
                 </div>
               </div>
             </section>
@@ -2504,19 +2500,17 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                 <label className="block text-sm font-medium text-white">
                   {pickText(lang, 'Kualitas Pemutaran Video', 'Video Playback Quality')}
                 </label>
-                <select
+                <GlassSelect<'Otomatis' | 'Hemat Data' | 'Tinggi (HD)'>
+                  title={pickText(lang, 'Kualitas Pemutaran Video', 'Video Playback Quality')}
                   value={settings.videoQuality}
-                  onChange={(e) =>
-                    updateSettings({
-                      videoQuality: e.target.value as 'Otomatis' | 'Hemat Data' | 'Tinggi (HD)',
-                    })
-                  }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                >
-                  <option value="Otomatis">Otomatis</option>
-                  <option value="Hemat Data">Hemat Data</option>
-                  <option value="Tinggi (HD)">Tinggi (HD)</option>
-                </select>
+                  onChange={(val) => updateSettings({ videoQuality: val })}
+                  options={[
+                    { value: 'Otomatis', label: 'Otomatis' },
+                    { value: 'Hemat Data', label: 'Hemat Data' },
+                    { value: 'Tinggi (HD)', label: 'Tinggi (HD)' },
+                  ]}
+                  className="min-h-[42px] rounded-md text-sm"
+                />
               </div>
             </section>
 
@@ -2525,19 +2519,17 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
               <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-300">
                 {pickText(lang, 'Preferensi Rekomendasi & Filter Konten', 'Recommendations & Content Filter')}
               </h3>
-              <select
+              <GlassSelect<'standard' | 'strict' | 'off'>
+                title={pickText(lang, 'Filter Konten', 'Content Filter')}
                 value={settings.contentFilterMode}
-                onChange={(e) =>
-                  updateSettings({
-                    contentFilterMode: e.target.value as 'standard' | 'strict' | 'off',
-                  })
-                }
-                className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-              >
-                <option value="standard">{pickText(lang, 'Standar', 'Standard')}</option>
-                <option value="strict">{pickText(lang, 'Ketat', 'Strict')}</option>
-                <option value="off">{pickText(lang, 'Minimal', 'Minimal')}</option>
-              </select>
+                onChange={(val) => updateSettings({ contentFilterMode: val })}
+                options={[
+                  { value: 'standard', label: pickText(lang, 'Standar', 'Standard') },
+                  { value: 'strict', label: pickText(lang, 'Ketat', 'Strict') },
+                  { value: 'off', label: pickText(lang, 'Minimal', 'Minimal') },
+                ]}
+                className="min-h-[42px] rounded-md text-sm"
+              />
 
               <div className="space-y-2">
                 <p className="text-xs font-medium text-slate-300">
@@ -2840,19 +2832,17 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
                   <Wifi className="w-4 h-4 text-cyan-300" />
                   <span>{pickText(lang, 'Penggunaan Data Seluler', 'Cellular Data Usage')}</span>
                 </label>
-                <select
+                <GlassSelect<'optimal' | 'data_saver' | 'wifi_only'>
+                  title={pickText(lang, 'Penggunaan Data Seluler', 'Cellular Data Usage')}
                   value={settings.cellularDataUsage}
-                  onChange={(e) =>
-                    updateSettings({
-                      cellularDataUsage: e.target.value as 'optimal' | 'data_saver' | 'wifi_only',
-                    })
-                  }
-                  className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-                >
-                  <option value="optimal">{pickText(lang, 'Optimal', 'Optimal')}</option>
-                  <option value="data_saver">{pickText(lang, 'Hemat Kuota', 'Low Data')}</option>
-                  <option value="wifi_only">{pickText(lang, 'Wi-Fi Saja', 'Wi-Fi Only')}</option>
-                </select>
+                  onChange={(val) => updateSettings({ cellularDataUsage: val })}
+                  options={[
+                    { value: 'optimal', label: pickText(lang, 'Optimal', 'Optimal') },
+                    { value: 'data_saver', label: pickText(lang, 'Hemat Kuota', 'Low Data') },
+                    { value: 'wifi_only', label: pickText(lang, 'Wi-Fi Saja', 'Wi-Fi Only') },
+                  ]}
+                  className="min-h-[42px] rounded-md text-sm"
+                />
               </div>
               <ToggleRow
                 label={pickText(lang, 'Unduh Hanya via Wi-Fi', 'Download Only via Wi-Fi')}
@@ -3085,18 +3075,22 @@ export const SettingsSubScreen: React.FC<{ screen: AppScreenId }> = ({ screen })
             placeholder={pickText(lang, 'Nama lengkap sesuai identitas resmi', 'Full legal name', 'الاسم الكامل حسب الهوية الرسمية')}
             className="w-full min-h-[42px] px-3 rounded-md bg-transparent border border-white/[0.18] text-sm text-white"
           />
-          <select
+          <GlassSelect
+            title={pickText(lang, 'Kategori Verifikasi', 'Verification Category')}
             value={verifyCat}
-            onChange={(e) => setVerifyCat(e.target.value)}
-            className="w-full min-h-[42px] px-3 rounded-md bg-[#080a1c] border border-white/[0.18] text-sm text-white"
-          >
-            <option value="Kreator & Figur Publik">
-              {pickText(lang, 'Kreator & Figur Publik', 'Creator & Public Figure', 'صانع محتوى وشخصية عامة')}
-            </option>
-            <option value="Organisasi / Media">
-              {pickText(lang, 'Organisasi / Media', 'Organization / Media', 'منظمة / إعلام')}
-            </option>
-          </select>
+            onChange={(val) => setVerifyCat(val)}
+            options={[
+              {
+                value: 'Kreator & Figur Publik',
+                label: pickText(lang, 'Kreator & Figur Publik', 'Creator & Public Figure', 'صانع محتوى وشخصية عامة'),
+              },
+              {
+                value: 'Organisasi / Media',
+                label: pickText(lang, 'Organisasi / Media', 'Organization / Media', 'منظمة / إعلام'),
+              },
+            ]}
+            className="min-h-[42px] rounded-md text-sm"
+          />
           <input
             type="text"
             value={verifyDocHint}

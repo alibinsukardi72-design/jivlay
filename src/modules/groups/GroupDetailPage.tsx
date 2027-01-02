@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { Avatar } from '../../components/shared/AppUI';
+import { GlassSelect } from '../../components/shared/GlassSelect';
 import { db } from '../../config/firebase';
 import { checkIsCurrentUserAdmin } from '../../services/firebaseService';
 import {
@@ -1045,24 +1046,20 @@ export const GroupDetailPage: React.FC<GroupDetailPageProps> = ({ groupId }) => 
                       {!isSelf && (isGroupAdmin || isAppAdmin || canRemove) && (
                         <div className="flex items-center gap-1.5 shrink-0">
                           {(isGroupAdmin || isAppAdmin) && (
-                            <select
-                              aria-label={`Ubah peran ${user.name}`}
-                              value={m.role}
-                              onChange={(e) =>
-                                handleChangeRole(m.uid, e.target.value as GroupRole)
-                              }
-                              className={`min-h-[38px] px-2 rounded-lg text-[14px] font-bold ${ui.inputClass}`}
-                            >
-                              <option value="member" className="text-black bg-white">
-                                Anggota
-                              </option>
-                              <option value="moderator" className="text-black bg-white">
-                                Moderator
-                              </option>
-                              <option value="admin" className="text-black bg-white">
-                                Admin
-                              </option>
-                            </select>
+                            <div className="min-w-[118px]">
+                              <GlassSelect<GroupRole>
+                                compact
+                                title={`Ubah peran ${user.name}`}
+                                ariaLabel={`Ubah peran ${user.name}`}
+                                value={m.role}
+                                onChange={(nextRole) => handleChangeRole(m.uid, nextRole)}
+                                options={[
+                                  { value: 'member', label: 'Anggota' },
+                                  { value: 'moderator', label: 'Moderator' },
+                                  { value: 'admin', label: 'Admin' },
+                                ]}
+                              />
+                            </div>
                           )}
                           {canRemove && (
                             <button
