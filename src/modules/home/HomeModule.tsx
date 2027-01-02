@@ -15,7 +15,6 @@ import {
   Search,
   Share2,
   Trophy,
-  Users,
   Video,
   X,
 } from 'lucide-react';
@@ -49,7 +48,6 @@ import {
   PostTextFontId,
 } from '../../utils/postTextStyles';
 import { formatFacebookTime, useNowTick } from '../../utils/timeFormat';
-import { useThemeMode } from '../../utils/theme';
 import {
   fetchPendingJoinRequestsForMyAdminGroups,
   subscribeMyGroupRefs,
@@ -190,7 +188,6 @@ export const HomeScreen: React.FC = () => {
     firebaseUid,
   } = useApp();
   const lang = settings.language;
-  const { resolvedTheme } = useThemeMode();
 
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [sharePostId, setSharePostId] = useState<string | null>(null);
@@ -422,21 +419,28 @@ export const HomeScreen: React.FC = () => {
               aria-label="Grup"
               className="jivlay-pill jivlay-top-circle-icon relative w-[32px] h-[32px] min-[380px]:w-[34px] min-[380px]:h-[34px] rounded-full flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
             >
-              <Users className="w-[16px] h-[16px] min-[380px]:w-[17px] min-[380px]:h-[17px] shrink-0" />
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="w-[18px] h-[18px] min-[380px]:w-[19px] min-[380px]:h-[19px] shrink-0"
+              >
+                <circle cx="12" cy="8" r="2.7" />
+                <path d="M7.2 19.5c0-2.65 2.15-4.5 4.8-4.5s4.8 1.85 4.8 4.5" />
+                <circle cx="5.5" cy="9.7" r="2" />
+                <path d="M1.8 18.2c0-1.95 1.55-3.4 3.5-3.4.95 0 1.82.34 2.48.92" />
+                <circle cx="18.5" cy="9.7" r="2" />
+                <path d="M22.2 18.2c0-1.95-1.55-3.4-3.5-3.4-.95 0-1.82.34-2.48.92" />
+              </svg>
               {pendingGroupReqCount > 0 && (
                 <span className="jivlay-badge-count absolute -top-1 -end-1 min-w-[16px] h-[16px] px-1 rounded-full bg-red-600 text-[#FFFFFF] text-[10px] font-bold flex items-center justify-center font-mono-num ring-1 ring-white">
                   {pendingGroupReqCount > 99 ? '99+' : pendingGroupReqCount}
                 </span>
               )}
-              <span
-                className={`absolute top-full left-1/2 -translate-x-1/2 mt-[2px] text-[10px] font-bold leading-none whitespace-nowrap pointer-events-none ${
-                  resolvedTheme === 'dark'
-                    ? 'text-[#FFFFFF] [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]'
-                    : 'text-[#000000] [text-shadow:0_1px_2px_rgba(255,255,255,0.98)]'
-                }`}
-              >
-                Grup
-              </span>
             </button>
 
             <button
